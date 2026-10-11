@@ -219,7 +219,7 @@ reales).
 | Decisiones | Del dueño: confirmó `NEXT_PUBLIC_SITE_URL` y autorizó P1–P2; Auth, después y paso a paso. Mías: medir D-253 en vivo por la propiedad `next` del formulario (la URL de la página va siempre en el HTML); no empujar los documentos del registro |
 | Verificación | `TEST_RESULTS`, «Publicación de D-253 y D-254». **Error propio, corregido antes de usarlo:** la primera huella de D-253 buscaba el texto en todo el HTML y habría dado rojo siempre |
 | Advertencias | **1)** **No empujar** los commits de este registro: desplegarían otra versión y moverían el punto de reversión. **2)** Antes de revertir el código con las plantillas ya pegadas, se restauran primero las por defecto. **3)** Las plantillas se pegan después de P3 y P4, nunca antes del despliegue (ya hecho) |
-| Pendiente | **Del dueño:** P3 con su sesión; después autorizar P4 (URL), P5 (plantillas), P6 (SMTP de Gmail), P7 (registro) y P8 (pruebas, con sus destinatarios); decidir la duración del enlace. **Seguimientos:** I-202 el 2026-10-12 y el 2026-10-19; borrar la copia del USB como mucho el 2026-10-20 |
+| Pendiente | **P3, conforme** (el dueño, ~18:24 UTC; registros sin errores). **Del dueño:** las capturas de P0 del panel de Auth; después autorizar P4 (URL), P5 (plantillas), P6 (SMTP de Gmail), P7 (registro) y P8 (pruebas, con sus destinatarios); decidir la duración del enlace. **Seguimientos:** I-202 el 2026-10-12 y el 2026-10-19; borrar la copia del USB como mucho el 2026-10-20 |
 | Git | `main` = `b1f8dc1` (remoto) = la rama empujada. Este registro, **solo local**, encima. PR #15, fusionado por el avance rápido. Los tres archivos del usuario, intactos |
 
 ## 1.a.0 Relevo anterior — D-253 y D-254, preparados sobre lo servido, con Gmail como proveedor (2026-10-11)

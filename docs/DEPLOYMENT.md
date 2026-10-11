@@ -1489,6 +1489,8 @@ cierre igual (0 entregas, 8 pagos de premios y 0 cierres). **Registros** de `dpl
 **Lo que no se comprueba desde fuera:** ingresar con un `next` hostil —lo hace el dueño en P3, con su sesión— y los
 enlaces de los correos, que siguen saliendo con las plantillas por defecto hasta P5.
 
+**P3, hecha por el dueño** (hacia las 18:24 UTC): en una ventana privada abrió `/login?next=/%5Cejemplo.invalid`, ingresó y llegó a `gestion-rifas.vercel.app/owner/dashboard`; cerró la pestaña sin «Cerrar sesión». **Registros** de 17:46 a 18:26 UTC: 30 líneas `info`, todas `[rifas:instancia] nueva`; 0 avisos, 0 errores, ninguna `[rifas:supabase]`; `get_runtime_errors` de la última hora, ninguno. Los registros no dicen de quién es cada petición: lo confirma el relato del dueño.
+
 ### 3.3 Despliegues futuros
 
 #### 3.3.a Publicación de D-211 a D-226, con Next 16.3.6 (**EJECUTADA el 2026-09-26: P0–P10**)
@@ -1793,8 +1795,8 @@ ventana, con otra autorización y otra recuperación.
 
 #### 3.3.h D-253 y D-254: el destino tras ingresar, los enlaces de Auth y la configuración del correo — **EL CÓDIGO, EN PRODUCCIÓN desde el 2026-10-11, 18:12 UTC** (P1–P2, registro en §3.2.aa); **P3–P8, pendientes**
 
-> **P1 y P2, hechas el 2026-10-11** con la autorización expresa del dueño (§3.2.aa): `b1f8dc1` servido. Lo que sigue
-> —P3 con su sesión y P4–P8 en el panel de Auth— **no está autorizado** todavía: cada paso se pide por separado.
+> **P1 y P2, hechas el 2026-10-11** con la autorización expresa del dueño (§3.2.aa): `b1f8dc1` servido. **P3, conforme**
+> (el dueño, hacia las 18:24 UTC). P4–P8 en el panel de Auth, **sin hacer**: cada paso se pide por separado.
 
 > **Preparado otra vez el 2026-10-11, sobre lo servido: `c13d831`** (D-255 y D-256, §3.2.z). La rama **integró `main`**
 > en `0593ffb` —los nueve archivos del ojo eran idénticos; los ocho documentos que chocaban se quedaron con la versión de la

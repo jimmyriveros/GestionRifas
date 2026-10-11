@@ -16710,7 +16710,7 @@ su pantalla.
 ## D-253 — El destino después de ingresar se resuelve como lo hará el navegador y tiene que quedarse en Rifas
 
 **Fecha:** 2026-10-07 · **Estado:** aceptada · **EN PRODUCCIÓN desde el 2026-10-11, 18:12 UTC** (`b1f8dc1`, junto con
-D-254; `DEPLOYMENT` §3.2.aa) · **Sin migración** · Cierra **I-207** (falta la comprobación del dueño con su sesión, P3)
+D-254; `DEPLOYMENT` §3.2.aa) · **Sin migración** · Cierra **I-207**, también con la sesión del dueño (P3, conforme)
 
 **Contexto.** Codex encontró y reprodujo que `safeNextPath` (`features/auth/actions.ts`) aceptaba cualquier texto que
 empezara por `/` y no por `//`. El router de Next resuelve el destino de una Server Action con `new URL(destino,

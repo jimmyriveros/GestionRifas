@@ -18900,4 +18900,6 @@ Autorización expresa del dueño para P1–P2 de `DEPLOYMENT` §3.3.h; el regist
 | `npm run verify:remote` (18:13) | ✅ **58/58** | — | — |
 | `p0-base.mts` después (18:13) | `0080`, sin pausa; cierre igual: 0 entregas, 8 pagos de premios, 0 cierres | — | — |
 | Registros de `dpl_8v5s…` (18:11–18:13) y `get_runtime_errors` (1 h) | 8 líneas `info`, todas `[rifas:instancia] nueva`; 0 avisos, 0 errores; ningún error de ejecución | — | — |
+| P3, el dueño con su sesión (~18:24 UTC) | Con `/login?next=/%5Cejemplo.invalid`, llegó a `gestion-rifas.vercel.app/owner/dashboard` | — | — |
+| Registros de producción, 17:46–18:26 UTC, y `get_runtime_errors` (1 h) | 30 líneas `info`, todas `[rifas:instancia] nueva`; 0 avisos, 0 errores, ninguna `[rifas:supabase]` | — | — |
 | CI de `main` (run `38162750164`) | run **`38162750164`** (`push`): ✅ **2/2** (18:11:13–18:19:08 UTC), **2.218/2.218** unitarias y **1.573 ✅ y 1 omitida** de base | — | — |
