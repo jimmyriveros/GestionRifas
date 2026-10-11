@@ -104,7 +104,7 @@ Ya provisto — es "el proyecto real" usado durante las Fases 2 a 7. Nada que cr
 | Dónde (panel de Supabase → Authentication) | Leído | Debe quedar |
 |---|---|---|
 | URL Configuration → **Site URL** | `https://gestion-rifas.vercel.app/` | `https://gestion-rifas.vercel.app`, **sin barra final**. Es la base del enlace de los correos (`{{ .SiteURL }}`); con barra, el enlace queda `//auth/confirm` y Next lo corrige con un 308 |
-| URL Configuration → **Redirect URLs** | Solo `http://localhost:3000/` | `https://gestion-rifas.vercel.app/**`. Se recomienda **quitar** `http://localhost:3000/`: un correo de producción no tiene por qué volver a un equipo |
+| URL Configuration → **Redirect URLs** | Solo `http://localhost:3000/`; el 2026-10-11 (P4) el dueño **añadió** `https://gestion-rifas.vercel.app/**` | `https://gestion-rifas.vercel.app/**`. Se recomienda **quitar** `http://localhost:3000/`: un correo de producción no tiene por qué volver a un equipo |
 | Sign In / Providers → **Allow new users to sign up** | Activado | **Desactivado.** Las invitaciones, su reenvío y la recuperación siguen funcionando (medido en local, D-254) |
 | Sign In / Providers → Email (el proveedor) | Activado | **Sin cambio.** Es el de correo y contraseña: apagarlo impediría entrar a todo el mundo |
 | Sign In / Providers → Confirm email | Activado | Sin cambio: no afecta a la invitación |
@@ -112,7 +112,7 @@ Ya provisto — es "el proyecto real" usado durante las Fases 2 a 7. Nada que cr
 | Emails → Templates → **Reset password** | La de Supabase, en inglés | Asunto «Elige tu contraseña de Rifas»; cuerpo, el de `supabase/templates/recovery.html` |
 | Emails → **SMTP Settings** | Sin SMTP propio: el correo integrado, que **solo entrega a direcciones autorizadas del equipo** del proyecto | SMTP propio con **Gmail** (opción A, elegida el 2026-10-11; valores abajo). Nombre del remitente: **Rifas** |
 | Rate Limits → **Rate limit for sending emails** | 2 por hora | El que Supabase pone al activar el SMTP, **30 por hora**: basta, porque la aplicación limita 20 invitaciones por hora y organización y 3 recuperaciones cada 15 min por correo (`SECURITY` §10.2) |
-| Emails / Providers → **Email OTP Expiration** | Sin leer | **Lo decide el dueño.** Es lo que dura el enlace de una invitación; el valor por defecto de Supabase es 3.600 s (1 h). Si los vendedores abren la invitación al día siguiente, la encontrarán vencida y tendrán que pedir otra |
+| Emails / Providers → **Email OTP Expiration** | **3.600 s** (1 h), leído por el dueño el 2026-10-11 | **Lo decide el dueño.** Es lo que dura el enlace de una invitación; el valor por defecto de Supabase es 3.600 s (1 h). Si los vendedores abren la invitación al día siguiente, la encontrarán vencida y tendrán que pedir otra |
 
 **El correo, sin dominio propio** (el dueño no tiene proveedor ni dominio, 2026-10-07). Requisitos leídos ese día en la
 documentación de cada uno; se confirman al contratar. Ningún agente crea cuentas ni contrata nada:
@@ -1796,7 +1796,9 @@ ventana, con otra autorización y otra recuperación.
 #### 3.3.h D-253 y D-254: el destino tras ingresar, los enlaces de Auth y la configuración del correo — **EL CÓDIGO, EN PRODUCCIÓN desde el 2026-10-11, 18:12 UTC** (P1–P2, registro en §3.2.aa); **P3–P8, pendientes**
 
 > **P1 y P2, hechas el 2026-10-11** con la autorización expresa del dueño (§3.2.aa): `b1f8dc1` servido. **P3, conforme**
-> (el dueño, hacia las 18:24 UTC). P4–P8 en el panel de Auth, **sin hacer**: cada paso se pide por separado.
+> (el dueño, hacia las 18:24 UTC). **P4, en parte** (el dueño, 2026-10-11): añadió `https://gestion-rifas.vercel.app/**` a
+> Redirect URLs; falta confirmar que el Site URL quedó sin barra final y si se conserva `http://localhost:3000/`. P5–P8,
+> **sin hacer**. Leído en P0: el enlace dura **3.600 s**.
 
 > **Preparado otra vez el 2026-10-11, sobre lo servido: `c13d831`** (D-255 y D-256, §3.2.z). La rama **integró `main`**
 > en `0593ffb` —los nueve archivos del ojo eran idénticos; los ocho documentos que chocaban se quedaron con la versión de la
