@@ -13,7 +13,8 @@ Un error corregido documentado es información; ocultarlo es deuda.
 
 | Fase | Unitarias | Base de datos | E2E | Verify | Estado |
 |---|---|---|---|---|---|
-| **Post-9 vigente (Preparación de D-253 y D-254 sobre `c13d831`: la rama integra `main` sin cambiar su árbol, 2026-10-11; nada publicado)** | **2.218/2.218** en 109 archivos, sobre la integración | Sin repetir: el árbol es el de `cc7e96a`, con **1.573 ✅ y 1 omitida** el 2026-10-08 | Acceso, invitaciones y el ojo, escritorio y móvil: **77/77**. La completa del mismo código, **1.061/1.063** el 2026-10-08 (I-090, I-075) | ✅ `verify` | Producción, solo leída: `c13d831` servido, `verify:remote` 58/58, registro público abierto |
+| **Post-9 vigente (Publicación de D-253 y D-254: `b1f8dc1` EN PRODUCCIÓN, sin migración ni pausa, 2026-10-11, 18:11–18:13 UTC; Auth sin tocar)** | CI del PR (`38162104280`) sobre `b1f8dc1`: ✅ 2/2, 109 archivos; en `main`, run **`38162750164`** (`push`): ✅ **2/2** (18:11:13–18:19:08 UTC), **2.218/2.218** unitarias y **1.573 ✅ y 1 omitida** de base | En el CI: **1.573 ✅ y 1 omitida**. Producción en `0080`; `verify:remote` **58/58** antes y después | En vivo, todo en verde antes y después, con las huellas de D-253 y D-254 ausentes y presentes | ✅ | ✅ **Publicado**; P3–P8 pendientes |
+| Post-9 anterior (Preparación de D-253 y D-254 sobre `c13d831`: la rama integra `main` sin cambiar su árbol, 2026-10-11; nada publicado) | **2.218/2.218** en 109 archivos, sobre la integración | Sin repetir: el árbol es el de `cc7e96a`, con **1.573 ✅ y 1 omitida** el 2026-10-08 | Acceso, invitaciones y el ojo, escritorio y móvil: **77/77**. La completa del mismo código, **1.061/1.063** el 2026-10-08 (I-090, I-075) | ✅ `verify` | Producción, solo leída: `c13d831` servido, `verify:remote` 58/58, registro público abierto |
 | Post-9 anterior (Publicación de D-255 y D-256: `c13d831` EN PRODUCCIÓN, sin migración ni pausa, 2026-10-09, 00:09–00:13 UTC; desde una rama aislada, sin D-253 ni D-254) | Candidato aislado: **2.069/2.069**; CI del PR (`37862503137`) sobre `c13d831`: ✅ 2/2, **2.069/2.069**; CI de `main` (`37863343304`): ✅ **2/2** (00:09:55–00:17:54): **2.069/2.069** unitarias y **1.573 ✅ y 1 omitida** de base | Candidato y CI del PR: **1.573 ✅ y 1 omitida**. Producción en `0080`; `verify:remote` **58/58** antes y después | Candidato aislado, una sola pasada: **1.050/1.052**, con I-075 e I-090 contrastados; en vivo, el ojo en un navegador sin sesión, todo en verde | ✅ | **EN PRODUCCIÓN**; la revisión del dueño, **pendiente** |
 | Post-9 anterior (D-256: el ojo también en «Nueva contraseña» y «Cambiar contraseña», `PasswordInput`, solo en local, sin migración, 2026-10-08) | **2.218/2.218** en 109 archivos (+8: `mostrar-contrasena-nueva`, **las 8 fallan con los formularios anteriores**); las de D-255 e I-204, sin cambios | **1.573 ✅ y 1 omitida** sobre siembra recién restaurada | Nuevas **3/3** —**fallan con los anteriores**— y las 5 de D-255, **8/8**; completa **1.061/1.063** (56,0 min): I-075 e I-090 | ✅ `verify` (los 2 avisos de lint de siempre) | ✅ Solo en local |
 | Post-9 anterior (D-255: el ojo del campo de contraseña del ingreso, solo en local, sin migración, 2026-10-08) | **2.210/2.210** en 108 archivos (+6: `login-mostrar-contrasena`, **las 6 fallan con el formulario anterior**); las 12 de I-204, sin cambios | **1.573 ✅ y 1 omitida** sobre siembra recién restaurada: sin cambio de esquema | Nuevas **5/5** —escritorio 3, móvil 2; **2 fallan sin la corrección del cursor**—; con I-204 y D-253, **20/20**; completa **1.059/1.060** (55,4 min), el único fallo, I-090 | ✅ `verify` (los 2 avisos de lint de siempre) | ✅ Solo en local |
@@ -18879,3 +18880,24 @@ proveedor; escribirá él la contraseña de aplicación en Supabase.
 | `npm run verify:remote` | ✅ **58/58** | — | — |
 
 Sin repetir la E2E completa ni `test:db`: el árbol es el mismo que pasó las dos el 2026-10-08 (`TEST_RESULTS`, «D-256»).
+
+---
+
+## Publicación de D-253 y D-254 — EN PRODUCCIÓN: `b1f8dc1` (2026-10-11, 17:23–18:20 UTC)
+
+Autorización expresa del dueño para P1–P2 de `DEPLOYMENT` §3.3.h; el registro, en §3.2.aa. Auth, sin tocar.
+
+| Comando | Resultado | Errores encontrados | Correcciones |
+|---|---|---|---|
+| `build/publicacion-d253-d254/en-vivo.mjs` (copia del de §3.2.z con las huellas de esta entrega) contra el candidato en local, modo después | La primera versión de la huella de D-253 fallaba: `ejemplo.invalid` sale **siempre** en el HTML, porque la URL de la página viaja en la carga del RSC | Error del guion, no del producto | Se mide la **propiedad** `next` de `LoginForm` (`{"next":"…","initialError"…}`): en producción la tenía con el destino hostil y en el candidato no. Después, modo antes en producción y modo después en local, en verde |
+| P0 en vivo, modo antes (18:00:53 UTC) | ✅ Todo en verde: `c13d831` servido, el ojo, `/auth/confirm` inexistente y el `next` hostil **viajando** al formulario | — | — |
+| `p0-base.mts` (solo lectura), 18:01 y 18:10 UTC | `0080`, sin pausa; candado libre; 0 corridas sin terminar; 0 peticiones de la API en curso; el próximo recordatorio, el 2026-10-16 | — | — |
+| `git push origin feature/detalle-boleta-admin` y PR #15 | `783b08f..b1f8dc1`, sin `force` | — | — |
+| CI del PR, run `38162104280` | ✅ **2/2** (18:02:01–18:09:46): 109 archivos de unitarias; **1.573 ✅ y 1 omitida** de base | La vista previa de Vercel (`dpl_H6xz…`), en rojo | **D-066** exactamente: `check:env` sin las tres variables de Supabase |
+| `publicar-main.sh b1f8dc1…` (18:11:07) | `c13d831..b1f8dc1` en `main`; `60647d464acc` servido a los 71 s, desde las 18:12:20 | — | — |
+| Vercel | `dpl_8v5s7XDzSeYvNYJcohpKo4Ue5AWp` READY a las 18:12:08, alias sin error; `dpl_DpnW…`, candidato a reversión | — | — |
+| `en-vivo.mjs despues` (18:12) | ✅ **Todo en verde**, 43/43 rutas, 0 5xx; `/auth/confirm` → `/login?error=auth_callback`; el `next` hostil ya no llega al formulario; el ojo y lo anterior, en su sitio | — | — |
+| `npm run verify:remote` (18:13) | ✅ **58/58** | — | — |
+| `p0-base.mts` después (18:13) | `0080`, sin pausa; cierre igual: 0 entregas, 8 pagos de premios, 0 cierres | — | — |
+| Registros de `dpl_8v5s…` (18:11–18:13) y `get_runtime_errors` (1 h) | 8 líneas `info`, todas `[rifas:instancia] nueva`; 0 avisos, 0 errores; ningún error de ejecución | — | — |
+| CI de `main` (run `38162750164`) | run **`38162750164`** (`push`): ✅ **2/2** (18:11:13–18:19:08 UTC), **2.218/2.218** unitarias y **1.573 ✅ y 1 omitida** de base | — | — |

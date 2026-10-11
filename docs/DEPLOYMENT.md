@@ -1,6 +1,6 @@
 # DESPLIEGUE
 
-**Actualizado:** 2026-10-09, 00:20 UTC (**§3.2.z nueva: D-255 y D-256 EN PRODUCCIÓN** —`c13d831`, el ojo de los cinco
+**Actualizado:** 2026-10-11, 18:20 UTC (**§3.2.aa nueva**: D-253 y D-254 EN PRODUCCIÓN, `b1f8dc1`, sin migración ni pausa; Auth sin tocar; §3.3.h y §4.1, al día). Antes, 2026-10-09, 00:20 UTC (**§3.2.z nueva: D-255 y D-256 EN PRODUCCIÓN** —`c13d831`, el ojo de los cinco
 campos de contraseña, publicado solo y desde una rama aislada, sin D-253 ni D-254; sin migración ni pausa; el punto de
 reversión pasa a `783b08f`—; §3.3.i nueva, y §3.3.h y §4.1, al día). Antes, 2026-10-05, 15:00 UTC (**§3.2.y nueva: el lote D-249 a D-252 EN PRODUCCIÓN** —`783b08f`, sin
 migración ni pausa; la revisión del dueño, «todo ok»; el punto de reversión pasa a `0490d69`, que reintroduciría I-200
@@ -1452,6 +1452,43 @@ mismas comprobaciones, y todo en verde. `verify:remote` **58/58** (00:13); la ba
 > **Los commits de documentación de esta publicación** se quedan en la rama y **no** se empujan: desplegarían otra
 > versión y moverían el punto de reversión.
 
+### 3.2.aa Release de D-253 y D-254: el destino tras ingresar y los enlaces de Auth — 2026-10-11, 18:12 UTC (13:12 en Bogotá)
+
+**Sin migración y sin pausa; Supabase Auth, sin tocar.** Autorización expresa del dueño para P1–P2 de §3.3.h con el
+candidato `b1f8dc1`: empujar la rama sin `force`, abrir el PR, esperar el CI 2/2 sobre ese candidato y completar la
+publicación en una franja compatible con el programador. Antes, confirmó en Vercel que `NEXT_PUBLIC_SITE_URL` (Production)
+es exactamente `https://gestion-rifas.vercel.app`. **No se detuvo**: ninguna condición falló. Las plantillas, el SMTP, las
+URL y el registro de Auth **siguen como estaban** (P4–P8, sin autorizar).
+
+| Dato | Valor |
+|---|---|
+| Commit desplegado | **`b1f8dc1299f521b236ca92d70bbb6b79cc92d522`**, el del PR #15 con el CI en verde. Frente a `c13d831`, el código cambia **solo** en los 22 archivos de D-253 y D-254; los nueve del ojo, idénticos |
+| Cómo se integró | La rama integró `main` en `0593ffb` sin cambiar su árbol (§3.3.h) y se empujó **sin `force`** (`783b08f..b1f8dc1`). `main` avanzó por **avance rápido** `c13d831..b1f8dc1` a las **18:11:07 UTC** (`build/publicacion-d253-d254/publicar-main.sh`, que comprobó la hora, `main` en `c13d831` y la rama en el candidato), sin commit de fusión |
+| Commit anterior en producción | `c13d8317b7dce8ad14647a72579205eef72d4000` (§3.2.z) |
+| Despliegue Vercel | **`dpl_8v5s7XDzSeYvNYJcohpKo4Ue5AWp`**: creado a las 18:11:10, **READY a las 18:12:08 UTC**, en `iad1`, alias `gestion-rifas.vercel.app` sin error; el dominio sirve **`60647d464acc`** desde las **18:12:20** |
+| Despliegue anterior (**punto de reversión**) | **`dpl_DpnWDddYPEJgPpJHr9g8JoS1cxih`** (`c13d831`), candidato a *Instant Rollback*. Compatible con la base, que no cambió; volver a él **conserva el ojo**, **reintroduce** I-207 y quita `/auth/confirm`. Si para entonces las plantillas ya apuntan a `/auth/confirm`, **se restauran primero** las por defecto. Lo pulsa el dueño desde el panel (§4.1) |
+| **Migraciones** | **NINGUNA.** Siguen **80** (`0001`–`0080`) antes y después |
+| Dependencias y configuración | **Sin cambios** en `package.json`, el *lock*, `next.config.ts`, `vercel.json`, `.github/` y `public/`; ninguna variable nueva. `check:env` pasó en el build de producción: `NEXT_PUBLIC_SITE_URL` es un origen `https` (I-049) |
+| CI | En el PR, run **`38162104280`** sobre `b1f8dc1`: ✅ **2/2** (18:02:01–18:09:46 UTC): 109 archivos de unitarias y **1.573 ✅ y 1 omitida** de base, ya con la configuración local de D-254. En `main`: run **`38162750164`** (`push`): ✅ **2/2** (18:11:13–18:19:08 UTC), **2.218/2.218** unitarias y **1.573 ✅ y 1 omitida** de base. La vista previa del PR, en rojo **por D-066 exactamente**: `check:env` sin las tres variables de Supabase |
+
+**P0, en solo lectura** (17:23–18:11 UTC): `c13d831` servido, el ojo en `/login`, `/auth/confirm` inexistente (307 a
+`/login?next=…`), `/auth/v1/settings` con `disable_signup: false`, `verify:remote` **58/58**, la base en `0080` sin pausa, y
+en vivo (`build/publicacion-d253-d254/en-vivo.mjs antes`), todo en verde con las huellas nuevas **ausentes**: un `next`
+hostil en `/login` **viajaba** hasta el formulario. **La franja**, en solo lectura a las **18:10:57 UTC**: hora 18, el candado
+libre, 0 corridas sin terminar, 0 peticiones de la API en curso y ningún recordatorio en las próximas 3 h.
+
+**Verificación en vivo (18:12–18:13 UTC):** `60647d464acc` servido y `45dc3d9a49ac` **desaparecido**; 43/43 rutas, 0 5xx,
+7/7 cabeceras, CSP por *nonce* con un solo proyecto, 0 secretos en 957 KB, Next 16.3.6. **Lo de esta entrega:**
+`/auth/confirm` sin token y con un tipo no admitido lleva al aviso de enlace vencido (`/login?error=auth_callback`) sin
+preguntar a Auth; con `/login?next=/%5Cejemplo.invalid/x`, la propiedad `next` **ya no llega** al formulario, y un `next`
+legítimo sí; `/auth/callback` sin código, igual que antes. **Lo anterior, en su sitio:** el ojo (D-255, D-256), I-204,
+D-244, D-245, D-249, D-252, D-234 y Color v2. `verify:remote` **58/58** (18:13); la base, en `0080`, sin pausa y el
+cierre igual (0 entregas, 8 pagos de premios y 0 cierres). **Registros** de `dpl_8v5s…`, 18:11–18:13: **8** líneas
+`info`, todas `[rifas:instancia] nueva`; **0** avisos y **0** errores; `get_runtime_errors` de la última hora, ninguno.
+
+**Lo que no se comprueba desde fuera:** ingresar con un `next` hostil —lo hace el dueño en P3, con su sesión— y los
+enlaces de los correos, que siguen saliendo con las plantillas por defecto hasta P5.
+
 ### 3.3 Despliegues futuros
 
 #### 3.3.a Publicación de D-211 a D-226, con Next 16.3.6 (**EJECUTADA el 2026-09-26: P0–P10**)
@@ -1754,7 +1791,10 @@ ventana, con otra autorización y otra recuperación.
 | Qué cambia en los registros | **Nuevo:** `[rifas:instancia] nueva · región … · versión …` cuando arranca una instancia, y `[rifas:supabase] MÉTODO ruta → estado en N ms` cuando una llamada a Supabase tarda 1 s o más, devuelve un 5xx o no responde. Sin host, consulta, término, token ni cookie. **No escribe ningún 4xx** —tampoco el 401 `PGRST303` de I-202— ni una llamada que falle rápido: no captura todos los errores. Orientan sobre la próxima demora (I-190, I-198) como hipótesis, con su siguiente comprobación (`OPERATIONS` §6.b); **no demuestran nada de lo que ya pasó** |
 | Riesgo que queda | Los mismos de §3.3.e en los tres formularios: si el JavaScript no llega, el botón se queda en «Preparando el formulario…», que es lo correcto. En escritorio, al hidratar, «Cancelar» se desplaza una vez (`TEST_RESULTS`, D-249 §c). Una línea de `[rifas:supabase]` no basta para culpar a Supabase: dice cuánto tardó la llamada desde la función, red incluida |
 
-#### 3.3.h D-253 y D-254: el destino tras ingresar, los enlaces de Auth y la configuración del correo — **PREPARADO, SIN AUTORIZAR**
+#### 3.3.h D-253 y D-254: el destino tras ingresar, los enlaces de Auth y la configuración del correo — **EL CÓDIGO, EN PRODUCCIÓN desde el 2026-10-11, 18:12 UTC** (P1–P2, registro en §3.2.aa); **P3–P8, pendientes**
+
+> **P1 y P2, hechas el 2026-10-11** con la autorización expresa del dueño (§3.2.aa): `b1f8dc1` servido. Lo que sigue
+> —P3 con su sesión y P4–P8 en el panel de Auth— **no está autorizado** todavía: cada paso se pide por separado.
 
 > **Preparado otra vez el 2026-10-11, sobre lo servido: `c13d831`** (D-255 y D-256, §3.2.z). La rama **integró `main`**
 > en `0593ffb` —los nueve archivos del ojo eran idénticos; los ocho documentos que chocaban se quedaron con la versión de la
@@ -1874,6 +1914,12 @@ sus correcciones. Se vuelve solo si lo nuevo falla de una forma peor que eso.
 `dpl_DVrzUEmmJZUtAHrZwAHvUkCp4RKd` (`783b08f`), candidato a *Instant Rollback*. Volver a él es **compatible con la
 base** —la entrega no la cambia— y **solo quita el ojo** de los campos de contraseña. Se vuelve solo si el ojo falla de
 una forma peor que no tenerlo.
+
+**Con D-253 y D-254, publicados el 2026-10-11** (§3.2.aa), el despliegue anterior pasa a ser
+`dpl_DpnWDddYPEJgPpJHr9g8JoS1cxih` (`c13d831`), candidato a *Instant Rollback*. Volver a él es **compatible con la
+base** —la entrega no la cambia— y **conserva el ojo**, **pero reintroduce** I-207 y quita `/auth/confirm`. **Si las
+plantillas de Auth ya apuntan a `/auth/confirm`, primero se restauran las por defecto**: si no, la invitación y la
+recuperación quedarían rotas para todo el mundo. Se vuelve solo si lo nuevo falla de una forma peor que eso.
 
 ### 4.2 Base de datos
 

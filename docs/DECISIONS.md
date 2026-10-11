@@ -16709,8 +16709,8 @@ su pantalla.
 
 ## D-253 — El destino después de ingresar se resuelve como lo hará el navegador y tiene que quedarse en Rifas
 
-**Fecha:** 2026-10-07 · **Estado:** aceptada (autorizada por el dueño para corregirse y probarse en local) · **Sin
-migración** · **Solo en local**: sin push ni despliegue · Cierra **I-207** en local
+**Fecha:** 2026-10-07 · **Estado:** aceptada · **EN PRODUCCIÓN desde el 2026-10-11, 18:12 UTC** (`b1f8dc1`, junto con
+D-254; `DEPLOYMENT` §3.2.aa) · **Sin migración** · Cierra **I-207** (falta la comprobación del dueño con su sesión, P3)
 
 **Contexto.** Codex encontró y reprodujo que `safeNextPath` (`features/auth/actions.ts`) aceptaba cualquier texto que
 empezara por `/` y no por `//`. El router de Next resuelve el destino de una Server Action con `new URL(destino,
@@ -16749,9 +16749,9 @@ reciba un destino desde la URL usa `safeNextPath`, no un `startsWith('/')` escri
 
 ## D-254 — Los correos de Auth abren la sesión en el servidor con `token_hash`, en español, y el registro público se cierra (I-206, I-208, I-049)
 
-**Fecha:** 2026-10-07 · **Estado:** aceptada para local (autorizada por el dueño: implementar y probar en local) ·
-**Producción: preparada, sin aplicar** —push, despliegue y cada cambio de Auth esperan su autorización expresa
-(`DEPLOYMENT` §3.3.h)— · **Sin migración**
+**Fecha:** 2026-10-07 · **Estado:** aceptada · **El código, EN PRODUCCIÓN desde el 2026-10-11, 18:12 UTC** (`b1f8dc1`;
+`DEPLOYMENT` §3.2.aa). **Auth, sin aplicar**: URL, plantillas, SMTP (Gmail, elegido por el dueño) y registro esperan cada
+uno su autorización (`DEPLOYMENT` §3.3.h, P4–P8) · **Sin migración**
 
 **Contexto.** I-206 pedía cerrar el registro público sin romper las invitaciones ni la recuperación, y preparar el correo
 para producción. Al probarlo de verdad, en local, con un navegador y la configuración de producción (el «Site URL» igual al
