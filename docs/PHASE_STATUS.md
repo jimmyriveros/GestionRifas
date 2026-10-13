@@ -7,9 +7,9 @@ las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican 
   ni pausa; `DEPLOYMENT` §3.2.aa). Con el ojo (D-255, D-256) intacto. **(1)** Un `next` manipulado ya no saca a nadie de
   Rifas tras ingresar (I-207); `/auth/confirm` servida, lista para las plantillas; `check:env` exige `NEXT_PUBLIC_SITE_URL`
   (I-049). **(2)** CI 2/2 en el PR; en vivo, todo en verde; `verify:remote` 58/58; registros sin errores. **(3)** Ninguna
-  migración: `0001`–`0080`. **(4)** Ninguna variable nueva. **(5)** **Supabase Auth, sin tocar**: registro abierto, correo
-  integrado y plantillas por defecto —I-206 e I-208, abiertas— hasta P4–P8. **(6)** P3–P7, hechas (P5 después de P6: sin SMTP propio el panel no
-  deja editar las plantillas); falta P8, las pruebas reales.
+  migración: `0001`–`0080`. **(4)** Ninguna variable nueva. **(5)** **Supabase Auth, configurado por el dueño el 2026-10-12**: registro
+  cerrado, SMTP de Gmail y plantillas en español; enlace de 1 h. **(6)** P3–P8, hechas; P8 conforme con correos reales:
+  I-206, I-208 e I-023, resueltas en producción.
 - **Antes:** 2026-10-11 — **D-253 y D-254, PREPARADOS sobre lo servido (`c13d831`), sin publicar.** La rama integró
   `main` sin cambiar su árbol; frente a producción, el código difiere solo en los 22 archivos de D-253 y D-254 y conserva
   el ojo (D-255, D-256). `verify` 2.218/2.218 y acceso, invitaciones y el ojo 77/77; producción, solo leída: `c13d831`

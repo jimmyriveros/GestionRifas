@@ -16750,8 +16750,9 @@ reciba un destino desde la URL usa `safeNextPath`, no un `startsWith('/')` escri
 ## D-254 — Los correos de Auth abren la sesión en el servidor con `token_hash`, en español, y el registro público se cierra (I-206, I-208, I-049)
 
 **Fecha:** 2026-10-07 · **Estado:** aceptada · **El código, EN PRODUCCIÓN desde el 2026-10-11, 18:12 UTC** (`b1f8dc1`;
-`DEPLOYMENT` §3.2.aa). **Auth, sin aplicar**: URL, plantillas, SMTP (Gmail, elegido por el dueño) y registro esperan cada
-uno su autorización (`DEPLOYMENT` §3.3.h, P4–P8) · **Sin migración**
+`DEPLOYMENT` §3.2.aa). **Auth, aplicado por el dueño el 2026-10-12**: URL, registro cerrado, SMTP de Gmail y plantillas —en
+ese orden: el panel no deja editar plantillas sin SMTP propio—; enlace de 3.600 s; **P8 conforme** con correos reales
+(`DEPLOYMENT` §3.3.h) · **Sin migración**
 
 **Contexto.** I-206 pedía cerrar el registro público sin romper las invitaciones ni la recuperación, y preparar el correo
 para producción. Al probarlo de verdad, en local, con un navegador y la configuración de producción (el «Site URL» igual al

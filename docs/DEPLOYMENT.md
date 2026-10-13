@@ -1,6 +1,6 @@
 # DESPLIEGUE
 
-**Actualizado:** 2026-10-11, 18:20 UTC (**§3.2.aa nueva**: D-253 y D-254 EN PRODUCCIÓN, `b1f8dc1`, sin migración ni pausa; Auth sin tocar; §3.3.h y §4.1, al día). Antes, 2026-10-09, 00:20 UTC (**§3.2.z nueva: D-255 y D-256 EN PRODUCCIÓN** —`c13d831`, el ojo de los cinco
+**Actualizado:** 2026-10-13, 01:20 UTC (**§3.3.h, COMPLETA**: Auth configurado por el dueño —P4, P7, P6 y P5, en ese orden— y P8 conforme con correos reales; §2.1 al día). Antes, 2026-10-11, 18:20 UTC (**§3.2.aa nueva**: D-253 y D-254 EN PRODUCCIÓN, `b1f8dc1`, sin migración ni pausa; Auth sin tocar; §3.3.h y §4.1, al día). Antes, 2026-10-09, 00:20 UTC (**§3.2.z nueva: D-255 y D-256 EN PRODUCCIÓN** —`c13d831`, el ojo de los cinco
 campos de contraseña, publicado solo y desde una rama aislada, sin D-253 ni D-254; sin migración ni pausa; el punto de
 reversión pasa a `783b08f`—; §3.3.i nueva, y §3.3.h y §4.1, al día). Antes, 2026-10-05, 15:00 UTC (**§3.2.y nueva: el lote D-249 a D-252 EN PRODUCCIÓN** —`783b08f`, sin
 migración ni pausa; la revisión del dueño, «todo ok»; el punto de reversión pasa a `0490d69`, que reintroduciría I-200
@@ -1796,7 +1796,7 @@ ventana, con otra autorización y otra recuperación.
 | Qué cambia en los registros | **Nuevo:** `[rifas:instancia] nueva · región … · versión …` cuando arranca una instancia, y `[rifas:supabase] MÉTODO ruta → estado en N ms` cuando una llamada a Supabase tarda 1 s o más, devuelve un 5xx o no responde. Sin host, consulta, término, token ni cookie. **No escribe ningún 4xx** —tampoco el 401 `PGRST303` de I-202— ni una llamada que falle rápido: no captura todos los errores. Orientan sobre la próxima demora (I-190, I-198) como hipótesis, con su siguiente comprobación (`OPERATIONS` §6.b); **no demuestran nada de lo que ya pasó** |
 | Riesgo que queda | Los mismos de §3.3.e en los tres formularios: si el JavaScript no llega, el botón se queda en «Preparando el formulario…», que es lo correcto. En escritorio, al hidratar, «Cancelar» se desplaza una vez (`TEST_RESULTS`, D-249 §c). Una línea de `[rifas:supabase]` no basta para culpar a Supabase: dice cuánto tardó la llamada desde la función, red incluida |
 
-#### 3.3.h D-253 y D-254: el destino tras ingresar, los enlaces de Auth y la configuración del correo — **EL CÓDIGO, EN PRODUCCIÓN desde el 2026-10-11, 18:12 UTC** (P1–P2, registro en §3.2.aa); **P3–P7, hechas; P8, pendiente**
+#### 3.3.h D-253 y D-254: el destino tras ingresar, los enlaces de Auth y la configuración del correo — **EL CÓDIGO, EN PRODUCCIÓN desde el 2026-10-11, 18:12 UTC** (P1–P2, registro en §3.2.aa); **P3–P8, HECHAS** (Auth configurado el 2026-10-12; P8 conforme)
 
 > **P1 y P2, hechas el 2026-10-11** con la autorización expresa del dueño (§3.2.aa): `b1f8dc1` servido. **P3, conforme**
 > (el dueño, hacia las 18:24 UTC). **P4, hecha** (el dueño, 2026-10-11 y 12): Site URL sin barra final y
@@ -1805,7 +1805,13 @@ ventana, con otra autorización y otra recuperación.
 > comprobada: `disable_signup: true` (2026-10-13, 00:39 UTC). **P5 no se pudo hacer** (2026-10-12): sin SMTP propio, el panel no deja editar el
 > código de las plantillas («Set up custom SMTP to edit the source»). Nada cambió. **El orden pasa a P7 → P6 → P5 → P8**
 > (abajo). **P6 y P5, hechas** por el dueño a continuación (2026-10-12), en ese orden. Desde fuera no se ven: las comprueba
-> P8, **sin hacer**.
+> P8. **P8, conforme** (2026-10-13, 01:04–01:15 UTC; 20:04–20:15 del 12 en Bogotá): el dueño invitó a un
+> vendedor de prueba en una dirección suya; el correo llegó de **Rifas**, en español, y «Crear mi contraseña» abrió «Nueva contraseña» y lo dejó en el panel
+> del vendedor. Con esa dirección, «¿Olvidaste tu contraseña?» y el correo abierto en **otro** dispositivo: también.
+> Después lo desactivó desde «Vendedores». **Registros** de 00:18 a 01:16 UTC: ningún error de ejecución; 13 líneas
+> `[rifas:instancia] nueva` —una en `GET /auth/confirm`, 01:13:08— y un aviso, `[rifas:supabase] POST /auth/v1/recover →
+> 200 en 3313 ms` (`POST /forgot-password`, 01:14:25). No escriben el estado de cada petición ni quién la hizo, ni la
+> invitación, que va con la clave de servicio y no se cronometra: el resultado lo da el relato del dueño.
 
 > **Preparado otra vez el 2026-10-11, sobre lo servido: `c13d831`** (D-255 y D-256, §3.2.z). La rama **integró `main`**
 > en `0593ffb` —los nueve archivos del ojo eran idénticos; los ocho documentos que chocaban se quedaron con la versión de la
