@@ -18903,5 +18903,6 @@ Autorización expresa del dueño para P1–P2 de `DEPLOYMENT` §3.3.h; el regist
 | P3, el dueño con su sesión (~18:24 UTC) | Con `/login?next=/%5Cejemplo.invalid`, llegó a `gestion-rifas.vercel.app/owner/dashboard` | — | — |
 | Registros de producción, 17:46–18:26 UTC, y `get_runtime_errors` (1 h) | 30 líneas `info`, todas `[rifas:instancia] nueva`; 0 avisos, 0 errores, ninguna `[rifas:supabase]` | — | — |
 | P0 del panel de Auth, leído por el dueño | Email OTP Expiration: **3.600 s** | — | — |
-| P4, el dueño en el panel | Añadió `https://gestion-rifas.vercel.app/**` a Redirect URLs. Sin confirmar todavía: el Site URL sin barra final y `http://localhost:3000/` | — | — |
+| P4, el dueño en el panel (2026-10-11 y 12) | Site URL **sin barra final**; `https://gestion-rifas.vercel.app/**` añadida a Redirect URLs; `http://localhost:3000/` conservada, por decisión suya | — | — |
+| P5, el dueño en el panel (2026-10-12) | ❌ **No se pudo**: el panel no deja editar el código de las plantillas sin SMTP propio («Set up custom SMTP to edit the source»). Nada cambió | Requisito del panel que el plan no preveía | Orden corregido a P7 → P6 → P5 → P8 (`DEPLOYMENT` §3.3.h) |
 | CI de `main` (run `38162750164`) | run **`38162750164`** (`push`): ✅ **2/2** (18:11:13–18:19:08 UTC), **2.218/2.218** unitarias y **1.573 ✅ y 1 omitida** de base | — | — |

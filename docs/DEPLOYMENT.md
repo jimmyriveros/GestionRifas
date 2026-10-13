@@ -103,8 +103,8 @@ Ya provisto — es "el proyecto real" usado durante las Fases 2 a 7. Nada que cr
 
 | Dónde (panel de Supabase → Authentication) | Leído | Debe quedar |
 |---|---|---|
-| URL Configuration → **Site URL** | `https://gestion-rifas.vercel.app/` | `https://gestion-rifas.vercel.app`, **sin barra final**. Es la base del enlace de los correos (`{{ .SiteURL }}`); con barra, el enlace queda `//auth/confirm` y Next lo corrige con un 308 |
-| URL Configuration → **Redirect URLs** | Solo `http://localhost:3000/`; el 2026-10-11 (P4) el dueño **añadió** `https://gestion-rifas.vercel.app/**` | `https://gestion-rifas.vercel.app/**`. Se recomienda **quitar** `http://localhost:3000/`: un correo de producción no tiene por qué volver a un equipo |
+| URL Configuration → **Site URL** | `https://gestion-rifas.vercel.app/`; el 2026-10-11 (P4) el dueño lo dejó **sin barra final** | `https://gestion-rifas.vercel.app`, **sin barra final**. Es la base del enlace de los correos (`{{ .SiteURL }}`); con barra, el enlace queda `//auth/confirm` y Next lo corrige con un 308 |
+| URL Configuration → **Redirect URLs** | Solo `http://localhost:3000/`; el 2026-10-11 (P4) el dueño **añadió** `https://gestion-rifas.vercel.app/**` | `https://gestion-rifas.vercel.app/**`. Se recomendó **quitar** `http://localhost:3000/`; **el dueño decidió conservarlo** (2026-10-12). Sin comodín, solo coincide con esa dirección exacta, y los enlaces de D-254 no usan `redirect_to` |
 | Sign In / Providers → **Allow new users to sign up** | Activado | **Desactivado.** Las invitaciones, su reenvío y la recuperación siguen funcionando (medido en local, D-254) |
 | Sign In / Providers → Email (el proveedor) | Activado | **Sin cambio.** Es el de correo y contraseña: apagarlo impediría entrar a todo el mundo |
 | Sign In / Providers → Confirm email | Activado | Sin cambio: no afecta a la invitación |
@@ -113,6 +113,9 @@ Ya provisto — es "el proyecto real" usado durante las Fases 2 a 7. Nada que cr
 | Emails → **SMTP Settings** | Sin SMTP propio: el correo integrado, que **solo entrega a direcciones autorizadas del equipo** del proyecto | SMTP propio con **Gmail** (opción A, elegida el 2026-10-11; valores abajo). Nombre del remitente: **Rifas** |
 | Rate Limits → **Rate limit for sending emails** | 2 por hora | El que Supabase pone al activar el SMTP, **30 por hora**: basta, porque la aplicación limita 20 invitaciones por hora y organización y 3 recuperaciones cada 15 min por correo (`SECURITY` §10.2) |
 | Emails / Providers → **Email OTP Expiration** | **3.600 s** (1 h), leído por el dueño el 2026-10-11 | **Lo decide el dueño.** Es lo que dura el enlace de una invitación; el valor por defecto de Supabase es 3.600 s (1 h). Si los vendedores abren la invitación al día siguiente, la encontrarán vencida y tendrán que pedir otra |
+
+**Las plantillas piden el SMTP propio:** el panel solo deja editar el código de una plantilla con el SMTP propio activo («Set up custom SMTP to edit the source», visto por el dueño al intentar P5 el 2026-10-12). Por eso el SMTP va **antes** que las plantillas, y el registro se
+cierra antes que los dos (§3.3.h).
 
 **El correo, sin dominio propio** (el dueño no tiene proveedor ni dominio, 2026-10-07). Requisitos leídos ese día en la
 documentación de cada uno; se confirman al contratar. Ningún agente crea cuentas ni contrata nada:
@@ -1793,12 +1796,14 @@ ventana, con otra autorización y otra recuperación.
 | Qué cambia en los registros | **Nuevo:** `[rifas:instancia] nueva · región … · versión …` cuando arranca una instancia, y `[rifas:supabase] MÉTODO ruta → estado en N ms` cuando una llamada a Supabase tarda 1 s o más, devuelve un 5xx o no responde. Sin host, consulta, término, token ni cookie. **No escribe ningún 4xx** —tampoco el 401 `PGRST303` de I-202— ni una llamada que falle rápido: no captura todos los errores. Orientan sobre la próxima demora (I-190, I-198) como hipótesis, con su siguiente comprobación (`OPERATIONS` §6.b); **no demuestran nada de lo que ya pasó** |
 | Riesgo que queda | Los mismos de §3.3.e en los tres formularios: si el JavaScript no llega, el botón se queda en «Preparando el formulario…», que es lo correcto. En escritorio, al hidratar, «Cancelar» se desplaza una vez (`TEST_RESULTS`, D-249 §c). Una línea de `[rifas:supabase]` no basta para culpar a Supabase: dice cuánto tardó la llamada desde la función, red incluida |
 
-#### 3.3.h D-253 y D-254: el destino tras ingresar, los enlaces de Auth y la configuración del correo — **EL CÓDIGO, EN PRODUCCIÓN desde el 2026-10-11, 18:12 UTC** (P1–P2, registro en §3.2.aa); **P3–P8, pendientes**
+#### 3.3.h D-253 y D-254: el destino tras ingresar, los enlaces de Auth y la configuración del correo — **EL CÓDIGO, EN PRODUCCIÓN desde el 2026-10-11, 18:12 UTC** (P1–P2, registro en §3.2.aa); **P3 y P4, hechas; P5–P8, pendientes**
 
 > **P1 y P2, hechas el 2026-10-11** con la autorización expresa del dueño (§3.2.aa): `b1f8dc1` servido. **P3, conforme**
-> (el dueño, hacia las 18:24 UTC). **P4, en parte** (el dueño, 2026-10-11): añadió `https://gestion-rifas.vercel.app/**` a
-> Redirect URLs; falta confirmar que el Site URL quedó sin barra final y si se conserva `http://localhost:3000/`. P5–P8,
-> **sin hacer**. Leído en P0: el enlace dura **3.600 s**.
+> (el dueño, hacia las 18:24 UTC). **P4, hecha** (el dueño, 2026-10-11 y 12): Site URL sin barra final y
+> `https://gestion-rifas.vercel.app/**` en Redirect URLs; `http://localhost:3000/` se queda, por decisión suya. Leído en
+> P0: el enlace dura **3.600 s**. **P5 no se pudo hacer** (2026-10-12): sin SMTP propio, el panel no deja editar el
+> código de las plantillas («Set up custom SMTP to edit the source»). Nada cambió. **El orden pasa a P7 → P6 → P5 → P8**
+> (abajo). P5–P8, **sin hacer**.
 
 > **Preparado otra vez el 2026-10-11, sobre lo servido: `c13d831`** (D-255 y D-256, §3.2.z). La rama **integró `main`**
 > en `0593ffb` —los nueve archivos del ojo eran idénticos; los ocho documentos que chocaban se quedaron con la versión de la
@@ -1819,10 +1824,18 @@ esperan su autorización expresa (`AGENTS.md` §5); las pruebas de correo reales
 | Lo que no publica | **Ninguna migración** (`0001`–`0080`); ninguna variable nueva; sin cambios en `package.json`, el *lock*, `next.config.ts`, `vercel.json`, `.github/` ni `public/` |
 | Compatibilidad | El código nuevo funciona con la configuración de Auth de hoy: `/auth/confirm` no la usa nadie hasta cambiar las plantillas, y `/auth/callback` sigue igual. Por eso **primero el código y después Auth**, y cada paso se puede deshacer solo |
 | Antes de empujar | **El dueño confirma en Vercel** que `NEXT_PUBLIC_SITE_URL` (Production) es `https://gestion-rifas.vercel.app`: `check:env` la exige desde D-254. Y `git diff --stat c13d831 <candidato> -- src scripts supabase tests package.json package-lock.json next.config.ts vercel.json .github public` enseña **solo** los archivos de D-253 y D-254 (22, comprobado el 2026-10-11) |
-| Punto de reversión del código | **`dpl_DpnWDddYPEJgPpJHr9g8JoS1cxih`** (`c13d831`), el servido desde el 2026-10-09. **Compatible**: no hay migración. Volver a él **conserva el ojo**, **reintroduce** I-207 y quita `/auth/confirm`: si las plantillas ya apuntan ahí, **se restauran primero** las por defecto. *Instant Rollback* lo pulsa el dueño (§4.1) |
+| Punto de reversión del código | **`dpl_DpnWDddYPEJgPpJHr9g8JoS1cxih`** (`c13d831`), el servido desde el 2026-10-09. **Compatible**: no hay migración. Volver a él **conserva el ojo**, **reintroduce** I-207 y quita `/auth/confirm`: si las plantillas ya apuntan ahí, **se restauran primero** las por defecto, con el SMTP propio todavía activo. *Instant Rollback* lo pulsa el dueño (§4.1) |
 | Comprobado en local | `verify`, `test:db`, las suites del ingreso y de las invitaciones y la E2E completa, en `TEST_RESULTS`, «D-253» y «D-254» |
 
 **Orden, con quién hace cada cosa y cómo se deshace:**
+
+> **Corregido el 2026-10-12: se ejecuta P4 → P7 → P6 → P5 → P8.** Los pasos conservan su número para no mover las
+> referencias. Motivo: el panel solo deja editar el código de una plantilla con el SMTP propio activo («Set up custom
+> SMTP to edit the source», visto por el dueño al intentar P5 el 2026-10-12). El registro se cierra **antes** del SMTP
+> porque, con el SMTP propio y el registro abierto, cualquiera podría hacer salir correos de confirmación desde la
+> cuenta de Gmail de Rifas; con el registro cerrado, las invitaciones, su reenvío y la recuperación siguen funcionando
+> (medido en local, D-254). Entre P6 y P5 los correos ya llegan a cualquier dirección con las plantillas por defecto, así
+> que **no se invita ni se reenvía acceso** hasta terminar P5, que va a continuación.
 
 | Paso | Qué | Quién | Comprobación | Si algo falla |
 |---|---|---|---|---|
@@ -1831,14 +1844,15 @@ esperan su autorización expresa (`AGENTS.md` §5); las pruebas de correo reales
 | P2 | Avance rápido de `main` en una franja sin el programador; READY y servido | Agente, **con autorización** | En vivo: `GET /auth/confirm` sin parámetros → `/login?error=auth_callback`; `verify:remote` | *Instant Rollback* a `dpl_DpnW…` (`c13d831`) |
 | P3 | **I-207 en vivo**: abrir `/login?next=/%5Cejemplo.invalid` e ingresar | Dueño, con su sesión | Llega a su panel, nunca a otro sitio | Reversión de P2 |
 | P4 | URL Configuration: Site URL sin barra y `https://gestion-rifas.vercel.app/**` | Dueño, en el panel | Lo que diga §2.1 | Los valores de la captura de P0 |
-| P5 | Templates: «Invite user» y «Reset password», asunto y cuerpo desde `supabase/templates/` | Dueño, en el panel (el agente guía) | Vista previa del panel | «Reset to default», o el texto de la captura |
-| P6 | SMTP propio con el proveedor elegido; el dueño escribe la contraseña | Dueño, en el panel | El panel lo acepta; Rate Limits pasa a 30/h | Desactivar el SMTP propio: vuelve el integrado |
-| P7 | Desactivar «Allow new users to sign up» | Dueño, en el panel | `/auth/v1/settings` → `disable_signup: true` (agente, solo lectura) | Volver a activarlo |
+| P7 | Desactivar «Allow new users to sign up». **Primero de los tres** | Dueño, en el panel | `/auth/v1/settings` → `disable_signup: true` (agente, solo lectura) | Volver a activarlo |
+| P6 | SMTP propio con Gmail (§2.1); el dueño escribe la contraseña. Deja editar las plantillas | Dueño, en el panel | El panel lo acepta; Rate Limits pasa a 30/h | Desactivar el SMTP propio: vuelve el integrado. Si también hay que deshacer P5, las plantillas **antes**: sin el SMTP propio no se pueden editar |
+| P5 | Templates: «Invite user» y «Reset password», asunto y cuerpo desde `supabase/templates/`, **justo después de P6** | Dueño, en el panel (el agente guía) | Vista previa del panel | «Reset to default», o el texto de la captura, **con el SMTP propio activo** |
 | P8 | **Pruebas reales, con destinatarios que autorice el dueño**: (a) «¿Olvidaste tu contraseña?» con una cuenta existente suya, abriendo el correo en **otro** dispositivo; (b) una invitación a una dirección de prueba suya, definir la contraseña y entrar; después, **desactivarla** desde «Vendedores» (en Rifas no se borra nada, D-038) | Dueño; el agente lee los registros dentro de la hora | Correo en español, desde el remitente nuevo; «Nueva contraseña»; panel del vendedor | Según el paso que falle: P5, P6 o P7 |
 
 **Riesgo que queda.** Un escáner de correo que abra el enlace antes que la persona lo deja usado (igual que el de por
 defecto): se pide otro. El límite de verificaciones de Auth es por IP y las de todos salen de Vercel: 30 cada 5 min, lejos
-del volumen de Rifas. Si el enlace dura 1 h (§2.1, OTP), una invitación abierta al día siguiente pide reenviarla.
+del volumen de Rifas. Si el enlace dura 1 h (§2.1, OTP), una invitación abierta al día siguiente pide reenviarla. Entre P6 y P5, una
+invitación saldría con la plantilla por defecto y su enlace fallaría (I-208): por eso en ese rato no se invita.
 
 
 #### 3.3.i El ojo de los cinco campos de contraseña: D-255 y D-256 — **EN PRODUCCIÓN desde el 2026-10-09, 00:10 UTC** (registro en §3.2.z)
@@ -1922,7 +1936,8 @@ una forma peor que no tenerlo.
 **Con D-253 y D-254, publicados el 2026-10-11** (§3.2.aa), el despliegue anterior pasa a ser
 `dpl_DpnWDddYPEJgPpJHr9g8JoS1cxih` (`c13d831`), candidato a *Instant Rollback*. Volver a él es **compatible con la
 base** —la entrega no la cambia— y **conserva el ojo**, **pero reintroduce** I-207 y quita `/auth/confirm`. **Si las
-plantillas de Auth ya apuntan a `/auth/confirm`, primero se restauran las por defecto**: si no, la invitación y la
+plantillas de Auth ya apuntan a `/auth/confirm`, primero se restauran las por defecto**, con el SMTP propio todavía
+activo, que es cuando el panel deja editarlas: si no, la invitación y la
 recuperación quedarían rotas para todo el mundo. Se vuelve solo si lo nuevo falla de una forma peor que eso.
 
 ### 4.2 Base de datos
