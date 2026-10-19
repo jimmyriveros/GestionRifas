@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/data/PageHeader'
 import { RaffleStatusBadge } from '@/components/data/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { RaffleInventorySection } from '@/features/inventory/components/RaffleInventorySection'
 import { PrizeList } from '@/features/raffle-prizes/components/PrizeList'
 import { PRIZE_PANEL_COPY } from '@/features/raffle-prizes/copy'
 import { listRafflePrizes } from '@/features/raffle-prizes/queries'
@@ -104,6 +105,9 @@ export default async function RaffleDetailPage({
           <MetricCard label="Anuladas" value={raffle.ticketsCancelled} />
         </div>
       </div>
+
+      {/* El inventario comun y los apartados de esta rifa (D-257). */}
+      <RaffleInventorySection raffleId={raffle.id} editable={editable} />
 
       {showPrizes ? (
         <section className="space-y-3">

@@ -27,6 +27,9 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 
+import { assignInventoryTickets, recoverInventoryTickets } from '@/features/inventory/actions'
+import { INVENTORY_COPY } from '@/features/inventory/copy'
+import type { TicketCustody } from '@/features/inventory/rules'
 import type { TicketInventoryStatus } from '@/lib/constants'
 
 import { approveTickets, cancelTicket, reassignTicketSeller, updateTicketNumbers } from '../actions'
@@ -43,7 +46,10 @@ export type TicketActionsTicket = {
   dailyNumber: string | null
   weeklyNumber: string | null
   inventoryStatus: TicketInventoryStatus
-  sellerId: string
+  /** `null` en el inventario comun (D-257). */
+  sellerId: string | null
+  /** Quien la tiene: decide que acciones de inventario se ofrecen (D-257). */
+  custody: TicketCustody
 }
 
 type TicketActionsProps = {
@@ -61,7 +67,10 @@ export function TicketActions({ ticket, sellers }: TicketActionsProps) {
   const [numbersError, setNumbersError] = useState<string | null>(null)
 
   const [sellerOpen, setSellerOpen] = useState(false)
-  const [sellerId, setSellerId] = useState(ticket.sellerId)
+  const [sellerId, setSellerId] = useState(ticket.sellerId ?? '')
+
+  const [recoverOpen, setRecoverOpen] = useState(false)
+  const [recoverError, setRecoverError] = useState<string | null>(null)
 
   const [cancelOpen, setCancelOpen] = useState(false)
   const [reason, setReason] = useState('')
@@ -86,9 +95,19 @@ export function TicketActions({ ticket, sellers }: TicketActionsProps) {
     ticket.inventoryStatus === 'draft' ||
     ticket.inventoryStatus === 'pending_approval' ||
     ticket.inventoryStatus === 'available'
-  const canChangeSeller = isUnsold
-  const canCancel = isUnsold
-  const canDelete = isUnsold
+  /**
+   * D-257. Una APARTADA no se toca hasta que la vendan, la devuelvan o venza
+   * (BR-I23): ninguna accion de inventario se ofrece. Una del inventario comun
+   * no «cambia» de vendedor, se ASIGNA a uno; y una disponible con vendedor se
+   * puede RECUPERAR al inventario comun.
+   */
+  const held = ticket.custody === 'held'
+  const common = ticket.custody === 'common'
+  const canChangeSeller = isUnsold && ticket.custody === 'seller'
+  const canAssignToSeller = common && ticket.inventoryStatus === 'available'
+  const canRecover = ticket.custody === 'seller' && ticket.inventoryStatus === 'available'
+  const canCancel = isUnsold && !held
+  const canDelete = isUnsold && !held
 
   function saveNumbers() {
     const parsed = updateTicketNumbersSchema.safeParse({
@@ -116,6 +135,17 @@ export function TicketActions({ ticket, sellers }: TicketActionsProps) {
 
   function saveSeller() {
     startTransition(async () => {
+      if (common) {
+        const assigned = await assignInventoryTickets({ ticketIds: [ticket.id], sellerId })
+        if ('error' in assigned) {
+          toast.error(assigned.error)
+          return
+        }
+        toast.success(assigned.data.message)
+        setSellerOpen(false)
+        router.refresh()
+        return
+      }
       const result = await reassignTicketSeller({ ticketId: ticket.id, sellerId })
       if ('error' in result) {
         toast.error(result.error)
@@ -123,6 +153,20 @@ export function TicketActions({ ticket, sellers }: TicketActionsProps) {
       }
       toast.success('Boleta reasignada.')
       setSellerOpen(false)
+      router.refresh()
+    })
+  }
+
+  function confirmRecover() {
+    setRecoverError(null)
+    startTransition(async () => {
+      const result = await recoverInventoryTickets({ ticketIds: [ticket.id] })
+      if ('error' in result) {
+        setRecoverError(result.error)
+        return
+      }
+      toast.success(result.data.message)
+      setRecoverOpen(false)
       router.refresh()
     })
   }
@@ -204,7 +248,7 @@ export function TicketActions({ ticket, sellers }: TicketActionsProps) {
         </CompactActionSlot>
       ) : null}
 
-      {!isCancelled ? (
+      {!isCancelled && !held ? (
         <Button
           type="button"
           variant="outline"
@@ -213,6 +257,30 @@ export function TicketActions({ ticket, sellers }: TicketActionsProps) {
           onClick={() => setNumbersOpen(true)}
         >
           Editar números
+        </Button>
+      ) : null}
+
+      {canAssignToSeller ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="touch"
+          className="grow sm:grow-0"
+          onClick={() => setSellerOpen(true)}
+        >
+          {INVENTORY_COPY.staff.assignAction}
+        </Button>
+      ) : null}
+
+      {canRecover ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="touch"
+          className="grow sm:grow-0"
+          onClick={() => setRecoverOpen(true)}
+        >
+          {INVENTORY_COPY.staff.recoverAction}
         </Button>
       ) : null}
 
@@ -300,9 +368,13 @@ export function TicketActions({ ticket, sellers }: TicketActionsProps) {
       <Dialog open={sellerOpen} onOpenChange={setSellerOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Cambiar vendedor</DialogTitle>
+            <DialogTitle>
+              {common ? INVENTORY_COPY.staff.assignTitle : 'Cambiar vendedor'}
+            </DialogTitle>
             <DialogDescription>
-              Solo es posible mientras la boleta no este asignada a un cliente.
+              {common
+                ? INVENTORY_COPY.staff.assignDescription
+                : 'Solo es posible mientras la boleta no este asignada a un cliente.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -310,7 +382,7 @@ export function TicketActions({ ticket, sellers }: TicketActionsProps) {
             <Label htmlFor="ticket-seller">Vendedor</Label>
             <Select value={sellerId} onValueChange={setSellerId}>
               <SelectTrigger id="ticket-seller" className="w-full">
-                <SelectValue />
+                <SelectValue placeholder={INVENTORY_COPY.staff.assignSellerPlaceholder} />
               </SelectTrigger>
               <SelectContent>
                 {sellers.map((seller) => (
@@ -334,13 +406,36 @@ export function TicketActions({ ticket, sellers }: TicketActionsProps) {
             <Button
               size="touch"
               onClick={saveSeller}
-              disabled={isPending || sellerId === ticket.sellerId}
+              disabled={isPending || sellerId === '' || sellerId === ticket.sellerId}
             >
-              {isPending ? 'Guardando...' : 'Guardar'}
+              {isPending
+                ? 'Guardando...'
+                : common
+                  ? INVENTORY_COPY.staff.assignConfirm(1)
+                  : 'Guardar'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={recoverOpen}
+        onOpenChange={(open) => {
+          setRecoverOpen(open)
+          if (!open) setRecoverError(null)
+        }}
+        title={INVENTORY_COPY.staff.recoverTitle}
+        description={INVENTORY_COPY.staff.recoverDescription}
+        confirmLabel={INVENTORY_COPY.staff.recoverConfirm(1)}
+        pending={isPending}
+        onConfirm={confirmRecover}
+      >
+        {recoverError ? (
+          <p role="alert" className="text-destructive text-sm">
+            {recoverError}
+          </p>
+        ) : null}
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={cancelOpen}

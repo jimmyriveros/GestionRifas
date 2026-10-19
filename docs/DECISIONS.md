@@ -16880,3 +16880,80 @@ contraseña no se tapa sola. Siguen sin comprobar el gestor de contraseñas real
 campo y Safari de iPhone (`HANDOFF`).
 
 ---
+
+## D-257 — Inventario común por rifa, generación por rangos, entrega de lotes y apartados temporales
+
+**Fecha:** 2026-10-19 · **Estado:** aceptada (encargo del dueño, ejecutado **solo en local**: sin push, despliegue ni
+cambios en el Supabase de producción) · **Migración `0081_common_inventory_and_holds.sql`** · Reglas **BR-N15..BR-N18**,
+**BR-I17..BR-I31** y **BR-B09**
+
+**Contexto.** El dueño pidió que el personal pueda crear las boletas de una rifa sin vendedor, generarlas por rangos
+—hasta 100.000—, entregarlas por lotes a los vendedores y recuperarlas, y que los vendedores aparten temporalmente
+boletas libres desde un catálogo interno, con la base como autoridad sobre disponibilidad, hora, permisos y cupos.
+Hay vendedores operando en producción: sus boletas, clientes, ventas, abonos, permisos y recorridos no podían cambiar.
+
+**Lo que fijó el encargo** (no lo decidí yo, y no se reinterpreta): inventario común sin vendedor ficticio y con una
+sola identidad por boleta; tener vendedor no es `assigned`; las boletas existentes no se mueven ni vencen solas; rangos
+inclusivos con todas sus combinaciones, ancho explícito y hasta 100.000 como **límite técnico**; nada se sobrescribe ni
+se reutiliza una combinación anulada; la entrega no vence ni consume cupo; la recuperación no toca ventas, clientes ni
+pagos; apartados sin aprobación de **30 minutos**, **10** a la vez por vendedor y rifa, **una** extensión de 30, devolver
+antes, volver a apartar en el acto, sin enfriamiento ni renovación automática; **la configuración es solo del Dueño**;
+lo ajeno solo como libre o no disponible; nada de carrito público, pagos en línea, documentos legales, Dueño como
+vendedor ni planes. **La validación legal pendiente para comercializar y operar sigue sin resolverse**: este encargo es
+técnico.
+
+**Lo que decidí yo** (ninguna de estas es una regla del dueño; cada una se puede cambiar con su motivo):
+
+| Qué | Cómo, y por qué |
+|---|---|
+| Inventario común | `tickets.seller_id` pasa a admitir nulo, con un CHECK: sin vendedor, solo `available` o `cancelled` y sin cliente, precio, venta ni abonos. Es la única forma de una sola identidad por boleta sin vendedor ficticio (que el encargo prohibía y que las reglas de cartera, D-198, habrían tratado como una persona) |
+| Apartados | **Tabla propia**, `ticket_holds`, no columnas en `tickets`: la boleta **no se modifica** al apartar, extender o devolver —ni bitácora de boleta ni disparadores de comisión por cada toma—, cada apartado tiene su identidad (`id` y la solicitud que lo creó) y su historia se conserva. Un índice parcial único impide dos abiertos por boleta |
+| Vigencia | `ended_at is null and expires_at > now()`, siempre con la hora de la base. El vencido lo cierra **quien vuelve a tocar** la boleta (`expired`); ninguna lectura espera a nadie. **Sin tarea programada**: el encargo pedía no depender de una |
+| Carreras | Cada operación sobre un apartado bloquea **la fila de la boleta**; el cupo se cuenta dentro de un cerrojo de aviso por (rifa, vendedor) (`pg_advisory_xact_lock`), así que peticiones paralelas del mismo vendedor se ponen en fila. Los lotes reutilizan `lock_ticket_batch` (orden por id, como BR-B07) |
+| Guardas en la tabla | `tickets_guard_inventory`: una sesión (`authenticated`/`anon`) no crea una boleta sin vendedor, no le quita el vendedor a una ni escribe `generation_run_id`; solo las funciones de la base mueven el inventario. `tickets_guard_hold`: con un apartado vigente, ningún `UPDATE` ni `DELETE` de la boleta pasa, salvo la venta de ese apartado. Viven en la tabla para cubrir también una RPC futura |
+| El generador | Una fila por generación (`ticket_generation_runs`) con su identificador de solicitud y su **avance confirmado**. Bloques de **5.000** en transacciones separadas, uno por petición del navegador: `authenticated` tiene un tope de 8 s por sentencia y un bloque cuesta ~0,5 s (medido). Cada bloque es un `insert … select` con anti-unión contra lo existente; el contador de códigos internos sube una vez por bloque. Un bloque repetido o adelantado responde con el avance real |
+| Orden de las combinaciones | Diario por diario: el navegador calcula la muestra con la **misma** fórmula que la base, sin pedirle filas |
+| Códigos internos | Los de siempre, `R001-000123`, desde el contador de la rifa. Una generación que pasaría de 999.999 se rechaza (I-161) |
+| Bitácora | Inicio + una fila por **bloque**; las boletas generadas **no** escriben `ticket.create` una a una (100.000 filas): `audit_tickets` se separó en dos disparadores y el de inserción se salta las que traen `generation_run_id`, que es su procedencia. Lotes: una fila con la lista de boletas, más la `ticket.update` de cada una |
+| Venta desde un apartado | `sell_ticket_hold` comprueba el apartado vigente, lo cierra (`sold`), pone el vendedor y llama a **`assign_ticket_row`**, la venta de siempre, en la misma transacción. En la pantalla, el mismo `AssignTicketsForm` con un `holdId` |
+| Permiso de configurar | Capacidad nueva `raffles.holds.manage`, en el catálogo de SQL y en `capabilities.ts`; el Dueño la tiene por tenerlas todas y **el Administrador no**, porque el encargo lo pedía así |
+| Lo que ve el personal | Las proyecciones `admin_*` (D-198) se ampliaron con la custodia —inventario común, apartada por quién y hasta cuándo, con un vendedor— y un filtro «Inventario». Siguen sin una sola columna de cartera; la prueba que lo vigila se amplió |
+| Lo que ve el vendedor | `seller_inventory_tickets` devuelve una disponibilidad (`free`, `held_by_me`, `mine`, `unavailable`) y deja en nulo el identificador y el vencimiento de lo ajeno: la privacidad está en la respuesta, no en la pantalla |
+| Motor de loterías | `match_lottery_result` deja fuera las boletas sin vendedor: la fotografía exige vendedor (`lottery_ticket_matches.seller_id` es NOT NULL) y no hay a quién avisar. Copiado de `0064` con ese filtro y nada más (comparado línea a línea) |
+| Quien deja de vender | Disparadores en `memberships` y `profiles` cierran sus apartados (`seller_inactive`) |
+| Pantallas | «Crear en lote» ofrece dos modos —«Escribir los números» y «Generar por rangos»— como **enlaces**, cada uno con su dirección; la ficha de la rifa resume su inventario y los apartados; «Inventario común» del vendedor va en el menú (no en la barra inferior, D-106) y «Mis boletas» avisa cuando hay libres |
+| Refresco | En «Inventario común» del vendedor —donde una boleta cambia de libre a apartada en minutos— se reutiliza `CatalogRefreshOnFocus`, ampliado con un intervalo (30 s) y con la hora de cada vencimiento. La cuenta atrás se ajusta a la hora de la base (`server_now`) y nunca pasa de lo que dura el apartado. Las pantallas del **personal** no se refrescan solas, como hasta hoy: se actualizan al navegar, la elegibilidad de un lote se vuelve a pedir al seleccionar y la base rechaza con su frase una operación sobre una boleta que cambió (BR-B06, BR-I23) |
+| Comisiones | Sin cambios: `recalc_seller_commission` ya devolvía sin hacer nada con un vendedor nulo, así que generar, apartar o recuperar no mueve ninguna ganancia; asignar una boleta a un vendedor la recuenta para él como cualquier cambio de vendedor |
+| Orden de la migración | Todo lo nuevo primero; el `ALTER TABLE tickets` y las claves foráneas hacia tablas vivas, **al final**, para que los cerrojos sobre tablas vivas duren lo mínimo (lo aprendido con la `0080`, D-241: una FK dentro de `create table` bloqueó escrituras de boletas 5,9 s) |
+
+**Medido** (`TEST_RESULTS`, «D-257»): 100.000 boletas en 20 bloques —el más lento, 0,52 s; la generación entera,
+~9 s, con una interrupción y su continuación— y `tickets` +47 a +73 MB según el espacio libre que ya tuviera la tabla;
+catálogo y listas del personal paginados en 20–300 ms con 100.000 boletas; lotes de 1.000 en ~0,3 s. **En paralelo**,
+con sesiones distintas: dos vendedores sobre la misma boleta (se la queda uno), muchas tomas simultáneas del mismo
+vendedor (no pasan el cupo) y una venta contra una recuperación, seis veces (siempre termina una sola). **En secuencia**,
+con el vencimiento forzado en la base: un apartado vencido no se extiende ni se vende, y una pantalla vieja no extiende,
+no devuelve ni vende el apartado nuevo de la misma boleta. El instante exacto en que una extensión y un vencimiento
+coinciden no se puede provocar desde una prueba: lo decide la fila bloqueada con la hora de la base.
+
+**Alternativas descartadas.** Un vendedor ficticio «Inventario» (prohibido por el encargo, y una persona falsa en cada
+regla de cartera); un estado nuevo en `inventory_status` («en inventario», «apartada») —confunde custodia con venta y
+obliga a tocar la máquina de estados y los reportes—; columnas de apartado en `tickets` —cada toma reescribiría la boleta
+y una solicitud vieja no se distinguiría de una nueva—; vencer con una tarea programada; generar las 100.000 en una sola
+transacción —el tope de 8 s y, si falla, se pierde todo— o en el navegador; una fila de bitácora por boleta generada;
+dar al Administrador la configuración.
+
+**Consecuencias.**
+
+- **Pendiente del dueño (I-209):** una boleta vendida desde un apartado y después **liberada** (BR-I14) queda con ese
+  vendedor sin vencimiento, como cualquier liberación. Se conservó la regla de siempre.
+- **Espacio (I-210):** 100.000 boletas ocupan de 47 a 73 MB de la base; en el plan gratuito de Supabase (500 MB) eso
+  hay que mirarlo antes de generar volúmenes así en producción.
+- **Publicar `0081`** tomará al final un bloqueo exclusivo sobre `tickets` —el `ALTER TABLE` valida el CHECK nuevo
+  recorriendo la tabla— y cerrojos de escritura mientras crea sus índices y sus FK. **Su duración no se midió** con
+  escrituras en curso, como se hizo con la `0080`. Mientras nadie genere boletas sin vendedor, el código servido hoy no
+  encuentra ninguna; las funciones `admin_*` ganan columnas y un parámetro con valor por omisión. Esa compatibilidad
+  **está razonada, no ensayada** contra el código servido. Las dos cosas se comprueban al preparar la publicación, que
+  **no está autorizada**. `verify:remote` ya conoce las 16 funciones nuevas.
+- Un carrito público futuro tiene que usar `ticket_holds`; no puede inventar otra disponibilidad (BR-I30).
+
+---

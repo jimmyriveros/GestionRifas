@@ -1,6 +1,9 @@
 # REGLAS DE NEGOCIO
 
-- **Versión:** 1.45 · **Estado:** normativo · **Actualizado:** 2026-10-01 (§12.j: las reglas del cierre de cuentas,
+- **Versión:** 1.46 · **Estado:** normativo · **Actualizado:** 2026-10-19 (§6 y §7: el **inventario común**, la
+  generación por rangos y los apartados —D-257, migración `0081`, **solo en local**—: **BR-N15..BR-N18** y
+  **BR-I17..BR-I31** nuevas; ninguna regla anterior cambia, y queda una decisión pendiente del dueño en §7, I-209).
+  Antes, 2026-10-01 (§12.j: las reglas del cierre de cuentas,
   **en producción**). Antes, 2026-09-30, por la noche (§12.j: **BR-Z20, cumplida en
   la rifa activa** —el dueño confirmó que no hubo premios pagados en los 25 sorteos sin resultado guardado, D-243—).
   Antes, ese mismo día, al final (§12.j: **BR-Z19..BR-Z21** —la
@@ -88,9 +91,9 @@
   no una advertencia. Lo que D-209 añade a §12.d —Bre-B y «Otros» en BR-M03, BR-M04 y BR-M08, y
   **BR-M10** entera— está **en producción desde el 2026-09-19**: `0073` y `0074` a las 17:53 UTC y su
   código, `6401bd0`, a las 17:57 UTC. Hasta esa tarde vivió solo en local.
-- La sección **12.i (BR-J)** es la única que describe algo que **todavía no está en el proyecto
-  real**: las migraciones `0058` a `0063` —contrato, panel, motor y transición, entregas 1 a 4— viven
-  **solo en local**. Promoverlas y convertir la rifa real es la Entrega 5.
+- Lo que **todavía no está en el proyecto real** son **BR-N15..BR-N18** y **BR-I17..BR-I31** (D-257, migración
+  `0081`): viven **solo en local**, y cada fila lo dice en su columna. La sección **12.i (BR-J)**, que esta nota
+  señalaba antes como la única pendiente, rige en producción desde el 2026-09-17 (la entrada de esa fecha arriba).
 
 ---
 
@@ -334,6 +337,10 @@ negocio. El motor conserva su rama de cambio de vendedor porque cubre las boleta
 | BR-N12 | **Las boletas se pueden importar desde un archivo CSV o JSON.** La rifa y el vendedor los pone la pantalla. Cada fila lleva los dos números y puede añadir cliente, pero en ese caso **nombre y celular son obligatorios juntos**. Siempre hay vista previa y confirmación antes de guardar. **Acotada el 2026-09-14 (D-198):** los dos portales importan solo boletas sin vender; una fila con cliente se aparta y se rechaza (BR-Q07). | C, S, D | post-9 |
 
 | BR-N14 | **Una fila del archivo puede traer el abono ya cobrado de esa boleta.** Se escribe en miles («20»), en pesos («20.000», «20000») o con la palabra **«Cancelado»**, que vale el precio completo de esa boleta. El abono es de SU boleta y **no se reparte** entre las demás del cliente. Exige cliente, porque solo se abona una boleta vendida. **Suspendida el 2026-09-14 (D-198):** ningún portal importa abonos; la lectura de la columna se conserva para reactivarla (BR-Q07). | C, S, D | post-9 |
+| BR-N15 | **Generación por rangos (Dueño y Administrador).** Se escriben un rango de números diarios y otro de semanales, los dos **inclusivos**, y se crean **todas** sus combinaciones, diario por diario: de 00 a 02 por 10 a 11 salen 00/10, 00/11, 01/10, 01/11, 02/10 y 02/11. **El ancho es explícito**: los dos extremos de un rango tienen la misma cantidad de cifras (de 1 a 4) y todos sus números la conservan —de 007 a 010 son 007, 008, 009 y 010, nunca 7, 8, 9 y 10—; un rango al revés o con anchos distintos se rechaza con su frase. Las boletas nacen **en el inventario común** (BR-I17), `available` y sin vendedor, y solo en una rifa en borrador o activa. BR-N04 sigue entera: una combinación que ya existe —también anulada (BR-N08)— **no se crea otra vez ni se toca**; no hay unicidad por número suelto (BR-N07). La creación manual, la creación en lote y la importación no cambian. | C, S, D | post-9 · **solo en local** |
+| BR-N16 | **Hasta 100.000 combinaciones por generación**, y es un **tope técnico**, no comercial ni de la rifa: más se rechaza antes de crear nada, diciendo cuántas salen y cuál es el máximo. Una rifa puede recibir varias generaciones. Además, el contador del código interno de la rifa no pasa de **999.999** (I-161): una generación que lo superaría se rechaza entera. | C, S, D | post-9 · **solo en local** |
+| BR-N17 | **Antes de confirmar se ve qué va a pasar**: los dos rangos, cuántas combinaciones salen, cuántas ya existen —y cuántas de esas creó una generación anterior—, una muestra de las primeras y las últimas, y a dónde van. **Nunca se piden ni se pintan las 100.000**: la pantalla calcula la muestra, la base da los recuentos y las que ya existían se consultan **paginadas** en el detalle de la generación. | C, S, D | post-9 · **solo en local** |
+| BR-N18 | **Una generación sobrevive a una interrupción sin duplicar ni engañar.** Es una fila propia con su identificador de solicitud: confirmarla dos veces devuelve la misma. Se procesa en **bloques de 5.000**, cada uno su propia transacción, y cada bloque deja confirmado su avance; lo creado se queda aunque se corte la conexión, y se continúa **desde el último avance confirmado**. Un bloque repetido o adelantado responde con el avance real en vez de crear nada. Al terminar se informa cuántas se crearon y cuántas ya existían, distinguiendo las que creó **una generación anterior** —por ejemplo, un intento que se repite con los mismos rangos— de las que llegaron por otra vía: escritas a mano, en lote o importadas. | C, S, D | post-9 · **solo en local** |
 
 **BR-N12 en detalle** (migraciones `0019` y `0021`; D-081 y D-087). La importación **no añade ni relaja ninguna regla
 de boletas**: valida con `validateBulkRows` —el mismo motor que la carga manual— y guarda por los
@@ -437,6 +444,41 @@ Ejemplos normativos:
 | BR-I14 | Una boleta vendida **puede liberarse** —volver a `available`, sin cliente ni venta— cuando el cliente desiste antes de abonar nada: exige rifa **activa** y **ninguna** fila en `payment_allocations` ni en `lottery_ticket_matches`. **Desde el 2026-09-14 (D-198), solo la libera su vendedor** (BR-Q06). | C, S, D | post-9 |
 | BR-I15 | Una boleta vendida registra si su **paz y salvo** —el desprendible— ya se entregó físicamente al cliente. Lo marca **solo el vendedor dueño** de la boleta, es **independiente del pago** y vuelve a pendiente si la boleta cambia de cliente o se libera. | C, S, D | post-9 |
 | BR-I16 | **Los números de una boleta con coincidencias no cambian.** Una boleta que tenga cualquier fila en `lottery_ticket_matches` deja de admitir un cambio de `daily_number` o `weekly_number` **por ninguna vía**: ni la RPC del personal, ni una política de `UPDATE`, ni una RPC futura, ni la service role. Lo garantiza un **disparador** sobre `tickets`, no una comprobación dentro de una función, acompañado de uno **diferido** que vuelve a mirar al COMMIT. Es la misma condición que ya usan BR-I13 y BR-I14, aplicada a los números: una boleta que hace parte de un resultado registrado no se retoca. **Y la carrera está cerrada** (I-134, migración `0068`): un disparador de restricción **diferido** sobre `lottery_ticket_matches` exige, al COMMIT, que `matched_number` sea el número de la boleta en `match_field`, así que la intercalación en la que las dos operaciones confirman **hace fallar al motor sin escribir nada** en vez de dejar una fotografía incoherente. El motor **no se tocó**: la defensa vive en su tabla. | C, S, D | post-9 |
+| BR-I17 | **Inventario común.** Una boleta **sin vendedor** (`seller_id` nulo) es del inventario común de su rifa. Solo puede estar `available` o `cancelled`, y nunca con cliente, precio, venta ni abonos: lo garantiza un CHECK. **No hay vendedor ficticio**: la boleta es una sola, con su identidad, pase por quien pase. Tener vendedor **no es** estar `assigned`, que sigue significando vendida a un cliente (BR-I05). Las boletas que ya existían conservan su vendedor y su situación; ninguna pasa sola al inventario común. Una boleta del inventario común no entra en las coincidencias de lotería: todavía no es de nadie. | C, S, D | post-9 · **solo en local** |
+| BR-I18 | **Asignar a un vendedor** (Dueño y Administrador): pasa boletas **libres** del inventario común a un vendedor activo de la organización, en lotes de hasta 1.000 y **todo o nada** (BR-B07). **No vencen ni ocupan cupo de apartados**: quedan `available` con ese vendedor hasta que las venda o el personal las recupere, sin pasar otra vez por aprobación. Una apartada (BR-I23) o de una rifa cerrada no se asigna. Repetir la petición no cambia nada: las que ya son de ese vendedor cuentan como hechas. Desde ahí valen las reglas de siempre, también las del catálogo público (BR-K). | C, S, D | post-9 · **solo en local** |
+| BR-I19 | **Recuperar al inventario común** (Dueño y Administrador): devuelve boletas **disponibles y nunca vendidas** —sin cliente, sin precio de venta y sin ninguna fila en `payment_allocations`— de una rifa en borrador o activa, todo o nada. **No toca** ventas, clientes, pagos, comisiones ni historial. Contra una venta simultánea, la base bloquea la fila: si la venta confirma primero, la recuperación lo ve y no cambia nada. **Solo las funciones de la base** mueven una boleta desde o hacia el inventario común: una sesión no puede crear una boleta sin vendedor ni quitarle el vendedor a una (disparador `tickets_guard_inventory`). | C, S, D | post-9 · **solo en local** |
+| BR-I20 | **El catálogo interno del vendedor** («Inventario común»): busca entre las boletas de las rifas **activas** de su organización por número diario, por semanal o por los dos, con coincidencia parcial (BR-N11) y paginado. Por omisión enseña **solo las libres**; con «Mostrar: Todas», también las suyas y las que no puede tomar (BR-I21). **Antes de apartar ve los dos números**, cada uno con su nombre: un número suelto se repite en varias boletas (BR-N07). | C, S, D | post-9 · **solo en local** |
+| BR-I21 | **Lo ajeno solo se ve como «No disponible».** De una boleta que no es libre ni suya —de otro vendedor, apartada por otro o vendida—, el vendedor sabe que existe y que no la puede tomar: la base **no devuelve** su vendedor, su cliente, su venta, su pago ni su identificador. Las suyas dicen «En tus boletas» y las que tiene apartadas, «Apartada por ti». El **personal** sí ve quién tiene apartada una boleta y hasta qué hora —es inventario, no cartera— y sigue sin ver clientes, precios, pagos ni ganancias (D-198, BR-Q01). | C, S, D | post-9 · **solo en local** |
+| BR-I22 | **La disponibilidad la decide la hora de la base.** Un apartado está vigente mientras no ha terminado y `expires_at > now()`. Toda lectura trata uno vencido como libre **en el acto**, sin esperar a ningún proceso, y quien vuelve a tocar la boleta lo cierra como `expired`. Ningún programador ni reloj del navegador decide: la cuenta atrás de la pantalla solo informa. | S, D | post-9 · **solo en local** |
+| BR-I23 | **Una boleta apartada no se toca.** Mientras su apartado está vigente, ninguna modificación ni borrado de la boleta pasa —asignarla, anularla, eliminarla, cambiar sus números—, venga de donde venga: lo impide el disparador `tickets_guard_hold`. Solo la venta **de ese apartado** (BR-I26) la mueve. | C, S, D | post-9 · **solo en local** |
+| BR-I24 | **Apartar** (vendedor, sin aprobación): la boleta queda a su cargo el tiempo que fija la rifa para un apartado —**30 minutos** si nadie lo cambió (BR-I27)—, con un **cupo** de apartados vigentes por vendedor y rifa —**10** si nadie lo cambió—. Se puede pedir **una sola vez** 30 minutos más, antes de que venza, y se suman al vencimiento que tenía. Se puede **devolver** antes de tiempo. Al vencer o devolverse vuelve al inventario común, y **el mismo vendedor puede apartarla otra vez en el acto**: sin espera y sin renovación automática. | C, S, D | post-9 · **solo en local** |
+| BR-I25 | **Cada apartado es una custodia propia, con su identificador.** El plazo empieza cuando la base confirma. **Repetir la misma solicitud** —recargar, otra pestaña, una respuesta perdida— devuelve el **mismo** apartado con el **mismo** vencimiento: no lo reinicia. Pedir los 30 minutos, devolver o vender exigen el identificador del apartado **vigente**: una pantalla vieja no extiende, no devuelve y no vende un apartado posterior de la misma boleta, ni siquiera del mismo vendedor. | C, S, D | post-9 · **solo en local** |
+| BR-I26 | **Vender desde un apartado es la venta de siempre** —cliente existente o nuevo, fecha, precio y rebaja (BR-P), sin abono mínimo nuevo— y **solo** si ese apartado sigue vigente en la base: con uno vencido se rechaza aunque la pantalla siga abierta. La venta termina el apartado (`sold`), pone la boleta a nombre del vendedor y **libera su cupo**. Abrir el formulario **no detiene** el reloj. Quien deja de vender —membresía o perfil inactivo— pierde sus apartados en el acto (`seller_inactive`). | C, S, D | post-9 · **solo en local** |
+| BR-I27 | **La duración y el cupo los configura el Dueño, por rifa** (capacidad `raffles.holds.manage`; el Administrador los ve y no los cambia). Duración de 5 a 180 minutos; cupo de 0 a 100, y con 0 nadie aparta. **Valen para los apartados nuevos**: los vigentes conservan su vencimiento, y bajar el cupo no quita ninguno —solo impide apartar otros hasta quedar por debajo—. Los 30 minutos de más no se configuran. | C, S, D | post-9 · **solo en local** |
+| BR-I28 | **La base resuelve las carreras.** Dos vendedores sobre la misma boleta: el segundo espera el cerrojo de la fila y encuentra el apartado del primero. Peticiones simultáneas del mismo vendedor: un cerrojo por (rifa, vendedor) las pone en fila y el cupo se cuenta con todas dentro, así que nunca se supera. Los 30 minutos contra el vencimiento: se decide con la fila bloqueada y la hora de la base. Recuperar o devolver contra vender: gana la primera en confirmar, y la otra no cambia nada. | S, D | post-9 · **solo en local** |
+| BR-I29 | **Solo en una rifa activa** se aparta, se piden los 30 minutos o se vende desde un apartado. Solo aparta un **vendedor** activo de la organización: el personal entrega lotes, no aparta. Una persona inactiva no aparta ni sigue operando con una sesión anterior (BR-A04), y nada cruza organizaciones. | S, D | post-9 · **solo en local** |
+| BR-I30 | **Una sola disponibilidad.** Una boleta del inventario común —libre o apartada— **no aparece** en el catálogo público de ningún vendedor, que sigue publicando solo boletas propias (BR-K). Un futuro carrito o apartado público **tendrá que usar estos mismos apartados**, no una disponibilidad paralela; no se construye ahora. | S, D | post-9 · **solo en local** |
+| BR-I31 | **Auditoría sin cartera.** Quedan en `audit_logs` el inicio de cada generación y **una fila por bloque** —no una `ticket.create` por boleta generada: el origen lo dice `generation_run_id`—, una fila por lote al asignar y al recuperar, con la lista de boletas, cada apartar, pedir los 30 minutos, devolver y vender, y cada cambio de la configuración. Ninguna añade clientes, precios ni pagos a lo que ya registraba la venta de siempre. | D | post-9 · **solo en local** |
+
+**El inventario común en una tabla (BR-I17..BR-I31, D-257, migración `0081`).** Tener vendedor es **custodia**, no
+un estado de inventario: la columna `inventory_status` y su máquina de estados no cambian.
+
+| Situación | `seller_id` | Apartado vigente | `inventory_status` | Quién puede hacer qué |
+|---|---|---|---|---|
+| Libre en el inventario común | nulo | no | `available` | El personal la asigna a un vendedor; un vendedor la aparta |
+| Apartada | nulo | sí, de un vendedor | `available` | Solo ese vendedor: venderla, pedir los 30 minutos o devolverla. Nadie más la toca (BR-I23) |
+| Entregada a un vendedor | el vendedor | — | `available` | El vendedor la vende, como siempre; el personal la recupera |
+| Vendida | el vendedor | — | `assigned` | Las reglas de siempre: abonos, corrección de cliente (BR-I13), liberación (BR-I14) |
+| Anulada | nulo o el vendedor | — | `cancelled` | Nadie: estado final, y su combinación queda reservada (BR-N08) |
+
+**Lo que no cambia.** Las boletas que ya existían, las ventas, los clientes, los abonos, las comisiones, los permisos
+y los recorridos actuales; la aprobación de las boletas que crea un vendedor; la anulación, la eliminación y el cambio
+de vendedor (que sigue siendo solo entre vendedores: una boleta del inventario común se **asigna**, BR-I18).
+
+> **Decisión pendiente del dueño (I-209).** Una boleta que un vendedor vendió desde un apartado y después **libera**
+> (BR-I14) vuelve a `available` **con ese vendedor**, como cualquier liberación: queda a su cargo sin vencimiento, igual
+> que una entregada. BR-I14 no distingue de dónde vino la boleta, y el encargo de D-257 no dice si debería volver al
+> inventario común. Se conservó la regla de siempre; el personal puede recuperarla (BR-I19).
 
 **BR-I12 y BR-I13 no dicen lo mismo, y la diferencia importa.** BR-I12 es el disparador
 `tickets_protect_client_change` de `0004`: protege el **saldo**, así que mira los pagos **activos** y
@@ -568,6 +610,10 @@ estricta: además pide rifa activa, cero filas en `payment_allocations` y cero c
 
 Cualquier transición no listada se rechaza en el trigger `tickets_validate_status_transition`.
 
+**La custodia no es un estado** (D-257). Asignar una boleta del inventario común, recuperarla o apartarla no cambia
+`inventory_status`, que sigue `available`: lo que cambia es `seller_id` o un apartado en `ticket_holds`. Vender desde
+un apartado es la transición de siempre, `available → assigned` (BR-I26).
+
 ---
 
 ## 7.b Selección múltiple y acciones masivas (BR-B)
@@ -585,6 +631,7 @@ Añadidas después de la Fase 9, a petición del usuario. Detalle de las decisio
 | BR-B06 | Antes de ejecutar, la pantalla dice cuántas boletas admiten la acción y **cuáles no y por qué**. Si una sola no la admite, la acción se deshabilita para el grupo entero. | C, S | post-9 |
 | BR-B07 | **Todo o nada.** El servidor revalida rol, organización, propiedad y estado de cada boleta con las filas bloqueadas; si falta una sola condición, no se modifica ninguna. Nunca hay resultados parciales silenciosos. | S, D | post-9 |
 | BR-B08 | Toda acción masiva queda auditada dos veces: la fila de cada boleta (`ticket.cancel`, `ticket.assign_client`, `ticket.update`, `ticket.delete`) y una del lote (`ticket.bulk_*`) con el recuento y el motivo. En una eliminación, el detalle —rifa, vendedor, id y los dos números— se guarda **antes** de borrar. | D | post-9 |
+| BR-B09 | **Dos acciones de lote más, del inventario común** (D-257): **asignar a un vendedor** (BR-I18) y **recuperar al inventario común** (BR-I19). Siguen BR-B01, BR-B06 y BR-B07 —1.000 como máximo, qué admite cada boleta y por qué, todo o nada—, y su lote se anota como `ticket.inventory_assign` y `ticket.inventory_recover`, junto a la `ticket.update` de cada boleta. Una boleta apartada no admite **ninguna** acción de lote (BR-I23), y una del inventario común no se «cambia de vendedor»: se asigna. | C, S, D | post-9 · **solo en local** |
 
 > **Decisión pendiente:** `approve_tickets`, anterior a BR-B07, omite las boletas que ya no están
 > pendientes y puede producir un resultado parcial; la interfaz evita ofrecer ese lote, pero la base

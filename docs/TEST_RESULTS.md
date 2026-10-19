@@ -13,7 +13,8 @@ Un error corregido documentado es información; ocultarlo es deuda.
 
 | Fase | Unitarias | Base de datos | E2E | Verify | Estado |
 |---|---|---|---|---|---|
-| **Post-9 vigente (Publicación de D-253 y D-254: `b1f8dc1` EN PRODUCCIÓN, sin migración ni pausa, 2026-10-11, 18:11–18:13 UTC; Auth sin tocar)** | CI del PR (`38162104280`) sobre `b1f8dc1`: ✅ 2/2, 109 archivos; en `main`, run **`38162750164`** (`push`): ✅ **2/2** (18:11:13–18:19:08 UTC), **2.218/2.218** unitarias y **1.573 ✅ y 1 omitida** de base | En el CI: **1.573 ✅ y 1 omitida**. Producción en `0080`; `verify:remote` **58/58** antes y después | En vivo, todo en verde antes y después, con las huellas de D-253 y D-254 ausentes y presentes | ✅ | ✅ **Publicado**; P3–P8 pendientes |
+| **Post-9 vigente (D-257: inventario común, generación por rangos y apartados, migración `0081`, solo en local, 2026-10-19)** | **2.234/2.234** en 110 archivos (+16, `inventory-rules`) | **1.613 ✅ y 1 omitida** en 66 archivos (+40: `common-inventory` 36 y `common-inventory-volume` 4, con 100.000 boletas) sobre la base recreada con las 81 migraciones | Nuevas **7/7**; completa **1.066/1.070** en 1,1 h, con la huella igual antes y después: `pausa-publicacion:185` (la `0081` aún sin commit, como en D-241; después del commit, 4/4), I-179, I-148 e I-090, contrastadas | ✅ (los 2 avisos de siempre) | ✅ Solo en local; sin push ni despliegue |
+| Post-9 anterior (Publicación de D-253 y D-254: `b1f8dc1` EN PRODUCCIÓN, sin migración ni pausa, 2026-10-11, 18:11–18:13 UTC; Auth sin tocar) | CI del PR (`38162104280`) sobre `b1f8dc1`: ✅ 2/2, 109 archivos; en `main`, run **`38162750164`** (`push`): ✅ **2/2** (18:11:13–18:19:08 UTC), **2.218/2.218** unitarias y **1.573 ✅ y 1 omitida** de base | En el CI: **1.573 ✅ y 1 omitida**. Producción en `0080`; `verify:remote` **58/58** antes y después | En vivo, todo en verde antes y después, con las huellas de D-253 y D-254 ausentes y presentes | ✅ | ✅ **Publicado**; P3–P8 pendientes |
 | Post-9 anterior (Preparación de D-253 y D-254 sobre `c13d831`: la rama integra `main` sin cambiar su árbol, 2026-10-11; nada publicado) | **2.218/2.218** en 109 archivos, sobre la integración | Sin repetir: el árbol es el de `cc7e96a`, con **1.573 ✅ y 1 omitida** el 2026-10-08 | Acceso, invitaciones y el ojo, escritorio y móvil: **77/77**. La completa del mismo código, **1.061/1.063** el 2026-10-08 (I-090, I-075) | ✅ `verify` | Producción, solo leída: `c13d831` servido, `verify:remote` 58/58, registro público abierto |
 | Post-9 anterior (Publicación de D-255 y D-256: `c13d831` EN PRODUCCIÓN, sin migración ni pausa, 2026-10-09, 00:09–00:13 UTC; desde una rama aislada, sin D-253 ni D-254) | Candidato aislado: **2.069/2.069**; CI del PR (`37862503137`) sobre `c13d831`: ✅ 2/2, **2.069/2.069**; CI de `main` (`37863343304`): ✅ **2/2** (00:09:55–00:17:54): **2.069/2.069** unitarias y **1.573 ✅ y 1 omitida** de base | Candidato y CI del PR: **1.573 ✅ y 1 omitida**. Producción en `0080`; `verify:remote` **58/58** antes y después | Candidato aislado, una sola pasada: **1.050/1.052**, con I-075 e I-090 contrastados; en vivo, el ojo en un navegador sin sesión, todo en verde | ✅ | **EN PRODUCCIÓN**; la revisión del dueño, **pendiente** |
 | Post-9 anterior (D-256: el ojo también en «Nueva contraseña» y «Cambiar contraseña», `PasswordInput`, solo en local, sin migración, 2026-10-08) | **2.218/2.218** en 109 archivos (+8: `mostrar-contrasena-nueva`, **las 8 fallan con los formularios anteriores**); las de D-255 e I-204, sin cambios | **1.573 ✅ y 1 omitida** sobre siembra recién restaurada | Nuevas **3/3** —**fallan con los anteriores**— y las 5 de D-255, **8/8**; completa **1.061/1.063** (56,0 min): I-075 e I-090 | ✅ `verify` (los 2 avisos de lint de siempre) | ✅ Solo en local |
@@ -18913,3 +18914,99 @@ Autorización expresa del dueño para P1–P2 de `DEPLOYMENT` §3.3.h; el regist
 | Comprobación de que todo sigue en producción (2026-10-16, ~22:24 UTC, solo lectura) | ✅ `list_deployments`: el de producción sigue siendo `dpl_8v5s7XD…` (`b1f8dc1`), sin despliegues después; candidato a reversión, `dpl_DpnW…`. `en-vivo.mjs despues`: todo en verde —`60647d464acc` servido, `/auth/confirm` → `/login?error=auth_callback`, el `next` hostil no llega al formulario, el ojo y lo anterior en su sitio—. `/auth/v1/settings`: `disable_signup: true`. `verify:remote`: **58/58**. Rate Limits: **30 por hora**, leído por el dueño | — | — |
 | P6 y P5, el dueño en el panel (2026-10-12) | SMTP propio con Gmail y, a continuación, las dos plantillas de D-254 pegadas. **Sin comprobación desde fuera**: `/auth/v1/settings` no enseña ni el SMTP ni las plantillas; las prueba P8 | — | — |
 | CI de `main` (run `38162750164`) | run **`38162750164`** (`push`): ✅ **2/2** (18:11:13–18:19:08 UTC), **2.218/2.218** unitarias y **1.573 ✅ y 1 omitida** de base | — | — |
+
+---
+
+## D-257: inventario común, generación por rangos y apartados (2026-10-19; solo en local, migración `0081`)
+
+Encargo del dueño. Pila local (Supabase en Docker, `next dev` en `localhost:3000`); producción, **sin tocar ni leer**.
+Las cuentas son las del seed.
+
+### a. Línea base, antes de tocar nada
+
+| Comando | Resultado |
+|---|---|
+| `npm run test:db` | ✅ **1.573 + 1 omitida** |
+| `npm run verify` | ✅ **2.218/2.218** unitarias; lint con los 2 avisos de siempre; build |
+
+### b. Errores encontrados, en orden
+
+| Qué | Cómo se vio | Corrección |
+|---|---|---|
+| Docker apagado | `supabase start` no conectaba | Docker Desktop arrancado |
+| Git Bash reescribía las rutas de `docker cp` y de `psql` | Rutas `C:/Program Files/Git/…` dentro del contenedor | `MSYS_NO_PATHCONV=1` |
+| **La copia del motor de loterías corrompió la migración**: `String.replace` con un texto de reemplazo interpreta `$$` y `$'` | La `0081` no aplicaba; el cuerpo copiado tenía trozos repetidos | Reparada y vuelta a copiar con una **función** de reemplazo; comparada línea a línea con la `0064`: solo cambian los dos filtros `t.seller_id is not null` |
+| `column t.generation_run_id does not exist` al crear `admin_ticket_detail` | Una función `language sql` valida su cuerpo al crearse, y la columna se añade al final de la migración | Pasada a `plpgsql` |
+| Una sonda leía `ticket_holds` como `authenticated` | `permission denied` | Era lo esperado (I-111): la sonda se reescribió para leer por las funciones |
+| Los tipos generados por la CLI pierden el `\| null` y las relaciones de las vistas | Diferencias en `database.types.ts` | Mezcla solo de los bloques nuevos, con la nulabilidad escrita a mano |
+| `ticketLabel` llamado con argumentos sueltos, y un componente que no existía | `tsc` | `ticketLabel({…})` y `TicketNumbersCell` |
+| «1 boleta apartadas» | Al leer los textos | Una función para la concordancia, también en la frase de la base |
+| Limpieza de la suite de base: las coincidencias son inmutables (BR-L11); una programación de otra pasada chocaba; una búsqueda devolvía `0095/00` antes que `95/00`; el aviso de `pg` por consultas en paralelo en el mismo cliente | Fallos de la propia suite | Disparador apagado **solo** dentro de la transacción de limpieza; limpieza por la fecha propia de la suite; búsqueda exacta; consultas en serie (`idsDe`) |
+| Primer `test:db` completo: **5 fallos** fuera de la suite nueva —las columnas de `admin-privacy`, la lista de funciones `admin_*`, la lista blanca de I-078, la nota de reversión y J1-08— | `npm run test:db` | Las cinco listas ampliadas con lo nuevo; la nota de reversión, escrita; J1-08 fija que el Administrador **no** tiene `raffles.holds.manage` |
+| En el navegador: la vista previa decía «Se crearán hasta 8 boletas» y el botón, «Generar 2 boletas» | Generando 900–903 × 7–8 con 900–902 × 7–8 ya creadas | El título cuenta las que se crean y el aviso, de dónde salen (D-172) |
+| «Generar 0 boletas», desactivado, cuando no había nada nuevo | Al repetir los mismos rangos | Sin botón: el título ya lo dice |
+| «El apartado ahora vence a las 02:27 p. m..» | El aviso tras pedir los 30 minutos | Sin el punto de más; una unitaria lo vigila en todo el módulo |
+| **«Quedan 31 minutos»** en un apartado de 30 recién hecho | El reloj de la pantalla daba un tic cada 15 s y redondea hacia arriba | El reloj se ajusta a la hora de la base (`server_now`) en cada lectura y nunca pasa de la duración del apartado |
+| «Con vendedores» contaba solo las disponibles | Al leer la ficha de la rifa | «Con vendedores, sin vender»: las tres cifras suman las «Disponibles» |
+| Las tres acciones de cada apartado, y «Cambiar» en la ficha de la rifa, se oían igual | Revisión de nombres accesibles | `sr-only` con la boleta o con lo que se cambia (D-114) |
+| Cinco textos de error escritos sueltos en el código | Revisión del Anexo B | A `copy.ts` |
+| Las dos suites de base del inventario **no borraban su bitácora** | `audit_logs` después de correrlas | Borran la de sus boletas, rifas, generaciones, clientes y pagos, y los lotes que nombran sus boletas (D-233). Tras el arreglo solo quedan las 4 filas de membresías del seed que dejan también las demás suites |
+| El primer `npm run db:reset` falló: `dial tcp 127.0.0.1:54322: i/o timeout` al recrear la base | La base quedó recreada y **vacía** | Entorno, no código: repetido, aplicó las 81 migraciones desde cero, `0081` incluida |
+| En el panel del navegador (oculto), un desplegable cerrado tapaba el botón del diálogo | `elementFromPoint` devolvía la lista con `data-state="closed"` y su animación de salida sin terminar | Del panel, no de la aplicación: el panel no dibuja si está oculto. En Playwright no pasa |
+| **La primera E2E completa se quedó sin servidor** a los 7 min (19:04:28 UTC): `next dev` murió con un pánico de Turbopack —«Restore of All for task … failed in another thread: restoring failed»—, salida `3221226505` (`0xC0000409`) | 83 ✅ y, desde la prueba 85, `net::ERR_CONNECTION_REFUSED` en todas | Entorno, no código: la misma familia que el corte del 2026-10-02 y la trampa de `HANDOFF` sobre la compactación de la caché. Pasada detenida; servidor reiniciado y calentado (47 pantallas); base sembrada otra vez; E2E completa relanzada **sobre el código final** |
+| «Mis boletas» entera caía si fallaba la lectura del aviso del inventario común, y con el cupo en 0 ofrecía «Buscar y apartar» | Revisión del diff, mientras corría esa pasada | La lectura falla en silencio, como `getWhatsappSettings` —la llamada queda en el registro del servidor, D-251—, y el aviso cuenta solo las rifas donde se puede apartar. `tsc` y `eslint` de lo tocado, limpios |
+
+### c. Comprobaciones
+
+| Comando | Resultado | Errores encontrados | Correcciones |
+|---|---|---|---|
+| `npx vitest run tests/unit/inventory-rules.test.ts` | ✅ **16/16** | — | — |
+| `npx vitest run --config vitest.db.config.mts` de las dos suites del inventario | ✅ **40/40** (36 + 4) en 15 s | La bitácora sin borrar (arriba) | Corregido y repetido: 36/36 |
+| `npx playwright test` de las dos E2E nuevas | ✅ **7/7** a la primera (5 de escritorio y 2 de móvil, 1,1 min); después, 0 filas suyas en la base | — | — |
+| `npm run verify` | ✅ **2.234/2.234** en 110 archivos (+16); lint, 0 errores y los 2 avisos de siempre; build con las tres rutas nuevas | — | — |
+| `npm run db:reset` (segundo intento) + `npm run seed:local` + `npm run test:db` | ✅ **1.613 + 1 omitida** en 66 archivos, 277,6 s (+40) | — | — |
+| Primera E2E completa (18:57 UTC) | ❌ **Cortada por el entorno**: 83 ✅ y, desde la prueba 85, conexión rechazada (arriba). La primera, `back-navigation:25`, agotó su minuto con el servidor recién compilado: la firma de **I-075** | El pánico de Turbopack | Pasada detenida y relanzada entera |
+| `db:reset` + `seed:local`, `next dev` reiniciado y **calentado** (`build/inventario-comun/calentar.mjs`: las 45 pantallas de siempre más las dos nuevas; 3 por encima de 10 s, todas compilaciones), `db:reset` + `seed:local` y `npx playwright test` (19:17–20:22 UTC), con la huella del código **igual antes y después** (`61cd895b…`) | ⚠️ **1.066/1.070** en 1,1 h, una sola pasada. Las 7 nuevas, en verde; `back-navigation:25` (I-075), en verde | Los 4 fallos, uno por uno, abajo | — |
+| `pausa-publicacion.spec.ts:185` | «El código de 913cbe9 espera la base en 0080, y está en 0081: no son pareja». La prueba compara la última migración de la base con la del commit `HEAD`, y la `0081` todavía no estaba en ningún commit; el servidor, además, fija su build con `HEAD` al arrancar. **Es el mismo caso de D-241** con la `0080` | — | Se repite después del commit, con el servidor reiniciado (fila siguiente a las de este bloque) |
+| `premios-ganados.spec.ts:164` (vendedor) | Tras `reload()`, `goBack()` no navegó: la firma de **I-179**. Aislada, 1 de 3. **Medido en bloques sobre el mismo servidor**: con el código final, **0 de 10**; con el menú del vendedor de antes del encargo —el único archivo de esta entrega que pisa esa pantalla, por «Inventario común»—, **1 de 10**. Tasas equivalentes | — | Ninguna: anterior y ajena |
+| `premios-ganados.spec.ts:443` (personal) | El resumen se quedó en 3 premios en vez de 38 tras Atrás: la firma de **I-148** (dos entradas iguales en el historial). Aislada, 1 de 3. Recorre solo código que esta entrega no tocó: layout, página y componentes del portal administrativo | — | Ninguna: anterior y ajena |
+| `ventas-por-fecha.spec.ts:163` | «55 frente a < 26»: la firma de **I-090**, con las mismas cifras de siempre. **Sobre siembra limpia, en verde** | — | Ninguna: depende de lo que acumulan las demás suites |
+| Después de la completa, dos cambios de forma —el aviso de «Inventario común» no se pinta con 0 libres, y Prettier en `TicketGenerator.tsx` (una línea de `import`) y en la E2E nueva (espacios)— | Las 7 E2E del inventario, **7/7** sobre siembra limpia; `npm run verify` con el servidor de desarrollo detenido: ✅ **2.234/2.234**, lint 0 errores y los 2 avisos de siempre (`DataTable`, `BulkTicketCreator`), build | — | — |
+| `pausa-publicacion.spec.ts` entera, **después del commit de esta entrega**, con `next dev` reiniciado y siembra limpia | ✅ **4/4**, `:185` incluida | — | — |
+
+### d. Volumen: 100.000 boletas (`tests/db/common-inventory-volume.test.ts`)
+
+Dos pasadas el mismo día; el informe queda en `build/inventario-volumen/informe.md` (fuera de Git).
+
+| Medida | Primera pasada | Segunda pasada |
+|---|---:|---:|
+| Bloques de 5.000 | 20 | 20 |
+| El bloque más lento / el mediano | 482 / 420 ms | 523 / 448 ms |
+| Generación completa, con una interrupción y su continuación | 8.469 ms | 8.945 ms |
+| `tickets` creció | **72,9 MB** (≈767 bytes por boleta, con índices; tabla sin huecos) | **47,0 MB** (≈495; reutilizó el espacio de la primera) |
+| `audit_logs` creció | 8 kB | 0 kB (cabía en sus páginas) |
+| Catálogo interno: primera página de libres / página 3.980 | 18–129 ms | 158 / 162 ms |
+| Catálogo interno: un número diario / uno semanal (10.000) / una combinación | — | 22 / 33 / 20 ms |
+| Resumen del vendedor (el aviso de «Mis boletas») | — | 96 ms |
+| Lista del personal: primera página / página 3.980 / buscar 4321 | 39–312 ms | 250 / 297 / 40 ms |
+| Apartar una boleta | 17 ms | 20 ms |
+| Asignar 1.000 a un vendedor / recuperarlas | 314 / 268 ms | 321 / 284 ms |
+
+El tope de una sentencia de `authenticated` es de 8 s: el bloque más lento usa el 6,5 %. **Esto es local**: en el proyecto
+alojado cada bloque suma la red y el plan gratuito comparte CPU (I-210, y lo que no se comprobó, abajo).
+
+### e. Revisión en el navegador (`rifas-dev-local`, base local)
+
+Como Dueño: «Crear en lote» → «Generar por rangos»; 900–902 × 7–8 (6 creadas), y 900–903 × 7–8 (2 creadas, 6 que ya
+existían por otra generación); el detalle de la generación con «Las que ya existían» paginadas; el inventario común en
+«Boletas» con su filtro; tres asignadas a Julian Vargas; la ficha de la rifa y el cupo cambiado a 2. Como vendedor:
+«Mis boletas» con el aviso y sus tres boletas nuevas; «Inventario común»; dos apartadas (2 de 2, la tercera bloqueada con
+su frase), una con los 30 minutos (02:27 p. m.), una devuelta y vuelta a ver libre, y una vendida a Ana Torres
+—«Asignada», «Sin pagar», $120.000—; con «Todas», lo de otro vendedor solo como «No disponible». En el teléfono
+(375 × 812), «Inventario común» sin desbordes. Consola sin errores; registro del servidor sin errores.
+
+### f. Lo que no se comprobó
+
+El vencimiento real de 30 minutos (las pruebas lo fuerzan en la base); el instante exacto en que coinciden una
+extensión y un vencimiento; el tamaño y los tiempos en el proyecto alojado; Safari de iPhone. **Ni la migración ni la
+compatibilidad del código servido hoy con la `0081` se ensayaron contra producción**: no estaba autorizado.

@@ -1,6 +1,9 @@
 # SEGURIDAD
 
-- **Versión:** 2.38 · **Estado:** implementado · **Actualizado:** 2026-10-02, 17:45 UTC (**EN PRODUCCIÓN** con
+- **Versión:** 2.39 · **Estado:** implementado · **Actualizado:** 2026-10-19 (§2 y **§4.28 nueva**: el inventario
+  común, la generación por rangos y los apartados —D-257, migración `0081`, **solo en local**—: tres tablas sin
+  políticas, 16 RPC, dos guardas sobre `tickets`, la capacidad `raffles.holds.manage` solo del Dueño y lo ajeno solo
+  como «No disponible»). Antes, 2026-10-02, 17:45 UTC (**EN PRODUCCIÓN** con
   `0490d69`: §3 —«Formularios con credenciales» y «Usuario inactivo»—, §5.0 y §5.3 están publicadas, `DEPLOYMENT`
   §3.2.x). Antes, ese mismo día, más tarde (§3, «Usuario inactivo»,
   §5.0 y §5.3: un fallo al leer la membresía no cierra la sesión y las dos rutas responden 503 —I-115, D-248—, **solo
@@ -175,6 +178,12 @@ defensas no se relajan: se duplican.
 | Importar boletas, **solo sin vender**: sin cliente y sin abono (BR-Q07) | ✓ | ✓ | P, solo si `allow_seller_ticket_creation` |
 | **Eliminar boletas físicamente** (solo sin cliente, sin venta y sin abonos — BR-B05) | ✓ | ✓ | ✗ |
 | Seleccionar varias boletas y actuar sobre todas (BR-B01) | ✓ | ✓ | P, solo asignar a un cliente |
+| **Inventario común** (`0081`, §4.28 — **solo en local**) |
+| Generar boletas por rangos al inventario común (BR-N15) | ✓ | ✓ | ✗ |
+| Asignar boletas del inventario común a un vendedor y recuperarlas (BR-I18, BR-I19) | ✓ | ✓ | ✗ |
+| Ver quién tiene apartada una boleta y hasta cuándo — inventario, no cartera (BR-I21) | ✓ | ✓ | ✗ (lo ajeno solo como «No disponible») |
+| Cambiar la duración y el cupo de los apartados de una rifa — por la **capacidad** `raffles.holds.manage` (BR-I27) | ✓ | ✗ | ✗ |
+| Buscar en el inventario común y apartar, pedir 30 minutos más, devolver y vender desde un apartado (BR-I20..BR-I26) | ✗ | ✗ | P (sus apartados, en rifas activas) |
 | **Clientes** |
 | Ver todos los clientes de la organización | ✗ | ✗ | ✗ |
 | Ver / crear / editar clientes (BR-Q06) | ✗ | ✗ | P |
@@ -1580,6 +1589,41 @@ es de la base, que conoce la relación de hoy. Un rechazo de la base se muestra 
 **La bitácora.** Cada escritura deja su fila en `audit_logs` (§6). El personal la lee por `admin_audit_log`, y
 `admin_audit_redact` es una **lista blanca** que la `0080` no amplía: esas filas le llegan **sin valores**. Es el lado
 seguro —el personal ya ve esas cifras en el cierre— y lo completo sigue en `audit_logs`, para `service_role`.
+
+### 4.28 El inventario común y los apartados (`0081`; BR-N15..BR-N18, BR-I17..BR-I31; D-257)
+
+> 🟡 **Solo en local.** Nada de esto está en el proyecto real.
+
+**Solo por funciones.** Las tres tablas nuevas (`DATA_MODEL` §4.27) tienen RLS forzada **sin ninguna política** y
+ningún privilegio para `anon` ni `authenticated`; `service_role` solo lee. Todo pasa por **16 RPC** `SECURITY DEFINER`
+con `search_path` fijo —ejecutables por `authenticated`, nunca por `anon`— y por 16 funciones internas, cuatro de
+ellas de disparador, que no ejecuta ninguna sesión (I-132, I-020, I-078). Ninguna recibe el actor: sale de
+`auth.uid()`, y la organización, de la fila.
+
+| Riesgo | Cómo se cierra |
+|---|---|
+| Un vendedor ve la cartera de otro a través del catálogo interno | `seller_inventory_tickets` decide la disponibilidad en la base y devuelve **nulos** el identificador y el vencimiento de lo ajeno; nunca su vendedor, su cliente ni su venta (BR-I21). Probado con sesiones reales, también que la boleta vendida de otro sale solo como «no disponible» |
+| El personal recupera la cartera por la custodia | Las proyecciones `admin_*` (§4.19) ganan **solo** la custodia: quién tiene apartada una boleta y hasta cuándo. La prueba que lista sus columnas y la de las funciones `admin_*` que no pueden declarar una columna de cartera se ampliaron con las siete nuevas |
+| Una sesión crea inventario común a mano, o le quita el vendedor a una boleta | `tickets_guard_inventory` rechaza con `42501` a `authenticated` y `anon` crear una boleta sin vendedor, poner nulo el vendedor o escribir `generation_run_id`; las políticas de `tickets` no cambiaron |
+| Dos vendedores con la misma boleta, o un cupo superado con peticiones en paralelo | La fila de la boleta, bloqueada en cada operación, y un cerrojo de aviso por (rifa, vendedor) para el cupo (BR-I28). Probado en paralelo con sesiones distintas |
+| Una pantalla vieja vende o devuelve una boleta que ya es de otro apartado | Extender, devolver y vender exigen el identificador del apartado **vigente**; uno terminado o vencido se rechaza con su frase (BR-I25) |
+| Una boleta apartada se anula, se elimina o se entrega por otra vía | `tickets_guard_hold`, sobre la tabla: vale para cualquier RPC presente o futura y para la service role (BR-I23) |
+| La configuración de los apartados la cambia quien no debe | Capacidad `raffles.holds.manage`, solo del Dueño por defecto, en `app_role_default_capabilities` y en su espejo `capabilities.ts`; la prueba J1-08 de `raffle-prizes.test.ts` compara las dos y fija que el Administrador **no** la tiene (el encargo lo pedía así) |
+| Una persona desactivada sigue apartando | `take_ticket_hold` exige membresía de vendedor activa (BR-A04), y desactivarla cierra sus apartados en el acto |
+| Otra organización toca el inventario | Todas las funciones toman la organización de la fila y comprueban la membresía de quien llama; probado con las sesiones de «Rifas Control» |
+| Una función nace ejecutable por quien no debe | Revocadas de `public`, `anon`, `authenticated` y `service_role`, y concedidas una a una. Las 16 están en la lista blanca de `tests/db/catalog.test.ts` (I-078) y `verify:remote` comprueba que son de `authenticated` y no de `anon`, y que las tres tablas no tienen privilegios para las sesiones |
+
+**La aplicación.** Las páginas del generador y de sus generaciones viven bajo el layout del portal administrativo
+(`requireRole(['owner', 'admin'])`), como «Crear en lote»; la del catálogo interno, bajo el del vendedor. Las Server
+Actions de `src/features/inventory/actions.ts` siguen el orden de siempre —autorizar, Zod, RPC, `mapPgError`,
+revalidar— y la de la configuración usa `authorizeCapability('raffles.holds.manage')`. **Ninguna decide**: la base
+revalida rol, organización, estado, cupo y hora.
+
+**La bitácora.** `admin_audit_redact` filtra por **tipo de entidad** y no se tocó. De las filas nuevas sobre una boleta
+(`ticket.inventory_assign`, `ticket.hold_take`, `ticket.hold_sell`…) al personal le llegan solo las claves de su lista
+—`count`, `ticket_ids`, `seller_id`, `requested`—: el `client_id` que anota la venta desde un apartado se queda fuera.
+Las de la configuración (`raffle.hold_settings`) pasan enteras, como cualquier cambio de una rifa: son la duración y
+el cupo. Las del generador (`ticket_generation`) le llegan **sin valores**. Lo completo sigue en `audit_logs`.
 
 ## 5. Protección de Server Actions y Route Handlers
 

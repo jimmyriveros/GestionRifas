@@ -3,7 +3,38 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-10-11, 18:20 UTC — **D-253 y D-254 EN PRODUCCIÓN** (`b1f8dc1`, desde las 18:12 UTC; sin migración
+- **Actualizado:** 2026-10-19 — **D-257, SOLO EN LOCAL: inventario común, generación por rangos y apartados**
+  (migración `0081`; sin push, despliegue ni cambios en el Supabase de producción). Mantenimiento posterior a la Fase 9,
+  sin fase ni etiqueta nuevas. Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** el **inventario común** de cada rifa —boletas sin vendedor, una sola identidad—; **«Generar
+  por rangos»** en «Crear en lote» —todas las combinaciones de dos rangos, hasta 100.000, con vista previa, por bloques
+  y continuable—; **asignar** lotes a un vendedor y **recuperar** lo no vendido, desde «Boletas», con un filtro
+  «Inventario»; la ficha de la rifa con su inventario y sus apartados, configurables **solo por el Dueño**; y, para el
+  vendedor, **«Inventario común»** —buscar, apartar 30 minutos, pedir 30 más una vez, devolver y vender con la venta de
+  siempre— y un aviso en «Mis boletas». Lo ajeno solo se ve «No disponible». Nada de lo existente cambia de dueño ni de
+  situación (BR-N15..BR-N18, BR-I17..BR-I31, BR-B09, D-257).
+  **(2) Pruebas:** `verify` **2.234/2.234** (+16); `test:db` **1.613 + 1 omitida** (+40: 36 de la suite y 4 de volumen,
+  con 100.000 boletas en ~9 s locales); las 7 E2E nuevas, 7/7; E2E completa **1.066/1.070** en 1,1 h, en una sola
+  pasada con el código inmóvil —la primera la cortó un fallo de Turbopack y se relanzó entera—; los 4 fallos:
+  `pausa-publicacion:185`, que exige la `0081` en un commit (como en D-241) —después del commit, con el servidor
+  reiniciado, la suite entera 4/4—, e **I-179**,
+  **I-148** e **I-090**, con su firma de siempre y contrastadas (I-179, 1 de 10 sin el único archivo de esta entrega que
+  pisa su pantalla y 0 de 10 con él). Errores encontrados y corregidos
+  —la copia del motor corrompida por `String.replace`, cinco listas de pruebas que no conocían lo nuevo, la cuenta
+  atrás que decía 31 minutos, la limpieza sin bitácora, «Mis boletas» que caía con su aviso— en `TEST_RESULTS`,
+  «D-257».
+  **(3) Migraciones:** **`0081_common_inventory_and_holds.sql`**, nueva y **solo en local**: `tickets.seller_id` admite
+  nulo (con su CHECK) y `generation_run_id`; `ticket_generation_runs`, `ticket_holds` y `raffle_hold_settings`; la
+  capacidad `raffles.holds.manage`; 16 RPC y 16 funciones internas; dos guardas sobre `tickets`; las proyecciones
+  `admin_*` con la custodia; y el motor de loterías sin las boletas sin vendedor. Producción sigue en `0001`–`0080`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** **I-209**, decisión del dueño —una boleta vendida desde un apartado y liberada se
+  queda con su vendedor—; **I-210**, el espacio de 100.000 boletas frente a los 500 MB del plan gratuito; la
+  compatibilidad del código servido con la `0081`, razonada pero sin ensayar; la validación legal pendiente para
+  comercializar, sin resolver.
+  **(6) Antes de empezar:** leer D-257 y `HANDOFF` §1.a; no empujar esta rama —lleva encima los 8 commits de
+  documentos de D-253 y D-254 sin empujar—; publicar exige autorización y un ensayo de la `0081`.
+- **Antes:** 2026-10-11, 18:20 UTC — **D-253 y D-254 EN PRODUCCIÓN** (`b1f8dc1`, desde las 18:12 UTC; sin migración
   ni pausa; `DEPLOYMENT` §3.2.aa). Con el ojo (D-255, D-256) intacto. **(1)** Un `next` manipulado ya no saca a nadie de
   Rifas tras ingresar (I-207); `/auth/confirm` servida, lista para las plantillas; `check:env` exige `NEXT_PUBLIC_SITE_URL`
   (I-049). **(2)** CI 2/2 en el PR; en vivo, todo en verde; `verify:remote` 58/58; registros sin errores. **(3)** Ninguna

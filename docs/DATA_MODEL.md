@@ -1,6 +1,11 @@
 # MODELO DE DATOS
 
-- **Versión:** 2.35 · **Estado:** implementado · **Actualizado:** 2026-10-01 (**`0080` APLICADA EN PRODUCCIÓN**, sin
+- **Versión:** 2.36 · **Estado:** implementado · **Actualizado:** 2026-10-19 (**§4.27 nueva** y §4.6, §5 y §7: el
+  **inventario común**, la generación por rangos y los apartados —D-257, migración `0081`, **solo en local**—:
+  `tickets.seller_id` admite nulo con su CHECK, `tickets.generation_run_id`, tres tablas —`ticket_generation_runs`,
+  `ticket_holds` y `raffle_hold_settings`—, la capacidad `raffles.holds.manage`, 16 RPC, dos guardas sobre `tickets`, la
+  auditoría de inserciones partida en dos y el motor de loterías sin las boletas sin vendedor). Antes, 2026-10-01
+  (**`0080` APLICADA EN PRODUCCIÓN**, sin
   pausa: §4.26 está publicada, `DEPLOYMENT` §3.2.v). Antes, 2026-09-30, más tarde (**§4.26 nueva**: el
   **cierre de cuentas** —D-241, migración `0080`, **solo en local**—: tres tablas de hechos inmutables salvo la
   anulación, cuatro tipos, la cuenta calculada por `settlement_account_rows` desde `seller_commissions` y 14 RPC; §5
@@ -583,8 +588,9 @@ Adicional: `UNIQUE (id, organization_id)`, `UNIQUE (id, seller_id)` (habilitan F
 | `id` | `uuid` | PK |
 | `organization_id` | `uuid` | `NOT NULL`, FK → `organizations(id)` |
 | `raffle_id` | `uuid` | `NOT NULL`, FK compuesta → `raffles(id, organization_id)` |
-| `seller_id` | `uuid` | `NOT NULL`, FK compuesta → `memberships(profile_id, organization_id)` |
+| `seller_id` | `uuid` | FK compuesta → `memberships(profile_id, organization_id)`. **`NULL` = inventario común** desde `0081` (BR-I17): solo `available` o `cancelled` y sin venta, por `tickets_without_seller_is_inventory` (§4.27) |
 | `client_id` | `uuid` | `NULL`, FK compuesta → `clients(id, organization_id)` `ON DELETE RESTRICT` |
+| `generation_run_id` | `uuid` | `NULL`; la generación por rangos que la creó (`0081`, BR-N18). FK compuesta → `ticket_generation_runs(id, raffle_id)` `ON DELETE RESTRICT`. Solo la escriben las funciones del generador |
 | `internal_code` | `text` | `NOT NULL`, `UNIQUE (organization_id, internal_code)` — `R001-000123` |
 | `daily_number` | `text` | `NULL` solo en `draft`; `CHECK (daily_number ~ '^[0-9]{1,4}$')` |
 | `weekly_number` | `text` | `NULL` solo en `draft`; `CHECK (weekly_number ~ '^[0-9]{1,4}$')` |
@@ -1508,6 +1514,45 @@ cada llamada desde el rol, **ninguna fila cambia**: los administradores de hoy l
 **Revertir** es una migración nueva y, sin filas, exacta (la nota del final de la `0080`). Con filas, primero se
 exportan: son la historia del dinero entregado.
 
+### 4.27 Inventario común y apartados (`0081`, BR-N15..BR-N18, BR-I17..BR-I31, D-257)
+
+> 🟡 **Solo en local.** La `0081` no está en el proyecto real; su publicación no está autorizada (D-257,
+> Consecuencias).
+
+**Tener vendedor es custodia, no estado.** Una boleta sin vendedor (`seller_id` nulo) es del inventario común de su
+rifa, y el CHECK `tickets_without_seller_is_inventory` la deja solo `available` o `cancelled`, sin cliente, sin
+`sale_price` ni `base_price`, sin `sale_date` ni `assigned_at` y con `paid_amount = 0`. `inventory_status` y su
+máquina de estados no cambian.
+
+| Tabla | Qué guarda |
+|---|---|
+| `ticket_generation_runs` | Una generación por rangos: rifa, los dos rangos como texto (con su ancho, BR-N15), `request_id` (`unique (organization_id, request_id)`: confirmar dos veces devuelve la misma), `total_count`, el avance **confirmado** `processed_count`, `created_count`, `existing_count` y `existing_generated_count` (las que ya existían y había creado otra generación), `status` (`in_progress` o `completed`), `created_by` y sus fechas. CHECK de los dos rangos con `ticket_generation_range_problem` y del total, 1..100.000 |
+| `ticket_holds` | Un apartado: boleta, rifa, vendedor (FK compuesta a su membresía), `request_id` (`unique (organization_id, seller_id, request_id)`, BR-I25), `started_at`, `expires_at`, `extended_at` (la única extensión), `ended_at` y `end_reason` (`returned`, `expired`, `sold` o `seller_inactive`), los dos juntos o ninguno. **Vigente = `ended_at is null and expires_at > now()`** (BR-I22). Un índice parcial único deja **uno abierto por boleta**. La boleta no se modifica al apartar |
+| `raffle_hold_settings` | La duración (5..180 min) y el cupo (0..100) de una rifa (BR-I27), con `updated_by`. Sin fila valen los de siempre, 30 y 10. La escribe solo `set_raffle_hold_settings` |
+
+Las tres tienen RLS **forzada y sin políticas**, y ningún privilegio para `authenticated` ni `anon`: todo pasa por las
+funciones (I-111). Sus FK a `raffles` y a `memberships` son RESTRICT; la de `ticket_holds` a `tickets`, CASCADE.
+
+**Las funciones.** Del personal: `admin_ticket_generation_preview`, `admin_start_ticket_generation`,
+`admin_process_ticket_generation` (un bloque de 5.000 por llamada, desde el avance confirmado; BR-N18),
+`admin_ticket_generation_runs`, `admin_ticket_generation_existing` (paginada), `admin_assign_inventory_tickets` y
+`admin_recover_inventory_tickets` (lotes, todo o nada, con `lock_ticket_batch`). Del Dueño: `set_raffle_hold_settings`
+(capacidad `raffles.holds.manage`); de lectura para la organización, `raffle_hold_settings_for`. Del vendedor:
+`seller_inventory_summary`, `seller_inventory_tickets` (disponibilidad `free`, `held_by_me`, `mine` o `unavailable`, y
+nulos el identificador y el vencimiento de lo ajeno; BR-I21), `seller_ticket_holds` (con el precio de la rifa, lo
+mínimo que puede cobrar quien pregunta y `server_now`), `take_ticket_hold`, `extend_ticket_hold`, `return_ticket_hold`
+y `sell_ticket_hold` (que llama a `assign_ticket_row`). Todas `security definer` con `search_path` fijo; ninguna recibe
+el actor, que sale de `auth.uid()`.
+
+**Lo que se amplió.** `admin_list_tickets` (nuevo filtro `p_custody`, y `held_by` y `hold_expires_at`),
+`admin_ticket_detail`, `admin_ticket_bulk_eligibility` (`held_by`, `can_assign_to_seller`, `can_recover`) y
+`admin_ticket_inventory` (`tickets_held`), recreadas con `drop`/`create` y sus privilegios; `assign_ticket_row` y
+`bulk_change_ticket_seller` exigen boleta con vendedor; `tickets_enforce_seller_role` admite el nulo; y
+`match_lottery_result` deja fuera las boletas sin vendedor (§6.h).
+
+**Revertir** es una migración nueva, exacta mientras no exista ninguna boleta sin vendedor ni ningún apartado (la
+nota del final de la `0081`). Con boletas generadas, primero hay que decidir qué pasa con ellas.
+
 ---
 
 ## 4.bis Lo que falta del encargo de cobro — **NADA: LAS CINCO TABLAS EXISTEN**
@@ -1543,6 +1588,11 @@ es ese toque sino la cola.
 | `tickets` | `(organization_id, raffle_id, weekly_number)` | Comparación exacta y por prefijo del número semanal |
 | `tickets` | `(organization_id, internal_code)` (único) | Unicidad del código; ya no lo usa ninguna búsqueda de la interfaz |
 | `tickets` | `(client_id) WHERE client_id IS NOT NULL` | Perfil de cliente; también los saldos de `v_client_balances` desde `0030` |
+| `tickets` | `tickets_common_inventory_idx (raffle_id, daily_number, weekly_number) WHERE seller_id IS NULL` (`0081`) | El inventario común de una rifa, en el orden del catálogo interno (BR-I20) |
+| `tickets` | `tickets_generation_run_idx (generation_run_id) WHERE generation_run_id IS NOT NULL` (`0081`) | Las que creó una generación: las que ya existían, distinguidas (BR-N17) |
+| `ticket_holds` | `ticket_holds_one_open_per_ticket (ticket_id) WHERE ended_at IS NULL`, **único** (`0081`) | Un apartado abierto por boleta, como mucho |
+| `ticket_holds` | `(seller_id, raffle_id) WHERE ended_at IS NULL` y `(raffle_id) WHERE ended_at IS NULL` (`0081`) | El cupo de un vendedor y los apartados de una rifa |
+| `ticket_generation_runs` | `(raffle_id, created_at desc)` y `(organization_id, created_at desc)` (`0081`) | Las generaciones recientes |
 | `tickets` | `(organization_id, raffle_id, payment_status)` | Métricas y reportes |
 | `tickets` | `(created_at DESC)` (`0030`) | Orden por defecto del listado de boletas (D-102) |
 | `tickets` | `(assigned_at DESC) WHERE inventory_status = 'assigned'` (`0030`) | «Ventas recientes» del panel (D-102) |
@@ -2191,6 +2241,10 @@ temprana entre la original y la oficial— en vez de en `original_scheduled_at`.
 es NULL; como un sorteo sin hora oficial ya se rechazaba antes de llegar ahí, en la práctica sigue
 siendo el sorteo sin hora original. La firma, lo que devuelve y la rama heredada no cambian.
 
+**Desde la `0081` (D-257)** las dos ramas dejan fuera las boletas **sin vendedor** (`t.seller_id is not null`): la
+fotografía exige vendedor y una boleta del inventario común no es de nadie todavía (BR-I17). El cuerpo es el de la
+`0064` con ese filtro y nada más, comparado línea a línea.
+
 ### 6.i Sincronización de lotería (migraciones `0037`, `0038`)
 
 | Función | Devuelve | Consumidor |
@@ -2322,6 +2376,14 @@ sobre las fotografías. Valen también con la service role.
 **Los del cierre de cuentas** (`0080`, §4.26): `settlement_transfers_guard`, `settlement_prize_payments_guard` y
 `settlement_closings_guard`, los tres `BEFORE UPDATE OR DELETE` con `settlement_rows_guard`: nada se borra, de una
 entrega o de un pago solo se escribe la anulación, y un cierre no se toca. Valen también con la service role.
+
+**Los del inventario común** (`0081`, §4.27). Sobre `tickets`: `tickets_guard_inventory` (`BEFORE INSERT OR UPDATE OF
+seller_id, generation_run_id`, `security invoker`) rechaza con `42501` que una sesión `authenticated` o `anon` cree una
+boleta sin vendedor, le quite el vendedor a una o escriba `generation_run_id` (BR-I19); `tickets_guard_hold` (`BEFORE
+UPDATE OR DELETE`, solo cuando la boleta no tiene vendedor) rechaza tocar una apartada y cierra los vencidos (BR-I23).
+`audit_tickets` quedó en dos: `AFTER UPDATE OR DELETE` como siempre y `audit_tickets_insert` (`AFTER INSERT`, **salvo
+las que traen `generation_run_id`**, BR-I31). Sobre `memberships` y `profiles`: `memberships_end_ticket_holds` y
+`profiles_end_ticket_holds` cierran los apartados de quien deja de vender (BR-I26).
 
 ---
 

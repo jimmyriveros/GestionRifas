@@ -391,6 +391,22 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Poner a otro cliente una boleta que se vendió a la persona equivocada | **Cambiar cliente** | Reasignar, transferir, reubicar, mover |
 | El motivo que se escribe al hacerlo | **Motivo de la corrección** | Justificación, razón, observación |
 | Deshacer la venta de una boleta que el cliente ya no quiere, y devolverla al inventario | **Liberar** la boleta; la **liberación** | Desasignar, devolver, revertir, cancelar la venta |
+| Las boletas de una rifa que todavía no tiene ningún vendedor | **Inventario común** (D-257) | Bolsa, stock, pool, banco de boletas, inventario general |
+| Crear todas las combinaciones de un rango de números diarios y otro de semanales | **Generar por rangos**; cada vez, una **generación** (D-257) | Autogenerar, crear masivamente, «lote», que es escribir los números en «Crear en lote» |
+| Lo otro que ofrece «Crear en lote»: los números escritos a mano, hasta 1.000, para un vendedor | **Escribir los números** (D-257) | Manual, digitar, cargar |
+| Los dos extremos de un rango | **Desde** y **Hasta**, dentro de «Números diarios» y «Números semanales» | Inicio y fin, mínimo y máximo |
+| Devolver al inventario común boletas que un vendedor tiene sin vender | **Recuperar al inventario común** (D-257) | Devolver, quitar, retirar, revocar |
+| Tomar por un rato una boleta del inventario común para venderla | **Apartar**; el hecho, un **apartado** (D-257) | Reservar, separar, bloquear, tomar. En el catálogo **público** sigue prohibido: allí se **solicita** y no se aparta nada (Anexo C) |
+| Una boleta del inventario común que nadie tiene apartada | **Libre** (D-257) | **Disponible**, que es el estado de cualquier boleta sin cliente; suelta, abierta |
+| En el catálogo interno, una boleta que el vendedor no puede tomar —de otro vendedor, apartada por otro o vendida— | **No disponible** (D-257), sin decir de quién ni por qué | Ocupada, tomada, vendida, «de Carlos». En el catálogo **público** sigue siendo «tomado», solo en las cifras (Anexo C) |
+| En el catálogo interno, las del propio vendedor y las que tiene apartadas | **En tus boletas** y **Apartada por ti** (D-257) | Mía, asignada, reservada |
+| Lo mismo, visto por el personal | **Apartada por {nombre}**, y en el detalle **«… hasta las 3:40 p. m.»** (D-257) | Reservada por, bloqueada por |
+| Los 30 minutos que se pueden pedir una vez | **Pedir 30 minutos más**; ya pedidos, **«Ya pediste los 30 minutos más.»** (D-257) | Extender, prorrogar, renovar, ampliar |
+| Terminar un apartado antes de tiempo, sin vender | **Devolver** la boleta (D-257) | **Liberar**, que deshace una venta (Anexo C); soltar, cancelar el apartado |
+| Cuántas boletas puede tener apartadas a la vez cada vendedor | **Cupo** (D-257) | Límite, cuota, máximo de reservas |
+| La sección del vendedor con sus apartados vigentes | **Tus apartados** (D-257) | Mis reservas, separadas, en espera |
+| La sección de la ficha de una rifa con la duración y el cupo | **Apartados de los vendedores** (D-257) | Reservas, configuración de bloqueos |
+| Ahí, las boletas que los vendedores tienen sin vender | **Con vendedores, sin vender** (D-257): las tres cifras —«Libres», «Apartadas ahora» y esta— suman las «Disponibles» de la rifa | «Con vendedores» a secas, que también incluiría las vendidas |
 | Desprendible que la boleta trae para el cliente | **Paz y salvo** | Recibo, comprobante, talón, colilla, ticket |
 | Que el vendedor ya se lo dio en mano | **Paz y salvo entregado**; en una tabla o tarjeta estrecha, **Entregado** | Recibido, firmado, cerrado |
 | Que todavía no | **Paz y salvo por entregar**; donde no cabe, **Por entregar** | Pendiente, sin entregar, debe |
@@ -1830,6 +1846,29 @@ la agregó puede corregirle el correo o eliminar el alta, y en cuanto entra ya n
 un integrante recién agregado —que es lo que hacía la aplicación antes de 2026-08-14— sugería un
 castigo donde solo había una espera.
 
+**El inventario común dice lo justo para no equivocarse de boleta** (D-257). Antes de apartar, la
+confirmación escribe los **dos números, cada uno con su nombre**: un número diario se repite en
+varias boletas, y apartar «el 1234» equivocado es el error que esa pantalla tiene que evitar. La
+consecuencia que no se ve —que el apartado vence solo— se dice antes de confirmar: «La tendrás 30
+minutos para venderla. Si no la vendes ni la devuelves, vuelve sola al inventario común.».
+
+**«Libre» no es «Disponible».** *Disponible* es el estado de cualquier boleta sin cliente; *libre*
+es, además, que está en el inventario común y nadie la tiene apartada. Por eso el catálogo interno
+pinta «Libre» y no la insignia de estado: «Disponible» ahí sería verdad también para una apartada.
+
+**Lo ajeno se nombra sin dueño.** «No disponible» no dice si la tiene otro vendedor, si está apartada
+o si se vendió, y así tiene que ser (BR-I21): cualquier pista sobre la cartera de otro está fuera. El
+personal sí lee «Apartada por Ana Torres», porque eso es inventario y no cartera.
+
+**La hora del vencimiento ya trae su punto.** «Vence a las 3:40 p. m.» termina en el punto de «p. m.»:
+una frase que acaba con la hora no lleva otro (es la misma regla de `formatClockEs`). Una prueba
+unitaria lo vigila en todo el módulo.
+
+**Lo que se cuenta, se cuenta en lo que dice el botón.** La vista previa del generador titula con las
+boletas que **se van a crear** —«Se crearán 2 boletas»—, que es lo que dice el botón, y el aviso
+dice de dónde sale: «De las 8 combinaciones, 6 ya existen en la rifa: no se crean otra vez.». Si no
+hay ninguna nueva, no hay botón: «Generar 0 boletas» no es una acción.
+
 ## Anexo B — Dónde vive cada texto
 
 | Tipo de texto | Dónde se escribe |
@@ -2006,6 +2045,9 @@ castigo donde solo había una espera.
 | «Cierre de cuentas» y «Mi cierre de cuentas» en el menú | El `label` de cada portal, en su `layout.tsx` (D-106); son las mismas palabras de `SETTLEMENT_COPY.nav` |
 | Lo que responde la base al confirmar, registrar un premio, anular o cerrar | Los `raise` de la `0080`: dicen quién confirma («Lo que entrega Luis Pérez lo confirma su vendedor a cargo, Carlos Ruiz.»), el tope con la cifra y las fechas. Las que también comprueba el formulario —el tope, el importe vacío, el motivo, el pagador— usan **las mismas palabras** en `SETTLEMENT_COPY` |
 | «Este premio ya tiene un pago registrado.» y «Esta confirmación ya se había enviado con otros datos. Vuelve a abrir la cuenta.», los duplicados | `src/lib/errors.ts` (`CONSTRAINT_MESSAGES`, por los índices `settlement_prize_payments_live_key` y los dos `…_request_key`, D-241): la red de abajo, con **las mismas palabras** que las RPC dicen antes |
+| Todos los textos del inventario común: el generador y su vista previa, la custodia en las listas del personal, los dos lotes, la configuración de los apartados, el catálogo interno, «Tus apartados» y el aviso de «Mis boletas» | `src/features/inventory/copy.ts` (`INVENTORY_COPY` y `AVAILABILITY_LABELS`), **todos juntos** (D-257). Una prueba unitaria barre el módulo en busca de términos prohibidos, de promesas de envío y de dos puntos seguidos |
+| Las frases que rechazan un rango del generador | `src/features/inventory/rules.ts` (`RANGE_MESSAGES`). **Viven también en SQL**, en `ticket_generation_range_problem` de la `0081`, y una prueba de base las compara letra por letra: cambiar una es cambiar las dos, con una migración nueva |
+| Lo que responde la base al apartar, pedir los 30 minutos, devolver, vender desde un apartado, asignar o recuperar | Los `raise` de la `0081`: el cupo con su cifra —«Ya tienes 2 boletas apartadas en esta rifa, que es el máximo…»—, «Este apartado ya terminó…» y «No se realizó ningún cambio: …», que dice cuántas de las seleccionadas ya no servían |
 
 Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extrae.
 
@@ -2028,6 +2070,9 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | El Anexo A prohíbe «descuento» para la rebaja, y el cierre dice que un premio «se descuenta de la entrega» | Es otro concepto: restar un premio pagado. En el cierre solo se usa el **verbo** —«Se descuenta de la entrega», «Este valor se descontará de lo que Ana te entrega»—; el sustantivo «descuento» no se escribe ahí, y en una venta sigue siendo **rebaja** |
 | «Entregado» es la forma corta del paz y salvo, y el cierre habla de dinero entregado | En el cierre se escribe **con su sujeto o su importe** —«Ya entregaste», «Entregó Ana», «Entregado» solo como rótulo de una cifra en la comparación de un cierre—; el paz y salvo nunca aparece en esas pantallas, y el cierre nunca en la lista de boletas |
 | «Premios ganados» no puede escribir «pagado», y el cierre registra premios pagados | Las dos reglas siguen: «Premios ganados» no sabe si un premio se pagó y no lo dice; el cierre lo dice **solo** cuando alguien lo registró, con quién y cuándo |
+| «Apartar» estaba en lo que no se dice para «Solicitar», en el catálogo público, y desde D-257 es un término del glosario | Las dos cosas siguen: en el catálogo **público** no se aparta nada y se dice «Solicitar» —y su pie, «Tocar «Solicitar» no aparta el número», es ahora todavía más exacto—; **apartar** es solo lo que hace un vendedor en el inventario común |
+| «Devolver» estaba en lo que no se dice para **liberar**, y desde D-257 nombra terminar un apartado | No se cruzan: **liberar** deshace una venta y la boleta se queda con su vendedor; **devolver** termina un apartado y la boleta vuelve al inventario común. Ninguna pantalla ofrece las dos sobre la misma boleta |
+| «No disponible» está prohibido para la boleta tomada del catálogo **público**, y el encargo de D-257 pide que el vendedor vea lo ajeno «como libre o no disponible» | Manda el encargo en el catálogo **interno** (`CLAUDE.md` §35.2.4): dice que no la puede tomar sin decir por qué, que es justo lo que pide la privacidad (BR-I21). El catálogo público no cambia |
 
 ## Anexo D — Estado de aplicación
 

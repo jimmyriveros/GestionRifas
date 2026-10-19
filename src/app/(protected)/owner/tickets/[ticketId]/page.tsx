@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/data/PageHeader'
 import { RecordLinkCard } from '@/components/data/RecordLinkCard'
 import { AdminPaymentStateBadge, InventoryStatusBadge } from '@/components/data/StatusBadge'
 import { CardContent } from '@/components/ui/card'
+import { INVENTORY_COPY } from '@/features/inventory/copy'
 import { listActiveSellerOptions } from '@/features/sellers/queries'
 import { getAdminTicketDetail, type AdminTicketDetail } from '@/features/tickets/admin-queries'
 import { ClearanceReceiptReadOnly } from '@/features/tickets/components/ClearanceReceiptReadOnly'
@@ -76,6 +77,7 @@ export default async function TicketDetailPage({
               weeklyNumber: ticket.weeklyNumber,
               inventoryStatus: ticket.inventoryStatus,
               sellerId: ticket.sellerId,
+              custody: ticket.custody,
             }}
             sellers={sellers.map((seller) => ({ id: seller.id, fullName: seller.fullName }))}
           />
@@ -120,11 +122,24 @@ export default async function TicketDetailPage({
           <TicketDetailCard title="Vendedor y rifa">
             <CardContent className="@container">
               <div className="grid grid-cols-1 gap-2 @min-[36rem]:grid-cols-2">
+                {/* Sin vendedor no hay ficha a la que ir (D-257): la fila dice
+                    «Inventario común» o quien la tiene apartada y hasta cuando,
+                    quieta. El dueño puede saber quien la aparto; nada de su
+                    cartera viaja con eso. */}
                 <RecordLinkCard
-                  href={`/owner/sellers/${ticket.sellerId}`}
+                  href={ticket.sellerId ? `/owner/sellers/${ticket.sellerId}` : null}
                   icon={<UserRoundIcon className="size-5" />}
                   label="Vendedor"
-                  title={ticket.sellerName}
+                  title={
+                    ticket.custody === 'held'
+                      ? INVENTORY_COPY.staff.commonInventory
+                      : ticket.sellerName
+                  }
+                  detail={
+                    ticket.custody === 'held' && ticket.heldByName && ticket.holdExpiresAt
+                      ? INVENTORY_COPY.staff.heldUntil(ticket.heldByName, ticket.holdExpiresAt)
+                      : null
+                  }
                   wrap
                 />
                 <RecordLinkCard

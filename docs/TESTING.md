@@ -1,6 +1,8 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.44 · **Actualizado:** 2026-10-08, más tarde (§4.18, D-256, **solo en local**: el ojo en «Nueva
+- **Versión:** 2.45 · **Actualizado:** 2026-10-19 (**§4.19 nueva**, D-257, **solo en local**: el inventario común, la
+  generación por rangos y los apartados —36 + 4 de base, 16 unitarias y 7 E2E, 5 de escritorio y 2 de móvil—).
+  Antes, 2026-10-08, más tarde (§4.18, D-256, **solo en local**: el ojo en «Nueva
   contraseña» y «Cambiar contraseña» —8 unitarias y 3 E2E, 2 de escritorio y 1 de móvil—). Antes, ese mismo día
   (**§4.18 nueva**, D-255, **solo en local**: el ojo del campo de
   contraseña del ingreso —6 unitarias y 5 E2E, 3 de escritorio y 2 de móvil— y lo que no se automatiza). Antes,
@@ -1574,6 +1576,26 @@ cambiaría la contraseña de la cuenta que usan las demás suites.
 ⚠️ **Lo que no se automatiza** y queda para una revisión a mano: el autocompletado de un gestor de contraseñas real, una
 extensión que pinte su icono dentro del campo y Safari de iPhone. El ojo nativo de Edge se comprobó una vez, con una
 sonda en un perfil temporal (`TEST_RESULTS`, «D-255»), no en la batería.
+
+### 4.19 Inventario común, generación por rangos y apartados (BR-N15..BR-N18, BR-I17..BR-I31; D-257, `0081`)
+
+| Suite | Pruebas | Qué comprueba |
+|---|---|---|
+| `tests/db/common-inventory.test.ts` | **36** | Las constantes y las frases de un rango, **iguales en SQL y en TypeScript**; el generador —todas las combinaciones en orden, los ceros, el ancho, el tope de 100.000, lo que ya existía y las anuladas sin tocar, la misma solicitud, un bloque repetido y la continuación—; asignar y recuperar —todo o nada, sin tocar ventas, y **una venta contra una recuperación, en paralelo, seis veces**—; los apartados —el plazo, **dos vendedores y el cupo en paralelo**, la solicitud repetida, la única extensión, devolver y volver a apartar, la pantalla vieja, la venta con el apartado vencido, el cupo rebajado, la desactivación y la rifa no activa—; la privacidad de lo ajeno, lo que ve el personal, otra organización; el catálogo público y el motor de loterías. Limpia lo suyo **y su bitácora** (D-233) |
+| `tests/db/common-inventory-volume.test.ts` | **4** | **100.000 boletas** en bloques bajo el tope de 8 s de la sesión, con una interrupción y su continuación, sin duplicados; el catálogo interno y la lista del personal paginan sin traerlas; apartar, asignar 1.000 y recuperarlas. Escribe sus tiempos en `build/inventario-volumen/informe.md` |
+| `tests/unit/inventory-rules.test.ts` | **16** | Los rangos, el orden y el ancho calculados en el navegador, la muestra, los recuentos con puntos de miles, el esquema que rechaza más de 100.000, por qué el personal no puede una acción de lote, y los textos: ningún término prohibido del glosario, ninguna promesa de envío y **ninguna hora seguida de otro punto** |
+| `tests/e2e/inventario-comun.spec.ts` | **5** (escritorio, en serie) | El Dueño genera desde «Crear en lote» —con la vista previa y sin repetir lo que ya existe—, entrega un lote y lo recupera; el Administrador ve los apartados y no los cambia; el vendedor aparta viendo los dos números, pide los 30 minutos, devuelve, vuelve a apartar y vende; otro vendedor ve «No disponible» y el Dueño, quién la tiene |
+| `tests/e2e/inventario-comun-movil.spec.ts` | **2** (móvil, en serie) | El Dueño genera desde el teléfono y el vendedor llega desde «Mis boletas», aparta y vende, con las tres acciones del apartado dentro de la pantalla y sin desbordar |
+
+**Cómo no se pisan con las demás suites.** Todo ocurre en la rifa del seed con números de **tres** cifras —las demás
+escriben cuatro, y «900» no es «0900» (BR-N03)— y un primer número sorteado. `purgeCommonInventory` (`tests/e2e/db-setup.ts`)
+borra las boletas de sus generaciones, sus apartados, sus ventas, los clientes que crearon, la configuración de los
+apartados que cambiaron y su bitácora; `purgeTestRaffles` y `purgeSellers` se ampliaron para no fallar si una prueba
+futura deja apartados o generaciones.
+
+**Lo que no se automatiza.** El vencimiento real de 30 minutos: las pruebas lo fuerzan en la base. El instante exacto en
+que una extensión y un vencimiento coinciden: lo decide la fila bloqueada con la hora de la base. Y el tamaño en un
+proyecto alojado: el de I-210 es local.
 
 ## 5. Pruebas unitarias clave
 

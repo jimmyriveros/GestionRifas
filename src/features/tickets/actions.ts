@@ -342,7 +342,9 @@ export async function searchTicketClientOptions(
     .maybeSingle()
 
   if (error) return { error: mapPgError(error) }
-  if (!ticket) return { ok: true, data: [] }
+  // Bajo RLS el vendedor solo ve las suyas, que siempre tienen vendedor; una del
+  // inventario comun (D-257) no tiene cartera en la que buscar.
+  if (!ticket?.seller_id) return { ok: true, data: [] }
 
   try {
     return {
@@ -417,7 +419,7 @@ export async function reassignTicketToNewClient(input: unknown): Promise<ActionR
     .maybeSingle()
 
   if (ticketError) return { error: mapPgError(ticketError) }
-  if (!ticket) return { error: 'La boleta no existe o no tienes acceso a ella.' }
+  if (!ticket?.seller_id) return { error: 'La boleta no existe o no tienes acceso a ella.' }
 
   const { data: created, error: clientError } = await supabase
     .from('clients')

@@ -197,6 +197,17 @@ const CHECKS: Check[] = [
               'staff_settlement_prizes', 'staff_settlement_transfers',
               'seller_settlement_account', 'seller_settlement_team',
               'seller_settlement_prizes', 'seller_settlement_transfers',
+              -- 0081 (D-257): el inventario comun. Las del personal autorizan por
+              -- is_org_staff —la de ajustes, por raffles.holds.manage— y no
+              -- devuelven cartera; las del vendedor deciden con la fila bloqueada
+              -- y lo ajeno solo lo dicen como «no disponible»
+              'admin_assign_inventory_tickets', 'admin_process_ticket_generation',
+              'admin_recover_inventory_tickets', 'admin_start_ticket_generation',
+              'admin_ticket_generation_existing', 'admin_ticket_generation_preview',
+              'admin_ticket_generation_runs', 'extend_ticket_hold',
+              'raffle_hold_settings_for', 'return_ticket_hold', 'sell_ticket_hold',
+              'seller_inventory_summary', 'seller_inventory_tickets',
+              'seller_ticket_holds', 'set_raffle_hold_settings', 'take_ticket_hold',
               -- Usadas por las POLITICAS de RLS: sin EXECUTE no se lee nada
               'current_org_ids', 'current_profile_id', 'current_profile_leads_team',
               'current_staff_org_ids', 'current_team_seller_ids', 'has_org_role',
@@ -265,6 +276,36 @@ const CHECKS: Check[] = [
             and has_function_privilege('authenticated', p.oid, 'EXECUTE')
             and not has_function_privilege('anon', p.oid, 'EXECUTE')`,
     esperado: 7,
+  },
+  {
+    // La cara positiva de la lista blanca de 0081 (D-257): si estas dieciseis
+    // dejaran de ser ejecutables, ni el generador, ni los lotes, ni los
+    // apartados funcionarian, y ninguna otra comprobacion lo diria.
+    nombre: 'Las 16 RPC del inventario comun son ejecutables por authenticated y no por anon',
+    sql: `select p.proname as x from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public'
+            and p.proname in ('admin_assign_inventory_tickets', 'admin_process_ticket_generation',
+                              'admin_recover_inventory_tickets', 'admin_start_ticket_generation',
+                              'admin_ticket_generation_existing', 'admin_ticket_generation_preview',
+                              'admin_ticket_generation_runs', 'extend_ticket_hold',
+                              'raffle_hold_settings_for', 'return_ticket_hold', 'sell_ticket_hold',
+                              'seller_inventory_summary', 'seller_inventory_tickets',
+                              'seller_ticket_holds', 'set_raffle_hold_settings', 'take_ticket_hold')
+            and p.prosecdef
+            and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+            and not has_function_privilege('anon', p.oid, 'EXECUTE')`,
+    esperado: 16,
+  },
+  {
+    // D-257: las tablas del inventario comun no se leen ni se escriben desde una
+    // sesion; todo pasa por las funciones de arriba.
+    nombre: 'Tablas del inventario comun sin privilegios para authenticated ni anon (D-257)',
+    sql: `select c.relname as x from pg_class c join pg_namespace n on n.oid = c.relnamespace
+          where n.nspname = 'public'
+            and c.relname in ('ticket_holds', 'ticket_generation_runs', 'raffle_hold_settings')
+            and (has_table_privilege('authenticated', c.oid, 'SELECT, INSERT, UPDATE, DELETE')
+                 or has_table_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, DELETE'))`,
+    esperado: 0,
   },
   {
     // D-198: el personal lee la bitacora redactada por `admin_audit_log`; la

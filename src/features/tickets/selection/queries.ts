@@ -46,6 +46,9 @@ export async function listTicketEligibility(
       cancel: row.can_cancel,
       changeSeller: row.can_change_seller,
       delete: row.can_delete,
+      // El inventario comun es del personal (D-257).
+      assignToSeller: false,
+      recover: false,
     },
     basePrice: Number(row.base_price ?? 0),
     minSalePrice: Number(row.min_sale_price ?? 0),

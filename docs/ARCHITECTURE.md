@@ -1,6 +1,8 @@
 # ARQUITECTURA
 
-- **Versión:** 1.53 · **Estado:** implementado · **Actualizado:** 2026-10-02, 17:45 UTC (**EN PRODUCCIÓN** con
+- **Versión:** 1.54 · **Estado:** implementado · **Actualizado:** 2026-10-19 (§5, §6 y **§8.33 nueva**: el módulo
+  `features/inventory/`, las rutas `/owner/tickets/generate`, `/owner/tickets/generate/[runId]` y `/seller/inventory`
+  —D-257, **solo en local**—). Antes, 2026-10-02, 17:45 UTC (**EN PRODUCCIÓN** con
   `0490d69`: §8.31 y `MembershipCheckError` están publicados, `DEPLOYMENT` §3.2.x). Antes, ese mismo día (§8.31:
   `MembershipCheckError`, un fallo
   al leer la membresía no cierra la sesión —I-115, D-248—, **solo en local**). Antes, 2026-10-01 (**EN PRODUCCIÓN** con
@@ -227,6 +229,7 @@ importa desde un componente cliente.
     │   │                         # parse/pdf.ts y parse/acta-cundinamarca.ts: acta oficial (D-153)
     │   ├── search/               # Búsqueda híbrida compartida
     │   ├── settlements/          # Cierre de cuentas: lecturas, escrituras, frases y pantallas (D-241)
+    │   ├── inventory/            # Inventario común: generador, apartados, catálogo interno y frases (D-257)
     │   ├── whatsapp/               # Invitación al grupo del vendedor: config, diálogo y textos (D-176)
     │   └── tour/                 # Recorridos guiados
     ├── lib/
@@ -290,7 +293,9 @@ Grupo `(protected)` — exige sesión y membresía activa.
 | `/owner/sellers/[sellerId]` | owner, admin | **3 ✅** · post-9 | Detalle del vendedor: contacto, inventario, su equipo y con qué regla se le paga (BR-E08). Sin lo vendido ni lo ganado desde D-198. Desde D-208, sus **premios ganados** —cuatro indicadores, sin un dato de cliente— y «Ver sus premios», también de un vendedor desactivado (§8.28) |
 | `/owner/tickets` | owner, admin | **3 ✅** · post-9 | Tabla global de boletas por `admin_list_tickets`: sin cliente ni dinero, búsqueda solo por número y pago en dos estados (D-198) |
 | `/owner/tickets/new` | owner, admin | **3 ✅** | Creación individual |
-| `/owner/tickets/bulk` | owner, admin | **3 ✅** | Creación masiva (1–1.000) |
+| `/owner/tickets/bulk` | owner, admin | **3 ✅** · post-9 | Creación masiva (1–1.000). Desde D-257 abre con dos modos, «Escribir los números» y «Generar por rangos», que son enlaces a sus dos rutas |
+| `/owner/tickets/generate` | owner, admin | post-9 (local) | **Generar por rangos** (D-257, §8.33): rifa en `?raffleId=`, dos rangos, vista previa con muestra y la creación por bloques con su avance; debajo, las generaciones recientes |
+| `/owner/tickets/generate/[runId]` | owner, admin | post-9 (local) | Una generación: sus recuentos, «Continuar generación» si quedó a medias y las combinaciones que ya existían, paginadas (BR-N17) |
 | `/owner/tickets/[ticketId]` | owner, admin | **3 ✅** · post-9 | Detalle por `admin_ticket_detail`, edición de números, aprobación y anulación de las no vendidas (D-198). Cuatro tarjetas desde D-234 (§8.7) |
 | ~~`/owner/clients`~~ | — | 3 → **retirada post-9** | La cartera es del vendedor (D-198): la ruta ya no existe |
 | ~~`/owner/clients/[clientId]`~~ | — | 3 → **retirada post-9** | Ídem |
@@ -300,7 +305,8 @@ Grupo `(protected)` — exige sesión y membresía activa.
 | `/owner/settlements/[sellerId]` | owner, admin **con la capacidad** | post-9 | La cuenta de un vendedor directo con su equipo dentro: el saldo, el cálculo línea a línea, los premios y las entregas. Cifras agregadas, **sin un solo cliente** (BR-Z13) |
 | `/owner/reports` | owner, admin | **6 ✅** · post-9 | Tres reportes de recuentos —por vendedor, por estado y por rifa— con filtros y CSV; sin dinero ni clientes (D-198) |
 | `/seller/dashboard` | seller | 1 → 4 → **6 ✅** | Métricas propias (`CLAUDE.md` §23 completo) |
-| `/seller/tickets` | seller | **4 ✅** | Boletas propias |
+| `/seller/tickets` | seller | **4 ✅** · post-9 | Boletas propias. Desde D-257, si hay boletas libres en el inventario común, un aviso con «Buscar y apartar» |
+| `/seller/inventory` | seller | post-9 (local) | **Inventario común** (D-257, §8.33): «Tus apartados» con su cuenta atrás y sus tres acciones, y el buscador por número diario, semanal o los dos; `?raffleId=`, `?daily=`, `?weekly=`, `?show=all` y la página en la URL. En el menú, no en la barra inferior |
 | `/seller/tickets/new` | seller | **4 ✅** | Crear boletas (si la rifa lo permite) |
 | `/seller/tickets/[ticketId]` | seller | **4 ✅** | Detalle y asignación |
 | `/seller/clients` | seller | **4 ✅** | Clientes propios |
@@ -2499,6 +2505,34 @@ las cuatro rutas: los contadores del listado salen de lo confirmado, no de lo qu
 
 **El menú.** «Cierre de cuentas» (`HandCoins`) aparece en el portal administrativo solo con la capacidad, y «Mi cierre
 de cuentas» en el del vendedor, para todos: uno sin boletas pagadas ve su estado vacío.
+
+### 8.33 Inventario común: la base decide, la pantalla pregunta y se refresca (D-257)
+
+> 🟡 **Solo en local**, con la migración `0081` (`DATA_MODEL` §4.27, `SECURITY` §4.28).
+
+**El módulo.** `src/features/inventory/`: `rules.ts` (constantes, rangos, muestra y recuentos, el espejo de lo que hace
+la base), `copy.ts` (todos los textos), `schemas.ts`, `queries.ts` (lecturas de servidor), `actions.ts` (las Server
+Actions) y `components/`. Las listas, los lotes y el detalle del personal siguen en `features/tickets/`, ampliados con la
+custodia: `admin-queries.ts`, `selection/` (dos acciones de lote más, `BulkAssignToSellerDialog` y
+`BulkRecoverDialog`), `TicketFilters` (el filtro «Inventario») y `TicketActions`.
+
+| Pieza | Qué hace |
+|---|---|
+| `TicketGenerator` + `use-generation-runner` | Calcula la muestra en el navegador, pide los recuentos a la base y crea **un bloque por petición**, desde el último avance confirmado; si algo falla, se detiene y ofrece continuar. La generación es una fila: recargar la pantalla no la pierde (`GenerationRunContinue`) |
+| `CreationModeSwitch` | Los dos modos de «Crear en lote», como enlaces con `aria-current` |
+| `RaffleInventorySection` + `HoldSettingsDialog` | En la ficha de la rifa: libres, apartadas y con vendedores sin vender, y la duración y el cupo; «Cambiar» solo si la base dice que quien mira puede (`can_manage`) |
+| `SellerHoldsPanel` | «Tus apartados»: vender con el mismo `AssignTicketsForm` de siempre y un `holdId`, pedir los 30 minutos y devolver |
+| `TakeHoldButton` | Apartar, con la confirmación que nombra los dos números. Su `requestId` solo se renueva cuando la base respondió |
+| `InventorySearchForm` + `InventoryResults` | El buscador va por la URL (un formulario `GET`): atrás, adelante y un enlace guardado funcionan |
+| `use-now` | Un solo temporizador de 15 s para todas las cuentas atrás, ajustado a la hora de la base con `server_now`. Solo informa |
+
+**El refresco.** La página del vendedor monta `CatalogRefreshOnFocus` —el del catálogo, ampliado con un intervalo y una
+lista de horas—: se refresca al volver a la pestaña, cada 30 s y en el vencimiento de cada apartado. Eso es solo para
+la vista: **la validación es de la base** en cada operación, y una pantalla vieja recibe su frase. Las pantallas del
+personal no se refrescan solas, como antes de D-257: se actualizan al navegar.
+
+**El menú.** «Inventario común» (`Boxes`) va en el menú del vendedor sin ser `primary`: la barra inferior sigue con
+sus cuatro (D-106). En el teléfono se llega desde el menú de usuario y desde el aviso de «Mis boletas».
 
 ## 9. Configuración regional
 
