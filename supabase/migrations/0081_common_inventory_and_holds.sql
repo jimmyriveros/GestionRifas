@@ -28,9 +28,10 @@
 --
 -- ORDEN DE ESTE ARCHIVO. Todo lo que toma un cerrojo sobre `tickets`, `raffles`,
 -- `memberships` o `profiles` (alter table, create index, create trigger, llaves
--- foraneas) va AL FINAL, en la seccion 9: la CLI aplica el archivo en una sola
--- transaccion y esos cerrojos duran hasta confirmar (leccion de la 0080). Las
--- funciones se pueden crear antes porque crearlas no bloquea ninguna tabla.
+-- foraneas) va AL FINAL, en la seccion 10 y en un solo bloque `do`: la CLI aplica
+-- el archivo en una sola transaccion, sentencia a sentencia, y esos cerrojos duran
+-- hasta confirmar (leccion de la 0080; D-259). Las funciones y sus privilegios
+-- van antes porque crearlas o concederlas no bloquea ninguna tabla.
 -- =============================================================================
 
 -- =============================================================================
@@ -146,7 +147,7 @@ $$;
 --
 -- Las tres con RLS forzada y SIN politicas: no se leen ni se escriben desde una
 -- sesion, solo a traves de las funciones de abajo (mismo patron que la 0080).
--- Las llaves foraneas hacia tablas que ya existian se anaden en la seccion 9.
+-- Las llaves foraneas hacia tablas que ya existian se anaden en la seccion 10.
 -- =============================================================================
 
 -- 3.1 La configuracion de los apartados de una rifa ----------------------------
@@ -347,7 +348,7 @@ as $$
 $$;
 
 -- =============================================================================
--- 5. Disparadores (las funciones; los disparadores se crean en la seccion 9)
+-- 5. Disparadores (las funciones; los disparadores se crean en la seccion 10)
 -- =============================================================================
 
 -- 5.1 El vendedor de una boleta, NULL incluido ---------------------------------
@@ -2074,7 +2075,7 @@ returns table (
   generation_run_id      uuid
 )
 -- PL/pgSQL y no SQL: el cuerpo nombra `tickets.generation_run_id`, que se anade
--- en la seccion 9, y una funcion SQL se valida al crearla.
+-- en la seccion 10, y una funcion SQL se valida al crearla.
 language plpgsql
 stable
 security definer
@@ -2694,104 +2695,14 @@ end;
 $$;
 
 -- =============================================================================
--- 9. Lo que bloquea tablas existentes, AL FINAL (ver la cabecera)
--- =============================================================================
-
--- 9.1 La boleta: vendedor opcional, generacion y la regla del inventario comun --
-alter table tickets
-  alter column seller_id drop not null,
-  add column generation_run_id uuid,
-  add constraint tickets_without_seller_is_inventory check (
-    seller_id is not null
-    or (client_id is null
-        and sale_price is null
-        and base_price is null
-        and sale_date is null
-        and assigned_at is null
-        and paid_amount = 0
-        and inventory_status in ('available', 'cancelled'))
-  );
-
-comment on column tickets.seller_id is
-  'Quien tiene la boleta. NULL = inventario comun de la rifa (D-257): solo disponible o anulada, sin cliente ni venta.';
-comment on column tickets.generation_run_id is
-  'D-257: la generacion por rangos que creo esta boleta. Distingue lo que creo una generacion de lo que ya existia.';
-
--- El catalogo interno y el inventario comun del personal recorren las boletas
--- sin vendedor de UNA rifa en orden de numero.
-create index tickets_common_inventory_idx
-  on tickets (raffle_id, daily_number, weekly_number)
-  where seller_id is null;
-create index tickets_generation_run_idx
-  on tickets (generation_run_id)
-  where generation_run_id is not null;
-
--- 9.2 Disparadores de la boleta -------------------------------------------------
-create trigger tickets_guard_inventory
-  before insert or update of seller_id, generation_run_id on tickets
-  for each row execute function tickets_guard_inventory();
-
-create trigger tickets_guard_hold
-  before update or delete on tickets
-  for each row
-  when (old.seller_id is null)
-  execute function tickets_guard_hold();
-
--- La bitacora de una boleta GENERADA va por bloque (D-257). Todo lo demas —las
--- boletas creadas de cualquier otra forma, y cualquier cambio o borrado de
--- cualquier boleta, generada o no— sigue auditandose fila a fila como siempre.
-drop trigger audit_tickets on tickets;
-create trigger audit_tickets
-  after update or delete on tickets
-  for each row execute function audit_row_change('ticket');
-create trigger audit_tickets_insert
-  after insert on tickets
-  for each row
-  when (new.generation_run_id is null)
-  execute function audit_row_change('ticket');
-
--- 9.3 Llaves foraneas hacia tablas existentes ----------------------------------
-alter table raffle_hold_settings
-  add constraint raffle_hold_settings_raffle_org_fk
-    foreign key (raffle_id, organization_id) references raffles(id, organization_id) on delete restrict,
-  add constraint raffle_hold_settings_updated_by_fkey
-    foreign key (updated_by) references profiles(id) on delete restrict;
-
-alter table ticket_generation_runs
-  add constraint ticket_generation_runs_raffle_org_fk
-    foreign key (raffle_id, organization_id) references raffles(id, organization_id) on delete restrict,
-  add constraint ticket_generation_runs_created_by_fkey
-    foreign key (created_by) references profiles(id) on delete restrict;
-
--- Borrar una boleta cargada por error (`bulk_delete_tickets`, D-084) se lleva su
--- historia de apartados; la bitacora conserva cada toma, extension y devolucion.
--- `tickets_guard_hold` impide borrar una con un apartado vigente.
-alter table ticket_holds
-  add constraint ticket_holds_ticket_org_fk
-    foreign key (ticket_id, organization_id) references tickets(id, organization_id) on delete cascade,
-  add constraint ticket_holds_raffle_org_fk
-    foreign key (raffle_id, organization_id) references raffles(id, organization_id) on delete restrict,
-  add constraint ticket_holds_seller_org_fk
-    foreign key (seller_id, organization_id) references memberships(profile_id, organization_id) on delete restrict;
-
-alter table tickets
-  add constraint tickets_generation_run_fk
-    foreign key (generation_run_id, raffle_id) references ticket_generation_runs(id, raffle_id) on delete restrict;
-
--- 9.4 Quien deja de vender, deja sus apartados ----------------------------------
-create trigger memberships_end_ticket_holds
-  after update of is_active, role on memberships
-  for each row execute function memberships_end_ticket_holds();
-
-create trigger profiles_end_ticket_holds
-  after update of is_active on profiles
-  for each row execute function profiles_end_ticket_holds();
-
--- =============================================================================
--- 10. Privilegios (SECURITY §4.5, I-020, I-078, I-132)
+-- 9. Privilegios (SECURITY §4.5, I-020, I-078, I-132)
 --
 -- Toda funcion nueva nace ejecutable por PUBLIC: se revoca a todos y se concede
 -- solo a quien la llama de verdad. Las internas y las de disparador, a nadie.
+--
+-- Van ANTES de la seccion 10 a proposito (D-259): no tocan ninguna tabla, y
+-- detras de un cerrojo sobre `tickets` cada una de estas 56 sentencias alargaba
+-- la espera de toda lectura y escritura de boletas una ida y vuelta de red.
 -- =============================================================================
 
 revoke execute on function ticket_hold_default_minutes() from public, anon, authenticated, service_role;
@@ -2856,6 +2767,115 @@ grant execute on function take_ticket_hold(uuid, uuid) to authenticated;
 grant execute on function extend_ticket_hold(uuid) to authenticated;
 grant execute on function return_ticket_hold(uuid) to authenticated;
 grant execute on function sell_ticket_hold(uuid, uuid, date, bigint) to authenticated;
+
+-- =============================================================================
+-- 10. Lo que bloquea tablas existentes, AL FINAL y en UNA sola sentencia
+--
+-- La CLI envia el archivo sentencia a sentencia y espera cada respuesta, y un
+-- cerrojo dura hasta confirmar: cada sentencia que siga a la primera que bloquea
+-- `tickets` alarga, en el proyecto alojado, una ida y vuelta (~90 ms desde el
+-- equipo del dueño, P0 de D-240) la espera de toda lectura y escritura de
+-- boletas. Ensayado el 2026-10-19 con 94 ms de ida y vuelta sobre una copia de
+-- produccion: con esta seccion en 16 sentencias y los privilegios detras,
+-- `tickets` estuvo 10,5 s bajo ACCESS EXCLUSIVE y tres peticiones cayeron por los
+-- 8 s de `statement_timeout`. En un solo bloque `do`, la espera es este bloque,
+-- la fila de historial y la confirmacion (D-259). Mismas sentencias y mismo
+-- orden que antes: el esquema que queda no cambia.
+-- =============================================================================
+
+do $seccion10$
+begin
+  -- 10.1 La boleta: vendedor opcional, generacion y la regla del inventario comun --
+  alter table tickets
+    alter column seller_id drop not null,
+    add column generation_run_id uuid,
+    add constraint tickets_without_seller_is_inventory check (
+      seller_id is not null
+      or (client_id is null
+          and sale_price is null
+          and base_price is null
+          and sale_date is null
+          and assigned_at is null
+          and paid_amount = 0
+          and inventory_status in ('available', 'cancelled'))
+    );
+
+  comment on column tickets.seller_id is
+    'Quien tiene la boleta. NULL = inventario comun de la rifa (D-257): solo disponible o anulada, sin cliente ni venta.';
+  comment on column tickets.generation_run_id is
+    'D-257: la generacion por rangos que creo esta boleta. Distingue lo que creo una generacion de lo que ya existia.';
+
+  -- El catalogo interno y el inventario comun del personal recorren las boletas
+  -- sin vendedor de UNA rifa en orden de numero.
+  create index tickets_common_inventory_idx
+    on tickets (raffle_id, daily_number, weekly_number)
+    where seller_id is null;
+  create index tickets_generation_run_idx
+    on tickets (generation_run_id)
+    where generation_run_id is not null;
+
+  -- 10.2 Disparadores de la boleta -------------------------------------------------
+  create trigger tickets_guard_inventory
+    before insert or update of seller_id, generation_run_id on tickets
+    for each row execute function tickets_guard_inventory();
+
+  create trigger tickets_guard_hold
+    before update or delete on tickets
+    for each row
+    when (old.seller_id is null)
+    execute function tickets_guard_hold();
+
+  -- La bitacora de una boleta GENERADA va por bloque (D-257). Todo lo demas —las
+  -- boletas creadas de cualquier otra forma, y cualquier cambio o borrado de
+  -- cualquier boleta, generada o no— sigue auditandose fila a fila como siempre.
+  drop trigger audit_tickets on tickets;
+  create trigger audit_tickets
+    after update or delete on tickets
+    for each row execute function audit_row_change('ticket');
+  create trigger audit_tickets_insert
+    after insert on tickets
+    for each row
+    when (new.generation_run_id is null)
+    execute function audit_row_change('ticket');
+
+  -- 10.3 Llaves foraneas hacia tablas existentes ----------------------------------
+  alter table raffle_hold_settings
+    add constraint raffle_hold_settings_raffle_org_fk
+      foreign key (raffle_id, organization_id) references raffles(id, organization_id) on delete restrict,
+    add constraint raffle_hold_settings_updated_by_fkey
+      foreign key (updated_by) references profiles(id) on delete restrict;
+
+  alter table ticket_generation_runs
+    add constraint ticket_generation_runs_raffle_org_fk
+      foreign key (raffle_id, organization_id) references raffles(id, organization_id) on delete restrict,
+    add constraint ticket_generation_runs_created_by_fkey
+      foreign key (created_by) references profiles(id) on delete restrict;
+
+  -- Borrar una boleta cargada por error (`bulk_delete_tickets`, D-084) se lleva su
+  -- historia de apartados; la bitacora conserva cada toma, extension y devolucion.
+  -- `tickets_guard_hold` impide borrar una con un apartado vigente.
+  alter table ticket_holds
+    add constraint ticket_holds_ticket_org_fk
+      foreign key (ticket_id, organization_id) references tickets(id, organization_id) on delete cascade,
+    add constraint ticket_holds_raffle_org_fk
+      foreign key (raffle_id, organization_id) references raffles(id, organization_id) on delete restrict,
+    add constraint ticket_holds_seller_org_fk
+      foreign key (seller_id, organization_id) references memberships(profile_id, organization_id) on delete restrict;
+
+  alter table tickets
+    add constraint tickets_generation_run_fk
+      foreign key (generation_run_id, raffle_id) references ticket_generation_runs(id, raffle_id) on delete restrict;
+
+  -- 10.4 Quien deja de vender, deja sus apartados ----------------------------------
+  create trigger memberships_end_ticket_holds
+    after update of is_active, role on memberships
+    for each row execute function memberships_end_ticket_holds();
+
+  create trigger profiles_end_ticket_holds
+    after update of is_active on profiles
+    for each row execute function profiles_end_ticket_holds();
+end
+$seccion10$;
 
 -- =============================================================================
 -- Nota de reversion (manual, no ejecutable)

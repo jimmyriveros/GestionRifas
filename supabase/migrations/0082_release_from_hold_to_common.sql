@@ -19,9 +19,10 @@
 --
 -- ORDEN. Las funciones primero —crearlas no bloquea ninguna tabla, y `plpgsql`
 -- no exige que la columna exista hasta ejecutarse—; el ALTER TABLE de
--- `tickets` y su disparador, AL FINAL, para que el cerrojo dure lo minimo
--- (leccion de la 0080, D-241). `create or replace` conserva los privilegios de
--- cada funcion: ninguna cambia de firma ni de quien la ejecuta.
+-- `tickets` y su disparador, AL FINAL y en un solo bloque `do`, para que el
+-- cerrojo dure lo minimo (leccion de la 0080, D-241; y D-259). `create or
+-- replace` conserva los privilegios de cada funcion: ninguna cambia de firma ni
+-- de quien la ejecuta.
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
@@ -241,32 +242,40 @@ end;
 $$;
 
 -- =============================================================================
--- 4. La columna, su regla y el disparador (AL FINAL)
+-- 4. La columna, su regla y el disparador (AL FINAL, en UNA sola sentencia)
+--
+-- En un bloque `do` por lo mismo que la seccion 10 de la 0081 (D-259): detras del
+-- ALTER TABLE, cada sentencia suelta costaba una ida y vuelta de red con
+-- `tickets` bajo ACCESS EXCLUSIVE (1,0 s ensayados con 94 ms de ida y vuelta).
 -- =============================================================================
 
--- Columna con valor constante: en PostgreSQL 11 o posterior es solo metadatos,
--- no reescribe la tabla.
-alter table tickets
-  add column sold_from_hold boolean not null default false;
+do $seccion4$
+begin
+  -- Columna con valor constante: en PostgreSQL 11 o posterior es solo metadatos,
+  -- no reescribe la tabla.
+  alter table tickets
+    add column sold_from_hold boolean not null default false;
 
--- Solo una venta vigente —o una boleta anulada, que conserva su historia— puede
--- decir que salio de un apartado. Una disponible con la marca haria que una
--- venta posterior, que no salio de un apartado, volviera al inventario comun.
-alter table tickets
-  add constraint tickets_sold_from_hold_is_a_sale
-  check (
-    not sold_from_hold
-    or (seller_id is not null and inventory_status in ('assigned', 'cancelled'))
-  );
+  -- Solo una venta vigente —o una boleta anulada, que conserva su historia— puede
+  -- decir que salio de un apartado. Una disponible con la marca haria que una
+  -- venta posterior, que no salio de un apartado, volviera al inventario comun.
+  alter table tickets
+    add constraint tickets_sold_from_hold_is_a_sale
+    check (
+      not sold_from_hold
+      or (seller_id is not null and inventory_status in ('assigned', 'cancelled'))
+    );
 
-comment on column tickets.sold_from_hold is
-  'D-258 (I-209): la venta vigente salio de un apartado del inventario comun. La pone sell_ticket_hold y la quita release_ticket_client, que en ese caso devuelve la boleta al inventario comun. Ninguna sesion la escribe (tickets_guard_inventory).';
+  comment on column tickets.sold_from_hold is
+    'D-258 (I-209): la venta vigente salio de un apartado del inventario comun. La pone sell_ticket_hold y la quita release_ticket_client, que en ese caso devuelve la boleta al inventario comun. Ninguna sesion la escribe (tickets_guard_inventory).';
 
--- La guarda ahora tambien mira la marca.
-drop trigger tickets_guard_inventory on tickets;
-create trigger tickets_guard_inventory
-  before insert or update of seller_id, generation_run_id, sold_from_hold on tickets
-  for each row execute function tickets_guard_inventory();
+  -- La guarda ahora tambien mira la marca.
+  drop trigger tickets_guard_inventory on tickets;
+  create trigger tickets_guard_inventory
+    before insert or update of seller_id, generation_run_id, sold_from_hold on tickets
+    for each row execute function tickets_guard_inventory();
+end
+$seccion4$;
 
 -- =============================================================================
 -- Nota de reversion (manual, no ejecutable)

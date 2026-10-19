@@ -459,14 +459,19 @@ const CHECKS: Check[] = [
     esperado: 2,
   },
   {
-    // 0075 y 0076 (D-213, D-214): el orden pedido llega a la base. Las dos con
-    // su firma de diez parametros, y ninguna ejecutable por anon.
-    nombre: 'search_tickets y admin_list_tickets con la firma de orden (0075, 0076)',
+    // 0075 y 0076 (D-213, D-214): el orden pedido llega a la base. search_tickets
+    // con sus diez parametros y admin_list_tickets con once desde la 0081 (D-257
+    // le anade p_custody y retira la de diez). Una sola version de cada una —una
+    // sobrecarga vieja confundiria a PostgREST— y ninguna ejecutable por anon.
+    // Antes de la 0081 falla a proposito: admin_list_tickets tiene diez (D-259).
+    nombre: 'search_tickets y admin_list_tickets con la firma de orden (0075, 0076, 0081)',
     sql: `select p.proname as x from pg_proc p join pg_namespace n on n.oid = p.pronamespace
           where n.nspname = 'public'
-            and p.proname in ('search_tickets', 'admin_list_tickets')
-            and p.pronargs = 10
-            and not has_function_privilege('anon', p.oid, 'EXECUTE')`,
+            and ((p.proname = 'search_tickets' and p.pronargs = 10)
+                 or (p.proname = 'admin_list_tickets' and p.pronargs = 11))
+            and not has_function_privilege('anon', p.oid, 'EXECUTE')
+            and (select count(*) from pg_proc q
+                  where q.pronamespace = p.pronamespace and q.proname = p.proname) = 1`,
     esperado: 2,
   },
   {
