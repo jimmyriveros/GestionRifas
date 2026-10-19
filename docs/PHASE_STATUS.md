@@ -3,7 +3,23 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-10-19, más tarde — **D-258, SOLO EN LOCAL: liberar una venta que salió de un apartado
+- **Actualizado:** 2026-10-19, más tarde aún — **I-211, SOLO EN LOCAL: el detalle de una boleta del vendedor escribe
+  «Aprobada» solo cuando dice algo** (sin migración, push ni despliegue). Encargo de la sesión de D-258, que la vio al
+  revisarlo; sin fase ni etiqueta nuevas. Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** la fila «Aprobada» de «Detalles de la boleta» dice la fecha si la boleta se aprobó, «Todavía
+  no» solo en una pendiente de aprobación y, en las demás —las que crea el personal, que nunca se aprueban—, no se
+  escribe. Es la regla del detalle del personal (D-234), que ahora vive en una sola pieza para los dos portales,
+  `ApprovalDetailLine` (`TicketDetailParts.tsx`); el detalle del personal no cambia.
+  **(2) Pruebas:** unitarias **2.237/2.237** en 111 archivos (+3, `ticket-approval-line`, que falla con la regla
+  anterior); una E2E nueva en `detalle-boleta-composicion` —una boleta del personal sin fila, una pendiente con «Todavía
+  no» y una aprobada con su fecha—, roja con el código anterior; `detalle-boleta-composicion`, `detalle-boleta-admin` y
+  `privacidad-admin`, **76/76**; `tsc` y `eslint` en verde. Detalle en `TEST_RESULTS`, «I-211».
+  **(3) Migraciones:** ninguna nueva. Local, `0001`–`0082`; producción, `0001`–`0080`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** **I-211, resuelta en local**; los demás, como en D-258.
+  **(6) Antes de empezar:** el arreglo es un commit encima de D-258 en la rama `claude/suspicious-burnell-99e02b`, y
+  `feature/inventario-comun` lo recibe con un avance rápido; no empujar ninguna de las dos (`HANDOFF` §1.a).
+- **Antes:** 2026-10-19, más tarde — **D-258, SOLO EN LOCAL: liberar una venta que salió de un apartado
   devuelve la boleta al inventario común** (migración `0082`; sin push, despliegue ni cambios en el Supabase de
   producción). Decisión del dueño sobre I-209 —«Que vuelva al inventario»—, dentro del mismo encargo de D-257; sin fase
   ni etiqueta nuevas. Los seis puntos de `CLAUDE.md` §34.3:

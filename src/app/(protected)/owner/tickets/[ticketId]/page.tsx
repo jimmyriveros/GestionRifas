@@ -8,10 +8,11 @@ import { AdminPaymentStateBadge, InventoryStatusBadge } from '@/components/data/
 import { CardContent } from '@/components/ui/card'
 import { INVENTORY_COPY } from '@/features/inventory/copy'
 import { listActiveSellerOptions } from '@/features/sellers/queries'
-import { getAdminTicketDetail, type AdminTicketDetail } from '@/features/tickets/admin-queries'
+import { getAdminTicketDetail } from '@/features/tickets/admin-queries'
 import { ClearanceReceiptReadOnly } from '@/features/tickets/components/ClearanceReceiptReadOnly'
 import { TicketActions } from '@/features/tickets/components/TicketActions'
 import {
+  ApprovalDetailLine,
   DateTime,
   DetailLine,
   InternalCodeNote,
@@ -51,8 +52,6 @@ export default async function TicketDetailPage({
   ])
 
   if (!ticket) notFound()
-
-  const approval = approvalValue(ticket)
 
   return (
     <div className="space-y-5 md:space-y-6">
@@ -216,7 +215,10 @@ export default async function TicketDetailPage({
             <CardContent>
               <dl className="divide-y text-sm">
                 <DetailLine label="Creada" value={<DateTime value={ticket.createdAt} />} />
-                {approval !== null ? <DetailLine label="Aprobada" value={approval} /> : null}
+                <ApprovalDetailLine
+                  approvedAt={ticket.approvedAt}
+                  inventoryStatus={ticket.inventoryStatus}
+                />
                 {ticket.cancelledAt ? (
                   <DetailLine label="Anulada" value={<DateTime value={ticket.cancelledAt} />} />
                 ) : null}
@@ -232,21 +234,6 @@ export default async function TicketDetailPage({
       </div>
     </div>
   )
-}
-
-/**
- * Que decir en «Aprobada», o `null` para no escribir la fila.
- *
- * Aprobar es el paso de una boleta `pending_approval`, la que crea un VENDEDOR
- * (CLAUDE.md §16, BR-I09). Las que crea el personal nacen listas y no tienen
- * fecha de aprobacion: escribir «Todavía no» en ellas diria que falta algo que
- * no falta. Por eso «Todavía no» solo se
- * dice de una pendiente de aprobacion, que es la unica que la espera.
- */
-function approvalValue(ticket: AdminTicketDetail): ReactNode | null {
-  if (ticket.approvedAt) return <DateTime value={ticket.approvedAt} />
-  if (ticket.inventoryStatus === 'pending_approval') return 'Todavía no'
-  return null
 }
 
 /**

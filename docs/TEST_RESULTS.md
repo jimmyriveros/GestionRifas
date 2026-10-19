@@ -13,7 +13,8 @@ Un error corregido documentado es información; ocultarlo es deuda.
 
 | Fase | Unitarias | Base de datos | E2E | Verify | Estado |
 |---|---|---|---|---|---|
-| **Post-9 vigente (D-257: inventario común, generación por rangos y apartados, migración `0081`, solo en local, 2026-10-19)** | **2.234/2.234** en 110 archivos (+16, `inventory-rules`) | **1.613 ✅ y 1 omitida** en 66 archivos (+40: `common-inventory` 36 y `common-inventory-volume` 4, con 100.000 boletas) sobre la base recreada con las 81 migraciones | Nuevas **7/7**; completa **1.066/1.070** en 1,1 h, con la huella igual antes y después: `pausa-publicacion:185` (la `0081` aún sin commit, como en D-241; después del commit, 4/4), I-179, I-148 e I-090, contrastadas | ✅ (los 2 avisos de siempre) | ✅ Solo en local; sin push ni despliegue |
+| **Post-9 vigente (I-211: «Aprobada» en el detalle del vendedor solo cuando dice algo, `ApprovalDetailLine`, solo en local, sin migración, 2026-10-19)** | **2.237/2.237** en 111 archivos (+3: `ticket-approval-line`, **1 falla con la regla anterior**) | Sin repetir: sin cambio de esquema; la última, **1.618 ✅ y 1 omitida**, en D-258 | Nueva **1/1** —**falla con el código anterior**—; con `detalle-boleta-composicion`, `detalle-boleta-admin` y `privacidad-admin`, **76/76** | `tsc` y `eslint` ✅ (los 2 avisos de siempre); sin `build` | ✅ Solo en local; sin push ni despliegue |
+| Post-9 anterior (D-257: inventario común, generación por rangos y apartados, migración `0081`, solo en local, 2026-10-19) | **2.234/2.234** en 110 archivos (+16, `inventory-rules`) | **1.613 ✅ y 1 omitida** en 66 archivos (+40: `common-inventory` 36 y `common-inventory-volume` 4, con 100.000 boletas) sobre la base recreada con las 81 migraciones | Nuevas **7/7**; completa **1.066/1.070** en 1,1 h, con la huella igual antes y después: `pausa-publicacion:185` (la `0081` aún sin commit, como en D-241; después del commit, 4/4), I-179, I-148 e I-090, contrastadas | ✅ (los 2 avisos de siempre) | ✅ Solo en local; sin push ni despliegue |
 | Post-9 anterior (Publicación de D-253 y D-254: `b1f8dc1` EN PRODUCCIÓN, sin migración ni pausa, 2026-10-11, 18:11–18:13 UTC; Auth sin tocar) | CI del PR (`38162104280`) sobre `b1f8dc1`: ✅ 2/2, 109 archivos; en `main`, run **`38162750164`** (`push`): ✅ **2/2** (18:11:13–18:19:08 UTC), **2.218/2.218** unitarias y **1.573 ✅ y 1 omitida** de base | En el CI: **1.573 ✅ y 1 omitida**. Producción en `0080`; `verify:remote` **58/58** antes y después | En vivo, todo en verde antes y después, con las huellas de D-253 y D-254 ausentes y presentes | ✅ | ✅ **Publicado**; P3–P8 pendientes |
 | Post-9 anterior (Preparación de D-253 y D-254 sobre `c13d831`: la rama integra `main` sin cambiar su árbol, 2026-10-11; nada publicado) | **2.218/2.218** en 109 archivos, sobre la integración | Sin repetir: el árbol es el de `cc7e96a`, con **1.573 ✅ y 1 omitida** el 2026-10-08 | Acceso, invitaciones y el ojo, escritorio y móvil: **77/77**. La completa del mismo código, **1.061/1.063** el 2026-10-08 (I-090, I-075) | ✅ `verify` | Producción, solo leída: `c13d831` servido, `verify:remote` 58/58, registro público abierto |
 | Post-9 anterior (Publicación de D-255 y D-256: `c13d831` EN PRODUCCIÓN, sin migración ni pausa, 2026-10-09, 00:09–00:13 UTC; desde una rama aislada, sin D-253 ni D-254) | Candidato aislado: **2.069/2.069**; CI del PR (`37862503137`) sobre `c13d831`: ✅ 2/2, **2.069/2.069**; CI de `main` (`37863343304`): ✅ **2/2** (00:09:55–00:17:54): **2.069/2.069** unitarias y **1.573 ✅ y 1 omitida** de base | Candidato y CI del PR: **1.573 ✅ y 1 omitida**. Producción en `0080`; `verify:remote` **58/58** antes y después | Candidato aislado, una sola pasada: **1.050/1.052**, con I-075 e I-090 contrastados; en vivo, el ojo en un navegador sin sesión, todo en verde | ✅ | **EN PRODUCCIÓN**; la revisión del dueño, **pendiente** |
@@ -19053,3 +19054,45 @@ boleta que creó el personal, y las del personal nunca se aprueban.
 
 Producción, ni la duración del bloqueo de la `0082` con escrituras de boletas en curso —su CHECK recorre `tickets`—: se
 ensaya con la `0081` al preparar la publicación, que no está autorizada.
+
+## I-211: «Aprobada» en el detalle del vendedor, solo cuando dice algo (2026-10-19, más tarde aún; solo en local, sin migración)
+
+Encargo de la sesión de D-258, que vio I-211 al revisarlo. Misma pila local; producción, **sin tocar ni leer**. Se hizo
+en el *worktree* `claude/suspicious-burnell-99e02b`, avanzado sin cambios hasta `1c9a90f` (D-258).
+
+### a. Errores encontrados, en orden
+
+| Qué | Cómo se vio | Corrección |
+|---|---|---|
+| El puerto 3000 lo ocupaba el `next dev` de la copia principal, que sirve `feature/inventario-comun` desde otra carpeta, y `playwright.config.ts` reutiliza el servidor que encuentre ahí | Antes de arrancar nada, mirando qué proceso escuchaba: las E2E habrían probado el código de la copia principal, no el arreglo | `next dev` de este árbol en el **3100** (`npm run dev:local -- -p 3100`, preview `rifas-dev-local-3100`) y una configuración de Playwright temporal que apunta ahí y no arranca otro; ninguna de las dos se versiona |
+| La copia de `node_modules` quedó como «fallida» | `robocopy` devuelve 1 cuando copia bien | Comprobada con una pasada en seco: 32.439 archivos y ninguno distinto. La *junction* no sirve con Turbopack (`HANDOFF`) |
+| La primera comprobación inversa de la unitaria no encontró el texto que tenía que cambiar | La copia de trabajo tiene CRLF (`core.autocrlf`) y el guion buscaba LF | Un guion que detecta el fin de línea; el archivo, restaurado y comparado byte a byte |
+| `prettier --check` marcó los seis archivos tocados | También marca archivos sin tocar: son los CRLF de la copia de trabajo | Con `--end-of-line auto`, los seis pasan; Git guarda LF |
+| La comprobación de si el arreglo entra en `main` dio «aplica» en las dos páginas sin haberlas mirado | `git apply --include` toma un patrón, y `[ticketId]` se lee como una clase de caracteres | Repetida con el parche entero sobre un índice temporal de `main`: entra todo salvo el bloque de *imports* de la página del personal, que choca con el de D-257 |
+
+### b. Comprobaciones
+
+| Comando | Resultado | Errores encontrados | Correcciones |
+|---|---|---|---|
+| `npm run db:reset` + `npm run seed:local` | ✅ las 82 migraciones en 46 s; 33 boletas, **ninguna con fecha de aprobación**, 2 de ellas pendientes | — | — |
+| `npx vitest run tests/unit/ticket-approval-line.test.tsx` con la regla anterior del vendedor dentro de `ApprovalDetailLine` | ❌ **1 de 3**, como se esperaba: un borrador sin fecha escribía «Aprobada: Todavía no». Con la regla nueva, ✅ **3/3** | — | — |
+| `npx playwright test` de la prueba nueva (`--grep "I-211"`) contra el detalle del vendedor **sin arreglar** | ❌ como se esperaba: la boleta del personal enseñaba la fila «Aprobada» (1 en vez de 0). Con el arreglo, ✅ **1/1** | — | — |
+| `npx playwright test` de `detalle-boleta-composicion`, `detalle-boleta-admin` y `privacidad-admin`, escritorio, contra el `next dev` de este árbol | ✅ **76/76** en 3,9 min (21, 37 y 18) | — | — |
+| `npx tsc --noEmit` | ✅ | — | — |
+| `npx eslint .` | ✅ 0 errores y los 2 avisos de siempre (`useVirtualizer`); los archivos tocados, sin ninguno | — | — |
+| `npx vitest run` | ✅ **2.237/2.237** en 111 archivos (+3) | — | — |
+| `prettier --check --end-of-line auto` de lo tocado | ✅ | Ver «a» | — |
+
+### c. Revisión en el navegador (`rifas-dev-local-3100`, base local)
+
+Como vendedor1, con el seed recién puesto: «0100 / 2000», disponible y creada por el Dueño — «Detalles de la boleta»
+dice Rifa, Creada, Asignada «Todavía no» y Código interno, **sin** «Aprobada»; «0301 / 3001», pendiente de aprobación —
+«Aprobada: Todavía no». Consola y registro del servidor, sin errores. Ningún texto de la pantalla cambió: §14 de
+`UX_COPY_GUIDELINES`, revisada; «Aprobada» y «Todavía no» viven ahora en `ApprovalDetailLine` (Anexo B).
+
+### d. Lo que no se comprobó
+
+`npm run build`, `verify` entero y `test:db`: el encargo pide `tsc`, `eslint`, las unitarias y las E2E afectadas, y no
+hay cambio de base ni de configuración; el `next dev` compiló y sirvió las dos páginas en las E2E. Tampoco la E2E
+completa ni el proyecto móvil: el cambio es una fila de «Detalles», que las suites de escritorio miden de 320 a 1.920
+px. Producción.

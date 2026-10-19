@@ -748,6 +748,8 @@ export async function createTicket(
     dailyNumber: string
     weeklyNumber: string
     inventoryStatus: Database['public']['Enums']['ticket_inventory_status']
+    /** Quien la aprobo y cuando (BR-I09). Sin esto queda sin fecha de aprobacion. */
+    approval?: { by: string; at: string }
   },
 ): Promise<{ id: string; internalCode: string }> {
   const svc = serviceClient()
@@ -761,6 +763,9 @@ export async function createTicket(
       weekly_number: options.weeklyNumber,
       inventory_status: options.inventoryStatus,
       created_by: refs.sellerId,
+      ...(options.approval
+        ? { approved_by: options.approval.by, approved_at: options.approval.at }
+        : {}),
     })
     .select('id, internal_code')
     .single()

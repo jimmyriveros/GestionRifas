@@ -17,6 +17,7 @@ import { ClearanceReceiptField } from '@/features/tickets/components/ClearanceRe
 import { ClearanceReceiptReadOnly } from '@/features/tickets/components/ClearanceReceiptReadOnly'
 import { TicketClientActions } from '@/features/tickets/components/TicketClientActions'
 import {
+  ApprovalDetailLine,
   DateTime,
   DetailLine,
   InternalCodeNote,
@@ -329,9 +330,12 @@ export default async function SellerTicketDetailPage({
                   value={`${ticket.raffleShortCode} — ${ticket.raffleName}`}
                 />
                 <DetailLine label="Creada" value={<DateTime value={ticket.createdAt} />} />
-                <DetailLine
-                  label="Aprobada"
-                  value={ticket.approvedAt ? <DateTime value={ticket.approvedAt} /> : 'Todavía no'}
+                {/* Solo si dice algo, con la regla del detalle administrativo:
+                    las boletas del personal nunca se aprueban, y decir
+                    «Todavía no» de ellas las hacia parecer pendientes (I-211). */}
+                <ApprovalDetailLine
+                  approvedAt={ticket.approvedAt}
+                  inventoryStatus={ticket.inventoryStatus}
                 />
                 <DetailLine
                   label="Asignada"
