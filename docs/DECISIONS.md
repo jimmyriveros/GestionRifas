@@ -16945,7 +16945,8 @@ dar al Administrador la configuración.
 **Consecuencias.**
 
 - **Pendiente del dueño (I-209):** una boleta vendida desde un apartado y después **liberada** (BR-I14) queda con ese
-  vendedor sin vencimiento, como cualquier liberación. Se conservó la regla de siempre.
+  vendedor sin vencimiento, como cualquier liberación. Se conservó la regla de siempre. *Nota posterior, el mismo día:*
+  el dueño decidió que **vuelva al inventario común** — **D-258**, migración `0082`, regla BR-I32.
 - **Espacio (I-210):** 100.000 boletas ocupan de 47 a 73 MB de la base; en el plan gratuito de Supabase (500 MB) eso
   hay que mirarlo antes de generar volúmenes así en producción.
 - **Publicar `0081`** tomará al final un bloqueo exclusivo sobre `tickets` —el `ALTER TABLE` valida el CHECK nuevo
@@ -16955,5 +16956,49 @@ dar al Administrador la configuración.
   **está razonada, no ensayada** contra el código servido. Las dos cosas se comprueban al preparar la publicación, que
   **no está autorizada**. `verify:remote` ya conoce las 16 funciones nuevas.
 - Un carrito público futuro tiene que usar `ticket_holds`; no puede inventar otra disponibilidad (BR-I30).
+
+---
+
+## D-258 — Una boleta vendida desde un apartado vuelve al inventario común al liberarse
+
+**Fecha:** 2026-10-19 · **Estado:** aceptada — **la regla es del dueño** (respuesta a I-209: «Que vuelva al
+inventario»); la forma de hacerlo es mía · **Solo en local**, como D-257: sin push, despliegue ni cambios en el
+Supabase de producción · **Migración `0082_release_from_hold_to_common.sql`** · Regla **BR-I32**
+
+**Contexto.** D-257 dejó una pregunta abierta (I-209): liberar una venta (BR-I14) devuelve la boleta a `available`
+**con su vendedor**, venga de donde venga. Para una boleta que el vendedor tomó del inventario común con un apartado,
+eso la dejaba a su cargo para siempre: un apartado sin vencimiento ni cupo. El dueño decidió que **vuelva al
+inventario común**.
+
+**Lo que decidí yo** (cada una se puede cambiar con su motivo):
+
+| Qué | Cómo, y por qué |
+|---|---|
+| Cómo se sabe de dónde salió la venta | Una columna nueva, `tickets.sold_from_hold`: la venta **vigente** salió de un apartado. La pone `sell_ticket_hold` en la misma transacción de la venta y la quita la liberación. Deducirlo de `ticket_holds` no sirve: una boleta vendida desde un apartado, liberada, entregada después por el personal y vendida otra vez por su vendedor conserva en su historia un apartado `sold`, y su venta vigente no salió de él |
+| A quién afecta | Solo a la venta vigente que salió de un apartado. Una entregada por el personal (BR-I18) o creada por el vendedor se queda con su vendedor al liberarse, como siempre. Corregir el cliente (BR-I13) o el precio no cambian la marca: siguen siendo la misma venta |
+| Nadie más escribe la marca | La protege `tickets_guard_inventory`, como al vendedor nulo y a `generation_run_id`. Un CHECK, `tickets_sold_from_hold_is_a_sale`, solo la admite con vendedor y en una boleta vendida —o anulada, que conserva su historia—: una disponible con la marca haría que una venta posterior, que no salió de un apartado, volviera al inventario común |
+| La liberación | `release_ticket_client` es la de la `0057` con dos cambios: si la venta salió de un apartado deja `seller_id` nulo y quita la marca en la misma escritura, y compara el vendedor con `is distinct from` (con `<>`, una boleta sin vendedor pasaba la primera puerta y la paraba la siguiente). La bitácora (`ticket.release_client`) guarda la marca anterior y `to_common_inventory`. El CHECK del inventario común (BR-I17) exige justo lo que la liberación ya borraba |
+| La pantalla | El diálogo dice **antes** de confirmar a dónde va la boleta: «volverá al inventario común, de donde la apartaste: saldrá de tus boletas…». Después, la acción vuelve a leer la boleta con la sesión de quien liberó —lo que pasó lo decide la base, no la pantalla—: si ya no la ve, volvió al inventario común, y la pantalla sale a «Mis boletas», porque ese detalle ya no se podría abrir (`tickets_select` solo enseña las propias) |
+| Las ventas anteriores | Ninguna lleva la marca: la `0082` no la deduce hacia atrás. En producción no hay ventas desde apartados, porque la `0081` no está publicada |
+| Orden de la migración | Las funciones primero; el `ALTER TABLE tickets` —una columna con valor constante, que en PostgreSQL 11+ es solo metadatos—, el CHECK y el disparador, **al final** (lección de la `0080`, D-241). El CHECK recorre la tabla al añadirse |
+
+**Probado** (`TEST_RESULTS`, «D-258»): cinco pruebas de base nuevas en `tests/db/common-inventory.test.ts` —vuelve al
+inventario común y la bitácora lo dice; una entregada por el personal se queda; corregir el cliente no cambia la
+marca; otra venta desde un apartado la marca otra vez y una entregada después, no; ninguna sesión escribe la marca y la
+base no la admite fuera de una venta—. **No son vacías:** con la `release_ticket_client` de la `0057` restaurada,
+fallan las tres que liberan una venta desde un apartado y pasan las otras dos —la entregada por el personal y la
+guarda—, que dan lo mismo con las dos versiones. Y una prueba de navegador del recorrido completo.
+
+**Alternativas descartadas.** Deducir la procedencia del historial de `ticket_holds` (falla con la secuencia de
+arriba); dejarla con su vendedor y que el personal la recupere (era la situación de I-209); una tabla aparte para la
+procedencia de la venta (una columna basta, y vive con la venta que describe).
+
+**Consecuencias.**
+
+- **I-209 queda resuelta en local.**
+- **La `0082` se publica con la `0081`, nunca después:** sola, la `0081` dejaría ventas desde apartados sin marca, y al
+  liberarlas se quedarían con su vendedor. Ninguna de las dos está autorizada para publicarse.
+- El ensayo de la publicación de la `0081` que pide D-257 tiene que incluir la `0082`: su CHECK también recorre
+  `tickets` con un bloqueo exclusivo.
 
 ---

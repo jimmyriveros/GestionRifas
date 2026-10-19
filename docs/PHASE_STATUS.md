@@ -3,7 +3,29 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-10-19 — **D-257, SOLO EN LOCAL: inventario común, generación por rangos y apartados**
+- **Actualizado:** 2026-10-19, más tarde — **D-258, SOLO EN LOCAL: liberar una venta que salió de un apartado
+  devuelve la boleta al inventario común** (migración `0082`; sin push, despliegue ni cambios en el Supabase de
+  producción). Decisión del dueño sobre I-209 —«Que vuelva al inventario»—, dentro del mismo encargo de D-257; sin fase
+  ni etiqueta nuevas. Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** liberar (BR-I14) una boleta vendida desde un apartado la deja **sin vendedor**, libre en el
+  inventario común para cualquiera —también para quien la liberó—; el diálogo lo dice antes de confirmar y, al terminar,
+  la pantalla vuelve a «Mis boletas». Una boleta entregada por el personal o creada por el vendedor se sigue quedando
+  con él (BR-I32, D-258).
+  **(2) Pruebas:** `verify` **2.234/2.234**, sin cambios; `test:db` **1.618 + 1 omitida** (+5, las de D-258, que fallan
+  con la liberación de antes); las E2E de los 13 archivos que pasan por el detalle de la boleta, liberar o el
+  inventario común, **100/100**; y la revisión a ojo en el navegador. Detalle en `TEST_RESULTS`, «D-258».
+  **(3) Migraciones:** **`0082_release_from_hold_to_common.sql`**, nueva y **solo en local**: `tickets.sold_from_hold`
+  con su CHECK, `sell_ticket_hold` que la pone, `release_ticket_client` que la quita y devuelve la boleta al
+  inventario común, y `tickets_guard_inventory` que no deja escribirla a ninguna sesión. Se publica con la `0081`,
+  nunca después. Producción sigue en `0001`–`0080`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** **I-209, resuelta en local**. Siguen **I-210**; la compatibilidad del código
+  servido con la `0081` y la `0082`, razonada pero sin ensayar; la validación legal pendiente para comercializar, sin
+  resolver; e **I-211**, anterior y sin tocar: el detalle del vendedor dice «Aprobada: Todavía no» en las boletas del
+  personal.
+  **(6) Antes de empezar:** leer D-257, D-258 y `HANDOFF` §1.a; no empujar esta rama; publicar exige autorización y un
+  ensayo de la `0081` y la `0082` juntas.
+- **Antes:** 2026-10-19 — **D-257, SOLO EN LOCAL: inventario común, generación por rangos y apartados**
   (migración `0081`; sin push, despliegue ni cambios en el Supabase de producción). Mantenimiento posterior a la Fase 9,
   sin fase ni etiqueta nuevas. Los seis puntos de `CLAUDE.md` §34.3:
   **(1) Funcionalidades:** el **inventario común** de cada rifa —boletas sin vendedor, una sola identidad—; **«Generar

@@ -430,6 +430,12 @@ export type TicketDetail = TicketListItem & {
   hasPaymentHistory: boolean
   /** La boleta aparece en alguna coincidencia de loteria (BR-L14). */
   hasLotteryMatch: boolean
+  /**
+   * La venta vigente salio de un apartado del inventario comun (D-258). Si se
+   * libera, la boleta vuelve alli y deja de ser de su vendedor: el dialogo lo
+   * dice antes de confirmar. Lo decide `release_ticket_client`, no esto.
+   */
+  soldFromHold: boolean
 }
 
 /**
@@ -487,6 +493,7 @@ export async function getTicketDetail(ticketId: string): Promise<TicketDetail | 
       // `TICKET_SELECT`: se pide aparte para no cargar el telefono en cada fila
       // del listado, igual que `raffle_full` hace con la rifa.
       `${TICKET_DETAIL_SELECT}, base_price, approved_at, cancelled_at, cancel_reason, assigned_at,
+       sold_from_hold,
        raffle_full:raffles!tickets_raffle_org_fk ( status, ticket_price ),
        client_contact:clients!tickets_client_org_fk ( phone )`,
     )
@@ -502,6 +509,7 @@ export async function getTicketDetail(ticketId: string): Promise<TicketDetail | 
     cancelled_at: string | null
     cancel_reason: string | null
     assigned_at: string | null
+    sold_from_hold: boolean
     raffle_full: { status: string; ticket_price: number } | null
     client_contact: { phone: string } | null
   }
@@ -546,6 +554,7 @@ export async function getTicketDetail(ticketId: string): Promise<TicketDetail | 
     clientPhone: row.client_contact?.phone ?? null,
     hasPaymentHistory: (allocations.count ?? 0) > 0,
     hasLotteryMatch: (matches.count ?? 0) > 0,
+    soldFromHold: row.sold_from_hold,
   }
 }
 

@@ -884,6 +884,16 @@ liberación»** y, mientras trabaja, **«Liberando...»** —no «Procesando...�
 haciendo—. Al terminar, el aviso nombra la boleta por sus dos números: «La boleta 1234 / 5678 quedó
 disponible.»
 
+**Si la venta salió de un apartado, el diálogo dice a dónde va la boleta** (D-258, BR-I32). Liberarla ya no la deja
+con quien la vendió: vuelve al inventario común. Es lo único que esa persona no puede deducir de la pantalla —la
+boleta está en «Mis boletas» y parece suya—, así que la primera frase cambia: «Dejará de estar asignada a {nombre} y
+volverá al inventario común, de donde la apartaste: saldrá de tus boletas y cualquier vendedor podrá apartarla otra
+vez, tú también. Se borran el precio y la fecha de esta venta; los números y la rifa no cambian.» «El vendedor» sale
+de lo que no cambia, porque cambia. Al terminar, el aviso dice **«La boleta 1234 / 5678 volvió al inventario
+común.»** —la familia de «La boleta volvió al inventario común.», que es lo que dice devolver un apartado— y la
+pantalla vuelve a «Mis boletas», porque el detalle de una boleta que ya no es suya no se puede abrir. Se escribe
+**volver**, no **devolver**: devolver es terminar un apartado (Anexo A), y aquí se deshace una venta.
+
 **Y la rifa cerrada tiene su propia frase, porque afecta a una sola acción** (D-169). «La rifa ya no
 está activa: esta boleta no se puede liberar.» Ahí «Cambiar cliente» **sí** se puede (D-168), así que
 el aviso convive con su botón y no lo menciona: nombrar una acción que está justo al lado, disponible,
@@ -1938,7 +1948,7 @@ hay ninguna nueva, no hay botón: «Generar 0 boletas» no es una acción.
 | Los dos avisos de por qué una boleta ya no puede cambiar de cliente **ni liberarse** | `src/features/tickets/reassign-client.ts`, **los dos juntos** (D-168, ensanchados en D-169) |
 | El aviso de la rifa cerrada, y quién de los tres se pinta | `src/features/tickets/release-ticket.ts` (`ticketClientNotice`, D-169) |
 | Todos los textos del paz y salvo: título, ayuda, los dos estados, su forma corta, la nota de la carga inicial y «Guardando…» | `src/features/tickets/clearance-receipt.ts` (`CLEARANCE_COPY`), **todos juntos** (D-170) |
-| Título, aviso, rótulos y botones de liberar una boleta | `src/features/tickets/components/ReleaseTicketDialog.tsx` — «Liberar boleta», «Número diario», «Número semanal», «Cliente actual», «Motivo de la liberación», «Confirmar liberación», «Liberando...» (D-169) |
+| Título, aviso, rótulos y botones de liberar una boleta | `src/features/tickets/components/ReleaseTicketDialog.tsx` — «Liberar boleta», «Número diario», «Número semanal», «Cliente actual», «Motivo de la liberación», «Confirmar liberación», «Liberando...» (D-169); y, si la venta salió de un apartado, el aviso que dice que vuelve al inventario común y «La boleta … volvió al inventario común.» (D-258) |
 | Estado vacío del buscador de clientes al cambiar el cliente | El `emptyMessage` que le pasa `ReassignTicketClientDialog` a `ClientOptionsPicker` (D-168) |
 | Quién recibe el abono, debajo del título | `src/features/payments/components/PaymentClientBanner.tsx` — «Abono para», **Cambiar** (el nombre accesible sigue siendo «Cambiar de cliente», D-138) |
 | Rótulos de cada boleta en el teléfono al repartir un abono | `src/features/payments/components/PaymentAllocationCards.tsx` — «Boleta», «Debe», «Abonar ahora», «Saldo después del abono», «Quedará» (D-138) |
@@ -2071,7 +2081,7 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | «Entregado» es la forma corta del paz y salvo, y el cierre habla de dinero entregado | En el cierre se escribe **con su sujeto o su importe** —«Ya entregaste», «Entregó Ana», «Entregado» solo como rótulo de una cifra en la comparación de un cierre—; el paz y salvo nunca aparece en esas pantallas, y el cierre nunca en la lista de boletas |
 | «Premios ganados» no puede escribir «pagado», y el cierre registra premios pagados | Las dos reglas siguen: «Premios ganados» no sabe si un premio se pagó y no lo dice; el cierre lo dice **solo** cuando alguien lo registró, con quién y cuándo |
 | «Apartar» estaba en lo que no se dice para «Solicitar», en el catálogo público, y desde D-257 es un término del glosario | Las dos cosas siguen: en el catálogo **público** no se aparta nada y se dice «Solicitar» —y su pie, «Tocar «Solicitar» no aparta el número», es ahora todavía más exacto—; **apartar** es solo lo que hace un vendedor en el inventario común |
-| «Devolver» estaba en lo que no se dice para **liberar**, y desde D-257 nombra terminar un apartado | No se cruzan: **liberar** deshace una venta y la boleta se queda con su vendedor; **devolver** termina un apartado y la boleta vuelve al inventario común. Ninguna pantalla ofrece las dos sobre la misma boleta |
+| «Devolver» estaba en lo que no se dice para **liberar**, y desde D-257 nombra terminar un apartado | No se cruzan: **liberar** deshace una venta —la boleta se queda con su vendedor, salvo que esa venta saliera de un apartado: entonces **vuelve** al inventario común (D-258)—; **devolver** termina un apartado y la boleta vuelve al inventario común. Ninguna pantalla ofrece las dos sobre la misma boleta |
 | «No disponible» está prohibido para la boleta tomada del catálogo **público**, y el encargo de D-257 pide que el vendedor vea lo ajeno «como libre o no disponible» | Manda el encargo en el catálogo **interno** (`CLAUDE.md` §35.2.4): dice que no la puede tomar sin decir por qué, que es justo lo que pide la privacidad (BR-I21). El catálogo público no cambia |
 
 ## Anexo D — Estado de aplicación

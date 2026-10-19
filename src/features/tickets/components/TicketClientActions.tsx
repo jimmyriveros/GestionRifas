@@ -17,6 +17,8 @@ type TicketClientActionsProps = {
     weeklyNumber: string | null
     clientName: string | null
     clientPhone: string | null
+    /** La venta salio de un apartado: liberarla la devuelve al inventario comun (D-258). */
+    soldFromHold: boolean
   }
   /** Primer bloque de la cartera del vendedor de la boleta, ya acotado en SQL. */
   clients: ClientOption[]
@@ -89,6 +91,7 @@ export function TicketClientActions({
             weeklyNumber={ticket.weeklyNumber}
             currentClientId={ticket.clientId}
             currentClientName={ticket.clientName ?? 'Cliente'}
+            returnsToCommon={ticket.soldFromHold}
           />
         ) : null}
       </div>

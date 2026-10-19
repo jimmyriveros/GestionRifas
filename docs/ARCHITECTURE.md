@@ -1,6 +1,8 @@
 # ARQUITECTURA
 
-- **Versión:** 1.54 · **Estado:** implementado · **Actualizado:** 2026-10-19 (§5, §6 y **§8.33 nueva**: el módulo
+- **Versión:** 1.55 · **Estado:** implementado · **Actualizado:** 2026-10-19, más tarde (§8.33: liberar lo vendido
+  desde un apartado lo devuelve al inventario común y la pantalla sale a «Mis boletas» —D-258, **solo en local**—).
+  Antes, ese mismo día (§5, §6 y **§8.33 nueva**: el módulo
   `features/inventory/`, las rutas `/owner/tickets/generate`, `/owner/tickets/generate/[runId]` y `/seller/inventory`
   —D-257, **solo en local**—). Antes, 2026-10-02, 17:45 UTC (**EN PRODUCCIÓN** con
   `0490d69`: §8.31 y `MembershipCheckError` están publicados, `DEPLOYMENT` §3.2.x). Antes, ese mismo día (§8.31:
@@ -2533,6 +2535,13 @@ personal no se refrescan solas, como antes de D-257: se actualizan al navegar.
 
 **El menú.** «Inventario común» (`Boxes`) va en el menú del vendedor sin ser `primary`: la barra inferior sigue con
 sus cuatro (D-106). En el teléfono se llega desde el menú de usuario y desde el aviso de «Mis boletas».
+
+**Liberar lo vendido desde un apartado (D-258, `0082`).** El detalle de la boleta lee `sold_from_hold` y
+`ReleaseTicketDialog` lo usa solo para el texto que se lee antes de confirmar. Lo que pasó lo dice la base:
+`releaseTicket` vuelve a leer la boleta **después** de la RPC, con la misma sesión, y devuelve `toCommonInventory`
+—`tickets_select` solo enseña las propias, así que si ya no aparece, volvió al inventario común—. Entonces el diálogo
+sale a «Mis boletas» en vez de refrescar un detalle que ya no se podría abrir; si esa lectura falla (`null`), usa lo
+que sabía al abrirse.
 
 ## 9. Configuración regional
 

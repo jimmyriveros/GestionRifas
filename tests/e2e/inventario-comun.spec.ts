@@ -14,8 +14,9 @@ import { ACCOUNTS, expectToast, loginAs, logout, toggleCheckbox, unique } from '
 /**
  * El inventario común (D-257), por la interfaz: el Dueño genera por rangos,
  * entrega un lote a un vendedor y lo recupera; el vendedor busca, aparta, pide
- * sus 30 minutos, devuelve y vende; otro vendedor ve «No disponible»; y los
- * apartados de una rifa solo los cambia el Dueño.
+ * sus 30 minutos, devuelve y vende; si libera esa venta, la boleta vuelve al
+ * inventario común (D-258); otro vendedor ve «No disponible»; y los apartados
+ * de una rifa solo los cambia el Dueño.
  *
  * Las reglas —quién gana una carrera, el cupo con peticiones en paralelo, un
  * apartado vencido en una pantalla vieja— viven en SQL y las prueban
@@ -52,7 +53,9 @@ const clientesCreados: string[] = []
 async function boleta(daily: string, weekly: string) {
   const { data, error } = await serviceClient()
     .from('tickets')
-    .select('id, seller_id, client_id, inventory_status, sale_price, generation_run_id')
+    .select(
+      'id, seller_id, client_id, inventory_status, sale_price, generation_run_id, sold_from_hold',
+    )
     .eq('raffle_id', refs.raffleId)
     .eq('daily_number', daily)
     .eq('weekly_number', weekly)
@@ -312,6 +315,46 @@ test.describe('Inventario común — el vendedor', () => {
     // Y está en «Mis boletas», con su cliente.
     await page.goto(`/seller/tickets?q=${D1}`)
     await expect(page.getByRole('table').getByText(cliente.name)).toBeVisible()
+  })
+
+  test('liberar la que vendió desde un apartado la devuelve al inventario común (D-258)', async ({
+    page,
+  }) => {
+    const objetivo = numeros(D1, '3')
+    const vendida = await boleta(D1, '3')
+    expect(vendida.inventory_status).toBe('assigned')
+    expect(vendida.sold_from_hold).toBe(true)
+
+    await loginAs(page, ACCOUNTS.seller)
+    await page.goto(`/seller/tickets/${vendida.id}`)
+    await page.getByRole('button', { name: 'Liberar boleta' }).click()
+
+    // Antes de confirmar dice a dónde va, y que deja de ser suya.
+    const dialogo = page.getByRole('alertdialog')
+    await expect(
+      dialogo.getByText(
+        /volverá al inventario común, de donde la apartaste: saldrá de tus boletas/,
+      ),
+    ).toBeVisible()
+    await expect(dialogo.getByText(/los números y la rifa no cambian/)).toBeVisible()
+    await expect(dialogo.getByText(/el vendedor y la rifa no cambian/)).toHaveCount(0)
+    await dialogo.getByLabel('Motivo de la liberación').fill('El cliente ya no la quiere')
+    await dialogo.getByRole('button', { name: 'Confirmar liberación' }).click()
+
+    await expectToast(page, `La boleta ${objetivo} volvió al inventario común.`)
+    // Su detalle ya no se puede abrir: la pantalla sale a «Mis boletas».
+    await expect(page).toHaveURL(/\/seller\/tickets$/)
+
+    const liberada = await boleta(D1, '3')
+    expect(liberada.seller_id).toBeNull()
+    expect(liberada.client_id).toBeNull()
+    expect(liberada.inventory_status).toBe('available')
+    expect(liberada.sale_price).toBeNull()
+    expect(liberada.sold_from_hold).toBe(false)
+
+    // Libre otra vez, para cualquiera: también para quien la liberó.
+    await page.goto(`/seller/inventory?daily=${D1}`)
+    await expect(page.getByRole('button', { name: `Apartar la boleta ${objetivo}` })).toBeVisible()
   })
 
   test('otro vendedor ve la apartada como «No disponible», y el Dueño ve quién la tiene', async ({

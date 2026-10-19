@@ -1178,6 +1178,172 @@ describe('apartados temporales', () => {
 })
 
 // ===========================================================================
+// Liberar una vendida desde un apartado (D-258, I-209: decision del dueño)
+// ===========================================================================
+
+function liberar(client: Client, ticketId: string, expectedClientId: string) {
+  return client.rpc('release_ticket_client', {
+    p_ticket_id: ticketId,
+    p_expected_client_id: expectedClientId,
+    p_reason: 'El cliente ya no la quiere',
+  })
+}
+
+/** Una boleta nueva del inventario comun, vendida por vendedor1 desde un apartado. */
+async function venderDesdeApartado(daily: string): Promise<string> {
+  await generar(owner, raffleId, [daily, daily], ['00', '00'])
+  const t = await boleta(raffleId, daily, '00')
+  const h = (await apartar(seller1, t.id)).data![0] as HoldRow
+  const venta = await seller1.rpc('sell_ticket_hold', {
+    p_hold_id: h.hold_id,
+    p_client_id: clienteVendedor1,
+  })
+  if (venta.error) throw new Error(`No se pudo vender: ${venta.error.message}`)
+  return t.id
+}
+
+async function custodia(ticketId: string) {
+  const { rows } = await db.query(
+    `select seller_id, client_id, inventory_status, sold_from_hold
+       from tickets where id = $1`,
+    [ticketId],
+  )
+  return rows[0] as {
+    seller_id: string | null
+    client_id: string | null
+    inventory_status: string
+    sold_from_hold: boolean
+  }
+}
+
+describe('liberar una boleta vendida desde un apartado (D-258, I-209)', () => {
+  it('vuelve al inventario comun, libre para cualquiera, y la bitacora lo dice', async () => {
+    const id = await venderDesdeApartado('60')
+    expect(await custodia(id)).toMatchObject({
+      seller_id: ctx.ids.seller1,
+      inventory_status: 'assigned',
+      sold_from_hold: true,
+    })
+
+    expect((await liberar(seller1, id, clienteVendedor1)).error).toBeNull()
+    expect(await custodia(id)).toMatchObject({
+      seller_id: null,
+      client_id: null,
+      inventory_status: 'available',
+      sold_from_hold: false,
+    })
+
+    // Ya no es suya: el vendedor no la ve entre sus boletas…
+    const propia = await seller1.from('tickets').select('id').eq('id', id)
+    expect(propia.data).toEqual([])
+    // …y cualquier vendedor la puede apartar en el acto.
+    const otro = (await apartar(seller2, id)).data![0] as HoldRow
+    expect(otro.outcome).toBe('taken')
+    await sinApartados()
+
+    const { rows } = await db.query(
+      `select new_values ->> 'to_common_inventory' as a_comun, new_values ->> 'seller_id' as vendedor,
+              old_values ->> 'sold_from_hold' as de_apartado
+         from audit_logs where action = 'ticket.release_client' and entity_id = $1`,
+      [id],
+    )
+    expect(rows).toEqual([{ a_comun: 'true', vendedor: null, de_apartado: 'true' }])
+  })
+
+  it('una entregada por el personal y vendida se queda con su vendedor al liberarla', async () => {
+    await generar(owner, raffleId, ['61', '61'], ['00', '00'])
+    const t = await boleta(raffleId, '61', '00')
+    await owner.rpc('admin_assign_inventory_tickets', {
+      p_ticket_ids: [t.id],
+      p_seller_id: ctx.ids.seller1,
+    })
+    const venta = await seller1.rpc('bulk_assign_tickets', {
+      p_ticket_ids: [t.id],
+      p_client_id: clienteVendedor1,
+    })
+    expect(venta.error).toBeNull()
+    expect((await custodia(t.id)).sold_from_hold).toBe(false)
+
+    expect((await liberar(seller1, t.id, clienteVendedor1)).error).toBeNull()
+    expect(await custodia(t.id)).toMatchObject({
+      seller_id: ctx.ids.seller1,
+      inventory_status: 'available',
+      sold_from_hold: false,
+    })
+  })
+
+  it('corregir el cliente no cambia de donde salio la venta', async () => {
+    const id = await venderDesdeApartado('62')
+    const otroCliente = await nuevoCliente(ctx.ids.seller1, 'Inventario prueba Tres')
+    const cambio = await seller1.rpc('reassign_ticket_client', {
+      p_ticket_id: id,
+      p_expected_client_id: clienteVendedor1,
+      p_new_client_id: otroCliente,
+      p_reason: 'Se equivocó de cliente',
+    })
+    expect(cambio.error).toBeNull()
+    expect((await custodia(id)).sold_from_hold).toBe(true)
+
+    expect((await liberar(seller1, id, otroCliente)).error).toBeNull()
+    expect(await custodia(id)).toMatchObject({ seller_id: null, sold_from_hold: false })
+  })
+
+  it('otra venta desde un apartado la marca otra vez; entregada despues por el personal, no', async () => {
+    const id = await venderDesdeApartado('63')
+    expect((await liberar(seller1, id, clienteVendedor1)).error).toBeNull()
+
+    const h = (await apartar(seller1, id)).data![0] as HoldRow
+    const otraVenta = await seller1.rpc('sell_ticket_hold', {
+      p_hold_id: h.hold_id,
+      p_client_id: clienteVendedor1,
+    })
+    expect(otraVenta.error).toBeNull()
+    expect((await custodia(id)).sold_from_hold).toBe(true)
+    expect((await liberar(seller1, id, clienteVendedor1)).error).toBeNull()
+    expect((await custodia(id)).seller_id).toBeNull()
+
+    // La historia de apartados no cuenta: lo que decide es la venta VIGENTE.
+    await owner.rpc('admin_assign_inventory_tickets', {
+      p_ticket_ids: [id],
+      p_seller_id: ctx.ids.seller1,
+    })
+    const vendida = await seller1.rpc('bulk_assign_tickets', {
+      p_ticket_ids: [id],
+      p_client_id: clienteVendedor1,
+    })
+    expect(vendida.error).toBeNull()
+    expect((await liberar(seller1, id, clienteVendedor1)).error).toBeNull()
+    expect((await custodia(id)).seller_id).toBe(ctx.ids.seller1)
+  })
+
+  it('ninguna sesion escribe la marca, y la base no la admite fuera de una venta', async () => {
+    // Un borrador del vendedor: su politica de UPDATE si le deja tocarlo.
+    const { rows } = await db.query(
+      `insert into tickets (organization_id, raffle_id, seller_id, inventory_status, created_by)
+       values ($1, $2, $3, 'draft', $3) returning id`,
+      [ctx.demoOrg.id, raffleId, ctx.ids.seller1],
+    )
+    const borrador = rows[0].id as string
+    try {
+      const sesion = await seller1
+        .from('tickets')
+        .update({ sold_from_hold: true })
+        .eq('id', borrador)
+        .select('id')
+      expect(sesion.error?.code).toBe('42501')
+
+      // Ni la conexion de administracion la pone en una boleta sin vender.
+      await expect(
+        db.query('update tickets set sold_from_hold = true where id = $1', [borrador]),
+      ).rejects.toThrow(/tickets_sold_from_hold_is_a_sale/)
+    } finally {
+      await db.query('delete from tickets where id = $1', [borrador])
+      await db.query('delete from audit_logs where entity_id = $1', [borrador])
+    }
+  })
+})
+
+// ===========================================================================
 // Lo ajeno no se revela (BR-I21) y cada organizacion ve lo suyo
 // ===========================================================================
 

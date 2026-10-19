@@ -462,8 +462,18 @@ export async function reassignTicketToNewClient(input: unknown): Promise<ActionR
  * No hace falta leer la boleta antes: el cliente que hay que revalidar es el
  * mismo `expectedClientId` que la RPC exige que siga siendo el suyo, asi que si
  * la llamada tuvo exito ese es, con certeza, el cliente que la tenia.
+ *
+ * DESPUES si se lee (D-258): una boleta vendida desde un apartado vuelve al
+ * inventario comun y deja de ser de quien la libera, y eso lo decide la base,
+ * no la pantalla. Se pregunta con la misma sesion: `tickets_select` solo ensena
+ * las boletas propias, asi que si ya no aparece, ya no es suya, y la pantalla
+ * tiene que salir de un detalle que no podria volver a abrir. Si esa lectura
+ * falla, `null`: la liberacion ya quedo hecha, y la pantalla usa lo que sabia al
+ * abrir el dialogo.
  */
-export async function releaseTicket(input: unknown): Promise<ActionResult> {
+export async function releaseTicket(
+  input: unknown,
+): Promise<ActionResultWith<{ toCommonInventory: boolean | null }>> {
   const auth = await authorizeAction(['seller'])
   if ('error' in auth) return auth
 
@@ -482,8 +492,15 @@ export async function releaseTicket(input: unknown): Promise<ActionResult> {
 
   if (error) return { error: mapPgError(error) }
 
+  const after = await supabase.from('tickets').select('id').eq('id', values.ticketId).maybeSingle()
+
   revalidateTicketClient(values.ticketId, values.expectedClientId, null)
-  return { ok: true }
+  // La boleta vuelve a contar como disponible —con su vendedor o en el
+  // inventario comun—: cambian el catalogo interno y las cifras de la rifa.
+  revalidatePath('/seller/inventory')
+  revalidatePath('/owner/raffles', 'layout')
+  revalidatePath('/owner/sellers', 'layout')
+  return { ok: true, data: { toCommonInventory: after.error ? null : after.data === null } }
 }
 
 /**

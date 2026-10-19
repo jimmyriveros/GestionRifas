@@ -1,6 +1,9 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.45 · **Actualizado:** 2026-10-19 (**§4.19 nueva**, D-257, **solo en local**: el inventario común, la
+- **Versión:** 2.46 · **Actualizado:** 2026-10-19, más tarde (§4.19, D-258, **solo en local**: liberar lo vendido
+  desde un apartado lo devuelve al inventario común —5 de base más, 41 en total; 1 E2E más, 6 de escritorio; y
+  `liberar-boleta.spec.ts` comprueba que una venta que no salió de un apartado sigue diciendo lo de siempre—).
+  Antes, ese mismo día (**§4.19 nueva**, D-257, **solo en local**: el inventario común, la
   generación por rangos y los apartados —36 + 4 de base, 16 unitarias y 7 E2E, 5 de escritorio y 2 de móvil—).
   Antes, 2026-10-08, más tarde (§4.18, D-256, **solo en local**: el ojo en «Nueva
   contraseña» y «Cambiar contraseña» —8 unitarias y 3 E2E, 2 de escritorio y 1 de móvil—). Antes, ese mismo día
@@ -236,6 +239,7 @@ para poder ir directo a la prueba en vez de buscarla.
 | 21 | Bloqueo de cambio de cliente con pagos | BR-I12 | `db/payments-phase5.test.ts` | 5 |
 | 21.b | Corrección del cliente de una boleta vendida, y sus siete puertas cerradas | BR-I13 | `db/reassign-client.test.ts`, `unit/reassign-client.test.ts`, `e2e/cambiar-cliente*.spec.ts` | post-9 |
 | 21.c | Liberación de una boleta vendida sin abonos, y sus siete puertas cerradas | BR-I14 | `db/release-ticket.test.ts`, `unit/release-ticket.test.ts`, `e2e/liberar-boleta*.spec.ts` | post-9 |
+| 21.d | Liberar una venta que salió de un apartado la devuelve al inventario común; las demás se quedan con su vendedor (solo en local) | BR-I32 | `db/common-inventory.test.ts` (D-258), `e2e/inventario-comun.spec.ts`, `e2e/liberar-boleta.spec.ts` | post-9 |
 | 22 | Aprobación de boletas creadas por vendedor | BR-I09 | `e2e/seller-tickets.spec.ts` | 3 |
 | 23 | Restricciones de rifas cerradas | BR-R08, BR-R09 | `db/phase3-admin.test.ts` | 3 |
 | 24 | RLS | SECURITY §4 | `db/catalog.test.ts`, `db/rls-isolation.test.ts`, `db/security-phase7.test.ts` | 2 |
@@ -1577,14 +1581,14 @@ cambiaría la contraseña de la cuenta que usan las demás suites.
 extensión que pinte su icono dentro del campo y Safari de iPhone. El ojo nativo de Edge se comprobó una vez, con una
 sonda en un perfil temporal (`TEST_RESULTS`, «D-255»), no en la batería.
 
-### 4.19 Inventario común, generación por rangos y apartados (BR-N15..BR-N18, BR-I17..BR-I31; D-257, `0081`)
+### 4.19 Inventario común, generación por rangos y apartados (BR-N15..BR-N18, BR-I17..BR-I32; D-257 y D-258, `0081` y `0082`)
 
 | Suite | Pruebas | Qué comprueba |
 |---|---|---|
-| `tests/db/common-inventory.test.ts` | **36** | Las constantes y las frases de un rango, **iguales en SQL y en TypeScript**; el generador —todas las combinaciones en orden, los ceros, el ancho, el tope de 100.000, lo que ya existía y las anuladas sin tocar, la misma solicitud, un bloque repetido y la continuación—; asignar y recuperar —todo o nada, sin tocar ventas, y **una venta contra una recuperación, en paralelo, seis veces**—; los apartados —el plazo, **dos vendedores y el cupo en paralelo**, la solicitud repetida, la única extensión, devolver y volver a apartar, la pantalla vieja, la venta con el apartado vencido, el cupo rebajado, la desactivación y la rifa no activa—; la privacidad de lo ajeno, lo que ve el personal, otra organización; el catálogo público y el motor de loterías. Limpia lo suyo **y su bitácora** (D-233) |
+| `tests/db/common-inventory.test.ts` | **41** | Las constantes y las frases de un rango, **iguales en SQL y en TypeScript**; el generador —todas las combinaciones en orden, los ceros, el ancho, el tope de 100.000, lo que ya existía y las anuladas sin tocar, la misma solicitud, un bloque repetido y la continuación—; asignar y recuperar —todo o nada, sin tocar ventas, y **una venta contra una recuperación, en paralelo, seis veces**—; los apartados —el plazo, **dos vendedores y el cupo en paralelo**, la solicitud repetida, la única extensión, devolver y volver a apartar, la pantalla vieja, la venta con el apartado vencido, el cupo rebajado, la desactivación y la rifa no activa—; la privacidad de lo ajeno, lo que ve el personal, otra organización; el catálogo público y el motor de loterías. **Y liberar lo vendido desde un apartado (D-258, cinco):** vuelve al inventario común y la bitácora lo dice; una entregada por el personal se queda; corregir el cliente no cambia la marca; otra venta desde un apartado la marca otra vez y una entregada después, no; ninguna sesión escribe la marca y la base no la admite fuera de una venta. Limpia lo suyo **y su bitácora** (D-233) |
 | `tests/db/common-inventory-volume.test.ts` | **4** | **100.000 boletas** en bloques bajo el tope de 8 s de la sesión, con una interrupción y su continuación, sin duplicados; el catálogo interno y la lista del personal paginan sin traerlas; apartar, asignar 1.000 y recuperarlas. Escribe sus tiempos en `build/inventario-volumen/informe.md` |
 | `tests/unit/inventory-rules.test.ts` | **16** | Los rangos, el orden y el ancho calculados en el navegador, la muestra, los recuentos con puntos de miles, el esquema que rechaza más de 100.000, por qué el personal no puede una acción de lote, y los textos: ningún término prohibido del glosario, ninguna promesa de envío y **ninguna hora seguida de otro punto** |
-| `tests/e2e/inventario-comun.spec.ts` | **5** (escritorio, en serie) | El Dueño genera desde «Crear en lote» —con la vista previa y sin repetir lo que ya existe—, entrega un lote y lo recupera; el Administrador ve los apartados y no los cambia; el vendedor aparta viendo los dos números, pide los 30 minutos, devuelve, vuelve a apartar y vende; otro vendedor ve «No disponible» y el Dueño, quién la tiene |
+| `tests/e2e/inventario-comun.spec.ts` | **6** (escritorio, en serie) | El Dueño genera desde «Crear en lote» —con la vista previa y sin repetir lo que ya existe—, entrega un lote y lo recupera; el Administrador ve los apartados y no los cambia; el vendedor aparta viendo los dos números, pide los 30 minutos, devuelve, vuelve a apartar y vende; **libera esa venta y la boleta vuelve al inventario común**, con el aviso antes de confirmar y la salida a «Mis boletas» (D-258); otro vendedor ve «No disponible» y el Dueño, quién la tiene |
 | `tests/e2e/inventario-comun-movil.spec.ts` | **2** (móvil, en serie) | El Dueño genera desde el teléfono y el vendedor llega desde «Mis boletas», aparta y vende, con las tres acciones del apartado dentro de la pantalla y sin desbordar |
 
 **Cómo no se pisan con las demás suites.** Todo ocurre en la rifa del seed con números de **tres** cifras —las demás

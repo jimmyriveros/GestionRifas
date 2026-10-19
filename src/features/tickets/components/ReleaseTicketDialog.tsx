@@ -22,6 +22,12 @@ type ReleaseTicketDialogProps = {
   /** A quien pertenece HOY la boleta. Viaja al servidor como `expectedClientId`. */
   currentClientId: string
   currentClientName: string
+  /**
+   * La venta salio de un apartado del inventario comun (D-258): al liberarla,
+   * la boleta vuelve alli y deja de ser de quien la libera. Decide el texto que
+   * se lee ANTES de confirmar; lo que paso de verdad lo devuelve la accion.
+   */
+  returnsToCommon: boolean
 }
 
 /**
@@ -46,6 +52,7 @@ export function ReleaseTicketDialog({
   weeklyNumber,
   currentClientId,
   currentClientName,
+  returnsToCommon,
 }: ReleaseTicketDialogProps) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -71,8 +78,14 @@ export function ReleaseTicketDialog({
         setError(result.error)
         return
       }
-      toast.success(`La boleta ${ticketNumbers} quedó disponible.`)
       setOpen(false)
+      if (result.data.toCommonInventory ?? returnsToCommon) {
+        toast.success(`La boleta ${ticketNumbers} volvió al inventario común.`)
+        // Ya no es suya: este detalle no se podria volver a abrir (D-258).
+        router.replace('/seller/tickets')
+        return
+      }
+      toast.success(`La boleta ${ticketNumbers} quedó disponible.`)
       router.refresh()
     })
   }
@@ -104,13 +117,23 @@ export function ReleaseTicketDialog({
         }}
         title="Liberar boleta"
         // Lo unico que la pantalla no ensena: que el precio y la fecha de ESTA
-        // venta se borran, y que lo demas no se toca.
+        // venta se borran, y que lo demas no se toca. Si la venta salio de un
+        // apartado, ademas, a donde va la boleta: deja de ser suya (D-258).
         description={
-          <>
-            Dejará de estar asignada a <span className="font-medium">{currentClientName}</span> y
-            volverá a quedar disponible para venderla otra vez. Se borran el precio y la fecha de
-            esta venta; los números, el vendedor y la rifa no cambian.
-          </>
+          returnsToCommon ? (
+            <>
+              Dejará de estar asignada a <span className="font-medium">{currentClientName}</span> y
+              volverá al inventario común, de donde la apartaste: saldrá de tus boletas y cualquier
+              vendedor podrá apartarla otra vez, tú también. Se borran el precio y la fecha de esta
+              venta; los números y la rifa no cambian.
+            </>
+          ) : (
+            <>
+              Dejará de estar asignada a <span className="font-medium">{currentClientName}</span> y
+              volverá a quedar disponible para venderla otra vez. Se borran el precio y la fecha de
+              esta venta; los números, el vendedor y la rifa no cambian.
+            </>
+          )
         }
         confirmLabel="Confirmar liberación"
         pending={isPending}

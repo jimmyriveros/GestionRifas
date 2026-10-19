@@ -1,6 +1,9 @@
 # MODELO DE DATOS
 
-- **Versión:** 2.36 · **Estado:** implementado · **Actualizado:** 2026-10-19 (**§4.27 nueva** y §4.6, §5 y §7: el
+- **Versión:** 2.37 · **Estado:** implementado · **Actualizado:** 2026-10-19, más tarde (§4.6, §4.27, §6.g.3 y §7:
+  **`tickets.sold_from_hold`** con su CHECK, la liberación que devuelve al inventario común lo vendido desde un
+  apartado y la guarda que protege la marca —D-258, migración `0082`, **solo en local**—). Antes, ese mismo día
+  (**§4.27 nueva** y §4.6, §5 y §7: el
   **inventario común**, la generación por rangos y los apartados —D-257, migración `0081`, **solo en local**—:
   `tickets.seller_id` admite nulo con su CHECK, `tickets.generation_run_id`, tres tablas —`ticket_generation_runs`,
   `ticket_holds` y `raffle_hold_settings`—, la capacidad `raffles.holds.manage`, 16 RPC, dos guardas sobre `tickets`, la
@@ -591,6 +594,7 @@ Adicional: `UNIQUE (id, organization_id)`, `UNIQUE (id, seller_id)` (habilitan F
 | `seller_id` | `uuid` | FK compuesta → `memberships(profile_id, organization_id)`. **`NULL` = inventario común** desde `0081` (BR-I17): solo `available` o `cancelled` y sin venta, por `tickets_without_seller_is_inventory` (§4.27) |
 | `client_id` | `uuid` | `NULL`, FK compuesta → `clients(id, organization_id)` `ON DELETE RESTRICT` |
 | `generation_run_id` | `uuid` | `NULL`; la generación por rangos que la creó (`0081`, BR-N18). FK compuesta → `ticket_generation_runs(id, raffle_id)` `ON DELETE RESTRICT`. Solo la escriben las funciones del generador |
+| `sold_from_hold` | `boolean` | `NOT NULL DEFAULT false` (`0082`, BR-I32): la venta **vigente** salió de un apartado. La pone `sell_ticket_hold` y la quita `release_ticket_client`, que entonces devuelve la boleta al inventario común. CHECK `tickets_sold_from_hold_is_a_sale`: solo con vendedor y en `assigned` o `cancelled`. Ninguna sesión la escribe (§7) |
 | `internal_code` | `text` | `NOT NULL`, `UNIQUE (organization_id, internal_code)` — `R001-000123` |
 | `daily_number` | `text` | `NULL` solo en `draft`; `CHECK (daily_number ~ '^[0-9]{1,4}$')` |
 | `weekly_number` | `text` | `NULL` solo en `draft`; `CHECK (weekly_number ~ '^[0-9]{1,4}$')` |
@@ -1514,7 +1518,7 @@ cada llamada desde el rol, **ninguna fila cambia**: los administradores de hoy l
 **Revertir** es una migración nueva y, sin filas, exacta (la nota del final de la `0080`). Con filas, primero se
 exportan: son la historia del dinero entregado.
 
-### 4.27 Inventario común y apartados (`0081`, BR-N15..BR-N18, BR-I17..BR-I31, D-257)
+### 4.27 Inventario común y apartados (`0081` y `0082`, BR-N15..BR-N18, BR-I17..BR-I32, D-257 y D-258)
 
 > 🟡 **Solo en local.** La `0081` no está en el proyecto real; su publicación no está autorizada (D-257,
 > Consecuencias).
@@ -1552,6 +1556,13 @@ el actor, que sale de `auth.uid()`.
 
 **Revertir** es una migración nueva, exacta mientras no exista ninguna boleta sin vendedor ni ningún apartado (la
 nota del final de la `0081`). Con boletas generadas, primero hay que decidir qué pasa con ellas.
+
+**De dónde salió la venta (`0082`, BR-I32, D-258; también solo en local).** `tickets.sold_from_hold` dice que la venta
+vigente salió de un apartado. `sell_ticket_hold` la pone **después** de `assign_ticket_row`, en la misma transacción
+—el CHECK `tickets_sold_from_hold_is_a_sale` no la admite en una boleta todavía disponible—, y `release_ticket_client`
+la quita: si estaba puesta, la liberación deja también `seller_id` nulo y la boleta vuelve al inventario común
+(§6.g.3). Corregir el cliente o el precio no la tocan. Ninguna venta anterior a la `0082` la lleva. La `0082` se
+publica con la `0081`, nunca después (D-258).
 
 ---
 
@@ -1896,6 +1907,13 @@ transición **a** `assigned`. `tickets_sync_commission` sí se dispara, pero
 contaba antes ni cuenta después. Deja `ticket.release_client` con cliente, precio, precio base, fecha
 de venta, `assigned_at` y números anteriores más el motivo, además de la `ticket.update` automática
 de la fila (D-169, BR-I14).
+
+**Desde la `0082` (D-258, BR-I32; solo en local).** Si la venta salió de un apartado (`sold_from_hold`), la misma
+sentencia deja también `seller_id` nulo y quita la marca: la boleta vuelve al **inventario común**, y el CHECK
+`tickets_without_seller_is_inventory` se cumple porque exige justo lo que la liberación ya borraba. La comparación
+del vendedor pasó a `is distinct from`. La bitácora añade la marca anterior a `old_values` y `to_common_inventory` a
+`new_values`. Solo libera el vendedor de la boleta desde D-198 (`0057`); la puerta del personal descrita arriba ya no
+existe.
 
 ### 6.g.4 Entrega del paz y salvo (migración `0049`)
 
@@ -2378,8 +2396,9 @@ sobre las fotografías. Valen también con la service role.
 entrega o de un pago solo se escribe la anulación, y un cierre no se toca. Valen también con la service role.
 
 **Los del inventario común** (`0081`, §4.27). Sobre `tickets`: `tickets_guard_inventory` (`BEFORE INSERT OR UPDATE OF
-seller_id, generation_run_id`, `security invoker`) rechaza con `42501` que una sesión `authenticated` o `anon` cree una
-boleta sin vendedor, le quite el vendedor a una o escriba `generation_run_id` (BR-I19); `tickets_guard_hold` (`BEFORE
+seller_id, generation_run_id, sold_from_hold` desde la `0082`, `security invoker`) rechaza con `42501` que una sesión
+`authenticated` o `anon` cree una boleta sin vendedor, le quite el vendedor a una, escriba `generation_run_id` (BR-I19)
+o escriba `sold_from_hold` (BR-I32); `tickets_guard_hold` (`BEFORE
 UPDATE OR DELETE`, solo cuando la boleta no tiene vendedor) rechaza tocar una apartada y cierra los vencidos (BR-I23).
 `audit_tickets` quedó en dos: `AFTER UPDATE OR DELETE` como siempre y `audit_tickets_insert` (`AFTER INSERT`, **salvo
 las que traen `generation_run_id`**, BR-I31). Sobre `memberships` y `profiles`: `memberships_end_ticket_holds` y

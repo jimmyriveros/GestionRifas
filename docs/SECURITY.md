@@ -1,6 +1,8 @@
 # SEGURIDAD
 
-- **Versión:** 2.39 · **Estado:** implementado · **Actualizado:** 2026-10-19 (§2 y **§4.28 nueva**: el inventario
+- **Versión:** 2.40 · **Estado:** implementado · **Actualizado:** 2026-10-19, más tarde (§4.28: la marca
+  `tickets.sold_from_hold`, que solo escriben la venta desde un apartado y la liberación, y la guarda que la protege
+  —D-258, migración `0082`, **solo en local**—). Antes, ese mismo día (§2 y **§4.28 nueva**: el inventario
   común, la generación por rangos y los apartados —D-257, migración `0081`, **solo en local**—: tres tablas sin
   políticas, 16 RPC, dos guardas sobre `tickets`, la capacidad `raffles.holds.manage` solo del Dueño y lo ajeno solo
   como «No disponible»). Antes, 2026-10-02, 17:45 UTC (**EN PRODUCCIÓN** con
@@ -1590,7 +1592,7 @@ es de la base, que conoce la relación de hoy. Un rechazo de la base se muestra 
 `admin_audit_redact` es una **lista blanca** que la `0080` no amplía: esas filas le llegan **sin valores**. Es el lado
 seguro —el personal ya ve esas cifras en el cierre— y lo completo sigue en `audit_logs`, para `service_role`.
 
-### 4.28 El inventario común y los apartados (`0081`; BR-N15..BR-N18, BR-I17..BR-I31; D-257)
+### 4.28 El inventario común y los apartados (`0081` y `0082`; BR-N15..BR-N18, BR-I17..BR-I32; D-257 y D-258)
 
 > 🟡 **Solo en local.** Nada de esto está en el proyecto real.
 
@@ -1604,7 +1606,8 @@ ellas de disparador, que no ejecuta ninguna sesión (I-132, I-020, I-078). Ningu
 |---|---|
 | Un vendedor ve la cartera de otro a través del catálogo interno | `seller_inventory_tickets` decide la disponibilidad en la base y devuelve **nulos** el identificador y el vencimiento de lo ajeno; nunca su vendedor, su cliente ni su venta (BR-I21). Probado con sesiones reales, también que la boleta vendida de otro sale solo como «no disponible» |
 | El personal recupera la cartera por la custodia | Las proyecciones `admin_*` (§4.19) ganan **solo** la custodia: quién tiene apartada una boleta y hasta cuándo. La prueba que lista sus columnas y la de las funciones `admin_*` que no pueden declarar una columna de cartera se ampliaron con las siete nuevas |
-| Una sesión crea inventario común a mano, o le quita el vendedor a una boleta | `tickets_guard_inventory` rechaza con `42501` a `authenticated` y `anon` crear una boleta sin vendedor, poner nulo el vendedor o escribir `generation_run_id`; las políticas de `tickets` no cambiaron |
+| Una sesión crea inventario común a mano, o le quita el vendedor a una boleta | `tickets_guard_inventory` rechaza con `42501` a `authenticated` y `anon` crear una boleta sin vendedor, poner nulo el vendedor o escribir `generation_run_id` —desde la `0082`, también `sold_from_hold`—; las políticas de `tickets` no cambiaron |
+| Un vendedor se queda para siempre una boleta del inventario común: la vende desde un apartado y la libera | Desde la `0082` (D-258, BR-I32), liberar esa venta la devuelve al inventario común. La marca la pone **solo** `sell_ticket_hold` y la quita **solo** `release_ticket_client`; un CHECK no la admite fuera de una venta. Probado con sesiones reales, también que una sesión no puede escribirla ni con un `UPDATE` directo |
 | Dos vendedores con la misma boleta, o un cupo superado con peticiones en paralelo | La fila de la boleta, bloqueada en cada operación, y un cerrojo de aviso por (rifa, vendedor) para el cupo (BR-I28). Probado en paralelo con sesiones distintas |
 | Una pantalla vieja vende o devuelve una boleta que ya es de otro apartado | Extender, devolver y vender exigen el identificador del apartado **vigente**; uno terminado o vencido se rechaza con su frase (BR-I25) |
 | Una boleta apartada se anula, se elimina o se entrega por otra vía | `tickets_guard_hold`, sobre la tabla: vale para cualquier RPC presente o futura y para la service role (BR-I23) |
@@ -1622,6 +1625,8 @@ revalida rol, organización, estado, cupo y hora.
 **La bitácora.** `admin_audit_redact` filtra por **tipo de entidad** y no se tocó. De las filas nuevas sobre una boleta
 (`ticket.inventory_assign`, `ticket.hold_take`, `ticket.hold_sell`…) al personal le llegan solo las claves de su lista
 —`count`, `ticket_ids`, `seller_id`, `requested`—: el `client_id` que anota la venta desde un apartado se queda fuera.
+La liberación (`ticket.release_client`) anota desde la `0082` `sold_from_hold` y `to_common_inventory`, que tampoco
+están en la lista: al personal le llega el `seller_id` que pasa a nulo.
 Las de la configuración (`raffle.hold_settings`) pasan enteras, como cualquier cambio de una rifa: son la duración y
 el cupo. Las del generador (`ticket_generation`) le llegan **sin valores**. Lo completo sigue en `audit_logs`.
 

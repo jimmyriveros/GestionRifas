@@ -2733,6 +2733,7 @@ export type Database = {
           sale_date: string | null
           sale_price: number | null
           seller_id: string | null
+          sold_from_hold: boolean
           updated_at: string
           weekly_number: string | null
         }
@@ -2762,6 +2763,7 @@ export type Database = {
           sale_date?: string | null
           sale_price?: number | null
           seller_id?: string | null
+          sold_from_hold?: boolean
           updated_at?: string
           weekly_number?: string | null
         }
@@ -2791,6 +2793,7 @@ export type Database = {
           sale_date?: string | null
           sale_price?: number | null
           seller_id?: string | null
+          sold_from_hold?: boolean
           updated_at?: string
           weekly_number?: string | null
         }

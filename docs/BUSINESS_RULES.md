@@ -1,6 +1,8 @@
 # REGLAS DE NEGOCIO
 
-- **Versión:** 1.46 · **Estado:** normativo · **Actualizado:** 2026-10-19 (§6 y §7: el **inventario común**, la
+- **Versión:** 1.47 · **Estado:** normativo · **Actualizado:** 2026-10-19, más tarde (§7: **BR-I32** —el dueño decidió
+  I-209: una boleta vendida desde un apartado **vuelve al inventario común** al liberarse—, D-258, migración `0082`,
+  **solo en local**; BR-I14 lo remite). Antes, ese mismo día (§6 y §7: el **inventario común**, la
   generación por rangos y los apartados —D-257, migración `0081`, **solo en local**—: **BR-N15..BR-N18** y
   **BR-I17..BR-I31** nuevas; ninguna regla anterior cambia, y queda una decisión pendiente del dueño en §7, I-209).
   Antes, 2026-10-01 (§12.j: las reglas del cierre de cuentas,
@@ -92,7 +94,7 @@
   **BR-M10** entera— está **en producción desde el 2026-09-19**: `0073` y `0074` a las 17:53 UTC y su
   código, `6401bd0`, a las 17:57 UTC. Hasta esa tarde vivió solo en local.
 - Lo que **todavía no está en el proyecto real** son **BR-N15..BR-N18** y **BR-I17..BR-I31** (D-257, migración
-  `0081`): viven **solo en local**, y cada fila lo dice en su columna. La sección **12.i (BR-J)**, que esta nota
+  `0081`) y **BR-I32** (D-258, migración `0082`): viven **solo en local**, y cada fila lo dice en su columna. La sección **12.i (BR-J)**, que esta nota
   señalaba antes como la única pendiente, rige en producción desde el 2026-09-17 (la entrada de esa fecha arriba).
 
 ---
@@ -441,7 +443,7 @@ Ejemplos normativos:
 | BR-I11 | Una boleta con pagos activos no puede anularse; primero deben anularse los pagos. | S, D | 5 |
 | BR-I12 | Una boleta con pagos activos no puede cambiar de cliente. | S, D | 5 |
 | BR-I13 | Una boleta vendida **puede** corregirse de cliente dentro de la cartera de su mismo vendedor, siempre que no tenga **ninguna** fila en `payment_allocations` ni en `lottery_ticket_matches`. **Desde el 2026-09-14 (D-198), solo la corrige su vendedor** (BR-Q06). | C, S, D | post-9 |
-| BR-I14 | Una boleta vendida **puede liberarse** —volver a `available`, sin cliente ni venta— cuando el cliente desiste antes de abonar nada: exige rifa **activa** y **ninguna** fila en `payment_allocations` ni en `lottery_ticket_matches`. **Desde el 2026-09-14 (D-198), solo la libera su vendedor** (BR-Q06). | C, S, D | post-9 |
+| BR-I14 | Una boleta vendida **puede liberarse** —volver a `available`, sin cliente ni venta— cuando el cliente desiste antes de abonar nada: exige rifa **activa** y **ninguna** fila en `payment_allocations` ni en `lottery_ticket_matches`. **Desde el 2026-09-14 (D-198), solo la libera su vendedor** (BR-Q06). **Solo en local (D-258):** si la venta salió de un apartado, la boleta vuelve al inventario común en vez de quedarse con su vendedor (BR-I32). | C, S, D | post-9 |
 | BR-I15 | Una boleta vendida registra si su **paz y salvo** —el desprendible— ya se entregó físicamente al cliente. Lo marca **solo el vendedor dueño** de la boleta, es **independiente del pago** y vuelve a pendiente si la boleta cambia de cliente o se libera. | C, S, D | post-9 |
 | BR-I16 | **Los números de una boleta con coincidencias no cambian.** Una boleta que tenga cualquier fila en `lottery_ticket_matches` deja de admitir un cambio de `daily_number` o `weekly_number` **por ninguna vía**: ni la RPC del personal, ni una política de `UPDATE`, ni una RPC futura, ni la service role. Lo garantiza un **disparador** sobre `tickets`, no una comprobación dentro de una función, acompañado de uno **diferido** que vuelve a mirar al COMMIT. Es la misma condición que ya usan BR-I13 y BR-I14, aplicada a los números: una boleta que hace parte de un resultado registrado no se retoca. **Y la carrera está cerrada** (I-134, migración `0068`): un disparador de restricción **diferido** sobre `lottery_ticket_matches` exige, al COMMIT, que `matched_number` sea el número de la boleta en `match_field`, así que la intercalación en la que las dos operaciones confirman **hace fallar al motor sin escribir nada** en vez de dejar una fotografía incoherente. El motor **no se tocó**: la defensa vive en su tabla. | C, S, D | post-9 |
 | BR-I17 | **Inventario común.** Una boleta **sin vendedor** (`seller_id` nulo) es del inventario común de su rifa. Solo puede estar `available` o `cancelled`, y nunca con cliente, precio, venta ni abonos: lo garantiza un CHECK. **No hay vendedor ficticio**: la boleta es una sola, con su identidad, pase por quien pase. Tener vendedor **no es** estar `assigned`, que sigue significando vendida a un cliente (BR-I05). Las boletas que ya existían conservan su vendedor y su situación; ninguna pasa sola al inventario común. Una boleta del inventario común no entra en las coincidencias de lotería: todavía no es de nadie. | C, S, D | post-9 · **solo en local** |
@@ -459,8 +461,9 @@ Ejemplos normativos:
 | BR-I29 | **Solo en una rifa activa** se aparta, se piden los 30 minutos o se vende desde un apartado. Solo aparta un **vendedor** activo de la organización: el personal entrega lotes, no aparta. Una persona inactiva no aparta ni sigue operando con una sesión anterior (BR-A04), y nada cruza organizaciones. | S, D | post-9 · **solo en local** |
 | BR-I30 | **Una sola disponibilidad.** Una boleta del inventario común —libre o apartada— **no aparece** en el catálogo público de ningún vendedor, que sigue publicando solo boletas propias (BR-K). Un futuro carrito o apartado público **tendrá que usar estos mismos apartados**, no una disponibilidad paralela; no se construye ahora. | S, D | post-9 · **solo en local** |
 | BR-I31 | **Auditoría sin cartera.** Quedan en `audit_logs` el inicio de cada generación y **una fila por bloque** —no una `ticket.create` por boleta generada: el origen lo dice `generation_run_id`—, una fila por lote al asignar y al recuperar, con la lista de boletas, cada apartar, pedir los 30 minutos, devolver y vender, y cada cambio de la configuración. Ninguna añade clientes, precios ni pagos a lo que ya registraba la venta de siempre. | D | post-9 · **solo en local** |
+| BR-I32 | **Liberar una venta que salió de un apartado devuelve la boleta al inventario común** (decisión del dueño, I-209). La liberación (BR-I14) la deja **sin vendedor**, libre para que cualquier vendedor la aparte —también quien la liberó—, en vez de quedarse con él sin vencimiento ni cupo. Cuenta de dónde salió la venta **vigente** (`tickets.sold_from_hold`): la marca la venta desde un apartado (BR-I26) y la quita la liberación; corregir el cliente (BR-I13) o el precio no la cambian, y ninguna sesión la escribe. Una boleta entregada por el personal (BR-I18) o creada por el vendedor se sigue quedando con su vendedor al liberarse. El diálogo lo dice **antes** de confirmar. | C, S, D | post-9 · **solo en local** |
 
-**El inventario común en una tabla (BR-I17..BR-I31, D-257, migración `0081`).** Tener vendedor es **custodia**, no
+**El inventario común en una tabla (BR-I17..BR-I32, D-257 y D-258, migraciones `0081` y `0082`).** Tener vendedor es **custodia**, no
 un estado de inventario: la columna `inventory_status` y su máquina de estados no cambian.
 
 | Situación | `seller_id` | Apartado vigente | `inventory_status` | Quién puede hacer qué |
@@ -468,17 +471,17 @@ un estado de inventario: la columna `inventory_status` y su máquina de estados 
 | Libre en el inventario común | nulo | no | `available` | El personal la asigna a un vendedor; un vendedor la aparta |
 | Apartada | nulo | sí, de un vendedor | `available` | Solo ese vendedor: venderla, pedir los 30 minutos o devolverla. Nadie más la toca (BR-I23) |
 | Entregada a un vendedor | el vendedor | — | `available` | El vendedor la vende, como siempre; el personal la recupera |
-| Vendida | el vendedor | — | `assigned` | Las reglas de siempre: abonos, corrección de cliente (BR-I13), liberación (BR-I14) |
+| Vendida | el vendedor | — | `assigned` | Las reglas de siempre: abonos, corrección de cliente (BR-I13), liberación (BR-I14). Si salió de un apartado, liberarla la devuelve al inventario común (BR-I32) |
 | Anulada | nulo o el vendedor | — | `cancelled` | Nadie: estado final, y su combinación queda reservada (BR-N08) |
 
 **Lo que no cambia.** Las boletas que ya existían, las ventas, los clientes, los abonos, las comisiones, los permisos
 y los recorridos actuales; la aprobación de las boletas que crea un vendedor; la anulación, la eliminación y el cambio
 de vendedor (que sigue siendo solo entre vendedores: una boleta del inventario común se **asigna**, BR-I18).
 
-> **Decisión pendiente del dueño (I-209).** Una boleta que un vendedor vendió desde un apartado y después **libera**
-> (BR-I14) vuelve a `available` **con ese vendedor**, como cualquier liberación: queda a su cargo sin vencimiento, igual
-> que una entregada. BR-I14 no distingue de dónde vino la boleta, y el encargo de D-257 no dice si debería volver al
-> inventario común. Se conservó la regla de siempre; el personal puede recuperarla (BR-I19).
+> **Decidido por el dueño el 2026-10-19 (I-209 → D-258, BR-I32).** Una boleta que un vendedor vendió desde un
+> apartado y después **libera** vuelve al **inventario común**. Hasta esa decisión volvía a `available` con ese
+> vendedor, como cualquier liberación, y quedaba a su cargo sin vencimiento: BR-I14 no distinguía de dónde venía la
+> boleta. Lo sigue haciendo para las demás: una entregada o creada por el vendedor se queda con él.
 
 **BR-I12 y BR-I13 no dicen lo mismo, y la diferencia importa.** BR-I12 es el disparador
 `tickets_protect_client_change` de `0004`: protege el **saldo**, así que mira los pagos **activos** y
@@ -516,6 +519,10 @@ deshace:
 | Se borra | Se conserva |
 |---|---|
 | `inventory_status` → `available`, `client_id`, `sale_price`, `base_price`, `sale_date`, `assigned_at` | `seller_id`, `organization_id`, `raffle_id`, los dos números, `internal_code`, `paid_amount` (que ya vale 0) y los datos de creación y aprobación |
+
+**Solo en local, desde la `0082` (D-258, BR-I32):** si la venta salió de un apartado (`sold_from_hold`), la liberación
+borra también `seller_id` —la boleta vuelve al inventario común— y la marca, y la bitácora lo registra como
+`to_common_inventory`.
 
 Condiciones, todas revalidadas en SQL con la fila bloqueada:
 

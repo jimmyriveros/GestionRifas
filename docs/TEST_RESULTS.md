@@ -19010,3 +19010,46 @@ su frase), una con los 30 minutos (02:27 p. m.), una devuelta y vuelta a ver lib
 El vencimiento real de 30 minutos (las pruebas lo fuerzan en la base); el instante exacto en que coinciden una
 extensión y un vencimiento; el tamaño y los tiempos en el proyecto alojado; Safari de iPhone. **Ni la migración ni la
 compatibilidad del código servido hoy con la `0081` se ensayaron contra producción**: no estaba autorizado.
+
+## D-258: liberar lo vendido desde un apartado lo devuelve al inventario común — I-209 (2026-10-19, más tarde; solo en local, migración `0082`)
+
+Decisión del dueño sobre I-209: «Que vuelva al inventario». Misma pila local; producción, **sin tocar ni leer**.
+
+### a. Errores encontrados, en orden
+
+| Qué | Cómo se vio | Corrección |
+|---|---|---|
+| La marca de la venta, puesta **antes** de `assign_ticket_row` en `sell_ticket_hold` | Al escribir la migración: con la boleta todavía `available`, el CHECK `tickets_sold_from_hold_is_a_sale` la habría rechazado | Va **después** de la venta, en la misma transacción |
+| `release_ticket_client` comparaba el vendedor con `<>`: con una boleta sin vendedor el resultado es nulo y esa puerta no la paraba | Leyendo la función de la `0057` para copiarla | `is distinct from`; la comprobación siguiente ya la paraba, así que no había ningún efecto que corregir |
+| Prettier en `actions.ts` —la lectura posterior a la RPC, partida en cinco líneas— y en el texto nuevo del diálogo | `prettier --check` de lo tocado | Formateados. `queries.ts` ya estaba sin formatear en `HEAD` (dos líneas ajenas) y se dejó así |
+
+### b. Comprobaciones
+
+| Comando | Resultado | Errores encontrados | Correcciones |
+|---|---|---|---|
+| `npx supabase migration up --local` | `0082` aplicada sobre la base con la `0081` | — | — |
+| `npx vitest run --config vitest.db.config.mts` de `common-inventory`, `release-ticket` y `reassign-client` | ✅ **89/89** | — | — |
+| `common-inventory.test.ts` con la `release_ticket_client` de la `0057` puesta otra vez en la base | ❌ **3 de 41**, como se esperaba: las tres que liberan una venta desde un apartado, con `23514` (`tickets_sold_from_hold_is_a_sale`: la liberación de antes dejaba la marca en una boleta disponible). Pasan las otras dos nuevas —la entregada por el personal y la guarda—, que dan lo mismo con las dos versiones. Con la de la `0082` otra vez: ✅ **41/41** | — | — |
+| `npx tsc --noEmit` y `eslint` de lo tocado; unitarias de `release-ticket`, `admin-privacy` e `inventory-rules` | ✅; **61/61** | — | — |
+| `npm run verify` | ✅ **2.234/2.234** en 110 archivos, sin cambios; lint 0 errores y los 2 avisos de siempre; build | — | — |
+| `npm run db:reset` + `seed:local` + `npm run test:db` | ✅ **1.618 + 1 omitida** en 66 archivos, 220,8 s (+5); las 82 migraciones desde cero | — | — |
+| `db:reset` + `seed:local`, `next dev` arrancado y calentado (47 pantallas, ninguna por encima de 10 s) y `npx playwright test` de los 13 archivos que pasan por el detalle de la boleta del vendedor, liberar o el inventario común —`inventario-comun` y su gemela móvil, `liberar-boleta`, `cambiar-cliente`, `paz-y-salvo` y `precio-venta-editar` con las suyas, `detalle-boleta-composicion`, `boleta-cliente` y `privacidad-admin`— | ✅ **100/100** en 6,1 min, con la prueba nueva del recorrido (4,5 s) y la comprobación nueva de `liberar-boleta` | — | — |
+| `pausa-publicacion.spec.ts` entera, **después del commit de D-258**, con `next dev` reiniciado y calentado y siembra limpia | ✅ **4/4**, `:185` incluida: la base en `0082` y el commit `HEAD` también. Antes del commit habría fallado igual que con la `0081` en D-257 —la prueba compara las dos— y por eso se corre aquí | — | — |
+
+### c. Revisión en el navegador (`rifas-dev-local`, base local)
+
+Preparada por el camino real, con la sesión de cada uno: el Dueño genera la `42 / 7` en «Rifa Navidad 2026» y
+vendedor1 la aparta y se la vende a Ana Torres. Como vendedor1, en su detalle: «Liberar boleta» dice «Dejará de estar
+asignada a Ana Torres y volverá al inventario común, de donde la apartaste: saldrá de tus boletas…», con los dos números
+y el cliente debajo; con el motivo escrito, «Liberando...» y la pantalla vuelve a «Mis boletas», cuyo aviso pasa a
+«Hay 1 boleta libre en el inventario común.». En la base: sin vendedor ni cliente, `available`, la marca en `false` y
+`ticket.release_client` con `to_common_inventory: true` y el motivo. En «Inventario común», «Apartar la boleta 42 / 7»
+otra vez.
+
+**Visto de paso, anterior a este encargo y sin tocar (I-211):** ese mismo detalle dice «Aprobada: Todavía no» en una
+boleta que creó el personal, y las del personal nunca se aprueban.
+
+### d. Lo que no se comprobó
+
+Producción, ni la duración del bloqueo de la `0082` con escrituras de boletas en curso —su CHECK recorre `tickets`—: se
+ensaya con la `0081` al preparar la publicación, que no está autorizada.

@@ -4,10 +4,12 @@
 > especificaciones paralelas. En caso de conflicto se aplica la jerarquía de D-086 y se investiga la
 > diferencia antes de cambiar comportamiento.
 
-- **Versión del documento:** 1.19
+- **Versión del documento:** 1.20
 - **Fase que lo produce:** Fase 0 — Arquitectura y planificación
-- **Última actualización:** 2026-10-19 (§6, F3, **§9.10 nueva** y §10: el inventario común, la generación por rangos y
-  los apartados, D-257, **solo en local**). Antes, 2026-10-01 (§9.9: el cierre de cuentas, **en producción**). Antes, 2026-09-30, al final
+- **Última actualización:** 2026-10-19, más tarde (§9.10: liberar una venta que salió de un apartado devuelve la
+  boleta al inventario común —decisión del dueño, D-258, **solo en local**—). Antes, ese mismo día (§6, F3, **§9.10
+  nueva** y §10: el inventario común, la generación por rangos y los apartados, D-257, **solo en local**). Antes,
+  2026-10-01 (§9.9: el cierre de cuentas, **en producción**). Antes, 2026-09-30, al final
   (§9.9: **la puesta en marcha** del cierre de cuentas registra la
   historia real, D-242). Antes, ese mismo día (**§9.9 nueva**: el **cierre de cuentas** —D-241, `0080`, **solo en
   local**—; §9.1, §9.2 y §9.8 lo nombran). Antes, 2026-09-19, más tarde (§9.5: **Bre-B** y **Otros**, en producción). Antes, ese mismo día
@@ -575,7 +577,7 @@ cero, porque la cuenta suma todas las boletas pagadas de la rifa. Una cuenta con
 nada no se trata como definitiva hasta que el dueño confirme si hubo premios, y lo de un vendedor a cargo se registra
 antes de desactivarlo.
 
-### 9.10 Inventario común y apartados — **SOLO EN LOCAL** (D-257, BR-N15..BR-N18, BR-I17..BR-I31)
+### 9.10 Inventario común y apartados — **SOLO EN LOCAL** (D-257 y D-258, BR-N15..BR-N18, BR-I17..BR-I32)
 
 El **Dueño y el Administrador** **generan por rangos** —hasta 100.000 de una vez— boletas sin vendedor en el
 **inventario común** de una rifa (crear a mano y en lote sigue pidiendo vendedor), las **asignan** por lotes a un
@@ -589,9 +591,12 @@ números antes de **apartar** una boleta libre —sin aprobación, 30 minutos, h
 inventario común. De lo ajeno solo sabe «No disponible». La duración y el cupo los configura **solo el Dueño**, por
 rifa. La base decide disponibilidad, hora, permisos y cupos; las pantallas se refrescan solas.
 
+Si el vendedor **libera** una boleta que vendió desde un apartado —el cliente desistió antes de abonar—, la boleta
+**vuelve al inventario común**, libre para cualquiera; las demás se siguen quedando con su vendedor al liberarse
+(decisión del dueño, D-258, BR-I32).
+
 Las boletas que ya existían conservan su vendedor; nada pasa solo al inventario común. **La validación legal pendiente
-para comercializar y operar sigue sin resolverse**: esto es técnico. Una decisión de negocio queda para el dueño
-(I-209).
+para comercializar y operar sigue sin resolverse**: esto es técnico.
 
 ---
 
