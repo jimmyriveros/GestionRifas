@@ -52,15 +52,18 @@
 -- rifa y resultado). Nada historico se recalcula: el motor solo corre al
 -- confirmar un resultado nuevo.
 --
--- ORDEN (D-259). Funciones, tabla de auditoria y privilegios primero —no
--- bloquean tablas vivas—; `raffles` (tabla pequena) despues; el ALTER TABLE de
--- `tickets`, su indice y su disparador AL FINAL y en UN solo bloque `do`, para
--- que el cerrojo sobre la tabla viva dure lo minimo. `create or replace`
--- conserva los privilegios de las funciones que ya existian.
+-- ORDEN (D-259, D-262). Funciones, la tabla de auditoria —vacia y sin clave
+-- foranea— y privilegios primero: no bloquean tablas vivas. TODO lo que toca
+-- `tickets` o `raffles` —la auditoria, la clave foranea, los ALTER TABLE, sus
+-- indices y disparadores y el catalogo publico— AL FINAL y en UN solo bloque
+-- `do` (seccion 12), con los dos cerrojos pedidos seguidos: la CLI aplica el
+-- archivo sentencia a sentencia y cada ida y vuelta con el cliente alarga lo que
+-- dura un cerrojo. `create or replace` conserva los privilegios de las funciones
+-- que ya existian.
 -- =============================================================================
 
 -- =============================================================================
--- 1. La auditoria ANTES de asignar configuracion
+-- 1. La tabla de la auditoria (sus filas, en la seccion 12)
 -- =============================================================================
 
 create table raffle_number_format_audits (
@@ -80,10 +83,10 @@ create table raffle_number_format_audits (
   nonconforming_count    integer not null,
   nonconforming_by_status jsonb not null,
   daily_lengths          jsonb not null,
-  weekly_lengths         jsonb not null,
-  constraint raffle_number_format_audits_raffle_fk
-    foreign key (raffle_id, organization_id) references raffles (id, organization_id)
-    on delete restrict
+  weekly_lengths         jsonb not null
+  -- La clave foránea hacia raffles se añade al final, en el bloque de la sección 12
+  -- (D-262): creada aquí, tomaría SHARE ROW EXCLUSIVE sobre raffles durante toda la
+  -- migración y nadie podría crear boletas.
 );
 
 comment on table raffle_number_format_audits is
@@ -94,74 +97,9 @@ alter table raffle_number_format_audits force row level security;
 revoke all on raffle_number_format_audits from public, anon, authenticated, service_role;
 grant select on raffle_number_format_audits to service_role;
 
-insert into raffle_number_format_audits (
-  raffle_id, organization_id, number_group_count,
-  first_group_name, first_group_digits, second_group_name, second_group_digits,
-  tickets_count, tickets_with_numbers, nonconforming_count, nonconforming_by_status,
-  daily_lengths, weekly_lengths
-)
-select
-  r.id, r.organization_id, 2, 'Diario', 4, 'Semanal', 4,
-  coalesce(s.tickets_count, 0),
-  coalesce(s.tickets_with_numbers, 0),
-  coalesce(s.nonconforming_count, 0),
-  coalesce(b.by_status, '{}'::jsonb),
-  coalesce(dl.lengths, '{}'::jsonb),
-  coalesce(wl.lengths, '{}'::jsonb)
-from raffles r
-left join lateral (
-  select count(*)::integer as tickets_count,
-         count(*) filter (where t.daily_number is not null or t.weekly_number is not null)::integer
-           as tickets_with_numbers,
-         count(*) filter (
-           where (t.daily_number is not null and t.daily_number !~ '^[0-9]{4}$')
-              or (t.weekly_number is not null and t.weekly_number !~ '^[0-9]{4}$')
-         )::integer as nonconforming_count
-    from tickets t
-   where t.raffle_id = r.id
-) s on true
-left join lateral (
-  select jsonb_object_agg(x.inventory_status, x.n) as by_status
-    from (
-      select t.inventory_status::text, count(*) as n
-        from tickets t
-       where t.raffle_id = r.id
-         and ((t.daily_number is not null and t.daily_number !~ '^[0-9]{4}$')
-           or (t.weekly_number is not null and t.weekly_number !~ '^[0-9]{4}$'))
-       group by t.inventory_status
-    ) x
-) b on true
-left join lateral (
-  select jsonb_object_agg(x.len, x.n) as lengths
-    from (select char_length(t.daily_number)::text as len, count(*) as n
-            from tickets t where t.raffle_id = r.id and t.daily_number is not null
-           group by 1) x
-) dl on true
-left join lateral (
-  select jsonb_object_agg(x.len, x.n) as lengths
-    from (select char_length(t.weekly_number)::text as len, count(*) as n
-            from tickets t where t.raffle_id = r.id and t.weekly_number is not null
-           group by 1) x
-) wl on true;
-
--- Lo que encontro, en la salida de la migracion: quien la aplica lo ve sin
--- consultar nada (y la puerta de publicacion lo compara con lo esperado).
-do $aviso$
-declare
-  v_row record;
-begin
-  for v_row in
-    select r.short_code, a.tickets_count, a.nonconforming_count, a.nonconforming_by_status
-      from raffle_number_format_audits a
-      join raffles r on r.id = a.raffle_id
-     order by r.organization_id, r.short_code
-  loop
-    raise notice '0084: rifa % — % boletas; % fuera de «Diario» 4 + «Semanal» 4 %',
-      v_row.short_code, v_row.tickets_count, v_row.nonconforming_count,
-      v_row.nonconforming_by_status;
-  end loop;
-end
-$aviso$;
+-- Sus filas se escriben al final, en el bloque de la sección 12, DESPUÉS de tomar
+-- los cerrojos de tickets y raffles (D-262): describen las boletas que había
+-- exactamente cuando cambió la estructura.
 
 -- =============================================================================
 -- 2. Las reglas, en funciones puras con las frases de la pantalla
@@ -2082,88 +2020,174 @@ grant execute on function admin_raffle_nonconforming_tickets(uuid, integer, inte
 
 
 -- =============================================================================
--- 12. Las tablas pequenas: `raffles` y `ticket_generation_runs`
--- =============================================================================
-
--- 12.1 Los grupos de cada rifa. Columnas con valor constante: en PostgreSQL 11 o
--- posterior es solo metadatos, y las rifas que ya existian quedan «Diario» 4 +
--- «Semanal» 4, lo auditado en la seccion 1. Los valores por omision son los de
--- la rifa de siempre; la pantalla siempre los envia explicitos.
-alter table raffles
-  add column number_group_count  smallint not null default 2,
-  add column first_group_name    text     not null default 'Diario',
-  add column first_group_digits  smallint not null default 4,
-  add column second_group_name   text              default 'Semanal',
-  add column second_group_digits smallint          default 4,
-  add constraint raffles_number_group_count_check check (number_group_count in (1, 2)),
-  add constraint raffles_group_digits_check check (
-    first_group_digits in (2, 3, 4)
-    and (second_group_digits is null or second_group_digits in (2, 3, 4))
-  ),
-  add constraint raffles_number_groups_shape_check check (
-    (number_group_count = 1 and second_group_name is null and second_group_digits is null)
-    or (number_group_count = 2 and second_group_name is not null and second_group_digits is not null)
-  ),
-  add constraint raffles_group_names_check check (
-    first_group_name = btrim(first_group_name)
-    and char_length(first_group_name) between 2 and 20
-    and (
-      second_group_name is null
-      or (second_group_name = btrim(second_group_name)
-          and char_length(second_group_name) between 2 and 20
-          and lower(second_group_name) <> lower(first_group_name))
-    )
-  );
-
-comment on column raffles.number_group_count is
-  'D-261: cuantos numeros tiene cada boleta de la rifa (1 o 2). Inmutable desde que la rifa existe (raffles_guard_number_groups).';
-comment on column raffles.first_group_name is
-  'D-261: nombre visible del primer numero; vive en tickets.daily_number (ranura daily_number de lottery_match_field). Solo se pinta: no decide calendario, loteria ni premio.';
-comment on column raffles.first_group_digits is
-  'D-261: cifras exactas del primer numero (2, 3 o 4). Los ceros de delante cuentan.';
-comment on column raffles.second_group_name is
-  'D-261: nombre visible del segundo numero, en tickets.weekly_number; NULL si la boleta tiene un solo numero.';
-comment on column raffles.second_group_digits is
-  'D-261: cifras exactas del segundo numero; NULL si la boleta tiene un solo numero.';
-
-create trigger raffles_guard_number_groups
-  before insert or update of number_group_count, first_group_name, first_group_digits,
-                             second_group_name, second_group_digits
-  on raffles
-  for each row execute function raffles_guard_number_groups();
-
--- =============================================================================
--- 12.bis El catalogo publico dice como se llaman los numeros (BR-K07)
---    (SQL puro: se crea cuando las columnas de `raffles` ya existen)
+-- 12. Lo que toca tablas vivas: AL FINAL y en UN solo bloque `do` (D-259, D-262)
 --
--- Se anaden los grupos de la rifa publicada a la proyeccion publica: cuantos
--- son, su nombre y sus cifras. No es dato de nadie: es como se llama cada
--- numero de la boleta. Cambia el tipo de retorno, asi que se rehace con los
--- mismos privilegios de la 0046.
+-- Todo lo que bloquea `tickets` o `raffles` va aqui, en una sola sentencia: la
+-- CLI aplica el archivo sentencia a sentencia y cada una paga una ida y vuelta
+-- con el cliente mientras los cerrojos siguen tomados. Antes de D-262 esta parte
+-- eran unas veinte sentencias, y la clave foranea de la auditoria se creaba al
+-- PRINCIPIO del archivo: tomaba SHARE ROW EXCLUSIVE sobre `raffles` durante toda
+-- la migracion —crear una boleta actualiza el contador de su rifa, asi que nadie
+-- podia crear boletas— y acababa en un interbloqueo con el ALTER de `raffles`
+-- (ensayo r2 de D-262).
+--
+-- Los dos cerrojos se piden seguidos y en el orden en que los toma una boleta
+-- nueva o una venta: primero `tickets`, despues `raffles`. Con lock_timeout en la
+-- conexion de la CLI (RUNBOOK §13), si alguien tiene una de las dos, la
+-- migracion se rinde entera sin aplicar nada y se repite.
+--
+-- La auditoria se calcula DESPUES de tomar los cerrojos: describe exactamente
+-- las boletas que habia cuando cambio la estructura.
 -- =============================================================================
 
-drop function if exists public_catalog_seller(text);
+do $publicacion$
+declare
+  v_row record;
+begin
+  lock table tickets, raffles in access exclusive mode;
 
-create function public_catalog_seller(p_slug text)
-returns table (
-  seller_name         text,
-  seller_alias        text,
-  whatsapp_number     text,
-  raffle_name         text,
-  ticket_price        bigint,
-  available_count     bigint,
-  taken_count         bigint,
-  number_group_count  smallint,
-  first_group_name    text,
-  first_group_digits  smallint,
-  second_group_name   text,
-  second_group_digits smallint
-)
-language sql
-stable
-security definer
-set search_path = public, pg_temp
-as $$
+  -- 12.1 Lo que encontro en cada rifa que ya existia (seccion 1) ---------------
+  insert into raffle_number_format_audits (
+    raffle_id, organization_id, number_group_count,
+    first_group_name, first_group_digits, second_group_name, second_group_digits,
+    tickets_count, tickets_with_numbers, nonconforming_count, nonconforming_by_status,
+    daily_lengths, weekly_lengths
+  )
+  select
+    r.id, r.organization_id, 2, 'Diario', 4, 'Semanal', 4,
+    coalesce(s.tickets_count, 0),
+    coalesce(s.tickets_with_numbers, 0),
+    coalesce(s.nonconforming_count, 0),
+    coalesce(b.by_status, '{}'::jsonb),
+    coalesce(dl.lengths, '{}'::jsonb),
+    coalesce(wl.lengths, '{}'::jsonb)
+  from raffles r
+  left join lateral (
+    select count(*)::integer as tickets_count,
+           count(*) filter (where t.daily_number is not null or t.weekly_number is not null)::integer
+             as tickets_with_numbers,
+           count(*) filter (
+             where (t.daily_number is not null and t.daily_number !~ '^[0-9]{4}$')
+                or (t.weekly_number is not null and t.weekly_number !~ '^[0-9]{4}$')
+           )::integer as nonconforming_count
+      from tickets t
+     where t.raffle_id = r.id
+  ) s on true
+  left join lateral (
+    select jsonb_object_agg(x.inventory_status, x.n) as by_status
+      from (
+        select t.inventory_status::text, count(*) as n
+          from tickets t
+         where t.raffle_id = r.id
+           and ((t.daily_number is not null and t.daily_number !~ '^[0-9]{4}$')
+             or (t.weekly_number is not null and t.weekly_number !~ '^[0-9]{4}$'))
+         group by t.inventory_status
+      ) x
+  ) b on true
+  left join lateral (
+    select jsonb_object_agg(x.len, x.n) as lengths
+      from (select char_length(t.daily_number)::text as len, count(*) as n
+              from tickets t where t.raffle_id = r.id and t.daily_number is not null
+             group by 1) x
+  ) dl on true
+  left join lateral (
+    select jsonb_object_agg(x.len, x.n) as lengths
+      from (select char_length(t.weekly_number)::text as len, count(*) as n
+              from tickets t where t.raffle_id = r.id and t.weekly_number is not null
+             group by 1) x
+  ) wl on true;
+
+  -- Lo que encontro, como aviso: lo ve quien aplica el archivo con psql. La CLI
+  -- de Supabase NO muestra los avisos (ensayo de D-262), asi que la publicacion
+  -- lee la tabla (RUNBOOK §13) y la puerta la compara con la foto de antes.
+  for v_row in
+    select r.short_code, a.tickets_count, a.nonconforming_count, a.nonconforming_by_status
+      from raffle_number_format_audits a
+      join raffles r on r.id = a.raffle_id
+     order by r.organization_id, r.short_code
+  loop
+    raise notice '0084: rifa % — % boletas; % fuera de «Diario» 4 + «Semanal» 4 %',
+      v_row.short_code, v_row.tickets_count, v_row.nonconforming_count,
+      v_row.nonconforming_by_status;
+  end loop;
+
+  alter table raffle_number_format_audits
+    add constraint raffle_number_format_audits_raffle_fk
+      foreign key (raffle_id, organization_id) references raffles (id, organization_id)
+      on delete restrict;
+
+  -- 12.2 Los grupos de cada rifa. Columnas con valor constante: en PostgreSQL 11
+  -- o posterior es solo metadatos, y las rifas que ya existian quedan «Diario» 4
+  -- + «Semanal» 4, lo auditado arriba. Los valores por omision son los de la rifa
+  -- de siempre; la pantalla siempre los envia explicitos.
+  alter table raffles
+    add column number_group_count  smallint not null default 2,
+    add column first_group_name    text     not null default 'Diario',
+    add column first_group_digits  smallint not null default 4,
+    add column second_group_name   text              default 'Semanal',
+    add column second_group_digits smallint          default 4,
+    add constraint raffles_number_group_count_check check (number_group_count in (1, 2)),
+    add constraint raffles_group_digits_check check (
+      first_group_digits in (2, 3, 4)
+      and (second_group_digits is null or second_group_digits in (2, 3, 4))
+    ),
+    add constraint raffles_number_groups_shape_check check (
+      (number_group_count = 1 and second_group_name is null and second_group_digits is null)
+      or (number_group_count = 2 and second_group_name is not null and second_group_digits is not null)
+    ),
+    add constraint raffles_group_names_check check (
+      first_group_name = btrim(first_group_name)
+      and char_length(first_group_name) between 2 and 20
+      and (
+        second_group_name is null
+        or (second_group_name = btrim(second_group_name)
+            and char_length(second_group_name) between 2 and 20
+            and lower(second_group_name) <> lower(first_group_name))
+      )
+    );
+
+  comment on column raffles.number_group_count is
+    'D-261: cuantos numeros tiene cada boleta de la rifa (1 o 2). Inmutable desde que la rifa existe (raffles_guard_number_groups).';
+  comment on column raffles.first_group_name is
+    'D-261: nombre visible del primer numero; vive en tickets.daily_number (ranura daily_number de lottery_match_field). Solo se pinta: no decide calendario, loteria ni premio.';
+  comment on column raffles.first_group_digits is
+    'D-261: cifras exactas del primer numero (2, 3 o 4). Los ceros de delante cuentan.';
+  comment on column raffles.second_group_name is
+    'D-261: nombre visible del segundo numero, en tickets.weekly_number; NULL si la boleta tiene un solo numero.';
+  comment on column raffles.second_group_digits is
+    'D-261: cifras exactas del segundo numero; NULL si la boleta tiene un solo numero.';
+
+  create trigger raffles_guard_number_groups
+    before insert or update of number_group_count, first_group_name, first_group_digits,
+                               second_group_name, second_group_digits
+    on raffles
+    for each row execute function raffles_guard_number_groups();
+
+  -- 12.3 El catalogo publico dice como se llaman los numeros (BR-K07). SQL puro:
+  -- se crea cuando las columnas de `raffles` ya existen. Cambia el tipo de
+  -- retorno, asi que se rehace con los mismos privilegios de la 0046.
+  drop function if exists public_catalog_seller(text);
+
+  create function public_catalog_seller(p_slug text)
+  returns table (
+    seller_name         text,
+    seller_alias        text,
+    whatsapp_number     text,
+    raffle_name         text,
+    ticket_price        bigint,
+    available_count     bigint,
+    taken_count         bigint,
+    number_group_count  smallint,
+    first_group_name    text,
+    first_group_digits  smallint,
+    second_group_name   text,
+    second_group_digits smallint
+  )
+  language sql
+  stable
+  security definer
+  set search_path = public, pg_temp
+  as $$
   select
     c.full_name,
     c.alias,
@@ -2191,37 +2215,31 @@ as $$
   ) s;
 $$;
 
-comment on function public_catalog_seller(text) is
-  'BR-K07/BR-K14: metadatos publicos de un catalogo, los totales de todo el catalogo (disponibles y tomadas) y, desde la 0084 (D-261), como se llaman y cuantas cifras tienen los numeros de su rifa. No recibe pagina ni busqueda. Solo la ejecuta el servidor con la clave de servicio.';
+  comment on function public_catalog_seller(text) is
+    'BR-K07/BR-K14: metadatos publicos de un catalogo, los totales de todo el catalogo (disponibles y tomadas) y, desde la 0084 (D-261), como se llaman y cuantas cifras tienen los numeros de su rifa. No recibe pagina ni busqueda. Solo la ejecuta el servidor con la clave de servicio.';
 
--- La proyeccion publica: como en la 0046, solo el servidor.
-revoke all on function public_catalog_seller(text) from public, anon, authenticated;
-grant execute on function public_catalog_seller(text) to service_role;
+  -- La proyeccion publica: como en la 0046, solo el servidor.
+  revoke all on function public_catalog_seller(text) from public, anon, authenticated;
+  grant execute on function public_catalog_seller(text) to service_role;
 
--- 12.2 Las generaciones de una rifa de un grupo no tienen segundo rango.
-alter table ticket_generation_runs
-  alter column weekly_from drop not null,
-  alter column weekly_to drop not null,
-  drop constraint ticket_generation_runs_weekly_range,
-  drop constraint ticket_generation_runs_total,
-  add constraint ticket_generation_runs_weekly_range check (
-    (weekly_from is null and weekly_to is null)
-    or ticket_generation_range_problem(weekly_from, weekly_to) is null
-  ),
-  add constraint ticket_generation_runs_total check (
-    total_count between 1 and 100000
-    and total_count::bigint = (daily_to::bigint - daily_from::bigint + 1)
-                              * coalesce(weekly_to::bigint - weekly_from::bigint + 1, 1)
-  );
+  -- 12.4 Las generaciones de una rifa de un grupo no tienen segundo rango.
+  alter table ticket_generation_runs
+    alter column weekly_from drop not null,
+    alter column weekly_to drop not null,
+    drop constraint ticket_generation_runs_weekly_range,
+    drop constraint ticket_generation_runs_total,
+    add constraint ticket_generation_runs_weekly_range check (
+      (weekly_from is null and weekly_to is null)
+      or ticket_generation_range_problem(weekly_from, weekly_to) is null
+    ),
+    add constraint ticket_generation_runs_total check (
+      total_count between 1 and 100000
+      and total_count::bigint = (daily_to::bigint - daily_from::bigint + 1)
+                                * coalesce(weekly_to::bigint - weekly_from::bigint + 1, 1)
+    );
 
--- =============================================================================
--- 13. `tickets`: la columna, sus reglas, el indice y el disparador (AL FINAL, en
---     UN bloque `do`, D-259). Un solo ALTER TABLE valida las tres reglas en una
---     sola pasada por la tabla.
--- =============================================================================
-
-do $seccion13$
-begin
+  -- 12.5 `tickets`: la columna, sus reglas, el indice y el disparador. Un solo
+  -- ALTER TABLE valida las tres reglas en una sola pasada por la tabla.
   alter table tickets
     add column number_group_count smallint not null default 2,
     add constraint tickets_number_group_count_check check (number_group_count in (1, 2)),
@@ -2249,7 +2267,7 @@ begin
     on tickets
     for each row execute function tickets_enforce_number_format();
 end
-$seccion13$;
+$publicacion$;
 
 -- =============================================================================
 -- Nota de reversion (manual, no ejecutable)

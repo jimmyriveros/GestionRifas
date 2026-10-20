@@ -28,7 +28,15 @@ import {
   type RaffleNumberFormat,
 } from '@/lib/ticket-number-format'
 
-import { DB_URL, loadSeedContext, runLotteryEngine, signInAs, USERS, type Client } from './helpers'
+import {
+  DB_URL,
+  loadSeedContext,
+  runLotteryEngine,
+  signInAs,
+  USERS,
+  voidPaymentAs,
+  type Client,
+} from './helpers'
 
 const PREFIJO = 'D261'
 const stamp = Date.now().toString(36)
@@ -277,18 +285,29 @@ async function limpiar(): Promise<void> {
     await db.query(`delete from lottery_results where schedule_id = any ($1::uuid[])`, [sorteoIds])
     await db.query(`delete from lottery_draw_schedules where id = any ($1::uuid[])`, [sorteoIds])
     await db.query(`delete from ticket_holds where raffle_id = any ($1::uuid[])`, [rifas])
+    // Los pagos de G7-03 se van con sus asignaciones: un pago sin ellas rompe
+    // «todo pago cuadra con sus asignaciones» (catalog.test.ts, BR-F05).
+    const { rows: pagos } = await db.query<{ id: string }>(
+      `select distinct payment_id as id from payment_allocations
+        where ticket_id in (select id from tickets where raffle_id = any ($1::uuid[]))`,
+      [rifas],
+    )
+    const pagoIds = pagos.map((p) => p.id)
     await db.query(
       `delete from audit_logs
         where entity_id in (select id from tickets where raffle_id = any ($1::uuid[]))
            or entity_id = any ($1::uuid[])
+           or entity_id = any ($2::uuid[])
            or entity_id in (select id from ticket_generation_runs where raffle_id = any ($1::uuid[]))
            or (coalesce(new_values, old_values) ->> 'raffle_id') = any (select unnest($1::uuid[])::text)`,
-      [rifas],
+      [rifas, pagoIds],
     )
+    await db.query(`delete from notifications where entity_id = any ($1::uuid[])`, [pagoIds])
     await db.query(
       `delete from payment_allocations where ticket_id in (select id from tickets where raffle_id = any ($1::uuid[]))`,
       [rifas],
     )
+    await db.query(`delete from payments where id = any ($1::uuid[])`, [pagoIds])
     await db.query(`delete from commission_ledger where raffle_id = any ($1::uuid[])`, [rifas])
     await db.query(`delete from seller_commissions where raffle_id = any ($1::uuid[])`, [rifas])
     await db.query(`delete from tickets where raffle_id = any ($1::uuid[])`, [rifas])
@@ -1044,6 +1063,72 @@ describe('G7 — lo que ya existía fuera de formato no se toca, pero no entra e
     })
     const paz = await seller1.rpc('set_ticket_clearance_delivery', { p_ticket_id: id, p_delivered: true })
     expect(paz.error).toBeNull()
+  })
+
+  // D-262: la publicación puede encontrar boletas vendidas fuera de formato —el código
+  // servido aceptaba de 1 a 4 cifras—. Lo único que la 0084 les cierra es volver a
+  // venderse; el dinero y las correcciones siguen como en cualquier boleta vendida.
+  it('G7-03: una vendida fuera de formato recibe abonos, se corrige, se anula, cambia de cliente y se libera', async () => {
+    const rifa = await nuevaRifa('heredadas vendidas', { count: 2, n1: 'Diario', d1: 4, n2: 'Semanal', d2: 4 })
+    const ana = await nuevoCliente('heredada con abonos')
+    const beto = await nuevoCliente('heredada sin abonos')
+    const vendida = async (diario: string, semanal: string, cliente: string) => {
+      const id = await boletaHeredada(rifa, diario, semanal, 'available')
+      await enTransaccion(async () => {
+        await db.query(`set local session_replication_role = replica`)
+        await db.query(
+          `update tickets set client_id = $2, inventory_status = 'assigned', sale_price = 120000,
+                  base_price = 120000, sale_date = '2026-01-02', assigned_at = now() where id = $1`,
+          [id, cliente],
+        )
+      })
+      return id
+    }
+    const conAbonos = await vendida('8', '1006', ana)
+    const sinAbonos = await vendida('9', '1007', beto)
+
+    const pago = await seller1.rpc('create_payment', {
+      p_client_id: ana,
+      p_total_amount: 30_000,
+      p_allocations: [{ ticket_id: conAbonos, amount: 30_000 }],
+    })
+    expect(pago.error).toBeNull()
+    const pagoId = pago.data as string
+    const correccion = await seller1.rpc('update_payment_allocation', {
+      p_payment_id: pagoId,
+      p_ticket_id: conAbonos,
+      p_amount: 20_000,
+      p_expected_amount: 30_000,
+    })
+    expect(correccion.error).toBeNull()
+    await voidPaymentAs(ctx.ids.owner, pagoId, 'Ensayo de una boleta heredada')
+
+    const cambio = await seller1.rpc('reassign_ticket_client', {
+      p_ticket_id: sinAbonos,
+      p_expected_client_id: beto,
+      p_new_client_id: ana,
+      p_reason: 'Ensayo de una boleta heredada',
+    })
+    expect(cambio.error).toBeNull()
+    const liberada = await seller1.rpc('release_ticket_client', {
+      p_ticket_id: sinAbonos,
+      p_expected_client_id: ana,
+      p_reason: 'Ensayo de una boleta heredada',
+    })
+    expect(liberada.error).toBeNull()
+
+    // Ningún número cambió; la liberada vuelve a estar disponible y no se vende hasta corregirla.
+    const { rows } = await db.query(
+      `select daily_number, weekly_number, inventory_status::text as estado, paid_amount::int as abonado
+         from tickets where id = any ($1::uuid[]) order by daily_number`,
+      [[conAbonos, sinAbonos]],
+    )
+    expect(rows).toEqual([
+      { daily_number: '8', weekly_number: '1006', estado: 'assigned', abonado: 0 },
+      { daily_number: '9', weekly_number: '1007', estado: 'available', abonado: 0 },
+    ])
+    const otraVenta = await seller1.rpc('assign_ticket', { p_ticket_id: sinAbonos, p_client_id: beto })
+    expect(otraVenta.error?.message).toMatch(/^La boleta 9 \/ 1007 no tiene el formato de esta rifa\./)
   })
 })
 
