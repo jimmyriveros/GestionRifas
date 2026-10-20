@@ -1,6 +1,8 @@
 # SEGURIDAD
 
-- **Versión:** 2.41 · **Estado:** implementado · **Actualizado:** 2026-10-19, por la noche (§4.28: la `0081` y la
+- **Versión:** 2.42 · **Estado:** implementado · **Actualizado:** 2026-10-20 (§4.28: el generador analiza `tickets` en su
+  primer bloque y en el último con los privilegios de su dueño, sin dar `MAINTAIN` a ninguna sesión —D-260, I-214,
+  **solo en local**—). Antes, 2026-10-19, por la noche (§4.28: la `0081` y la
   `0082`, **ensayadas con los privilegios del proyecto alojado** sobre una copia de producción, y `verify:remote` con la
   firma nueva de `admin_list_tickets` —D-259, I-213, **solo en local**—). Antes, ese mismo día, más tarde (§4.28: la marca
   `tickets.sold_from_hold`, que solo escriben la venta desde un apartado y la liberación, y la guarda que la protege
@@ -1615,6 +1617,7 @@ ellas de disparador, que no ejecuta ninguna sesión (I-132, I-020, I-078). Ningu
 | Una boleta apartada se anula, se elimina o se entrega por otra vía | `tickets_guard_hold`, sobre la tabla: vale para cualquier RPC presente o futura y para la service role (BR-I23) |
 | La configuración de los apartados la cambia quien no debe | Capacidad `raffles.holds.manage`, solo del Dueño por defecto, en `app_role_default_capabilities` y en su espejo `capabilities.ts`; la prueba J1-08 de `raffle-prizes.test.ts` compara las dos y fija que el Administrador **no** la tiene (el encargo lo pedía así) |
 | Una persona desactivada sigue apartando | `take_ticket_hold` exige membresía de vendedor activa (BR-A04), y desactivarla cierra sus apartados en el acto |
+| El generador sirve para tener la base ocupada analizando `tickets` | Desde D-260 (I-214), `admin_process_ticket_generation` ejecuta `analyze (skip_locked) tickets` con los privilegios de su dueño, y **solo** en el primer bloque y en el último de una generación del personal: ninguna sesión gana `MAINTAIN` (`authenticated` sigue con `arw`), un bloque repetido o de una generación terminada no vuelve a analizar y, con `SKIP_LOCKED`, nunca espera por la tabla. El análisis toma SHARE UPDATE EXCLUSIVE, que no bloquea lecturas ni escrituras |
 | Otra organización toca el inventario | Todas las funciones toman la organización de la fila y comprueban la membresía de quien llama; probado con las sesiones de «Rifas Control» |
 | Una función nace ejecutable por quien no debe | Revocadas de `public`, `anon`, `authenticated` y `service_role`, y concedidas una a una. Las 16 están en la lista blanca de `tests/db/catalog.test.ts` (I-078) y `verify:remote` comprueba que son de `authenticated` y no de `anon`, y que las tres tablas no tienen privilegios para las sesiones. **Ensayado con los privilegios del proyecto alojado** —`service_role` con `EXECUTE` en toda función nueva (I-132)— sobre una copia de producción: las 33 funciones nuevas y 8 de las 10 redefinidas quedan con el mismo `EXECUTE` efectivo que en local; las otras dos, `assign_ticket_row` y `bulk_change_ticket_seller`, conservan el de `service_role` que **ya tenían** en producción (la parte abierta de I-132): `create or replace` no lo cambia. `verify:remote` exige además la firma de once argumentos de `admin_list_tickets` y que no quede la de diez (D-259, I-213) |
 

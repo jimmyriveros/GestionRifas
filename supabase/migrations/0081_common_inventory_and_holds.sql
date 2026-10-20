@@ -1009,6 +1009,23 @@ begin
                          'existing_generated', v_generated)
     );
 
+    -- La estadistica de `tickets`, al dia ANTES de confirmar (I-214, D-260).
+    -- Sin esto, hasta el siguiente analisis automatico el planificador no sabe
+    -- que la rifa tiene estas boletas ni que no tienen vendedor: cree que tiene
+    -- una. Entonces la cuenta del equipo de `recalc_seller_commission` —una por
+    -- boleta entregada a un vendedor con equipo— lee todas las de la rifa por
+    -- un indice que solo fija la organizacion y la rifa: ~23 ms por boleta con
+    -- 100.000, y un lote de 350 pasa de los 8 s y se deshace entero. En el
+    -- PRIMER bloque, para que la rifa entre en la estadistica aunque la
+    -- generacion se interrumpa; en el ULTIMO, con su tamano real. ANALYZE cuenta
+    -- las filas que esta misma transaccion inserto y toma SHARE UPDATE
+    -- EXCLUSIVE, que no bloquea lecturas ni escrituras. SKIP_LOCKED: si un
+    -- vacuum u otro analisis tiene la tabla en ese momento, no espera; el bloque
+    -- termina igual y la estadistica la pone el analisis automatico.
+    if v_from = 0 or v_run.status = 'completed' then
+      analyze (skip_locked) tickets;
+    end if;
+
     v_outcome := case when v_run.status = 'completed' then 'completed' else 'processed' end;
   end if;
 

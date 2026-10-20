@@ -1538,7 +1538,9 @@ Las tres tienen RLS **forzada y sin políticas**, y ningún privilegio para `aut
 funciones (I-111). Sus FK a `raffles` y a `memberships` son RESTRICT; la de `ticket_holds` a `tickets`, CASCADE.
 
 **Las funciones.** Del personal: `admin_ticket_generation_preview`, `admin_start_ticket_generation`,
-`admin_process_ticket_generation` (un bloque de 5.000 por llamada, desde el avance confirmado; BR-N18),
+`admin_process_ticket_generation` (un bloque de 5.000 por llamada, desde el avance confirmado; BR-N18; el primero y el
+último ejecutan `analyze (skip_locked) tickets` antes de confirmar, para que los lotes se entreguen nada más generar,
+I-214 y D-260),
 `admin_ticket_generation_runs`, `admin_ticket_generation_existing` (paginada), `admin_assign_inventory_tickets` y
 `admin_recover_inventory_tickets` (lotes, todo o nada, con `lock_ticket_batch`). Del Dueño: `set_raffle_hold_settings`
 (capacidad `raffles.holds.manage`); de lectura para la organización, `raffle_hold_settings_for`. Del vendedor:

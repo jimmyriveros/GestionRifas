@@ -3,7 +3,30 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-10-19, por la noche — **La publicación de D-257, D-258 e I-211, PREPARADA Y ENSAYADA EN LOCAL,
+- **Actualizado:** 2026-10-20 — **I-214, SOLO EN LOCAL: la generación por rangos deja al día la estadística de
+  `tickets` (D-260)**, dentro de la `0081` (nada publicado, empujado ni leído en producción). Encargo de la sesión que
+  prepara la publicación de D-257, D-258 e I-211, con las condiciones del dueño; sin fase ni etiqueta nuevas. Los seis
+  puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** ninguna pantalla nueva. El dueño puede entregar lotes de hasta 1.000 en cuanto termina una
+  generación —o aunque se haya interrumpido—, también a un vendedor con equipo, sin esperar al análisis automático de
+  PostgreSQL: `admin_process_ticket_generation` ejecuta `analyze (skip_locked) tickets` en su primer bloque y en el
+  último. Sin tope ni espera nuevos.
+  **(2) Pruebas:** la causa, confirmada en la copia de producción —solo con un vendedor con equipo: la cuenta de su equipo
+  en `recalc_seller_commission` recorría las 100.000 de la rifa por cada boleta—; a ese vendedor, antes 200 boletas en
+  4,8 s y `57014` desde 350–500, ahora 1.000 en 282 ms nada más generar y 293 ms con 50.000 interrumpidas, sin dejar
+  nada a medias cuando un lote cae. `verify` ✅ (2.237/2.237 y el build); `test:db` ✅ **1.622 + 1** (+4 de volumen; la
+  suite **falla con la `0081` de antes**); E2E del inventario **8/8**; el recorrido por la pantalla con 100.000 y dos
+  lotes de 1.000, 1/1 sin versionar; la estructura, igual salvo esa función; la puerta, CONTINUAR con el delta nuevo; los
+  cerrojos con 94 ms, 0,68–0,72 s y 0 caídas. Detalle en `TEST_RESULTS`, «I-214».
+  **(3) Migraciones:** ninguna nueva; la `0081` cambia el cuerpo de `admin_process_ticket_generation`, sin publicar.
+  Local, `0001`–`0082`; producción, `0001`–`0080`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** **I-210**, el plan antes de la primera generación grande; la validación legal para
+  comercializar, sin resolver. **I-214**, resuelta en local.
+  **(6) Antes de empezar:** leer D-260 y `RUNBOOK` §13.3: I5 usa el **delta nuevo** —con el de D-259 da DETENER—;
+  `feature/inventario-comun` y `publicar/inventario-comun` vuelven a tener el mismo árbol; una base local con la `0081`
+  de antes se recrea con `db:reset`. Publicar sigue exigiendo la autorización del dueño.
+- **Antes:** 2026-10-19, por la noche — **La publicación de D-257, D-258 e I-211, PREPARADA Y ENSAYADA EN LOCAL,
   con D-259** (nada publicado, empujado ni leído en producción). Encargo del dueño; sin fase ni etiqueta nuevas. Los seis
   puntos de `CLAUDE.md` §34.3:
   **(1) Funcionalidades:** ninguna nueva para el usuario. I-211, integrada en `feature/inventario-comun`. La `0081` y la

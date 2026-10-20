@@ -13,7 +13,8 @@ Un error corregido documentado es información; ocultarlo es deuda.
 
 | Fase | Unitarias | Base de datos | E2E | Verify | Estado |
 |---|---|---|---|---|---|
-| **Post-9 vigente (Preparación de la publicación de D-257, D-258 e I-211, con D-259 —la `0081` y la `0082` reordenadas—, ensayada sobre una copia de producción; nada publicado, 2026-10-19)** | **2.237/2.237** en 111 archivos, sobre `a9622cc` y sobre `7c383ef` | **1.618 ✅ y 1 omitida** con las reordenadas. Ensayo: con 94 ms de ida y vuelta, `tickets` bloqueada **10,5 y 13,8 s** con las originales (3 caídas por pasada) y **0,47–0,62 s** con las reordenadas (0 caídas); puerta **CONTINUAR**, 0 filas tocadas; `verify:remote` 59 + 1 (los cron que apaga el ensayo) | Código servido contra la base nueva: **1.059/1.063**, los 4 explicados; reversión con inventario común, **3/3**; código final, **275/275** en 20 suites | `verify` ✅ dos veces, con `build` | ✅ Solo en local; sin push ni despliegue; I-214 abierta |
+| **Post-9 vigente (I-214: la generación deja al día la estadística de `tickets`, D-260, dentro de la `0081`; solo en local, nada publicado, 2026-10-20)** | **2.237/2.237** en 111 archivos | **1.622 ✅ y 1 omitida** (+4 de volumen; esa suite **falla con la `0081` de antes**). En la copia de producción, a un vendedor con equipo: antes, 200 boletas en 4,8 s y `57014` desde 350–500; ahora, 1.000 en 282 ms nada más generar y 293 ms a 50.000 interrumpidas. Estructura igual salvo una función; puerta **CONTINUAR** con el delta nuevo; cerrojos 0,68–0,72 s con 94 ms, 0 caídas | Inventario **8/8**; el recorrido por la pantalla con 100.000 y dos lotes de 1.000, **1/1** (sin versionar) | `verify` ✅ con `build` | ✅ Solo en local; sin push ni despliegue; I-214 resuelta en local |
+| Post-9 anterior (Preparación de la publicación de D-257, D-258 e I-211, con D-259 —la `0081` y la `0082` reordenadas—, ensayada sobre una copia de producción; nada publicado, 2026-10-19) | **2.237/2.237** en 111 archivos, sobre `a9622cc` y sobre `7c383ef` | **1.618 ✅ y 1 omitida** con las reordenadas. Ensayo: con 94 ms de ida y vuelta, `tickets` bloqueada **10,5 y 13,8 s** con las originales (3 caídas por pasada) y **0,47–0,62 s** con las reordenadas (0 caídas); puerta **CONTINUAR**, 0 filas tocadas; `verify:remote` 59 + 1 (los cron que apaga el ensayo) | Código servido contra la base nueva: **1.059/1.063**, los 4 explicados; reversión con inventario común, **3/3**; código final, **275/275** en 20 suites | `verify` ✅ dos veces, con `build` | ✅ Solo en local; sin push ni despliegue; I-214 abierta |
 | Post-9 anterior (I-211: «Aprobada» en el detalle del vendedor solo cuando dice algo, `ApprovalDetailLine`, solo en local, sin migración, 2026-10-19) | **2.237/2.237** en 111 archivos (+3: `ticket-approval-line`, **1 falla con la regla anterior**) | Sin repetir: sin cambio de esquema; la última, **1.618 ✅ y 1 omitida**, en D-258 | Nueva **1/1** —**falla con el código anterior**—; con `detalle-boleta-composicion`, `detalle-boleta-admin` y `privacidad-admin`, **76/76** | `tsc` y `eslint` ✅ (los 2 avisos de siempre); sin `build` | ✅ Solo en local; sin push ni despliegue |
 | Post-9 anterior (D-257: inventario común, generación por rangos y apartados, migración `0081`, solo en local, 2026-10-19) | **2.234/2.234** en 110 archivos (+16, `inventory-rules`) | **1.613 ✅ y 1 omitida** en 66 archivos (+40: `common-inventory` 36 y `common-inventory-volume` 4, con 100.000 boletas) sobre la base recreada con las 81 migraciones | Nuevas **7/7**; completa **1.066/1.070** en 1,1 h, con la huella igual antes y después: `pausa-publicacion:185` (la `0081` aún sin commit, como en D-241; después del commit, 4/4), I-179, I-148 e I-090, contrastadas | ✅ (los 2 avisos de siempre) | ✅ Solo en local; sin push ni despliegue |
 | Post-9 anterior (Publicación de D-253 y D-254: `b1f8dc1` EN PRODUCCIÓN, sin migración ni pausa, 2026-10-11, 18:11–18:13 UTC; Auth sin tocar) | CI del PR (`38162104280`) sobre `b1f8dc1`: ✅ 2/2, 109 archivos; en `main`, run **`38162750164`** (`push`): ✅ **2/2** (18:11:13–18:19:08 UTC), **2.218/2.218** unitarias y **1.573 ✅ y 1 omitida** de base | En el CI: **1.573 ✅ y 1 omitida**. Producción en `0080`; `verify:remote` **58/58** antes y después | En vivo, todo en verde antes y después, con las huellas de D-253 y D-254 ausentes y presentes | ✅ | ✅ **Publicado**; P3–P8 pendientes |
@@ -19265,3 +19266,123 @@ de producción, borrada con ese restablecimiento. Sin servidor de desarrollo. Lo
 `b1f8dc1` en la carpeta temporal de la sesión, con la prueba de reversión **sin versionar**. Las herramientas y los
 resultados, en `build/publicacion-inventario/` de la copia principal; el delta esperado, en su `build/gate/`. La nota
 «base local en uso» de la carpeta compartida, cambiada a **LIBRE**.
+
+---
+
+## I-214 — la generación deja al día la estadística de `tickets` (D-260), solo en local (2026-10-20)
+
+Encargo de la sesión que prepara la publicación de D-257, D-258 e I-211, con las condiciones del dueño: corregir I-214
+sobre `feature/inventario-comun` (`7d5f341`) sin subir el tiempo de espera ni pedir que se espere, conservando la
+atomicidad, los permisos, la bitácora y la protección frente a ventas y apartados en paralelo. **Producción, sin tocar
+ni leer**; sin push ni despliegue. Antes de tocar la base local compartida: ningún `next dev` escuchando, ninguna
+petición a Kong desde las 00:37:20 UTC —el `seed:local` de la sesión anterior— y `pg_stat_activity` en reposo; la nota
+«base local en uso», en las dos carpetas compartidas.
+
+### a. La causa, confirmada en la copia de producción
+
+**La base:** el respaldo `Rifas-backups/2026-10-01-antes-0080` más la `0080` —1.321 boletas reales— y la `0081` y la
+`0082` de `7d5f341`, con una copia de `reset-antes.sh` que llama a la CLI del proyecto con `--workdir` sobre la carpeta
+`supabase/` de `b1f8dc1` (sacada con `git archive`): nunca `npx supabase` desde una carpeta sin `node_modules` (§b de la
+preparación). **Las condiciones:** el análisis automático de `tickets`, apagado durante cada corrida, para que la
+estadística solo la cambie lo que se mide; la generación (0000–9999 × 00–09) y los lotes, como el Dueño
+(`authenticated`, 8 s), con `admin_process_ticket_generation` y `admin_assign_inventory_tickets`. La herramienta, fuera
+de Git, en la carpeta temporal de la sesión (`exp.mjs`), con la idea de `lots.mjs` y `profile-assign.mjs`.
+
+| A quién, nada más generar 100.000 | 10 | 50 | 100 | Por boleta |
+|---|---|---|---|---|
+| Vendedor **con equipo**, el principal de producción | 272 ms | 1.200 ms | 2.453 ms | 24–27 ms |
+| El mismo, con `jit = off` | 270 ms | 1.206 ms | 2.331 ms | 23–27 ms |
+| Vendedor sin equipo | 38 ms | 56 ms | 86 ms | 0,9 ms |
+| Integrante de un equipo | 34 ms | 38 ms | 58 ms | 0,6 ms |
+
+**Dónde se va el tiempo** (un lote de 20, deshecho, con `auto_explain` sobre las sentencias anidadas y `track_functions`,
+desde `supabase_admin`): 512 ms, de los que **470** son de `recalc_seller_commission` —40 llamadas, dos por boleta: la del
+vendedor de antes, nulo, que sale enseguida, y la del nuevo—. Dentro, la cuenta de las boletas pagadas del equipo en la
+rifa, **23,6–25,8 ms por ejecución**: `Index Scan using tickets_org_raffle_weekly_idx`, con `Index Cond` solo sobre
+organización y rifa, `Rows Removed by Filter: 100000` y de 21.387 a 21.503 bloques, para encontrar cero. El `UPDATE` del
+lote recorría `tickets_common_inventory_idx` entero (`Rows Removed by Filter: 99980`, 16,8 ms), una vez por lote.
+**Tras `analyze tickets`** (129 ms): el lote de 20, en 33 ms; la cuenta del equipo, 0,03–0,04 ms por
+`tickets_commission_count_idx` y de 3 a 11 bloques; el `UPDATE`, por `tickets_pkey`.
+
+| Vendedor con equipo, lotes de | 200 | 350 | 500 | 1.000 |
+|---|---|---|---|---|
+| Nada más generar 100.000, deshechos | 4.847 ms | `57014` a los 8.005 ms | `57014` a los 8.007 ms | — |
+| Lo mismo, confirmados uno detrás de otro | 4.056 ms | 7.078 ms | `57014` | `57014` |
+| Tras `analyze tickets` a mano | 67 ms | 121 ms | 158 ms | 312 ms |
+| Generación **interrumpida** a 50.000, sin analizar | 1.867 ms | 3.203 ms | 4.539 ms | `57014` a los 8.007 ms |
+| Lo mismo, con un `analyze` a mano solo tras el primer bloque (21 ms) | 62 ms | 109 ms | 165 ms | 283 ms |
+
+**Un error no deja nada a medias:** después de los lotes confirmados de 200 y 350 —550 boletas del vendedor, 2 filas
+`ticket.inventory_assign` y 550 `ticket.update`—, los de 500 y 1.000 cayeron por los 8 s y todo siguió igual: 550, 2 y
+550, y una sola fila de `seller_commissions` en la rifa. Tras analizar, el mismo lote de 500, en 164 ms: 1.050.
+
+**Lo que decía la preparación** («el último análisis automático había caído durante la generación»): no. Con la
+estadística congelada, `n_mod_since_analyze` marca exactamente 100.000, y la hora del análisis es la de la restauración.
+**Y por qué la suite de volumen no lo veía:** en el seed, con el vendedor1 al frente de un equipo con el vendedor2 y la
+misma estadística vieja, el planificador elige `tickets_org_raffle_payment_status_idx` —organización, rifa y estado de
+pago—, que da cero filas sin recorrer nada: 1.000 boletas en 722 ms. Depende del reparto de los datos, y el seed no tiene
+ningún vendedor con equipo.
+
+### b. El arreglo (D-260), en la misma copia
+
+| Medida | Con la `0081` de D-260 |
+|---|---|
+| Generar 100.000 | 7,7–9,1 s; el primer bloque, 387–478 ms, y el último, 507–553 ms, frente a 348–371 y 429–451 sin analizar |
+| La estadística al terminar, sin análisis automático | `last_analyze` del propio generador; `reltuples` 101.321; `seller_id` nulo en el 98,7 % |
+| Lotes al vendedor con equipo: 10 / 50 / 100 / 200 / 350 / 500 / 1.000 | **20 / 20 / 34 / 61 / 106 / 144 / 282 ms** |
+| 1.000 a un vendedor sin equipo y a un integrante | 299 y 276 ms |
+| Generación interrumpida a 50.000: la estadística | `reltuples` 6.321 y el 79 % sin vendedor: el primer bloque se analizó con sus propias filas, antes de confirmar |
+| Lo mismo, lotes confirmados de 10 / 350 / 1.000 | 29 / 107 / 293 ms |
+| El `UPDATE` del lote | `Bitmap Index Scan on tickets_pkey`, 0,04 ms |
+| Sondas en paralelo con la generación de 100.000 —crear, vender y leer como `authenticated`, 6.838 operaciones— | Máxima **31 ms**, ninguna por encima de 100 ms y 0 errores |
+| Los cerrojos del generador sobre `tickets`, cada ~5 ms durante una generación | `AccessShareLock`, `RowExclusiveLock`, `ShareUpdateExclusiveLock` —el análisis, 24 de 1.634 muestras— y `extend/ExclusiveLock` —ampliar el archivo al insertar, 3—. Ninguno choca con lecturas, escrituras ni `FOR UPDATE` |
+
+### c. Las pruebas, en el seed
+
+| Comando | Resultado |
+|---|---|
+| `tests/db/common-inventory-volume.test.ts` con la `0081` de **antes**, sobre `db:reset` + `seed:local` | ❌ **4 de 8**: «la estadística conoce la rifa tras el primer bloque: expected false to be true», y las tres que dependen de la generación entera. Con esa comprobación quitada en una copia sin versionar, falla la del final —«la estadística cuenta las 100.000: expected 33 to be greater than or equal to 100000»— y los lotes pasan, de 37 a 633 ms: en el seed el plan no se tuerce (§a) |
+| La misma con D-260 | ✅ **8/8** en 12,9 s. Lotes al vendedor con equipo de la prueba: 18 / 21 / 35 / 63 / 106 / 151 / 287 ms. Un lote de 1.000 cortado a los 50 ms: `57014`, ninguna boleta entregada y ninguna fila de bitácora; el reintento, 1.000 entregadas y 1.000 `ticket.update`; repetirlo, `{assigned: 0, already: 1000}`, una fila de lote más y ni un `ticket.update` ni un movimiento de ganancia; con una boleta apartada, ninguna |
+| `npm run verify` | ✅ `tsc`; `eslint`, 0 errores y los 2 avisos de siempre; **2.237/2.237** en 111 archivos; `next build`, 44 páginas, con el `.env.local` **solo local** de este árbol: el build no lleva la dirección de producción. 1 min 26 s |
+| `npm run db:reset` + `seed:local` + `npm run test:db` | ✅ **1.622 y 1 omitida** en 66 archivos (+4, las de volumen), 220 s. Dentro de la batería, los lotes: 17 / 22 / 38 / 70 / 109 / 158 / 316 ms. Al terminar, `tickets` sin opciones de almacenamiento: el análisis automático, encendido otra vez |
+| `npx playwright test inventario-comun.spec.ts inventario-comun-movil.spec.ts`, sobre el seed recién puesto | ✅ **8/8** en 1,1 min: 6 de escritorio y 2 de teléfono |
+| El recorrido por la pantalla, **sin versionar** —una prueba temporal, borrada al terminar—, sobre el seed recién puesto y con el análisis automático apagado: el Dueño genera 100.000 en «Generar por rangos» y entrega, sin esperar, a un vendedor con equipo desde «Boletas» | ✅ **1/1**. Generar, 12,6 s; un lote de 10 buscando «0001», 0,7 s; dos de 1.000 con «Seleccionar las 1000 boletas del filtro», 1,1 s cada uno —del clic en «Asignar 1.000 boletas» al aviso «Se asignaron 1.000 boletas al vendedor.»—; 2.010 boletas suyas al final |
+
+### d. La publicación, ensayada otra vez (`RUNBOOK` §13.3)
+
+| Paso | Resultado |
+|---|---|
+| La estructura que dejan las de D-259 (`7d5f341`) frente a la de D-260, en la misma copia | `gate-compare --structure-only`: `{"funciones":"+0 −0 ~1"}`, **solo** `admin_process_ticket_generation(uuid,integer)` |
+| El delta esperado | Del mismo tamaño que el de D-259 (34.455 bytes) y con **una** diferencia: la huella del cuerpo de esa función. Guardado como `build/gate/delta-esperado-0081-0082.json` de la copia principal; el de D-259, como `delta-esperado-0081-0082-d259.json` |
+| `gate-compare --operation migrations --migrations 0081,0082` | Con el delta de D-260, **CONTINUAR**: 0 diferencias con lo ensayado, **0 filas tocadas** y las tres tablas nuevas vacías. Con el de D-259, **DETENER**: «se creó con otra definición» |
+| `db push --dry-run` | Exactamente `0081` y `0082` |
+| `verify:remote` contra la copia | Antes, **57 OK y 3 en rojo** —las 16 funciones y la firma de orden, a propósito, y los cron que apaga el ensayo—; después, **59 OK** y los cron |
+| Los cerrojos con 94 ms de ida y vuelta (`select 1`, 93,9 ms por el proxy) y tres sondas | **r8**: ACCESS EXCLUSIVE sobre `tickets` 0,72 / 0,68 s; máxima 748 ms; 28.556 operaciones y 0 caídas. **r9**: 0,72 / 0,72 s; máxima 776 ms; 30.039 y 0. **r10**, control con la `0081` de D-259 ese mismo día: 0,81 / 0,78 s; máxima 854 ms; 31.921 y 0 |
+
+Los cerrojos de hoy duran algo más que los de D-259 (0,47–0,62 s) **con las dos versiones**: es el equipo, no el cambio,
+que va en el cuerpo de una función creada antes del bloque `do`.
+
+### e. Errores encontrados, en orden
+
+| Qué | Cómo se vio | Corrección |
+|---|---|---|
+| Mío: la primera reproducción, en el seed, no reproducía nada | Con la estadística congelada y 100.000 generadas, 0,7 ms por boleta: el seed no tiene vendedor con equipo, y con uno el plan tampoco se tuerce (§a) | La causa se buscó y se midió en la copia de producción. La prueba versionada comprueba la estadística, que falla con el código de antes en cualquier base |
+| Mío: una copia temporal de la suite para ver solo los lotes con el código de antes | Una de sus dos sustituciones no entró —el archivo es CRLF y el patrón llevaba `\n`— y esa copia volvió a fallar en la estadística | Se leyó igual: los lotes pasaron en el seed. La copia se borró |
+| Entorno: `supabase_vector_Rifas` se reinicia sin parar (523 reinicios) | `docker ps` | Ninguna: es el colector de registros de la CLI, no interviene y ya estaba así |
+| La preparación: «el análisis automático cayó durante la generación» | `n_mod_since_analyze` = 100.000 con la estadística congelada | Corregido en I-214 y D-260 |
+
+### f. Lo que no se comprobó
+
+| Qué | Por qué |
+|---|---|
+| Producción | No se tocó ni se leyó. Cuánto tarda el análisis en el proyecto alojado —129 ms aquí con 101.321 filas— se verá en la primera generación real: `pg_stat_user_tables.last_analyze` de `tickets` lo dice, en solo lectura |
+| Que el análisis se salte por `SKIP_LOCKED` | Hace falta otro análisis o un vacuum sobre `tickets` en ese mismo instante; no se forzó. Si pasa, el bloque termina igual y la estadística la pone el análisis automático |
+| La E2E completa | El cambio es el cuerpo de una función de la base y una prueba de base; pasaron las suites que la usan por la pantalla y el recorrido con 100.000 |
+
+### g. Entorno al terminar
+
+Base local restablecida con las 82 migraciones —la `0081` de D-260— y el seed, sin pausa, con los cron de siempre y el
+análisis automático de `tickets` encendido; la copia de producción, borrada con ese restablecimiento. Sin servidor de
+desarrollo y sin el proxy de latencia. Las fotos de puerta de este ensayo y el delta nuevo, en `build/gate/` de la copia
+principal; los resultados de los cerrojos y de las sondas, en su `build/publicacion-inventario/out/` (`r8`, `r9`, `r10`
+y `g1`). La nota «base local en uso», cambiada a **LIBRE**.

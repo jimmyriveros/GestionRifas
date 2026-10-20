@@ -17074,3 +17074,79 @@ historial reparado a mano—. Solo subir los privilegios, sin el bloque `do`: de
   autorizar**.
 
 ---
+
+## D-260 — La generación por rangos deja al día la estadística de `tickets`: un `ANALYZE` en su primer bloque y en el último
+
+**Fecha:** 2026-10-20 · **Estado:** aceptada — **la solución es mía**; las condiciones son del encargo del dueño: sin
+subir el tiempo de espera ni pedirle que espere, y sin tocar la atomicidad, los permisos, la bitácora ni la protección
+frente a ventas y apartados en paralelo · **Solo en local**: sin push, despliegue ni cambios en producción; la
+publicación **sigue sin autorizar** · Migración `0081` (sin publicar en ningún sitio), sección 7.3 · **I-214**,
+resuelta en local
+
+**Contexto.** I-214, vista al ensayar D-259: justo después de generar 100.000 boletas, «Asignar a un vendedor» tardaba
+unos 23 ms por boleta en una copia de producción, y un lote de unas 350 o más caía por los 8 s de `authenticated` y se
+deshacía, hasta que el análisis automático de PostgreSQL ponía al día la estadística de `tickets` —normalmente en el
+minuto siguiente—. Lo primero que hará el dueño después de generar es justo eso: entregar lotes.
+
+**La causa, confirmada** sobre la misma copia (el respaldo del 2026-10-01 más la `0080`, con la `0081` y la `0082`) con
+`auto_explain` sobre las sentencias anidadas y `track_functions`:
+
+| Hecho | Medido |
+|---|---|
+| El tiempo es de `recalc_seller_commission` | 40 llamadas y 470 de los 512 ms de un lote de 20; la dispara `tickets_sync_commission`, una vez por boleta entregada |
+| Solo con un vendedor **con equipo** | 24 ms por boleta al vendedor principal de producción, que tiene equipo; 0,9 ms a uno sin equipo y 0,6 ms a su integrante |
+| La consulta que se tuerce | La cuenta de las boletas pagadas del equipo en la rifa. Con la estadística de antes de generar —la rifa no existe y ninguna boleta está sin vendedor—, el planificador estima **una** fila para (organización, rifa) y entra por `tickets_org_raffle_weekly_idx`, que solo fija esas dos columnas: **100.000 filas descartadas y ~21.400 bloques por boleta**, para encontrar cero |
+| Con la estadística al día | La misma consulta entra por `tickets_commission_count_idx` (vendedor, rifa y estado de pago): de 3 a 11 bloques. Y el `UPDATE` del lote deja de recorrer `tickets_common_inventory_idx` entero (99.980 filas, 17 ms por lote) y usa la clave primaria |
+| El JIT | No interviene: los mismos tiempos con `jit = off` |
+| Una generación interrumpida | Con 50.000 creadas y sin terminar, de 9 a 12 ms por boleta: un lote de 1.000 cae por los 8 s igual |
+| En el seed | La misma estadística vieja hace elegir `tickets_org_raffle_payment_status_idx`, que da cero filas sin recorrer nada, y no falla. Depende del reparto de los datos: por eso la suite de volumen no lo vio, y el seed no tiene ningún vendedor con equipo |
+| Lo que decía el ensayo | «El último análisis automático había caído durante la generación»: fue antes —`n_mod_since_analyze` marcaba exactamente 100.000—, el de la restauración |
+
+**Lo que decidí** (cada punto se puede cambiar con su motivo):
+
+| Qué | Cómo, y por qué |
+|---|---|
+| Dónde | En `admin_process_ticket_generation`, la única operación que mete decenas de miles de boletas de una vez: las demás crean como mucho 1.000 por llamada. Es lo que recomienda PostgreSQL después de una carga grande, analizar la tabla, hecho por la misma operación que la carga |
+| Cuándo | En el **primer** bloque —la rifa entra en la estadística aunque la generación se interrumpa, y sirve a quien entregue lotes mientras sigue— y en el **último**, con el tamaño real de la tabla. Los demás bloques no: con la rifa ya en la estadística, los planes no cambian (medido: con solo el primer bloque analizado, 1.000 boletas en 0,28 s con 50.000 creadas) |
+| Cómo | `analyze (skip_locked) tickets` dentro de la transacción del bloque, antes de confirmar, así que cuenta las filas que ella misma insertó. Toma SHARE UPDATE EXCLUSIVE, que no choca con lecturas, escrituras ni `FOR UPDATE`: ventas, abonos, apartados y lotes siguen en paralelo. Con `SKIP_LOCKED`, si un vacuum u otro análisis tiene la tabla, no espera ni falla: el bloque termina y la estadística la pone el análisis automático, como hasta hoy |
+| Permisos | Corre como el dueño de la función (`postgres`, SECURITY DEFINER), que es el dueño de `tickets`. En la foto de producción del 2026-10-05 la tabla dice `postgres=arwdDxtm/postgres`: la `m` es MAINTAIN, el privilegio que pide `ANALYZE` en PostgreSQL 17 (producción está en 17.11). Ninguna sesión gana nada: `authenticated` sigue con `arw` |
+| Lo que no cambia | Cada bloque y cada lote siguen siendo una transacción; un bloque repetido, o uno de una generación terminada, no hace nada —tampoco analizar—; la bitácora, el cupo, el tope de 1.000 por lote, el tamaño del bloque y el `statement_timeout`. El esquema que deja la migración solo cambia en el cuerpo de esa función |
+| Por qué editar la `0081` y no una `0083` | No se ha aplicado fuera de bases locales (D-259). Una `0083` dejaría tres migraciones y tres transacciones en la publicación, y la función creada en una y sustituida en la siguiente sin que nadie la haya usado |
+
+**Medido** (`TEST_RESULTS`, «I-214»), en la copia de producción, a su vendedor con equipo y con el análisis automático
+apagado para que la estadística solo la pudiera poner al día el generador:
+
+| Escenario | Antes (`7d5f341`) | Con D-260 |
+|---|---|---|
+| Lotes de 10 / 50 / 100 / 200, nada más generar 100.000 | 0,27 / 1,2 / 2,5 / 4,1–4,8 s | 20 / 20 / 34 / 61 ms |
+| Lotes de 350 / 500 / 1.000 | 7,1 s o `57014`; `57014`; `57014` —sin dejar nada entregado— | 106 / 144 / 282 ms |
+| Un lote de 1.000 con la generación interrumpida a 50.000 | `57014` a los 8 s | 293 ms |
+| Generar 100.000 | 7,7–8,7 s | 7,7 s: el primer bloque y el último, ~0,1 s más cada uno |
+| Cerrojos de la publicación con 94 ms de ida y vuelta (`RUNBOOK` §13.3) | 0,81 / 0,78 s, el mismo día y con las mismas sondas | 0,72 / 0,68 s y 0,72 / 0,72 s; 0 caídas |
+
+En el seed recién sembrado, con un vendedor con equipo creado por la prueba, los lotes de 10 a 1.000 tardan de 18 a
+287 ms, y la suite de volumen comprueba la estadística en los dos momentos: **falla con la `0081` de antes** («la
+estadística conoce la rifa tras el primer bloque: expected false to be true») y pasa con esta.
+
+**Alternativas descartadas.** Subir el `statement_timeout` o decir que se espere: el encargo los excluye, y solo
+esconden la causa. Un tope menor para los lotes: con 200 boletas tardaba 4,8 s —más de la mitad del margen— y lo que usa
+el dueño es «Seleccionar las 1.000 del filtro». Analizar solo al terminar: deja fuera la generación interrumpida, con
+1.000 boletas por encima de los 8 s a 50.000. Analizar en cada bloque: veinte análisis donde bastan dos, y cada uno
+cuesta más cuanto más grande es la tabla. Reescribir la cuenta del equipo de `recalc_seller_commission` para que no
+dependa de la estadística: cambia un cálculo de dinero ya publicado para tapar un síntoma, y el resto de lecturas del
+inventario nuevo —el lote, el catálogo, las listas— seguiría planificando a ciegas. Analizar al entregar un lote cuando
+la estadística parezca vieja: el coste caería en la operación que el dueño espera, y los contadores de PostgreSQL llegan
+con retraso. `jit = off`: no interviene. Estadísticas extendidas: no conocen un valor que todavía no existe.
+
+**Consecuencias.**
+
+- La `0081` que se publique es esta. Cualquier base local con la de antes se recrea con `db:reset`.
+- El delta esperado de la publicación cambia en **una sola huella**, la del cuerpo de
+  `admin_process_ticket_generation`: con el de D-259, la comparación de I5 dice DETENER («se creó con otra
+  definición»). El nuevo está en `build/gate/delta-esperado-0081-0082.json` de la copia principal, fuera de Git; el de
+  D-259 se conserva como `delta-esperado-0081-0082-d259.json`.
+- `RUNBOOK` §13.2 ya no pide esperar entre generar y entregar lotes grandes.
+- La cuenta del equipo sigue dependiendo de la estadística. Ningún otro camino mete decenas de miles de boletas en una
+  rifa de una vez, y el análisis automático sigue funcionando. Si otro llegara a hacerlo, tendría que analizar igual.
+
+---
