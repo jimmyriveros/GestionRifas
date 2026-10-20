@@ -17216,3 +17216,77 @@ BR-J08 (conviven las cifras distintas, no solo cuatro y tres) y BR-K09 (el mensa
   ninguna función pura de la regla se ejecuta desde una sesión y el valor `last_two`.
 
 ---
+
+## D-262 — La publicación de D-257 a D-261 con sus cuatro migraciones: la `0084` toca `tickets` y `raffles` en un solo bloque final, y la puerta comprueba lo que escribe su auditoría
+
+**Fecha:** 2026-10-20 · **Estado:** aceptada — **la solución es mía**; el encargo del dueño: preparar otra vez la
+publicación del conjunto D-257 a D-261 con la `0081`, la `0082`, la `0083` y la `0084`, en local sobre una copia de
+producción, sin push, sin despliegue y sin leer ni cambiar producción · **Solo en local**: la publicación **sigue sin
+autorizar** · Migración `0084` (sin publicar en ningún sitio), secciones 1 y 12; `scripts/gate-data-effects.ts`,
+`gate-compare.ts` y `gate-snapshot.ts` · Resuelve en local **I-216**
+
+**Contexto.** I-216: la preparación de `RUNBOOK` §13 era de la `0081` y la `0082` solas. El primer ensayo de las cuatro
+sobre la copia de producción —el respaldo del 2026-10-01 más la `0080` desde `b1f8dc1`, con los privilegios alojados—,
+con las sondas creando, vendiendo y leyendo boletas como `authenticated`, encontró cuatro cosas que impedían publicar la
+`0084` de D-261 tal como estaba:
+
+| Hallazgo | Evidencia |
+|---|---|
+| Un interbloqueo con una boleta nueva | Ensayo r2: `40P01` en la sentencia 41, el `ALTER TABLE raffles`. La migración esperaba ACCESS EXCLUSIVE sobre `raffles`, bloqueada por una creación de boleta, que esperaba ROW EXCLUSIVE sobre `raffles`, bloqueada por la migración. La causa: la clave foránea de `raffle_number_format_audits` hacia `raffles`, creada en la sección 1, toma SHARE ROW EXCLUSIVE sobre `raffles` hasta el final de la migración. Crear una boleta comprueba su rifa (ROW SHARE, que sí entra) y después sube el contador de la rifa (ROW EXCLUSIVE, que no) |
+| Boletas nuevas caídas | En esa misma pasada, tres creaciones de boleta cayeron por los 8 s de `authenticated` (`57014`): desde la sección 1 hasta el final —unas cuarenta sentencias de la CLI— nadie podía crear boletas |
+| La puerta no sabía leer la `0084` | Con el comparador de `b1f8dc1`: **DETENER**, «La tabla nueva raffle_number_format_audits tiene 2 filas y tenía que nacer vacía». La auditoría es la única tabla nueva que nace con filas, y a propósito |
+| Los avisos de la auditoría no se ven | La CLI de Supabase no enseña los `raise notice`: ninguna pasada los trae en su salida. El comentario de la `0084` decía que quien la aplica los ve «sin consultar nada» |
+
+**Lo que decidí** (cada punto se puede cambiar con su motivo):
+
+| Qué | Cómo, y por qué |
+|---|---|
+| Un solo bloque al final | Todo lo que toca `tickets` o `raffles` —las filas de la auditoría y su aviso, la clave foránea de la auditoría, el `ALTER TABLE raffles` con su disparador, el catálogo público, `ticket_generation_runs` y el `ALTER TABLE tickets` con su índice y su disparador— va en **un** `do` al final (sección 12). La CLI aplica el archivo sentencia a sentencia, y cada una paga una ida y vuelta con el cliente con los cerrojos tomados: con el bloque, la ventana es el bloque, la fila del historial y el `COMMIT` |
+| Los dos cerrojos, seguidos y en orden | `lock table tickets, raffles in access exclusive mode` al empezar el bloque: primero `tickets` y después `raffles`, el orden en que los toman una boleta nueva y una venta. Antes de ese punto la migración no tiene nada sobre ninguna de las dos tablas, así que no hay ciclo posible: con `lock_timeout`, lo peor que pasa es que la migración se rinda entera |
+| La auditoría, después de los cerrojos | La tabla se crea en la sección 1, vacía y **sin** clave foránea. Sus filas se calculan dentro del bloque, después de los cerrojos, así que describen exactamente las boletas que había cuando cambió la estructura. La clave foránea se añade dentro del bloque, con `raffles` ya cerrada |
+| El esquema que queda | **Idéntico** al de la `0084` de D-261: la comparación de estructura entre las dos da `{}`. El cuerpo de `public_catalog_seller` va sin la sangría del bloque, para que su huella sea la misma |
+| La puerta comprueba lo que escribe la `0084` | `gate-data-effects.ts` registra la lista exacta `0081,0082,0083,0084`, con `raffle_number_format_audits` como la única tabla nueva con datos. La foto de antes guarda, por rifa, cuántas boletas tiene, cuántas tienen números y cuántas quedan fuera de «Diario» 4 + «Semanal» 4 —con la misma expresión que la auditoría—, por estado y por cifras. La de después, la configuración de cada rifa y el `number_group_count` de sus boletas. La comparación exige una fila de auditoría por cada rifa de antes, y ninguna más, con esos mismos recuentos, y que todas las rifas y boletas queden «Diario» 4 + «Semanal» 4. Cualquier otra fila sigue deteniendo. Diez pruebas unitarias (`gate-number-groups.test.ts`), escritas antes y vistas fallar |
+| Lo que la auditoría encontrará, antes de migrar | `gate-snapshot` imprime una línea más, «Números (fuera de «Diario» 4 + «Semanal» 4)», con las rifas, las boletas y las que quedan fuera de formato: es lo que el aviso de la `0084` no puede enseñar con la CLI. El comentario de la `0084` dice ahora lo que pasa |
+| Por qué editar la `0084` y no añadir una `0085` | No se ha aplicado fuera de bases locales. El problema está en **cómo** toma sus cerrojos la propia `0084`, y una migración posterior no lo arregla. El esquema final es el mismo |
+
+**Medido** (`TEST_RESULTS`, «Preparación de la publicación de D-257 a D-261»), en la copia de producción, con las sondas
+creando, vendiendo y leyendo boletas:
+
+| Escenario | Resultado |
+|---|---|
+| r2: la `0084` de D-261, directo | `40P01` en la sentencia 41; 3 creaciones de boleta caídas a los 8 s |
+| r3 y r4: la de D-262, directo | ACCESS EXCLUSIVE sobre `tickets` durante **0,93–1,09 s** por migración (`0081`, `0082` y `0084`); 0 errores en 51.056 operaciones (r4) |
+| r5: con 94 ms de ida y vuelta | **1,41–1,49 s**; 0 errores en 66.401 operaciones; la más lenta, 1,53 s |
+| r6: con 200 ms | **1,81–1,96 s**; 0 errores en 81.915 operaciones; la más lenta, 2,05 s |
+| r10: el archivo del commit, directo, al final del día | **1,57–1,62 s**; 0 errores en 78.072 operaciones; `verify:remote` 57 + 4 antes y 60 + los cron después; la puerta, **CONTINUAR** con el delta |
+| El bloque, en el servidor | **14 ms**; la `0084` entera, 33 ms en 42 sentencias. El resto de la ventana es la CLI: el bloque, la fila del historial y el `COMMIT` |
+| Una lectura larga abierta sobre `tickets` | `55P03` en la sentencia 39, el bloque; el historial se queda en `0083` y de la `0084` no queda nada, ni sus funciones. El reintento se aplica |
+| Una lectura larga abierta sobre `raffles`, con las sondas | `55P03`; `tickets`, cerrada 0,87 s mientras la migración esperaba `raffles`; 0 errores. El reintento con las sondas: 1,34 s y 0 errores |
+| La `0083` y la `0084` en una sola transacción | `unsafe use of new value "last_two"`: la `0084` crea una función SQL que nombra el valor nuevo. No se aplica nada |
+| Tres boletas fuera de formato antes de migrar —una disponible, un borrador y una vendida con $80.000 abonados— | **CONTINUAR**, 0 filas tocadas; la auditoría las cuenta por estado y por cifras, y ningún número cambia |
+
+Sobre la ventana: ese mismo día, la CLI de este equipo tardaba unos 300 ms por sentencia de su lado —la base estuvo
+activa 16 ms en 60 sentencias—; el 2026-10-19 eran unos 65 ms. Por eso las ventanas de la `0081` y la `0082` de hoy son
+más largas que las de D-259 con los mismos archivos, y por eso r10, en directo, dio más que r3 y r4: las comparaciones
+solo valen entre pasadas seguidas.
+
+**Alternativas descartadas.** Dejar la clave foránea y el `ALTER TABLE raffles` donde estaban, con un `lock_timeout` más
+corto: el interbloqueo no depende del tiempo de espera, y cada boleta nueva seguiría esperando toda la migración. Crear
+la clave foránea `NOT VALID` y validarla después: crearla sigue tomando SHARE ROW EXCLUSIVE. Quitar la clave foránea:
+la auditoría dejaría de impedir que se borre una rifa auditada. Aplicar la `0084` con `psql` para ahorrar las idas y
+vueltas: la ventana bajaría a milisegundos, pero cambia la herramienta de todas las publicaciones con migraciones y
+obliga a escribir el historial a mano. Dejar la auditoría vacía y guardar los recuentos en otro sitio: la `0084` es la
+única que sabe qué encontró en el instante del cambio. Hacer en la puerta un hueco para «una tabla nueva con filas»:
+dejaría pasar cualquier tabla nueva con cualquier fila.
+
+**Consecuencias.**
+
+- La `0084` que se publique es esta. Cualquier base local con la de antes se recrea con `db:reset`.
+- El delta esperado es `build/gate/delta-esperado-0081-0084.json` de la copia principal, fuera de Git; el de la `0081`
+  y la `0082` ya no sirve para esta publicación.
+- `RUNBOOK` §13 y `DEPLOYMENT` §3.3.j vuelven a estar vigentes, para las cuatro migraciones; I-216 queda resuelta en
+  local.
+- `limpiar()` de `raffle-number-groups.test.ts` borra también los pagos de sus boletas. G7-03 es la primera prueba de
+  esa suite que cobra, y sin ese cambio un pago sin asignaciones rompía «todo pago cuadra» de `catalog.test.ts`.
+
+---

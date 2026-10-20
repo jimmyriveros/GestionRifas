@@ -3,7 +3,29 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-10-20, más tarde — **D-261, SOLO EN LOCAL: los números de cada boleta los define su rifa**
+- **Actualizado:** 2026-10-20, por la noche — **La publicación de D-257 a D-261, PREPARADA y ensayada en local, con
+  D-262** (las cuatro migraciones sobre una copia de producción; nada publicado, empujado ni leído en producción).
+  Encargo del dueño; sin fase ni etiqueta nuevas. Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** ninguna nueva para el usuario. La `0084` toca `tickets` y `raffles` en un solo bloque final
+  —la de D-261 acababa en un interbloqueo con una boleta nueva— y deja el mismo esquema; la puerta de publicación
+  comprueba lo que escribe su auditoría; `RUNBOOK` §13 y `DEPLOYMENT` §3.3.j, vigentes para las cuatro migraciones y
+  **sin autorizar**; la rama B, `publicar/inventario-comun-d261`.
+  **(2) Pruebas:** unitarias ✅ 2.277/2.277 (+10 de la puerta); `test:db` ✅ **1.659 + 1 omitida** (+1, G7-03; la primera
+  pasada, roja por la limpieza de esa prueba, corregida); `verify` ✅ con `build`. Ensayo: 0 caídas en siete pasadas
+  con escrituras en curso —ventanas de 0,93–1,62 s en directo, 1,41–1,49 s con 94 ms y 1,81–1,96 s con 200 ms—; `55P03`
+  sin aplicar nada con una tabla ocupada; la `0083` y la `0084` juntas fallan; puerta **CONTINUAR**, 0 filas tocadas,
+  con 0 y con 3 boletas fuera de formato; `verify:remote` 57 + 4 → 60 + los cron. Código servido contra la base nueva
+  **1.059/1.063** y con rifas nuevas **3/3**; la candidata, 18 suites E2E **265/266** (I-106). Detalle en
+  `TEST_RESULTS`, «Preparación de la publicación de D-257 a D-261».
+  **(3) Migraciones:** `0084` reordenada (D-262), sin publicar en ningún sitio. Local, `0001`–`0084`; producción,
+  `0001`–`0080`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** **I-210**, el plan antes de la primera generación grande (100.000 boletas ocupan
+  ~74 MB); **I-215**, las 14 boletas fuera de formato de la base de revisión del dueño, intactas; la validación legal
+  pendiente (D-257). I-216, resuelta en local.
+  **(6) Antes de empezar:** leer D-262 y `RUNBOOK` §13; I5 usa `delta-esperado-0081-0084.json`; nada de producción sin
+  la autorización del dueño, puerta por puerta.
+- **Antes:** 2026-10-20, más tarde — **D-261, SOLO EN LOCAL: los números de cada boleta los define su rifa**
   (migraciones `0083` y `0084`; nada publicado, empujado ni cambiado en producción). Encargo del dueño, que amplía el
   inventario común; sin fase ni etiqueta nuevas. Los seis puntos de `CLAUDE.md` §34.3:
   **(1) Funcionalidades:** al crear una rifa, el Dueño o el Administrador eligen si cada boleta lleva **uno o dos**

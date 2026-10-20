@@ -13,7 +13,8 @@ Un error corregido documentado es información; ocultarlo es deuda.
 
 | Fase | Unitarias | Base de datos | E2E | Verify | Estado |
 |---|---|---|---|---|---|
-| **Post-9 vigente (D-261: los números de cada boleta los define su rifa, `0083` y `0084`; solo en local, nada publicado, 2026-10-20)** | **2.267/2.267** en 112 archivos (+30: `ticket-number-format` 28 y las ajustadas) | **1.658 ✅ y 1 omitida** en 67 archivos, sobre una base recién sembrada (+36: `raffle-number-groups` 34 y las adaptadas); dos defectos reales encontrados y corregidos —el `ON CONFLICT` ambiguo del generador y la llamada por candidata del motor— | **1.075/1.077**: `pausa-publicacion:185` espera el commit y `ventas-por-fecha:163` es I-090; la nueva `rifa-un-numero` 5/5 | `verify` ✅ con `build` | ✅ Solo en local; sin push ni despliegue; I-215 e I-216 abiertas, I-217 resuelta |
+| **Post-9 vigente (Preparación de la publicación de D-257 a D-261, con D-262 —la `0084` toca `tickets` y `raffles` en un solo bloque final—, ensayada sobre una copia de producción; nada publicado, 2026-10-20, por la noche)** | **2.277/2.277** en 113 archivos (+10, `gate-number-groups`) | **1.659 ✅ y 1 omitida** (+1, G7-03). Ensayo: la `0084` de D-261 acababa en un **interbloqueo** con una boleta nueva y tiraba 3 creaciones; con D-262, ventanas de 0,93–1,62 s en directo, 1,41–1,49 s con 94 ms y 1,81–1,96 s con 200 ms, **0 caídas** en siete pasadas; `55P03` sin aplicar nada con `tickets` o `raffles` ocupadas; la `0083` y la `0084` juntas fallan; puerta **CONTINUAR**, 0 filas tocadas, también con 3 fuera de formato; `verify:remote` 57 + 4 → 60 + los cron | Código servido contra la base nueva: **1.059/1.063**, los 4 explicados; reversión con rifas nuevas, **3/3**; la candidata, 18 suites, **265/266** (I-106) | `verify` ✅ con `build` | ✅ Solo en local; sin push ni despliegue; I-216 resuelta en local |
+| Post-9 anterior (D-261: los números de cada boleta los define su rifa, `0083` y `0084`; solo en local, nada publicado, 2026-10-20) | **2.267/2.267** en 112 archivos (+30: `ticket-number-format` 28 y las ajustadas) | **1.658 ✅ y 1 omitida** en 67 archivos, sobre una base recién sembrada (+36: `raffle-number-groups` 34 y las adaptadas); dos defectos reales encontrados y corregidos —el `ON CONFLICT` ambiguo del generador y la llamada por candidata del motor— | **1.075/1.077**: `pausa-publicacion:185` espera el commit y `ventas-por-fecha:163` es I-090; la nueva `rifa-un-numero` 5/5 | `verify` ✅ con `build` | ✅ Solo en local; sin push ni despliegue; I-215 e I-216 abiertas, I-217 resuelta |
 | Post-9 anterior (I-214: la generación deja al día la estadística de `tickets`, D-260, dentro de la `0081`; solo en local, nada publicado, 2026-10-20) | **2.237/2.237** en 111 archivos | **1.622 ✅ y 1 omitida** (+4 de volumen; esa suite **falla con la `0081` de antes**). En la copia de producción, a un vendedor con equipo: antes, 200 boletas en 4,8 s y `57014` desde 350–500; ahora, 1.000 en 282 ms nada más generar y 293 ms a 50.000 interrumpidas. Estructura igual salvo una función; puerta **CONTINUAR** con el delta nuevo; cerrojos 0,68–0,72 s con 94 ms, 0 caídas | Inventario **8/8**; el recorrido por la pantalla con 100.000 y dos lotes de 1.000, **1/1** (sin versionar) | `verify` ✅ con `build` | ✅ Solo en local; sin push ni despliegue; I-214 resuelta en local |
 | Post-9 anterior (Preparación de la publicación de D-257, D-258 e I-211, con D-259 —la `0081` y la `0082` reordenadas—, ensayada sobre una copia de producción; nada publicado, 2026-10-19) | **2.237/2.237** en 111 archivos, sobre `a9622cc` y sobre `7c383ef` | **1.618 ✅ y 1 omitida** con las reordenadas. Ensayo: con 94 ms de ida y vuelta, `tickets` bloqueada **10,5 y 13,8 s** con las originales (3 caídas por pasada) y **0,47–0,62 s** con las reordenadas (0 caídas); puerta **CONTINUAR**, 0 filas tocadas; `verify:remote` 59 + 1 (los cron que apaga el ensayo) | Código servido contra la base nueva: **1.059/1.063**, los 4 explicados; reversión con inventario común, **3/3**; código final, **275/275** en 20 suites | `verify` ✅ dos veces, con `build` | ✅ Solo en local; sin push ni despliegue; I-214 abierta |
 | Post-9 anterior (I-211: «Aprobada» en el detalle del vendedor solo cuando dice algo, `ApprovalDetailLine`, solo en local, sin migración, 2026-10-19) | **2.237/2.237** en 111 archivos (+3: `ticket-approval-line`, **1 falla con la regla anterior**) | Sin repetir: sin cambio de esquema; la última, **1.618 ✅ y 1 omitida**, en D-258 | Nueva **1/1** —**falla con el código anterior**—; con `detalle-boleta-composicion`, `detalle-boleta-admin` y `privacidad-admin`, **76/76** | `tsc` y `eslint` ✅ (los 2 avisos de siempre); sin `build` | ✅ Solo en local; sin push ni despliegue |
@@ -19443,3 +19444,129 @@ que había. La auditoría de la `0084`: «Rifa Control 2026», 3 boletas y 0 fue
 **14** —`{"assigned": 2, "available": 12}`, diarios de 1, 3 y 4 cifras y semanales de 2 y 4—. Las 14, comparadas una a
 una: **intactas** (I-215). `admin_raffle_nonconforming_tickets`, llamada con la sesión del dueño en una transacción
 deshecha, devuelve las 14 con su frase. Auth responde.
+
+## Preparación de la publicación de D-257 a D-261 — las cuatro migraciones ensayadas en local, con D-262 (2026-10-20, por la noche; nada publicado)
+
+Encargo del dueño: preparar otra vez la publicación del conjunto D-257 a D-261 con la `0081`, la `0082`, la `0083` y la
+`0084`, en local sobre una copia de producción. **Producción, sin tocar ni leer**; sin push ni despliegue. Los datos de
+revisión del dueño, respaldados antes del primer restablecimiento (`pg_dump -Fc` como `supabase_admin`, en
+`build/publicacion-d261/respaldo-revision-local/`, fuera de Git: 45 boletas, 14 fuera de formato) y devueltos al final
+(§i). Las herramientas de esta preparación, en `build/publicacion-d261/` (`LEEME.md`).
+
+### a. Git y entorno
+
+| Paso | Resultado |
+|---|---|
+| Base | `be4e1a7` (D-261) en `feature/inventario-comun`. Los tres archivos del usuario (`DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`), intactos y fuera de los commits |
+| El código servido | Árbol aparte en `b1f8dc1`, para restaurar la copia y para su E2E. Con `node_modules` como unión a la copia principal, Turbopack no arrancó («Symlink [project]/node_modules is invalid, it points out of the filesystem root»); con `npm ci` propio, sí |
+| La copia de producción | `reset-antes.sh`: el respaldo del 2026-10-01 (`0079`), la `0080` desde `b1f8dc1` y los privilegios de la foto del 2026-10-05. 1.321 boletas en dos rifas; ~1 min cada vez |
+| Commits | `af5654a` (la `0084`, las herramientas de la puerta y las pruebas) y el de documentos |
+
+### b. Errores encontrados, en orden
+
+| Qué | Cómo se vio | Corrección |
+|---|---|---|
+| La puerta no conocía la auditoría de la `0084` | r1, con el comparador de `b1f8dc1`: DETENER, «La tabla nueva raffle_number_format_audits tiene 2 filas y tenía que nacer vacía» | D-262: la lista exacta `0081,0082,0083,0084` en `gate-data-effects.ts`, con sus hechos en la foto. 10 pruebas escritas antes y vistas fallar («numberGroupMigrationEffects is not a function») |
+| **La `0084` de D-261 acababa en un interbloqueo con una boleta nueva** | r2, con las sondas: `40P01` en la sentencia 41 (`ALTER TABLE raffles`): la migración esperaba ACCESS EXCLUSIVE sobre `raffles`, bloqueada por una creación de boleta que esperaba ROW EXCLUSIVE, bloqueada por la migración. Tres creaciones cayeron con `57014` a los 8,0 s y otras tres esperaron 3,1 s | D-262: lo que toca `tickets` y `raffles` en un solo bloque final, con la auditoría y su clave foránea dentro; el esquema, el mismo (`--structure-only`: `{}`) |
+| La CLI no enseña los avisos de la auditoría | Ninguna pasada trae los `raise notice` en su salida | El comentario de la `0084` lo dice; `gate-snapshot` imprime una línea «Números (fuera de «Diario» 4 + «Semanal» 4)» |
+| `test:db`: «todo pago cuadra con sus asignaciones» (`catalog.test.ts`), rojo | Un pago de $20.000, anulado y **sin asignaciones**: `limpiar()` de `raffle-number-groups` borraba las asignaciones de sus boletas y no el pago. Lo creó G7-03, la primera prueba de esa suite que cobra | `limpiar()` borra también esos pagos, su bitácora y sus avisos |
+| `verify`, `tsc`: `Type 'string \| null' is not assignable to type 'string'` | `pago.data` en G7-03 | El identificador se toma una vez, después de comprobar que no hay error |
+| Mío: en r1 las sondas no corrieron | `export MSYS_NO_PATHCONV=1` convertía las rutas `/d/...` de `run-push.sh` en «D:\d\Claude…» | La variable, solo para `docker` |
+| Mío: la estructura difería en `public_catalog_seller` | Dentro del bloque, su cuerpo ganó sangría, y su huella es el texto | El cuerpo, sin la sangría del bloque |
+| Mío: el `db push` del subconjunto `0001`–`0083` | Faltaba `supabase/templates` en la carpeta de trabajo | Copiada |
+| Mío: la prueba de reversión llamaba a `create_raffle_prize` por posición | `function create_raffle_prize(unknown, …) does not exist` | Argumentos con nombre |
+| Entorno: la CLI, más lenta que el día anterior | ~300 ms de su lado por sentencia: la base estuvo activa 16 ms en 60 sentencias; el 2026-10-19 eran ~65 ms | Ninguna: es del equipo. Las ventanas solo se comparan entre pasadas seguidas (D-262) |
+
+### c. Las cuatro migraciones con escrituras en curso
+
+`run-push.sh`, con `lock_timeout=900ms`, mientras tres conexiones `authenticated` crean, venden y leen boletas, cada una
+en su transacción y con `ROLLBACK`; la ventana es ACCESS EXCLUSIVE sobre `tickets`, muestreada cada ~25 ms.
+
+| Pasada | `0084` | Red | `db push` | Ventanas (`0081` / `0082` / `0084`) | Operaciones | Errores | La más lenta |
+|---|---|---|---|---|---|---|---|
+| r2 | la de D-261 | directo | ❌ `40P01` a los 67 s | 0,78 / 0,78 s / — | 34.240 | **3 × `57014`** | 8,0 s |
+| r3 | D-262 | directo | 86,7 s | 0,94 / 0,93 / 1,00 s | 49.646 | 0 | 1,06 s |
+| r4 | D-262 | directo | 92,2 s | 1,03 / 1,03 / 1,09 s | 51.056 | 0 | 1,12 s |
+| r5 | D-262 | 94 ms | 127,1 s | 1,49 / 1,41 / 1,48 s | 66.401 | 0 | 1,53 s |
+| r6 | D-262 | 200 ms | 148,9 s | 1,81 / 1,96 / 1,88 s | 81.915 | 0 | 2,05 s |
+| r10 | la del commit | directo | 140,4 s | 1,62 / 1,57 / 1,62 s | 78.072 | 0 | 1,67 s |
+
+| Caso | Resultado |
+|---|---|
+| Una lectura abierta 30 s sobre `tickets`, con la copia en `0083` | `55P03` en la sentencia 39 —el bloque final— a los 24,9 s. Historial en `0083`; ni la tabla de auditoría, ni las columnas, ni `ticket_numbers_problem`. El reintento, aplicado en 27,1 s |
+| Una lectura abierta 60 s sobre `raffles`, con las sondas (r7) | `55P03` en la sentencia 39; `tickets`, cerrada 0,87 s mientras esperaba `raffles`; 22.256 operaciones, 0 errores, la más lenta 0,91 s. El reintento con las sondas (r8): 1,34 s, 23.591 operaciones, 0 errores |
+| La `0081`–`0084` en una sola transacción (`psql`, desde `0080`) | `ERROR: unsafe use of new value "last_two" of enum type raffle_prize_digits`, al crear `raffle_prize_digits_count`; nada aplicado |
+| El bloque de la `0084` en el servidor (`psql \timing`, tres veces, sobre `0083`) | 14,6 / 13,8 / 13,6 ms; la `0084` entera, 32,9 ms en 42 sentencias |
+
+### d. La puerta, la auditoría y `verify:remote`
+
+| Comprobación | Resultado |
+|---|---|
+| El delta (r4, `--save-delta build/gate/delta-esperado-0081-0084.json`) | tablas +4, columnas +58 ~1, restricciones +36 ~1, índices +15, disparadores +7 ~1, funciones +43 −1 ~17, tipos ~1, migraciones +4; 48 KB |
+| La estructura que deja la `0084` de D-262 frente a la de D-261 | `{}` |
+| r4 y r10 | **CONTINUAR**, 0 diferencias con lo ensayado, **0 filas tocadas**; `efectos_de_datos` `{"rifas": 2, "boletas": 1321, "fuera_de_formato": 0}`; tablas nuevas `raffle_hold_settings` 0, `raffle_number_format_audits` 2, `ticket_generation_runs` 0, `ticket_holds` 0 |
+| La auditoría en la copia | La rifa principal, 1.318 boletas, diarios `{"4": 1317}` —un borrador sin números— y 0 fuera de formato; la de control, 3 y 0 |
+| r9: tres fuera de formato sembradas en `0080` —disponible 7 / 0123, borrador 12 / —, vendida 4697 / 972 con $80.000 abonados— | **CONTINUAR**, 0 filas tocadas, `{"rifas": 2, "boletas": 1323, "fuera_de_formato": 3}`; la auditoría, `{"draft": 1, "assigned": 1, "available": 1}`, diarios `{"1": 1, "2": 1, "4": 1317}` y semanales `{"3": 1, "4": 1317}`. Las tres conservan sus números y la vendida su abono |
+| `gate-snapshot`, la línea nueva | Antes, `{"forma":"antes","rifas":2,"boletas":1321,"fuera_de_formato":0,"auditoria":null}`; después, `{"forma":"0084",…,"auditoria":2}` |
+| `verify:remote` en la copia, en r1 y en r10 | Antes, **57 OK y 4 en rojo**: las 16 RPC del inventario («0 (esperado 16)»), la firma de orden («1 (esperado 2)»), «Los grupos de numeros de cada rifa y su formato exacto (0084): 1 (esperado 5)» y los cron que el ensayo apaga. Después, **60 OK** y los cron |
+| Las pruebas de la puerta | `gate-number-groups` 10/10 y `gate-data-effects` 28/28 |
+
+### e. El código servido (`b1f8dc1`) contra la base nueva
+
+Desde el árbol aparte, con su suite, su `dev:local` y su `npm ci`, contra la base local restablecida con las 84
+migraciones y el seed de la candidata —todas sus boletas «Diario» 4 + «Semanal» 4, como producción—. El seed de
+`b1f8dc1` ya no entra en esa base: trae «007» y «7».
+
+| Comando | Resultado |
+|---|---|
+| `npx playwright test` (completa, escritorio y teléfono) | **1.059/1.063** en 56,2 min, en una sola pasada |
+| `back-navigation:25` | **I-075**, la primera de la pasada; sola, ✅ en 3,4 s |
+| `owner-tickets:236` | Su preparación crea una boleta con el diario «7» y la base la rechaza: `23514`, «El número «Diario» lleva exactamente 4 cifras: escribe 0007.». Es la regla de D-261 (BR-N21), no un fallo de compatibilidad; la candidata ya adaptó la prueba |
+| `pausa-publicacion:185` | **Esperado**: «El código de b1f8dc1 espera la base en 0080, y está en 0084: no son pareja. La pausa sigue como estaba.» |
+| `ventas-por-fecha:163` | **I-090**: 55 ventas «de hoy», acumuladas por la suite |
+
+**Y la reversión con rifas nuevas** —lo que vería cada uno si se volviera a `b1f8dc1` después de crear rifas con otros
+números—: una prueba **sin versionar** (`build/publicacion-d261/zz-reversion-d261.spec.ts.txt`), en ese árbol, crea una
+rifa de un número de 3 cifras y otra «Mayor» 4 + «Seco» 2 con boletas vendidas —una con $50.000 abonados— y un premio
+de las dos últimas cifras, y recorre el código viejo. **3/3** en 38 s, sin «Algo salió mal», sin 5xx y sin errores de la
+página: rifas, premios, «Boletas», los dos detalles, el panel, los reportes, el cliente, los pagos y «Premios ganados»; y
+el vendedor **vende** con el diálogo viejo una boleta de un número, que queda asignada a $120.000 y sin segundo número.
+**Lo que se ve mal**: «387 / —» y «Número semanal: Sin número» en una boleta de un número; «Número diario» y «Número
+semanal» en la rifa «Mayor» / «Seco»; y la columna «Cifras» del premio de las dos últimas, **vacía**. Razonado sobre el
+código y no recorrido: el código viejo pide los dos números para crear una boleta o corregirlos, y su formulario de
+premios solo conoce `four` y `last_three`.
+
+### f. El almacenamiento
+
+| Medida | Resultado |
+|---|---|
+| La `0084` sobre la copia (`0083` → `0084`) | `public` +40 KB (12.345.344 → 12.386.304 bytes): el índice parcial de `tickets`, 8 KB, y la auditoría, 32 KB. La base, +112 KB |
+| 100.000 boletas `0000`–`9999` × `0000`–`0009` con la `0082` —sin D-261— (`storage-4x4.mjs`) | `tickets` +74,0 MB (tabla 17,4 MB, índices 56,6 MB); la base, de 47,0 a 120,9 MB |
+| Lo mismo con la `0084` (`storage.mjs`: pide de «00» a «09», y desde D-261 el generador los escribe con las cuatro cifras de la rifa) | `tickets` +74,2 MB (tabla 17,4 MB, índices 56,8 MB); la base, de 46,1 a 120,2 MB. Entregar, vender y cobrar 1.000 con un abono: 4,8 MB |
+| La medición de I-210 (2026-10-19) | 65,9 MB: generaba semanales de **dos** cifras, «00» a «09», y los índices de trigramas y de unicidad crecen con el largo |
+
+### g. La candidata
+
+| Comando | Resultado |
+|---|---|
+| `npm run db:reset` + `seed:local` + `npm run test:db` | ✅ **1.659 y 1 omitida** en 67 archivos, 242 s (+1: G7-03). La primera pasada, 1.658 y 1 roja, la de §b |
+| `raffle-number-groups` y `catalog`, tras la corrección de tipos | ✅ 58/58 |
+| `npm run verify` | ✅ `tsc`; `eslint`, 0 errores y los 2 avisos de siempre; **2.277/2.277** unitarias en 113 archivos (+10); `next build` compilado en 91 s |
+| `npx playwright test` de 18 suites —`rifa-un-numero`, `inventario-comun` (y móvil), `owner-raffles`, `owner-tickets`, `premios` (y móvil), `pausa-publicacion`, `detalle-boleta-composicion`, `detalle-boleta-admin`, `boleta-cliente`, `liberar-boleta` (y móvil), `catalogo-publico` (y móvil), `importar-boletas`, `seller-tickets` y `payments`— sobre `af5654a` y el seed recién puesto | ✅ **265/266** en 17,2 min. La roja, `catalogo-publico-movil:103`, es **I-106** —depende de lo que corre antes—; sola, ✅. `pausa-publicacion:185`, en verde: la base y el commit son pareja |
+
+### h. Lo que no se comprobó
+
+| Qué | Por qué |
+|---|---|
+| Producción | No se tocó ni se leyó: el tamaño de la base, las versiones, la actividad y las boletas fuera de formato se leen en I0 e I3 de `RUNBOOK` §13 |
+| La red real hacia la base, el tiempo de un `db push` en el proyecto alojado y su CPU | El proxy reproduce la ida y vuelta, no la variación ni la CLI de ese momento: con 200 ms, la ventana más larga fue de 1,96 s |
+| La E2E completa sobre el commit final | La de la candidata es la de D-261 (**1.075/1.077**): el mismo código y el mismo esquema que deja la `0084` —la comparación de estructura da `{}`—. Sobre `af5654a`, las 18 suites de §g |
+| Crear o corregir boletas de una rifa de un número, y guardar un premio de dos cifras, con el código viejo | Razonado sobre el código (§e), no recorrido en pantalla |
+
+### i. Los datos de revisión del dueño, devueltos
+
+`supabase db reset --no-seed` —las 84 migraciones—, vaciar las **62** tablas de `public` y `auth` que trae el volcado
+(las 61 de D-261 y la auditoría) y `pg_restore --data-only --disable-triggers -n public -n auth` como `supabase_admin`.
+Restaurado: **45 boletas, 2 rifas, 6 usuarios, 1 generación y 2 filas de auditoría**, lo mismo que había. Las **14**
+fuera de formato de «Rifa Navidad 2026» —R001-000003 («007» / 1003) y R001-000004 («7» / 1004), vendidas, y R001-000031
+a R001-000042, disponibles, diarios 0000–0005 por semanales 00 y 01—, **intactas** (I-215). Auth responde.
