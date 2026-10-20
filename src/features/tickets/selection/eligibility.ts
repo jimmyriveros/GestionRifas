@@ -1,4 +1,5 @@
 import type { TicketInventoryStatus } from '@/lib/constants'
+import type { RaffleNumberFormat } from '@/lib/ticket-number-format'
 
 /**
  * Que se puede hacer con cada boleta seleccionada, y por que no cuando no se
@@ -40,6 +41,8 @@ type EligibilityBase = {
   raffleId: string
   raffleActive: boolean
   can: Record<BulkAction, boolean>
+  /** D-261: los números de su rifa, para nombrarla. */
+  numberFormat?: RaffleNumberFormat
 }
 
 /** Lo que recibe el VENDEDOR: sabe si hay cliente, abonos y entre que precios vende. */

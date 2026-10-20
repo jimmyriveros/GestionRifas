@@ -17150,3 +17150,69 @@ con retraso. `jit = off`: no interviene. Estadísticas extendidas: no conocen un
   rifa de una vez, y el análisis automático sigue funcionando. Si otro llegara a hacerlo, tendría que analizar igual.
 
 ---
+
+## D-261 — Cada rifa define los números de sus boletas: uno o dos, con nombre y cifras exactas, y no cambian; los premios comparan también las dos últimas, con 4 > 3 > 2
+
+**Fecha:** 2026-10-20 · **Estado:** aceptada — **el alcance y las reglas son del encargo del dueño** (uno o dos números,
+su nombre, sus cifras —2, 3 o 4—, el orden, la inmutabilidad, el formato exacto, la unicidad, el generador por
+rangos, las últimas dos y la prioridad 4 > 3 > 2); **las soluciones técnicas son mías**, y la tabla de abajo dice cuáles
+· **Solo en local**: sin push, despliegue ni cambios en producción · Migraciones **`0083`** y **`0084`**, nuevas; la
+`0081` y la `0082` **no se tocan** · Amplía D-257 y D-258 sin reescribirlas · Reglas **BR-N19..BR-N26** y
+**BR-J24..BR-J26**
+
+**Contexto.** Hasta aquí toda boleta tenía exactamente dos números —diario y semanal— de 1 a 4 cifras cada uno, sin
+ancho fijo: «7», «007» y «0007» eran tres boletas distintas (BR-N02, BR-N03). El negocio quiere rifas cuyas boletas
+lleven **un solo número** (por ejemplo, de tres cifras) o **dos con anchos distintos** («Mayor» de cuatro y «Seco» de
+dos), y premios que comparen **las dos últimas cifras** del resultado. El encargo exige además que la estructura no
+cambie una vez creada la rifa, que el formato sea exacto en todas las vías de entrada, y que la rifa real, con sus
+1.321 boletas de dos números de cuatro cifras, siga igual.
+
+**Lo que decidí** (cada punto se puede cambiar con su motivo):
+
+| Qué | Cómo, y por qué |
+|---|---|
+| Identidad de cada número | **Su ranura**, no su nombre: el primero vive en `tickets.daily_number` y el segundo en `tickets.weekly_number`, las mismas dos ranuras que ya usan `lottery_match_field`, los premios y el motor. El nombre («Diario», «Mayor», «Número») **solo se pinta**. No se renombra ninguna columna: el encargo pide adaptación mínima, y renombrar tocaba cada consulta, RPC, prueba y documento por una palabra |
+| Dónde vive la estructura | Cinco columnas en `raffles` —`number_group_count`, `first_group_name`, `first_group_digits`, `second_group_name`, `second_group_digits`— con cuatro `CHECK` de forma. No una tabla aparte: son uno o dos grupos fijos que se leen en cada escritura de una boleta, y una fila hija pedía un JOIN y su propia inmutabilidad |
+| Las reglas, una vez | `raffle_number_groups_problem` y `ticket_numbers_problem` (puras, en SQL) son la fuente; `src/lib/ticket-number-format.ts` repite **las mismas frases** y una prueba de base las compara letra por letra. Ninguna sesión las ejecuta (revocadas a todos) |
+| Inmutable, por cualquier vía | `raffles_guard_number_groups` (BEFORE INSERT OR UPDATE OF las cinco columnas): al crear valida y quita los espacios de los nombres; **cualquier** cambio después —también en borrador, también con la clave de servicio— responde «Los números de una rifa no se cambian después de crearla…». El nombre, las fechas, el precio y lo demás de la rifa se siguen editando |
+| El formato, en la base | `tickets_enforce_number_format` (BEFORE INSERT OR UPDATE OF los números, la rifa, el estado y `number_group_count`), SECURITY DEFINER porque la boleta la escribe la sesión de un vendedor: valida **al crear, al cambiar números o rifa, y al entrar en una venta o una aprobación** (`draft`/`pending_approval` → `available`/`assigned`, y `available` → `assigned`). Cubre así la creación manual, el lote, la importación, la edición, la aprobación, el generador, el inventario común y PostgREST directo |
+| Lo que ya existía fuera de formato | **No se revalida ni se toca** mientras sus números no cambien: se lee, se anula, se elimina si nunca se vendió, se le marca el paz y salvo. Lo que **no** puede es aprobarse ni venderse: la frase dice cuál boleta y por qué. El personal ve la lista en la ficha de la rifa (`admin_raffle_nonconforming_tickets`, con lista blanca de columnas) |
+| La unicidad de un solo número | `tickets.number_group_count` la pone el disparador desde la rifa —escribirla a mano no cambia nada— y un índice único **parcial** `tickets_single_group_unique (organization_id, raffle_id, daily_number) where number_group_count = 1`. No depende de nulos: con `weekly_number` nulo, `tickets_combo_unique` dejaría entrar dos «387». Un `CHECK` garantiza que una boleta de un número no lleva segundo. Con dos números sigue `tickets_combo_unique` (BR-N04) |
+| Las rifas que ya existían | Todas quedan **Diario de 4 + Semanal de 4**: es lo que la aplicación ya suponía en cada pantalla, catálogo y premio, y **no se infiere de los datos** —el seed local tenía anchos mezclados—. La `0084` lo deja escrito por rifa en `raffle_number_format_audits` (boletas, cuántas fuera de formato, por estado, y los anchos que había), solo legible por la clave de servicio. En la copia de producción del 2026-10-01: **2 rifas, 1.321 boletas, 0 fuera de formato** |
+| Regularizar | **Explícito y trazable, con lo que ya existe**: corregir los números de cada boleta (`admin_update_ticket_numbers`, auditado) o eliminarla si nunca se vendió (BR-B05). Nada automático: rellenar ceros a escondidas es justo la normalización silenciosa que prohíbe BR-N03 |
+| El generador | Un rango por número **de la rifa**. El ancho lo da la rifa, no lo escrito: con cuatro cifras, del 0 al 5 crea 0000…0005, y la vista previa lo enseña. Un extremo con más cifras que su número **se rechaza**, no se recorta. Los extremos se guardan ya rellenados, así que repetir la solicitud con «0» o con «0000» es la misma generación. El tope de 100.000, los bloques de 5.000, la continuación, la idempotencia, el informe de lo que ya existía y el `ANALYZE` de D-260 **no cambian**. En plpgsql el destino `ON CONFLICT` del índice parcial nombra `raffle_id`, que también es un parámetro de salida: la función lleva `#variable_conflict use_column` (todo lo demás de su cuerpo va calificado) |
+| `last_two`, en su propia migración | `0083` solo añade el valor al tipo `raffle_prize_digits`: `ALTER TYPE … ADD VALUE` no se puede usar en la misma transacción que lo añade (el patrón de la `0073`) |
+| Qué puede comparar un premio | `raffle_prize_version_problem` añade dos comprobaciones delante: el premio juega con un número que **la rifa tiene**, y compara **como mucho** las cifras de ese número. El conflicto de BR-J08 no cambia: mismo número, mismas cifras, misma lotería y mismo día |
+| La prioridad | En `match_lottery_result`, de las coincidencias de un cliente en una rifa y un resultado se quedan **todas las de más cifras**, y solo esas: 4 > 3 > 2, entre los dos números y entre sus boletas. Una boleta sin cliente es su propia unidad. No se elige entre empates. `lottery_ticket_match_prizes_check` lo defiende: un mismo cliente no conserva enlaces de cifras distintas en un resultado. Lo ya fotografiado **no se recalcula** |
+| La presentación | `ticketLabel` escribe solo el primer número cuando la rifa tiene uno —sin «/» ni hueco—. Cada página carga una vez el mapa de formatos de sus rifas (`listRaffleNumberFormats`, con `cache` de React) y lo adjunta a cada fila; las listas con varias rifas siguen diciendo la rifa. El CSV usa «Primer número» y «Segundo número», con la rifa, porque los nombres cambian de una rifa a otra |
+| Lo que no se adapta a propósito | La plantilla de importación conserva los encabezados de siempre cuando la rifa es Diario 4 + Semanal 4; el comparador fijo de las rifas `legacy` (BR-L06) y la transición de D-204 solo tratan rifas de dos números de cuatro cifras, que son las únicas `legacy` que existen |
+| El orden de la `0084` | El de D-259: primero las funciones, los privilegios y las tablas pequeñas, y al final, en **un solo bloque**, lo que toca `tickets` —la columna, los dos `CHECK`, el índice único y el disparador—. En producción son 1.321 filas |
+
+**Alternativas descartadas.** Una tabla `raffle_number_groups`: más JOIN en cada escritura de una boleta, y la
+inmutabilidad habría que defenderla en dos sitios. Renombrar `daily_number`/`weekly_number`: un cambio masivo sin
+beneficio para el usuario. Un índice único con una expresión que leyera la rifa: un índice no puede llamar a una función
+que lea otra tabla. Confiar en `weekly_number` nulo dentro de `tickets_combo_unique`: en PostgreSQL dos nulos son
+distintos y entrarían duplicados, y el encargo lo prohíbe. Revalidar lo existente: habría bloqueado leer, anular o
+marcar el paz y salvo de boletas que ya existen. Rellenar con ceros lo existente: normalización silenciosa (BR-N03).
+Deducir la estructura de los datos: el seed local tenía «7» y «007» en la misma rifa.
+
+**Reglas que esta decisión sustituye o acota** (cada una conserva su texto como historia y lleva su nota en
+`BUSINESS_RULES`): BR-N02 (de 1 a 4 cifras → las cifras exactas de su número), BR-N04 y BR-N07 (con un número, el número
+es la identidad), BR-N09 (los dos números → los que tenga la rifa), BR-N12 (la fila del archivo trae los números de la
+rifa), BR-N15 (el ancho lo da la rifa, no lo escrito), BR-I20 (los números con el nombre de la rifa), BR-J02 («cuál de
+los dos números» → cuál de los números de la rifa), BR-J06 (se añaden las dos últimas), BR-J07 (4 > 3 → 4 > 3 > 2),
+BR-J08 (conviven las cifras distintas, no solo cuatro y tres) y BR-K09 (el mensaje nombra los números de la rifa).
+`CLAUDE.md` §13 y §15 llevan una nota.
+
+**Consecuencias.**
+
+- **La preparación de publicación de D-257/D-258 (`RUNBOOK` §13, `DEPLOYMENT` §3.3.j) deja de estar vigente**: tiene que
+  incluir la `0083` y la `0084`, su delta esperado, su ensayo de cerrojos y la comprobación de la auditoría (0 boletas
+  fuera de formato en producción). La rama `publicar/inventario-comun` es la candidata **anterior** y no se publica.
+- En la base local de revisión del dueño quedan **14 boletas fuera de formato** en «Rifa Navidad 2026», ninguna tocada:
+  las **12 de prueba** generadas con semanales de dos cifras y **2 del seed antiguo** («7» y «007»). Ver I-215.
+- `npm run seed:local` ya no siembra números cortos: «007» pasó a «0007» y «7» a «0070».
+- `verify:remote` admite la función nueva en su lista blanca y comprueba los dos disparadores, el índice parcial, que
+  ninguna función pura de la regla se ejecuta desde una sesión y el valor `last_two`.
+
+---

@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 import { StatusBadge } from '@/components/data/StatusBadge'
 import { Button } from '@/components/ui/button'
-import { TICKET_NUMBERS_LEGEND } from '@/features/tickets/components/TicketNumbers'
+import { LEGACY_NUMBER_FORMAT, numberFormatLegend, type RaffleNumberFormat } from '@/lib/ticket-number-format'
 import type { StatusTone } from '@/lib/constants'
 import { ticketLabel } from '@/lib/tickets'
 
@@ -32,19 +32,22 @@ export function InventoryResults({
   rows,
   durationMinutes,
   capReached,
+  numberFormat = LEGACY_NUMBER_FORMAT,
 }: {
   rows: SellerInventoryItem[]
   durationMinutes: number
   /** Con el cupo lleno no se ofrece apartar: la base lo rechazaria. */
   capReached: boolean
+  /** D-261: los números de la rifa, para nombrarlos. */
+  numberFormat?: RaffleNumberFormat
 }) {
   return (
     <ul className="divide-y rounded-lg border">
       {rows.map((row) => {
-        const numbers = ticketLabel({
-          dailyNumber: row.dailyNumber,
-          weeklyNumber: row.weeklyNumber,
-        })
+        const numbers = ticketLabel(
+          { dailyNumber: row.dailyNumber, weeklyNumber: row.weeklyNumber },
+          numberFormat.groups.length,
+        )
         return (
           <li
             key={`${row.dailyNumber}/${row.weeklyNumber}`}
@@ -52,7 +55,7 @@ export function InventoryResults({
           >
             <div className="min-w-0">
               <p className="font-mono text-base font-medium tabular-nums">{numbers}</p>
-              <p className="text-muted-foreground text-xs">{TICKET_NUMBERS_LEGEND}</p>
+              <p className="text-muted-foreground text-xs">{numberFormatLegend(numberFormat)}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge tone={TONES[row.availability]}>
@@ -63,6 +66,7 @@ export function InventoryResults({
                   ticketId={row.ticketId}
                   dailyNumber={row.dailyNumber}
                   weeklyNumber={row.weeklyNumber}
+                  numberFormat={numberFormat}
                   durationMinutes={durationMinutes}
                   disabled={capReached}
                 />

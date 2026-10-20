@@ -2122,7 +2122,13 @@ I-206, para decidir aparte.
 
 ---
 
-## 13. Publicar el inventario común (`0081`, `0082` y su código: D-257, D-258, I-211, D-259 y D-260) — **PREPARADA Y ENSAYADA EN LOCAL, SIN AUTORIZAR**
+## 13. Publicar el inventario común (`0081`, `0082` y su código: D-257, D-258, I-211, D-259 y D-260) — **NO VIGENTE desde el 2026-10-20: falta incorporar la `0083` y la `0084` (D-261, I-216)**
+
+> **NO SE EJECUTA TAL COMO ESTÁ.** El 2026-10-20 la versión candidata creció: los números de cada boleta los define su
+> rifa (D-261), con dos migraciones nuevas, la `0083` —sola, porque añade un valor a un tipo— y la `0084`, cuyo bloque
+> final toca `tickets`. Esta sección se preparó para la `0081` y la `0082` solas, y su delta esperado, su ensayo de
+> cerrojos y los recuentos de `verify:remote` ya no describen lo que se publicaría. Qué falta revisar: `KNOWN_ISSUES`
+> I-216. Lo de abajo se conserva como base de esa revisión, no como un procedimiento listo.
 
 > **Nada de esto se ha ejecutado contra producción.** Preparado el 2026-10-19 sobre una copia de producción restaurada en
 > local (D-259; `TEST_RESULTS`, «Preparación de la publicación de D-257, D-258 e I-211») y **ensayado otra vez el

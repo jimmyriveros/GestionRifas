@@ -7,7 +7,13 @@
  * de un apartado y comprueba (D-043).
  *
  * DATOS PROPIOS. Tres rifas activas «(pruebas)» y clientes propios: nada del
- * seed cambia de recuento. Todo se borra al final en UNA transaccion por `pg`
+ * seed cambia de recuento.
+ *
+ * LAS CIFRAS DE CADA RIFA (D-261). Cada número tiene exactamente las cifras de
+ * su rifa, así que la rifa principal es de dos números de DOS cifras —lo que
+ * estas pruebas ya escribían—; la «ancha», de cuatro y dos, para el tope de
+ * 100.000, la continuación de 6.000 y los catálogos; y la de loterías, de
+ * cuatro y cuatro, como la rifa real. Todo se borra al final en UNA transaccion por `pg`
  * (I-059): `payments_balanced` es un constraint trigger diferido, y las
  * coincidencias de loteria apuntan a las boletas con `on delete restrict`.
  */
@@ -16,10 +22,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import {
   GENERATION_MAX,
+  GROUP_RANGE_MESSAGES,
   HOLD_DEFAULT_MAX_ACTIVE,
   HOLD_DEFAULT_MINUTES,
   HOLD_EXTENSION_MINUTES,
-  RANGE_MESSAGES,
   rangeProblem,
 } from '../../src/features/inventory/rules'
 import { DB_URL, loadSeedContext, runLotteryEngine, signInAs, USERS, type Client } from './helpers'
@@ -28,7 +34,8 @@ const RIFA = 'Rifa Inventario Comun (pruebas)'
 const RIFA_BORRADOR = 'Rifa Inventario Borrador (pruebas)'
 const RIFA_LOTERIA = 'Rifa Inventario Loteria (pruebas)'
 const RIFA_CERRADA = 'Rifa Inventario Cerrada (pruebas)'
-const RIFAS = [RIFA, RIFA_BORRADOR, RIFA_LOTERIA, RIFA_CERRADA]
+const RIFA_ANCHA = 'Rifa Inventario Ancha (pruebas)'
+const RIFAS = [RIFA, RIFA_BORRADOR, RIFA_LOTERIA, RIFA_CERRADA, RIFA_ANCHA]
 const SLUG = 'pruebas-inventario-comun'
 
 let db: PgClient
@@ -44,6 +51,7 @@ let raffleId: string
 let draftRaffleId: string
 let lotteryRaffleId: string
 let closedRaffleId: string
+let wideRaffleId: string
 let clienteVendedor1: string
 let clienteVendedor2: string
 
@@ -84,11 +92,14 @@ async function nuevaRifa(
   status: string,
   desde = '2026-01-01',
   hasta = '2026-12-31',
+  cifras: [2 | 3 | 4, 2 | 3 | 4] = [2, 2],
 ) {
   const { rows } = await db.query(
-    `insert into raffles (organization_id, name, ticket_price, status, start_date, end_date, created_by)
-     values ($1, $2, 120000, $3, $4, $5, $6) returning id`,
-    [ctx.demoOrg.id, nombre, status, desde, hasta, ctx.ids.owner],
+    `insert into raffles (organization_id, name, ticket_price, status, start_date, end_date, created_by,
+                          number_group_count, first_group_name, first_group_digits,
+                          second_group_name, second_group_digits)
+     values ($1, $2, 120000, $3, $4, $5, $6, 2, 'Diario', $7, 'Semanal', $8) returning id`,
+    [ctx.demoOrg.id, nombre, status, desde, hasta, ctx.ids.owner, cifras[0], cifras[1]],
   )
   return rows[0].id as string
 }
@@ -340,8 +351,9 @@ beforeAll(async () => {
   raffleId = await nuevaRifa(RIFA, 'active')
   draftRaffleId = await nuevaRifa(RIFA_BORRADOR, 'draft')
   // Fechas propias: el motor mira TODAS las rifas que participan en la fecha.
-  lotteryRaffleId = await nuevaRifa(RIFA_LOTERIA, 'active', '2091-07-01', '2091-07-31')
+  lotteryRaffleId = await nuevaRifa(RIFA_LOTERIA, 'active', '2091-07-01', '2091-07-31', [4, 4])
   closedRaffleId = await nuevaRifa(RIFA_CERRADA, 'closed')
+  wideRaffleId = await nuevaRifa(RIFA_ANCHA, 'active', '2026-01-01', '2026-12-31', [4, 2])
   clienteVendedor1 = await nuevoCliente(ctx.ids.seller1, 'Inventario prueba Uno')
   clienteVendedor2 = await nuevoCliente(ctx.ids.seller2, 'Inventario prueba Dos')
 }, 120_000)
@@ -423,32 +435,34 @@ describe('generador por rangos', () => {
     expect(new Set(rows.map((r) => r.internal_code)).size).toBe(6)
   })
 
-  it('conserva los ceros de delante: 007 a 010 no es 7 a 10', async () => {
-    const run = await generar(owner, raffleId, ['007', '010'], ['5', '5'])
+  it('el ancho lo pone la rifa: del 7 al 10, con dos cifras, son 07, 08, 09 y 10 (D-261)', async () => {
+    const run = await generar(owner, raffleId, ['7', '10'], ['5', '5'])
     const { rows } = await db.query(
       `select daily_number, weekly_number from tickets where generation_run_id = $1
         order by daily_number`,
       [run.run_id],
     )
     expect(rows).toEqual([
-      { daily_number: '007', weekly_number: '5' },
-      { daily_number: '008', weekly_number: '5' },
-      { daily_number: '009', weekly_number: '5' },
-      { daily_number: '010', weekly_number: '5' },
+      { daily_number: '07', weekly_number: '05' },
+      { daily_number: '08', weekly_number: '05' },
+      { daily_number: '09', weekly_number: '05' },
+      { daily_number: '10', weekly_number: '05' },
     ])
   })
 
-  it('rechaza un rango sin el mismo ancho, con letras o al reves, con las frases del formulario', async () => {
-    const ancho = await empezar(owner, raffleId, ['0', '99'], ['00', '01'])
-    expect(ancho.error?.message).toBe(RANGE_MESSAGES.width)
+  it('rechaza un rango con mas cifras que su numero, con letras o al reves, con las frases del formulario', async () => {
+    // D-261: un ancho distinto en los dos extremos ya no es un error —la rifa
+    // pone el ancho—; lo es pasarse de las cifras del número.
+    const ancho = await empezar(owner, raffleId, ['0', '100'], ['00', '01'])
+    expect(ancho.error?.message).toBe(GROUP_RANGE_MESSAGES.tooLong('Diario', 2))
     const letras = await empezar(owner, raffleId, ['00', '01'], ['1A', '99'])
-    expect(letras.error?.message).toBe(RANGE_MESSAGES.format)
+    expect(letras.error?.message).toBe(GROUP_RANGE_MESSAGES.format('Semanal'))
     const reves = await empezar(owner, raffleId, ['09', '01'], ['00', '01'])
-    expect(reves.error?.message).toBe(RANGE_MESSAGES.order)
+    expect(reves.error?.message).toBe(GROUP_RANGE_MESSAGES.order('Diario'))
   })
 
   it('rechaza mas de 100.000 combinaciones y lo explica', async () => {
-    const { error } = await empezar(owner, raffleId, ['0000', '9999'], ['00', '10'])
+    const { error } = await empezar(owner, wideRaffleId, ['0000', '9999'], ['00', '10'])
     expect(error?.message).toBe(
       'Esos rangos dan 110.000 combinaciones. El generador crea hasta 100.000 de una vez: acorta uno de los dos rangos.',
     )
@@ -563,7 +577,7 @@ describe('generador por rangos', () => {
 
   it('una generacion igual que quedo a medias se continua, no se duplica', async () => {
     // 100 x 60 = 6.000: dos bloques de 5.000.
-    const inicio = await empezar(owner, raffleId, ['0000', '0099'], ['00', '59'])
+    const inicio = await empezar(owner, wideRaffleId, ['0000', '0099'], ['00', '59'])
     const run = inicio.data![0]!
     expect(run.total_count).toBe(6000)
     const bloque = await owner.rpc('admin_process_ticket_generation', {
@@ -573,7 +587,7 @@ describe('generador por rangos', () => {
     expect(bloque.data![0]).toMatchObject({ outcome: 'processed', processed_count: 5000 })
 
     // La pestaña se cerro. Al volver, la misma generacion con OTRA solicitud.
-    const vuelta = await empezar(owner, raffleId, ['0000', '0099'], ['00', '59'])
+    const vuelta = await empezar(owner, wideRaffleId, ['0000', '0099'], ['00', '59'])
     expect(vuelta.data![0]).toMatchObject({
       outcome: 'resumed',
       run_id: run.run_id,
@@ -632,8 +646,8 @@ describe('generador por rangos', () => {
       raffle_id: raffleId,
       seller_id: null,
       created_by: ctx.ids.owner,
-      daily_number: '7000',
-      weekly_number: '7000',
+      daily_number: '79',
+      weekly_number: '79',
       inventory_status: 'available',
     })
     expect(sinVendedor.error?.code).toBe('42501')
@@ -647,8 +661,8 @@ describe('generador por rangos', () => {
       raffle_id: raffleId,
       seller_id: ctx.ids.seller1,
       created_by: ctx.ids.owner,
-      daily_number: '7001',
-      weekly_number: '7001',
+      daily_number: '78',
+      weekly_number: '78',
       inventory_status: 'available',
       generation_run_id: rows[0].id,
     })
@@ -846,8 +860,8 @@ describe('asignar a un vendedor y recuperar al inventario comun', () => {
     )
     const numeros = await owner.rpc('admin_update_ticket_numbers', {
       p_ticket_id: t.id,
-      p_daily_number: '8787',
-      p_weekly_number: '0000',
+      p_daily_number: '88',
+      p_weekly_number: '01',
     })
     expect(numeros.error?.message).toBe(
       'Esta boleta está apartada por un vendedor. Espera a que la venda, la devuelva o venza el apartado.',
@@ -1349,13 +1363,13 @@ describe('liberar una boleta vendida desde un apartado (D-258, I-209)', () => {
 
 describe('el catalogo interno solo dice libre o no disponible', () => {
   it('lo apartado y lo vendido de otro vendedor es «no disponible», sin identificadores', async () => {
-    await generar(owner, raffleId, ['5500', '5501'], ['5', '5'])
-    const apartada = await boleta(raffleId, '5500', '5')
-    const libre = await boleta(raffleId, '5501', '5')
+    await generar(owner, wideRaffleId, ['5500', '5501'], ['05', '05'])
+    const apartada = await boleta(wideRaffleId, '5500', '05')
+    const libre = await boleta(wideRaffleId, '5501', '05')
     const h = (await apartar(seller1, apartada.id)).data![0] as HoldRow
 
     const delOtro = await seller2.rpc('seller_inventory_tickets', {
-      p_raffle_id: raffleId,
+      p_raffle_id: wideRaffleId,
       p_daily: '550',
       p_only_free: false,
     })
@@ -1374,13 +1388,13 @@ describe('el catalogo interno solo dice libre o no disponible', () => {
       p_weekly: '00',
       p_only_free: false,
     })
-    // «Contiene»: tambien sale 0095/00, libre. Se mira la exacta.
+    // Se mira la exacta.
     expect(
       vendida.data!.find((r) => r.daily_number === '95' && r.weekly_number === '00'),
     ).toMatchObject({ availability: 'unavailable', ticket_id: null })
 
     const delMismo = await seller1.rpc('seller_inventory_tickets', {
-      p_raffle_id: raffleId,
+      p_raffle_id: wideRaffleId,
       p_daily: '550',
       p_only_free: false,
     })
@@ -1401,7 +1415,7 @@ describe('el catalogo interno solo dice libre o no disponible', () => {
 
     // Solo las libres por omision.
     const soloLibres = await seller2.rpc('seller_inventory_tickets', {
-      p_raffle_id: raffleId,
+      p_raffle_id: wideRaffleId,
       p_daily: '550',
     })
     expect(soloLibres.data!.map((r) => r.daily_number)).toEqual(['5501'])
@@ -1409,17 +1423,17 @@ describe('el catalogo interno solo dice libre o no disponible', () => {
   })
 
   it('el personal si ve quien la tiene apartada, sin nada de la cartera', async () => {
-    const t = await boleta(raffleId, '5501', '5')
+    const t = await boleta(wideRaffleId, '5501', '05')
     const h = (await apartar(seller2, t.id)).data![0] as HoldRow
     const lista = await owner.rpc('admin_list_tickets', {
-      p_raffle_id: raffleId,
+      p_raffle_id: wideRaffleId,
       p_custody: 'held',
     })
     const fila = lista.data!.find((r) => r.id === t.id)
     expect(fila).toMatchObject({ seller_id: null, held_by: ctx.ids.seller2 })
     expect(Date.parse(fila!.hold_expires_at!)).toBe(Date.parse(h.expires_at))
     const comun = await owner.rpc('admin_list_tickets', {
-      p_raffle_id: raffleId,
+      p_raffle_id: wideRaffleId,
       p_custody: 'common',
     })
     expect(comun.data!.some((r) => r.id === t.id)).toBe(false)
@@ -1454,11 +1468,11 @@ describe('el catalogo interno solo dice libre o no disponible', () => {
   })
 
   it('otra organizacion no ve el inventario ni puede apartar', async () => {
-    const t = await boleta(raffleId, '5501', '5')
+    const t = await boleta(wideRaffleId, '5501', '05')
     const { data: resumen } = await otherOrgSeller.rpc('seller_inventory_summary')
-    expect(resumen!.some((r) => r.raffle_id === raffleId)).toBe(false)
+    expect(resumen!.some((r) => r.raffle_id === raffleId || r.raffle_id === wideRaffleId)).toBe(false)
     const { data: filas } = await otherOrgSeller.rpc('seller_inventory_tickets', {
-      p_raffle_id: raffleId,
+      p_raffle_id: wideRaffleId,
     })
     expect(filas).toEqual([])
     const { error } = await apartar(otherOrgSeller, t.id)
@@ -1474,9 +1488,9 @@ describe('el catalogo interno solo dice libre o no disponible', () => {
 
 describe('lo de siempre sigue igual', () => {
   it('el catalogo publico publica lo asignado al vendedor y nunca lo apartado', async () => {
-    await generar(owner, raffleId, ['6600', '6601'], ['6', '6'])
-    const asignada = await boleta(raffleId, '6600', '6')
-    const apartada = await boleta(raffleId, '6601', '6')
+    await generar(owner, wideRaffleId, ['6600', '6601'], ['06', '06'])
+    const asignada = await boleta(wideRaffleId, '6600', '06')
+    const apartada = await boleta(wideRaffleId, '6601', '06')
     await owner.rpc('admin_assign_inventory_tickets', {
       p_ticket_ids: [asignada.id],
       p_seller_id: ctx.ids.seller1,
@@ -1486,7 +1500,7 @@ describe('lo de siempre sigue igual', () => {
       `update memberships set public_slug = $1, public_catalog_enabled = true,
               public_whatsapp_number = '573001112233', public_raffle_id = $2
         where profile_id = $3 and organization_id = $4`,
-      [SLUG, raffleId, ctx.ids.seller1, ctx.demoOrg.id],
+      [SLUG, wideRaffleId, ctx.ids.seller1, ctx.demoOrg.id],
     )
     const { rows } = await db.query(
       `select daily_number from public_catalog_tickets($1, '660', 60, 0)`,
@@ -1497,9 +1511,9 @@ describe('lo de siempre sigue igual', () => {
   })
 
   it('el motor de loterias no fotografia el inventario comun y no falla', async () => {
-    await generar(owner, lotteryRaffleId, ['7731', '7731'], ['00', '02'])
-    const entregada = await boleta(lotteryRaffleId, '7731', '00')
-    const apartada = await boleta(lotteryRaffleId, '7731', '01')
+    await generar(owner, lotteryRaffleId, ['7731', '7731'], ['0', '2'])
+    const entregada = await boleta(lotteryRaffleId, '7731', '0000')
+    const apartada = await boleta(lotteryRaffleId, '7731', '0001')
     await owner.rpc('admin_assign_inventory_tickets', {
       p_ticket_ids: [entregada.id],
       p_seller_id: ctx.ids.seller1,

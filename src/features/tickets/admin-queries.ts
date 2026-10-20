@@ -1,5 +1,8 @@
 import 'server-only'
 
+import { listRaffleNumberFormats, withNumberFormat } from '@/features/raffles/number-formats'
+import type { RaffleNumberFormat } from '@/lib/ticket-number-format'
+
 import { cache } from 'react'
 import { z } from 'zod'
 
@@ -90,6 +93,8 @@ export type AdminTicketListItem = {
   heldById: string | null
   heldByName: string | null
   holdExpiresAt: string | null
+  /** D-261: los numeros de SU rifa: cuantos son y como se llaman. */
+  numberFormat?: RaffleNumberFormat
 }
 
 type AdminListRow = {
@@ -195,9 +200,10 @@ export async function listAdminTickets(filters: AdminTicketFilters): Promise<{
   const pageSize = filters.pageSize ?? PAGE_SIZE
   const page = Math.max(1, filters.page ?? 1)
 
-  const [rows, sellerNames] = await Promise.all([
+  const [rows, sellerNames, formats] = await Promise.all([
     callAdminList(filters, pageSize, (page - 1) * pageSize),
     sellerNameMap(),
+    listRaffleNumberFormats(),
   ])
 
   /*
@@ -212,7 +218,10 @@ export async function listAdminTickets(filters: AdminTicketFilters): Promise<{
   }
 
   return {
-    rows: rows.map((row) => mapListRow(row, sellerNames)),
+    rows: withNumberFormat(
+      rows.map((row) => mapListRow(row, sellerNames)),
+      formats,
+    ),
     total,
     page,
     pageSize,
@@ -278,9 +287,10 @@ export async function getAdminTicketDetail(ticketId: string): Promise<AdminTicke
   if (!ticketIdSchema.safeParse(ticketId).success) return null
 
   const supabase = await createClient()
-  const [{ data, error }, sellerNames] = await Promise.all([
+  const [{ data, error }, sellerNames, formats] = await Promise.all([
     supabase.rpc('admin_ticket_detail', { p_ticket_id: ticketId }),
     sellerNameMap(),
+    listRaffleNumberFormats(),
   ])
 
   if (error) throw error
@@ -300,6 +310,7 @@ export async function getAdminTicketDetail(ticketId: string): Promise<AdminTicke
     raffleName: row.raffle_name ?? '',
     raffleShortCode: row.raffle_short_code ?? '',
     raffleStatus: row.raffle_status,
+    numberFormat: formats.get(row.raffle_id),
     sellerId: row.seller_id,
     sellerName: custody.sellerName,
     custody: custody.custody,
@@ -461,7 +472,9 @@ export async function listAdminTicketEligibility(
 
   if (error) throw error
 
+  const formats = await listRaffleNumberFormats()
   return (data ?? []).map((row) => ({
+    numberFormat: formats.get(row.raffle_id),
     audience: 'staff' as const,
     ticketId: row.ticket_id,
     dailyNumber: row.daily_number,

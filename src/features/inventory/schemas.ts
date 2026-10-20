@@ -9,7 +9,9 @@ import {
   HOLD_DURATION_MIN,
   HOLD_MAX_ACTIVE_MAX,
   HOLD_MAX_ACTIVE_MIN,
-  rangeProblem,
+  generationTotal,
+  groupRangeProblem,
+  paddedRanges,
 } from './rules'
 
 /**
@@ -22,35 +24,44 @@ import {
  * vendedor» si viaja, porque es justamente lo que el personal elige.
  */
 
-/** Un numero de un extremo de un rango, tal como se escribio: sin recortarlo. */
-const rangeEnd = z.string().max(4, 'Cada número tiene de 1 a 4 cifras, sin letras ni símbolos.')
+/**
+ * Un numero de un extremo de un rango, tal como se escribio: sin recortarlo. La
+ * FORMA basta aqui; las cifras exactas las pone la rifa (D-261), que la accion
+ * lee y valida con `generationRangesProblem`, y la base al final. Con un solo
+ * número en la rifa, el segundo rango llega vacío.
+ */
+const rangeEnd = z.string().max(4, 'Cada número tiene como mucho 4 cifras, sin letras ni símbolos.')
 
-const ranges = z
-  .object({
-    dailyFrom: rangeEnd,
-    dailyTo: rangeEnd,
-    weeklyFrom: rangeEnd,
-    weeklyTo: rangeEnd,
-  })
-  .superRefine((value, ctx) => {
-    const daily = rangeProblem(value.dailyFrom, value.dailyTo)
-    if (daily) ctx.addIssue({ code: 'custom', message: daily, path: ['dailyTo'] })
-    const weekly = rangeProblem(value.weeklyFrom, value.weeklyTo)
-    if (weekly) ctx.addIssue({ code: 'custom', message: weekly, path: ['weeklyTo'] })
-    if (!daily && !weekly) {
-      const total =
-        (Number(value.dailyTo) - Number(value.dailyFrom) + 1) *
-        (Number(value.weeklyTo) - Number(value.weeklyFrom) + 1)
-      if (total > GENERATION_MAX) {
-        ctx.addIssue({
-          code: 'custom',
-          // La misma frase que responde la base (`admin_start_ticket_generation`).
-          message: INVENTORY_COPY.generator.tooMany(total, GENERATION_MAX),
-          path: ['weeklyTo'],
-        })
-      }
-    }
-  })
+const ranges = z.object({
+  dailyFrom: rangeEnd,
+  dailyTo: rangeEnd,
+  weeklyFrom: rangeEnd,
+  weeklyTo: rangeEnd,
+})
+
+/**
+ * Lo que impide generar esos rangos en ESA rifa, o `null` (D-261): el rango de
+ * cada número con su frase, y el tope de 100.000. Lo usan el formulario y la
+ * accion; la base lo vuelve a comprobar con las mismas frases.
+ */
+export function generationRangesProblem(
+  groups: readonly { name: string; digits: number }[],
+  values: { dailyFrom: string; dailyTo: string; weeklyFrom: string; weeklyTo: string },
+): { field: 'daily' | 'weekly'; message: string } | null {
+  const [first, second] = groups
+  const daily = groupRangeProblem(values.dailyFrom, values.dailyTo, first!)
+  if (daily) return { field: 'daily', message: daily }
+  if (second) {
+    const weekly = groupRangeProblem(values.weeklyFrom, values.weeklyTo, second)
+    if (weekly) return { field: 'weekly', message: weekly }
+  }
+  const total = generationTotal(paddedRanges(groups, values))
+  if (total > GENERATION_MAX) {
+    // La misma frase que responde la base (`admin_start_ticket_generation`).
+    return { field: second ? 'weekly' : 'daily', message: INVENTORY_COPY.generator.tooMany(total, GENERATION_MAX) }
+  }
+  return null
+}
 
 export const generationPreviewSchema = z.object({ raffleId: z.uuid('Elige una rifa.') }).and(ranges)
 export type GenerationPreviewInput = z.infer<typeof generationPreviewSchema>

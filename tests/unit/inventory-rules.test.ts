@@ -14,7 +14,11 @@ import {
   rangeProblem,
   remainingChunks,
 } from '../../src/features/inventory/rules'
-import { generationStartSchema, holdSettingsSchema } from '../../src/features/inventory/schemas'
+import {
+  generationRangesProblem,
+  generationStartSchema,
+  holdSettingsSchema,
+} from '../../src/features/inventory/schemas'
 import { whyNot, type TicketEligibility } from '../../src/features/tickets/selection/eligibility'
 
 /**
@@ -102,19 +106,34 @@ describe('rangos del generador (BR-N15)', () => {
     expect(remainingChunks(6, 6)).toBe(0)
   })
 
-  it('el esquema rechaza mas de 100.000 con la frase de la base', () => {
-    const parsed = generationStartSchema.safeParse({
-      raffleId: crypto.randomUUID(),
-      requestId: crypto.randomUUID(),
-      dailyFrom: '0000',
-      dailyTo: '9999',
-      weeklyFrom: '00',
-      weeklyTo: '10',
+  it('más de 100.000 se rechaza con la frase de la base (D-261: con los números de la rifa)', () => {
+    // El esquema solo mira la forma; el tope y el ancho los da la rifa.
+    expect(
+      generationStartSchema.safeParse({
+        raffleId: crypto.randomUUID(),
+        requestId: crypto.randomUUID(),
+        dailyFrom: '0000',
+        dailyTo: '9999',
+        weeklyFrom: '00',
+        weeklyTo: '10',
+      }).success,
+    ).toBe(true)
+    const groups = [
+      { name: 'Diario', digits: 4 },
+      { name: 'Semanal', digits: 2 },
+    ]
+    expect(
+      generationRangesProblem(groups, {
+        dailyFrom: '0000',
+        dailyTo: '9999',
+        weeklyFrom: '00',
+        weeklyTo: '10',
+      }),
+    ).toEqual({
+      field: 'weekly',
+      message:
+        'Esos rangos dan 110.000 combinaciones. El generador crea hasta 100.000 de una vez: acorta uno de los dos rangos.',
     })
-    expect(parsed.success).toBe(false)
-    expect(parsed.error!.issues[0]!.message).toBe(
-      'Esos rangos dan 110.000 combinaciones. El generador crea hasta 100.000 de una vez: acorta uno de los dos rangos.',
-    )
   })
 })
 

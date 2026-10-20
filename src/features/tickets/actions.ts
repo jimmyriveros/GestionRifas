@@ -6,6 +6,11 @@ import { listClientOptions, type ClientOption } from '@/features/clients/queries
 import { searchTermSchema, toClientRow } from '@/features/clients/schemas'
 import { authorizeAction } from '@/lib/auth/guards'
 import { mapPgError } from '@/lib/errors'
+import {
+  numberFormatFromRow,
+  RAFFLE_NUMBER_FORMAT_COLUMNS,
+  ticketNumbersProblem,
+} from '@/lib/ticket-number-format'
 import { createClient } from '@/lib/supabase/server'
 import type { ActionResult, ActionResultWith } from '@/lib/action-result'
 
@@ -78,7 +83,7 @@ export async function createTicket(input: unknown): Promise<ActionResultWith<{ i
 
   const { data: raffle, error: raffleError } = await supabase
     .from('raffles')
-    .select('id, status')
+    .select(`id, status, ${RAFFLE_NUMBER_FORMAT_COLUMNS}`)
     .eq('id', values.raffleId)
     .maybeSingle()
 
@@ -92,6 +97,11 @@ export async function createTicket(input: unknown): Promise<ActionResultWith<{ i
     return { error: 'La rifa está cerrada o anulada y no admite boletas nuevas.' }
   }
 
+  // D-261: las cifras exactas de la rifa, con la misma frase que la base.
+  const weekly = values.weeklyNumber === '' ? null : values.weeklyNumber
+  const problem = ticketNumbersProblem(numberFormatFromRow(raffle), values.dailyNumber, weekly, true)
+  if (problem) return { error: problem }
+
   // El id lo pone el servidor y NO se lee de vuelta (D-198). El personal ya no
   // tiene lectura sobre `tickets`, asi que un `insert ... returning` fallaria:
   // `tickets_insert_staff` le deja crear la boleta sin venta, y con el id ya
@@ -104,8 +114,8 @@ export async function createTicket(input: unknown): Promise<ActionResultWith<{ i
     raffle_id: values.raffleId,
     seller_id: values.sellerId,
     daily_number: values.dailyNumber,
-    weekly_number: values.weeklyNumber,
-    // BR-I04: creada por el personal, con ambos numeros y sin cliente.
+    weekly_number: weekly,
+    // BR-I04: creada por el personal, con todos sus numeros y sin cliente.
     inventory_status: 'available',
     created_by: auth.membership.profileId,
     // internal_code lo genera un trigger (D-039).
@@ -135,6 +145,7 @@ export async function updateTicketNumbers(input: unknown): Promise<ActionResult>
   const { error } = await supabase.rpc('admin_update_ticket_numbers', {
     p_ticket_id: values.ticketId,
     p_daily_number: values.dailyNumber,
+    // Con un solo numero, vacio: la funcion lo guarda nulo (D-261).
     p_weekly_number: values.weeklyNumber,
   })
 

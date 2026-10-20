@@ -19,20 +19,22 @@ import { ACCOUNTS, expectToast, loginAs, unique } from './fixtures'
  * lo que ve otro vendedor y la configuración del Dueño— vive en
  * `inventario-comun.spec.ts`; las reglas, en `tests/db/common-inventory.test.ts`.
  *
- * Como allí: en la rifa del seed, con números de TRES cifras que ninguna otra
- * suite escribe, y el semanal distinto del de escritorio (5 y 6) para que las
- * dos nunca compartan combinación. En serie: el vendedor usa lo que generó el
- * Dueño.
+ * Como allí: en la rifa del seed, de dos números de cuatro cifras (D-261), con el
+ * semanal distinto del de escritorio —se escribe 5 y 6 y se guarda 0005 y
+ * 0006— para que las dos nunca compartan combinación. En serie: el vendedor usa
+ * lo que generó el Dueño.
  */
 test.describe.configure({ mode: 'serial' })
 
-const inicio = 100 + Math.floor(Math.random() * 800)
+const inicio = 1000 + Math.floor(Math.random() * 8000)
 const RANGOS = {
   dailyFrom: String(inicio),
   dailyTo: String(inicio + 1),
   weeklyFrom: '5',
   weeklyTo: '6',
 }
+/** Lo que guarda la rifa, con los ceros de sus cuatro cifras. */
+const GUARDADOS = { ...RANGOS, weeklyFrom: '0005', weeklyTo: '0006' }
 const D1 = RANGOS.dailyFrom
 
 let refs: SeedRefs
@@ -52,7 +54,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await purgeCommonInventory({
-    runIds: await generationRunIds({ raffleId: refs.raffleId, since, ...RANGOS }),
+    runIds: await generationRunIds({ raffleId: refs.raffleId, since, ...GUARDADOS }),
     clientIds: clientesCreados,
     since,
   })
@@ -62,8 +64,8 @@ test('el Dueño genera por rangos desde el teléfono', async ({ page }) => {
   await loginAs(page, ACCOUNTS.owner)
   await page.goto(`/owner/tickets/generate?raffleId=${refs.raffleId}`)
 
-  const diarios = page.getByRole('group', { name: 'Números diarios' })
-  const semanales = page.getByRole('group', { name: 'Números semanales' })
+  const diarios = page.getByRole('group', { name: 'Número diario' })
+  const semanales = page.getByRole('group', { name: 'Número semanal' })
   await diarios.getByLabel('Desde').fill(RANGOS.dailyFrom)
   await diarios.getByLabel('Hasta').fill(RANGOS.dailyTo)
   await semanales.getByLabel('Desde').fill(RANGOS.weeklyFrom)
@@ -83,7 +85,7 @@ test('el vendedor llega desde «Mis boletas», aparta y vende desde el teléfono
 }) => {
   const cliente = await createClientFor(refs, unique('Cliente inventario movil'))
   clientesCreados.push(cliente.id)
-  const objetivo = `${D1} / 5`
+  const objetivo = `${D1} / 0005`
 
   await loginAs(page, ACCOUNTS.seller)
   await page.goto('/seller/tickets')
@@ -93,7 +95,7 @@ test('el vendedor llega desde «Mis boletas», aparta y vende desde el teléfono
   await expect(page).toHaveURL(/\/seller\/inventory/)
 
   await page.getByLabel('Número diario').fill(D1)
-  await page.getByLabel('Número semanal').fill('5')
+  await page.getByLabel('Número semanal').fill('0005')
   await page.getByRole('button', { name: 'Buscar', exact: true }).tap()
   await expect(page).toHaveURL(new RegExp(`daily=${D1}`))
 
@@ -131,7 +133,7 @@ test('el vendedor llega desde «Mis boletas», aparta y vende desde el teléfono
     .select('seller_id, client_id, inventory_status')
     .eq('raffle_id', refs.raffleId)
     .eq('daily_number', D1)
-    .eq('weekly_number', '5')
+    .eq('weekly_number', '0005')
     .single()
   if (error) throw error
   expect(data.seller_id).toBe(refs.sellerId)

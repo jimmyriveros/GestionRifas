@@ -77,6 +77,7 @@ export default async function TicketDetailPage({
               inventoryStatus: ticket.inventoryStatus,
               sellerId: ticket.sellerId,
               custody: ticket.custody,
+              numberFormat: ticket.numberFormat,
             }}
             sellers={sellers.map((seller) => ({ id: seller.id, fullName: seller.fullName }))}
           />
@@ -109,7 +110,11 @@ export default async function TicketDetailPage({
           columna `auto` no baja del minimo de su contenido. */}
       <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-[minmax(0,22.5rem)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4 md:gap-5">
-          <TicketNumbersCard dailyNumber={ticket.dailyNumber} weeklyNumber={ticket.weeklyNumber} />
+          <TicketNumbersCard
+            dailyNumber={ticket.dailyNumber}
+            weeklyNumber={ticket.weeklyNumber}
+            numberFormat={ticket.numberFormat}
+          />
 
           {/* DE QUIEN ES Y DE QUE RIFA. Son la otra respuesta a «que boleta es
               esta» para el personal, que ve varias rifas a la vez (D-126), y

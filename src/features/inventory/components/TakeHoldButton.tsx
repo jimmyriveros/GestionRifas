@@ -7,6 +7,11 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { ticketLabel } from '@/lib/tickets'
+import {
+  LEGACY_NUMBER_FORMAT,
+  numberGroupTitle,
+  type RaffleNumberFormat,
+} from '@/lib/ticket-number-format'
 
 import { takeTicketHold } from '../actions'
 import { INVENTORY_COPY } from '../copy'
@@ -29,12 +34,15 @@ export function TakeHoldButton({
   ticketId,
   dailyNumber,
   weeklyNumber,
+  numberFormat = LEGACY_NUMBER_FORMAT,
   durationMinutes,
   disabled,
 }: {
   ticketId: string
   dailyNumber: string
-  weeklyNumber: string
+  weeklyNumber: string | null
+  /** D-261: cuántos números tiene la boleta y cómo se llaman. */
+  numberFormat?: RaffleNumberFormat
   durationMinutes: number
   disabled?: boolean
 }) {
@@ -42,7 +50,7 @@ export function TakeHoldButton({
   const [open, setOpen] = useState(false)
   const [requestId, setRequestId] = useState(() => crypto.randomUUID())
   const [isPending, startTransition] = useTransition()
-  const numbers = ticketLabel({ dailyNumber, weeklyNumber })
+  const numbers = ticketLabel({ dailyNumber, weeklyNumber }, numberFormat.groups.length)
 
   function take() {
     startTransition(async () => {
@@ -97,14 +105,14 @@ export function TakeHoldButton({
         {/* Los dos números, cada uno con su nombre: el título los junta y un
             número suelto se repite en varias boletas (BR-N07). */}
         <dl className="bg-muted/40 space-y-1 rounded-lg border px-3 py-2 text-sm">
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">{C.dailyLabel}</dt>
-            <dd className="font-mono tabular-nums">{dailyNumber}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">{C.weeklyLabel}</dt>
-            <dd className="font-mono tabular-nums">{weeklyNumber}</dd>
-          </div>
+          {numberFormat.groups.map((group) => (
+            <div key={group.slot} className="flex justify-between gap-2">
+              <dt className="text-muted-foreground">{numberGroupTitle(group.name)}</dt>
+              <dd className="font-mono tabular-nums">
+                {group.slot === 'daily_number' ? dailyNumber : weeklyNumber}
+              </dd>
+            </div>
+          ))}
         </dl>
       </ConfirmDialog>
     </>

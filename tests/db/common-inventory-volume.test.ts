@@ -235,9 +235,14 @@ beforeAll(async () => {
   seller2 = await signInAs(USERS.seller2)
   await limpiar()
   await crearEquipo()
+  // D-261: dos números, el diario de cuatro cifras y el semanal de dos —el
+  // «Mayor + Seco» del encargo—: 10.000 × 10 son las 100.000 de siempre.
   const { rows } = await db.query(
-    `insert into raffles (organization_id, name, ticket_price, status, start_date, end_date, created_by)
-     values ($1, $2, 120000, 'active', '2026-01-01', '2026-12-31', $3) returning id`,
+    `insert into raffles (organization_id, name, ticket_price, status, start_date, end_date, created_by,
+                          number_group_count, first_group_name, first_group_digits,
+                          second_group_name, second_group_digits)
+     values ($1, $2, 120000, 'active', '2026-01-01', '2026-12-31', $3, 2, 'Diario', 4, 'Semanal', 2)
+     returning id`,
     [ctx.demoOrg.id, RIFA, ctx.ids.owner],
   )
   raffleId = rows[0].id as string

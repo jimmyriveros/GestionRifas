@@ -3,7 +3,7 @@
 import { Rows3Icon } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useId, useMemo, useState, useTransition } from 'react'
+import { useId, useState, useTransition } from 'react'
 
 import { LinearProgress } from '@/components/data/LinearProgress'
 import { Notice } from '@/components/feedback/Notice'
@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { LEGACY_NUMBER_FORMAT, type RaffleNumberFormat } from '@/lib/ticket-number-format'
 import { ticketLabel } from '@/lib/tickets'
 
 import { previewTicketGeneration, startTicketGeneration, type GenerationPreview } from '../actions'
@@ -27,7 +28,8 @@ import {
   GENERATION_MAX,
   generationSample,
   generationTotal,
-  rangeProblem,
+  groupRangeProblem,
+  paddedRanges,
   rangeSize,
   type GenerationRanges,
 } from '../rules'
@@ -35,7 +37,8 @@ import { useGenerationRunner } from './use-generation-runner'
 
 const C = INVENTORY_COPY.generator
 
-type RaffleOption = { id: string; label: string; name: string }
+/** D-261: cada rifa con sus números; los rangos siguen a la elegida. */
+type RaffleOption = { id: string; label: string; name: string; numberFormat?: RaffleNumberFormat }
 
 /**
  * El generador por rangos (D-257, BR-N15..BR-N18).
@@ -81,16 +84,27 @@ export function TicketGenerator({
   const [startError, setStartError] = useState<string | null>(null)
   const runner = useGenerationRunner()
 
-  const ranges: GenerationRanges = useMemo(
-    () => ({ daily: { from: dailyFrom, to: dailyTo }, weekly: { from: weeklyFrom, to: weeklyTo } }),
-    [dailyFrom, dailyTo, weeklyFrom, weeklyTo],
-  )
-  const dailyProblem = rangeProblem(dailyFrom, dailyTo)
-  const weeklyProblem = rangeProblem(weeklyFrom, weeklyTo)
+  const raffle = raffles.find((item) => item.id === raffleId) ?? null
+  // D-261: los números de la rifa elegida deciden cuántos rangos hay, cómo se
+  // llaman y con cuántas cifras sale cada número. Lo escrito no da el ancho.
+  const format = raffle?.numberFormat ?? LEGACY_NUMBER_FORMAT
+  const [firstGroup, secondGroup] = format.groups
+  const dailyProblem = groupRangeProblem(dailyFrom, dailyTo, firstGroup)
+  const weeklyProblem = secondGroup ? groupRangeProblem(weeklyFrom, weeklyTo, secondGroup) : null
   const valid = dailyProblem === null && weeklyProblem === null
+  // Barato de calcular, y el compilador de React lo memoriza solo.
+  const ranges: GenerationRanges = valid
+    ? paddedRanges(format.groups, { dailyFrom, dailyTo, weeklyFrom, weeklyTo })
+    : { daily: { from: dailyFrom, to: dailyTo }, weekly: null }
   const total = valid ? generationTotal(ranges) : 0
   const tooMany = valid && total > GENERATION_MAX
-  const raffle = raffles.find((item) => item.id === raffleId) ?? null
+  // Lo que viaja: con un solo número, el segundo rango va vacío.
+  const sent = {
+    dailyFrom,
+    dailyTo,
+    weeklyFrom: secondGroup ? weeklyFrom : '',
+    weeklyTo: secondGroup ? weeklyTo : '',
+  }
 
   const progress = runner.progress
   const busy = isStarting || runner.running
@@ -109,13 +123,7 @@ export function TicketGenerator({
     if (!valid || tooMany || !raffleId) return
     setPreviewError(null)
     startCalculating(async () => {
-      const result = await previewTicketGeneration({
-        raffleId,
-        dailyFrom,
-        dailyTo,
-        weeklyFrom,
-        weeklyTo,
-      })
+      const result = await previewTicketGeneration({ raffleId, ...sent })
       if ('error' in result) {
         setPreviewError(result.error)
         setPreview(null)
@@ -129,14 +137,7 @@ export function TicketGenerator({
     if (!preview || !raffleId) return
     setStartError(null)
     startStarting(async () => {
-      const started = await startTicketGeneration({
-        raffleId,
-        dailyFrom,
-        dailyTo,
-        weeklyFrom,
-        weeklyTo,
-        requestId,
-      })
+      const started = await startTicketGeneration({ raffleId, ...sent, requestId })
       if ('error' in started) {
         setStartError(started.error)
         return
@@ -226,34 +227,40 @@ export function TicketGenerator({
             </Select>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className={secondGroup ? 'grid gap-5 md:grid-cols-2' : 'grid gap-5'}>
             <RangeFields
               idPrefix={`${id}-daily`}
-              legend={C.dailyLegend}
+              legend={C.groupLegend(firstGroup.name)}
               from={dailyFrom}
               to={dailyTo}
               onFrom={edit(setDailyFrom)}
               onTo={edit(setDailyTo)}
-              fromExample={C.dailyFromExample}
-              toExample={C.dailyToExample}
+              fromExample={C.groupFromExample(firstGroup.digits)}
+              toExample={C.groupToExample(firstGroup.digits)}
+              maxDigits={firstGroup.digits}
               problem={showErrors ? dailyProblem : null}
               disabled={busy}
             />
-            <RangeFields
-              idPrefix={`${id}-weekly`}
-              legend={C.weeklyLegend}
-              from={weeklyFrom}
-              to={weeklyTo}
-              onFrom={edit(setWeeklyFrom)}
-              onTo={edit(setWeeklyTo)}
-              fromExample={C.weeklyFromExample}
-              toExample={C.weeklyToExample}
-              problem={showErrors ? weeklyProblem : null}
-              disabled={busy}
-            />
+            {secondGroup ? (
+              <RangeFields
+                idPrefix={`${id}-weekly`}
+                legend={C.groupLegend(secondGroup.name)}
+                from={weeklyFrom}
+                to={weeklyTo}
+                onFrom={edit(setWeeklyFrom)}
+                onTo={edit(setWeeklyTo)}
+                fromExample={C.groupFromExample(secondGroup.digits)}
+                toExample={C.groupToExample(secondGroup.digits)}
+                maxDigits={secondGroup.digits}
+                problem={showErrors ? weeklyProblem : null}
+                disabled={busy}
+              />
+            ) : null}
           </div>
 
-          <p className="text-muted-foreground text-sm">{C.widthHint}</p>
+          <p className="text-muted-foreground text-sm">
+            {C.groupWidthHint(firstGroup.name, firstGroup.digits)}
+          </p>
 
           {tooMany ? (
             <p role="alert" className="text-destructive text-sm">
@@ -292,24 +299,27 @@ export function TicketGenerator({
           </CardHeader>
           <CardContent className="space-y-4">
             <ul className="space-y-1 text-sm">
+              {/* El formato FINAL, con los ceros que pone el ancho de la rifa. */}
               <li>
                 {C.previewRange(
-                  C.dailyLegend,
-                  dailyFrom,
-                  dailyTo,
+                  C.groupLegend(firstGroup.name),
+                  ranges.daily.from,
+                  ranges.daily.to,
                   rangeSize(ranges.daily),
-                  dailyFrom.length,
+                  firstGroup.digits,
                 )}
               </li>
-              <li>
-                {C.previewRange(
-                  C.weeklyLegend,
-                  weeklyFrom,
-                  weeklyTo,
-                  rangeSize(ranges.weekly),
-                  weeklyFrom.length,
-                )}
-              </li>
+              {secondGroup && ranges.weekly ? (
+                <li>
+                  {C.previewRange(
+                    C.groupLegend(secondGroup.name),
+                    ranges.weekly.from,
+                    ranges.weekly.to,
+                    rangeSize(ranges.weekly),
+                    secondGroup.digits,
+                  )}
+                </li>
+              ) : null}
             </ul>
 
             <div className="space-y-2">
@@ -317,14 +327,14 @@ export function TicketGenerator({
               <p className="font-mono text-sm tabular-nums">
                 {[
                   ...sample.first.map((c) =>
-                    ticketLabel({ dailyNumber: c.daily, weeklyNumber: c.weekly }),
+                    ticketLabel({ dailyNumber: c.daily, weeklyNumber: c.weekly }, format.groups.length),
                   ),
                   ...(sample.last.length > 0 &&
                   preview.total > sample.first.length + sample.last.length
                     ? ['…']
                     : []),
                   ...sample.last.map((c) =>
-                    ticketLabel({ dailyNumber: c.daily, weeklyNumber: c.weekly }),
+                    ticketLabel({ dailyNumber: c.daily, weeklyNumber: c.weekly }, format.groups.length),
                   ),
                 ].join('  ·  ')}
               </p>
@@ -419,6 +429,7 @@ function RangeFields({
   onTo,
   fromExample,
   toExample,
+  maxDigits,
   problem,
   disabled,
 }: {
@@ -430,6 +441,8 @@ function RangeFields({
   onTo: (value: string) => void
   fromExample: string
   toExample: string
+  /** D-261: las cifras del número en la rifa; no se puede escribir una más. */
+  maxDigits: number
   problem: string | null
   disabled: boolean
 }) {
@@ -447,6 +460,7 @@ function RangeFields({
             value={from}
             onChange={onFrom}
             placeholder={fromExample}
+            maxDigits={maxDigits}
             disabled={disabled}
             aria-invalid={problem !== null}
             aria-describedby={problem ? errorId : undefined}
@@ -461,6 +475,7 @@ function RangeFields({
             value={to}
             onChange={onTo}
             placeholder={toExample}
+            maxDigits={maxDigits}
             disabled={disabled}
             aria-invalid={problem !== null}
             aria-describedby={problem ? errorId : undefined}

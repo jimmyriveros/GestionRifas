@@ -23,25 +23,31 @@ import { ACCOUNTS, expectToast, loginAs, logout, toggleCheckbox, unique } from '
  * `tests/db/common-inventory.test.ts` y la suite de volumen. Aquí se prueba el
  * RECORRIDO. El teléfono vive en `inventario-comun-movil.spec.ts`.
  *
- * TODO EN LA RIFA DEL SEED Y CON NÚMEROS DE TRES CIFRAS. Las demás suites
- * escriben boletas de cuatro, así que estas combinaciones no chocan con las
- * suyas: «900» y «0900» son números distintos (BR-N03). El primero se sortea
- * por si una pasada anterior se quedó a medias.
+ * TODO EN LA RIFA DEL SEED, que tiene dos números de cuatro cifras (D-261). El
+ * diario se sortea entre 1000 y 8999 por si una pasada anterior se quedó a
+ * medias; el semanal se ESCRIBE «3» y «4» y la rifa lo guarda «0003» y «0004»,
+ * que es justo lo que prueba el generador. Las demás suites escriben semanales
+ * al azar: que una repita este par exacto es improbable.
  *
  * EN SERIE: cada prueba usa lo que dejó la anterior —las boletas generadas—, y
  * si una falla no tiene sentido seguir.
  */
 test.describe.configure({ mode: 'serial' })
 
-const inicio = 100 + Math.floor(Math.random() * 800)
+const inicio = 1000 + Math.floor(Math.random() * 8000)
+/** Lo que se ESCRIBE en el generador. */
 const RANGOS = {
   dailyFrom: String(inicio),
   dailyTo: String(inicio + 1),
   weeklyFrom: '3',
   weeklyTo: '4',
 }
+/** Lo que guarda la rifa: el semanal, con los ceros de sus cuatro cifras. */
+const GUARDADOS = { ...RANGOS, weeklyFrom: '0003', weeklyTo: '0004' }
 const D1 = RANGOS.dailyFrom
 const D2 = RANGOS.dailyTo
+const W1 = GUARDADOS.weeklyFrom
+const W2 = GUARDADOS.weeklyTo
 const numeros = (daily: string, weekly: string) => `${daily} / ${weekly}`
 
 let refs: SeedRefs
@@ -87,8 +93,8 @@ async function nombreDe(profileId: string): Promise<string> {
 
 /** Un rango en el generador: cada número va en su grupo, «Desde» y «Hasta». */
 async function escribirRangos(page: Page, rangos: typeof RANGOS) {
-  const diarios = page.getByRole('group', { name: 'Números diarios' })
-  const semanales = page.getByRole('group', { name: 'Números semanales' })
+  const diarios = page.getByRole('group', { name: 'Número diario' })
+  const semanales = page.getByRole('group', { name: 'Número semanal' })
   await diarios.getByLabel('Desde').fill(rangos.dailyFrom)
   await diarios.getByLabel('Hasta').fill(rangos.dailyTo)
   await semanales.getByLabel('Desde').fill(rangos.weeklyFrom)
@@ -111,7 +117,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await purgeCommonInventory({
-    runIds: await generationRunIds({ raffleId: refs.raffleId, since, ...RANGOS }),
+    runIds: await generationRunIds({ raffleId: refs.raffleId, since, ...GUARDADOS }),
     clientIds: clientesCreados,
     holdSettingsRaffleIds: [refs.raffleId],
     since,
@@ -131,23 +137,27 @@ test.describe('Inventario común — el Dueño', () => {
     await expect(page).toHaveURL(/\/owner\/tickets\/generate\?raffleId=/)
     await expect(page.getByRole('heading', { name: 'Generar boletas por rangos' })).toBeVisible()
 
-    // El ancho es explícito: «7» y «10» no son un rango de dos cifras.
-    await escribirRangos(page, { ...RANGOS, dailyFrom: '7', dailyTo: '10' })
-    await page.getByRole('button', { name: 'Calcular' }).click()
+    // D-261: el ancho lo pone la rifa —la pantalla lo explica con su número— y
+    // el campo no admite una cifra más que las del número. Pasarse por la API lo
+    // rechaza la base (tests/db/raffle-number-groups.test.ts, G5-03).
     await expect(
-      page
-        .getByRole('group', { name: 'Números diarios' })
-        .getByRole('alert')
-        .filter({ hasText: 'Escribe los dos números con la misma cantidad de cifras' }),
+      page.getByText(
+        'Cada número sale con las cifras de la rifa: «Diario» tiene 4, así que del 0 al 5 crea 0000, 0001, … 0005.',
+      ),
     ).toBeVisible()
+    const hasta = page.getByRole('group', { name: 'Número diario' }).getByLabel('Hasta')
+    await hasta.fill('10000')
+    await expect(hasta).toHaveValue('1000')
 
     await escribirRangos(page, RANGOS)
     await page.getByRole('button', { name: 'Calcular' }).click()
     await expect(page.getByText('Se crearán 4 boletas')).toBeVisible()
-    await expect(page.getByText(`Números diarios: del ${D1} al ${D2}`)).toBeVisible()
+    await expect(page.getByText(`Número diario: del ${D1} al ${D2}`)).toBeVisible()
+    // El semanal se escribió «3» y «4»: la vista previa enseña el formato final.
+    await expect(page.getByText('Número semanal: del 0003 al 0004')).toBeVisible()
     await expect(
       page.getByText(
-        `${numeros(D1, '3')} · ${numeros(D1, '4')} · ${numeros(D2, '3')} · ${numeros(D2, '4')}`,
+        `${numeros(D1, W1)} · ${numeros(D1, W2)} · ${numeros(D2, W1)} · ${numeros(D2, W2)}`,
       ),
     ).toBeVisible()
     await expect(
@@ -157,7 +167,7 @@ test.describe('Inventario común — el Dueño', () => {
     await page.getByRole('button', { name: 'Generar 4 boletas' }).click()
     await expect(page.getByText('Se crearon 4 boletas en el inventario común.')).toBeVisible()
 
-    const fila = await boleta(D1, '3')
+    const fila = await boleta(D1, W1)
     expect(fila.seller_id).toBeNull()
     expect(fila.client_id).toBeNull()
     expect(fila.inventory_status).toBe('available')
@@ -179,7 +189,7 @@ test.describe('Inventario común — el Dueño', () => {
     await page.goto(`/owner/tickets?custody=common&raffleId=${refs.raffleId}&q=${D1}`)
     const tabla = page.getByRole('table')
     await expect(
-      tabla.getByRole('link', { name: `Ver la boleta ${numeros(D1, '3')}` }),
+      tabla.getByRole('link', { name: `Ver la boleta ${numeros(D1, W1)}` }),
     ).toBeVisible()
     await expect(tabla.getByText('Inventario común').first()).toBeVisible()
   })
@@ -187,8 +197,8 @@ test.describe('Inventario común — el Dueño', () => {
   test('entrega un lote a un vendedor y lo recupera sin tocar nada más', async ({ page }) => {
     await loginAs(page, ACCOUNTS.owner)
     await page.goto(`/owner/tickets?custody=common&raffleId=${refs.raffleId}&q=${D2}`)
-    await marcar(page, D2, '3')
-    await marcar(page, D2, '4')
+    await marcar(page, D2, W1)
+    await marcar(page, D2, W2)
 
     await page.getByRole('button', { name: /^Asignar a un vendedor/ }).click()
     const asignar = page.getByRole('dialog', { name: 'Asignar a un vendedor' })
@@ -198,21 +208,21 @@ test.describe('Inventario común — el Dueño', () => {
     await asignar.getByRole('button', { name: 'Asignar 2 boletas' }).click()
     await expectToast(page, 'Se asignaron 2 boletas al vendedor.')
 
-    expect((await boleta(D2, '3')).seller_id).toBe(refs.sellerId)
-    expect((await boleta(D2, '4')).seller_id).toBe(refs.sellerId)
+    expect((await boleta(D2, W1)).seller_id).toBe(refs.sellerId)
+    expect((await boleta(D2, W2)).seller_id).toBe(refs.sellerId)
 
     // Recuperar una: vuelve al inventario común, la otra se queda con él.
     await page.goto(`/owner/tickets?raffleId=${refs.raffleId}&q=${D2}`)
-    await marcar(page, D2, '4')
+    await marcar(page, D2, W2)
     await page.getByRole('button', { name: /^Recuperar al inventario común/ }).click()
     const recuperar = page.getByRole('dialog', { name: 'Recuperar al inventario común' })
     await recuperar.getByRole('button', { name: 'Recuperar 1 boleta' }).click()
     await expectToast(page, 'La boleta volvió al inventario común.')
 
-    const recuperada = await boleta(D2, '4')
+    const recuperada = await boleta(D2, W2)
     expect(recuperada.seller_id).toBeNull()
     expect(recuperada.inventory_status).toBe('available')
-    expect((await boleta(D2, '3')).seller_id).toBe(refs.sellerId)
+    expect((await boleta(D2, W1)).seller_id).toBe(refs.sellerId)
   })
 
   test('los apartados de la rifa los ve el personal y solo los cambia el Dueño', async ({
@@ -242,7 +252,7 @@ test.describe('Inventario común — el vendedor', () => {
   test('aparta, pide sus 30 minutos, devuelve, vuelve a apartar y vende', async ({ page }) => {
     const cliente = await createClientFor(refs, unique('Cliente inventario'))
     clientesCreados.push(cliente.id)
-    const objetivo = numeros(D1, '3')
+    const objetivo = numeros(D1, W1)
 
     await loginAs(page, ACCOUNTS.seller)
     await page.goto(`/seller/inventory?daily=${D1}`)
@@ -254,7 +264,7 @@ test.describe('Inventario común — el vendedor', () => {
     await expect(confirmar.getByText('Número diario')).toBeVisible()
     await expect(confirmar.getByText(D1, { exact: true })).toBeVisible()
     await expect(confirmar.getByText('Número semanal')).toBeVisible()
-    await expect(confirmar.getByText('3', { exact: true })).toBeVisible()
+    await expect(confirmar.getByText(W1, { exact: true })).toBeVisible()
     await confirmar.getByRole('button', { name: 'Apartar boleta' }).click()
     await expectToast(page, new RegExp(`Apartaste la boleta ${objetivo} hasta las`))
 
@@ -266,7 +276,7 @@ test.describe('Inventario común — el vendedor', () => {
       page.getByText('Ya tienes 1 boleta apartada, que es el máximo.', { exact: false }),
     ).toBeVisible()
 
-    const ticket = await boleta(D1, '3')
+    const ticket = await boleta(D1, W1)
     const [primero] = await apartados(ticket.id)
     expect(primero!.seller_id).toBe(refs.sellerId)
     expect(primero!.ended_at).toBeNull()
@@ -305,7 +315,7 @@ test.describe('Inventario común — el vendedor', () => {
     await expectToast(page, 'Boleta asignada.')
     await expect(mios.getByText('No tienes boletas apartadas en esta rifa.')).toBeVisible()
 
-    const vendida = await boleta(D1, '3')
+    const vendida = await boleta(D1, W1)
     expect(vendida.seller_id).toBe(refs.sellerId)
     expect(vendida.client_id).toBe(cliente.id)
     expect(vendida.inventory_status).toBe('assigned')
@@ -320,8 +330,8 @@ test.describe('Inventario común — el vendedor', () => {
   test('liberar la que vendió desde un apartado la devuelve al inventario común (D-258)', async ({
     page,
   }) => {
-    const objetivo = numeros(D1, '3')
-    const vendida = await boleta(D1, '3')
+    const objetivo = numeros(D1, W1)
+    const vendida = await boleta(D1, W1)
     expect(vendida.inventory_status).toBe('assigned')
     expect(vendida.sold_from_hold).toBe(true)
 
@@ -345,7 +355,7 @@ test.describe('Inventario común — el vendedor', () => {
     // Su detalle ya no se puede abrir: la pantalla sale a «Mis boletas».
     await expect(page).toHaveURL(/\/seller\/tickets$/)
 
-    const liberada = await boleta(D1, '3')
+    const liberada = await boleta(D1, W1)
     expect(liberada.seller_id).toBeNull()
     expect(liberada.client_id).toBeNull()
     expect(liberada.inventory_status).toBe('available')
@@ -361,7 +371,7 @@ test.describe('Inventario común — el vendedor', () => {
     page,
   }) => {
     // Preparación por el camino real: el vendedor 1 aparta con su sesión.
-    const ticket = await boleta(D1, '4')
+    const ticket = await boleta(D1, W2)
     const vendedor = await signedInClient(ACCOUNTS.seller)
     const { data: tomado, error } = await vendedor.rpc('take_ticket_hold', {
       p_ticket_id: ticket.id,
@@ -373,7 +383,7 @@ test.describe('Inventario común — el vendedor', () => {
     try {
       await loginAs(page, ACCOUNTS.otherSeller)
       await page.goto(`/seller/inventory?daily=${D1}&show=all`)
-      const tarjeta = page.getByRole('listitem').filter({ hasText: numeros(D1, '4') })
+      const tarjeta = page.getByRole('listitem').filter({ hasText: numeros(D1, W2) })
       await expect(tarjeta.getByText('No disponible')).toBeVisible()
       await expect(tarjeta.getByRole('button', { name: /^Apartar/ })).toHaveCount(0)
       // Nada dice quién la tiene.

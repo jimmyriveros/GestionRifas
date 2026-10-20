@@ -94,7 +94,7 @@ describe('D-198 — dos estados de pago para el personal (BR-Q04)', () => {
 
 describe('D-198 — el personal busca solo por numero (BR-Q05)', () => {
   it('un nombre o un codigo interno reciben la pista, no una busqueda', () => {
-    const soloNumeros = 'Escribe solo el número diario o el semanal de la boleta.'
+    const soloNumeros = 'Escribe solo uno de los números de la boleta.'
     expect(adminTicketSearchHint('Jimmy')).toBe(soloNumeros)
     expect(adminTicketSearchHint('R001-000019')).toBe(soloNumeros)
     expect(adminTicketSearchHint('300 123 4567')).toBe(soloNumeros)

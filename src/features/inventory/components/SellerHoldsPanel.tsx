@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dialog'
 import type { ClientOption } from '@/features/clients/queries'
 import { AssignTicketsForm } from '@/features/tickets/assign/components/AssignTicketsForm'
-import { TICKET_NUMBERS_LEGEND } from '@/features/tickets/components/TicketNumbers'
+import { LEGACY_NUMBER_FORMAT, numberFormatLegend } from '@/lib/ticket-number-format'
 import { useClientCreated } from '@/features/whatsapp/components/ClientCreatedProvider'
 import type { WhatsappSettings } from '@/features/whatsapp/invite'
 import { ticketLabel } from '@/lib/tickets'
@@ -108,7 +108,11 @@ function HoldCard({
   const [returnOpen, setReturnOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
 
-  const numbers = ticketLabel({ dailyNumber: hold.dailyNumber, weeklyNumber: hold.weeklyNumber })
+  const holdFormat = hold.numberFormat ?? LEGACY_NUMBER_FORMAT
+  const numbers = ticketLabel(
+    { dailyNumber: hold.dailyNumber, weeklyNumber: hold.weeklyNumber },
+    holdFormat.groups.length,
+  )
   const expiresMs = new Date(hold.expiresAt).getTime()
   // Nunca mas de lo que dura el apartado entero: entre que llega la lectura y
   // se ajusta el reloj hay un pintado con la hora anterior.
@@ -152,7 +156,7 @@ function HoldCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-mono text-xl font-semibold tabular-nums">{numbers}</p>
-          <p className="text-muted-foreground text-xs">{TICKET_NUMBERS_LEGEND}</p>
+          <p className="text-muted-foreground text-xs">{numberFormatLegend(holdFormat)}</p>
         </div>
         <div className="text-right text-sm">
           <p className="flex items-center justify-end gap-1.5 font-medium">

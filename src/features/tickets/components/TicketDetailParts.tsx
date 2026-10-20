@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { TicketInventoryStatus } from '@/lib/constants'
 import { formatDateEs, formatTimeEs } from '@/lib/dates'
 import { cn } from '@/lib/utils'
+import { numberGroupTitle, type RaffleNumberFormat } from '@/lib/ticket-number-format'
 
 /**
  * Las piezas de presentacion que comparten los DOS detalles de boleta: el del
@@ -77,23 +78,43 @@ const TICKET_NUMBER_TONES = {
 /**
  * «Números de la boleta»: la misma tarjeta en los dos portales (D-231, D-234).
  *
+ * Cada caja lleva el TÍTULO del número que el dueño nombró al crear la rifa
+ * (D-261): «Número diario» y «Número semanal» en la de siempre, «Número mayor»
+ * y «Número seco» en otra, o una sola caja, «Número». Una rifa de un número no
+ * pinta una segunda caja vacía. Sin el formato —una pantalla que no lo trae—
+ * quedan los rótulos de siempre.
+ *
  * Un numero que falta —una boleta en borrador— se pinta con una raya, y quien
  * escucha la pantalla oye «Sin número» en lugar de un signo que no se lee.
  */
 export function TicketNumbersCard({
   dailyNumber,
   weeklyNumber,
+  numberFormat,
   className,
 }: {
   dailyNumber: string | null
   weeklyNumber: string | null
+  numberFormat?: RaffleNumberFormat
   className?: string
 }) {
+  const [first, second] = numberFormat?.groups ?? []
+  const single = numberFormat?.groups.length === 1
   return (
     <TicketDetailCard title="Números de la boleta" className={className}>
-      <CardContent className="grid grid-cols-2 gap-3">
-        <TicketNumber label="Número diario" value={dailyNumber} tone="daily" />
-        <TicketNumber label="Número semanal" value={weeklyNumber} tone="weekly" />
+      <CardContent className={cn('grid gap-3', single ? 'grid-cols-1' : 'grid-cols-2')}>
+        <TicketNumber
+          label={first ? numberGroupTitle(first.name) : 'Número diario'}
+          value={dailyNumber}
+          tone="daily"
+        />
+        {single ? null : (
+          <TicketNumber
+            label={second ? numberGroupTitle(second.name) : 'Número semanal'}
+            value={weeklyNumber}
+            tone="weekly"
+          />
+        )}
       </CardContent>
     </TicketDetailCard>
   )

@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { listRaffleNumberFormats, withNumberFormat } from '@/features/raffles/number-formats'
 import { listOrgMembers } from '@/features/users/queries'
 import { PAGE_SIZE, type TicketInventoryStatus, type TicketPaymentStatus } from '@/lib/constants'
 import { pageBeyondEnd } from '@/lib/list-page'
@@ -12,6 +13,7 @@ export {
 import type { TicketSortColumn } from './sort-options'
 import { isTicketSearchTerm, normalizeSearchTerm } from '@/lib/search'
 import { createClient } from '@/lib/supabase/server'
+import type { RaffleNumberFormat } from '@/lib/ticket-number-format'
 
 /**
  * Lecturas de boletas. La politica `tickets_select` ya limita las filas a la
@@ -108,6 +110,12 @@ export type TicketListItem = {
    * persona: su fecha es tecnica y la interfaz NO la enseña (D-170).
    */
   clearanceAssumedDelivered: boolean
+  /**
+   * D-261: cuantos numeros tiene la boleta, como se llaman y sus cifras: los
+   * de SU rifa. Lo pega la lectura; una lista que mezcla rifas no supone que
+   * todas tengan la misma estructura.
+   */
+  numberFormat?: RaffleNumberFormat
 }
 
 /*
@@ -228,9 +236,10 @@ export async function listTickets(
       })
     : query.order('created_at', { ascending: false })
 
-  const { data, error, count } = await ordered
-    .order('id', { ascending: true })
-    .range((page - 1) * pageSize, page * pageSize - 1)
+  const [{ data, error, count }, formats] = await Promise.all([
+    ordered.order('id', { ascending: true }).range((page - 1) * pageSize, page * pageSize - 1),
+    listRaffleNumberFormats(),
+  ])
 
   if (error) {
     if (!pageBeyondEnd(error)) throw error
@@ -243,7 +252,7 @@ export async function listTickets(
   }
 
   return {
-    rows: ((data ?? []) as TicketRow[]).map(mapTicketRow),
+    rows: withNumberFormat(((data ?? []) as TicketRow[]).map(mapTicketRow), formats),
     total: count ?? 0,
     page,
     pageSize,
@@ -331,9 +340,11 @@ async function searchTicketsMatching(
     total = Number(primera?.[0]?.total_count ?? 0)
   }
 
+  const formats = await listRaffleNumberFormats()
   return {
     total,
     rows: rows.map((row) => ({
+      numberFormat: formats.get(row.raffle_id),
       id: row.id,
       internalCode: row.internal_code,
       dailyNumber: row.daily_number,
@@ -522,7 +533,7 @@ export async function getTicketDetail(ticketId: string): Promise<TicketDetail | 
   // saber si hay alguna (I-011). Las dos tablas ya estan acotadas por su
   // propia RLS —el vendedor ve las suyas, el personal las de su organizacion—,
   // asi que esto no ensena nada nuevo a nadie.
-  const [sellerNames, limits, allocations, matches] = await Promise.all([
+  const [sellerNames, limits, allocations, matches, formats] = await Promise.all([
     sellerNameMap(),
     supabase.rpc('ticket_sale_price_limits', { p_ticket_id: ticketId }),
     supabase
@@ -533,6 +544,7 @@ export async function getTicketDetail(ticketId: string): Promise<TicketDetail | 
       .from('lottery_ticket_matches')
       .select('id', { count: 'exact', head: true })
       .eq('ticket_id', ticketId),
+    listRaffleNumberFormats(),
   ])
 
   if (limits.error) throw limits.error
@@ -543,6 +555,7 @@ export async function getTicketDetail(ticketId: string): Promise<TicketDetail | 
 
   return {
     ...mapTicketRow(flattenDetailRow(row, sellerNames)),
+    numberFormat: formats.get(row.raffle_id),
     approvedAt: row.approved_at,
     cancelledAt: row.cancelled_at,
     cancelReason: row.cancel_reason,

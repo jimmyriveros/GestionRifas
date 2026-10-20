@@ -335,6 +335,9 @@ describe('funciones privilegiadas', () => {
       'admin_ticket_generation_existing',
       'admin_ticket_generation_preview',
       'admin_ticket_generation_runs',
+      // 0084 (D-261): las boletas que no tienen el formato de su rifa. Solo el
+      // personal obtiene filas, y solo la lista blanca de D-198.
+      'admin_raffle_nonconforming_tickets',
       'extend_ticket_hold',
       'raffle_hold_settings_for',
       'return_ticket_hold',

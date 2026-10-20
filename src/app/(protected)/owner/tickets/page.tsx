@@ -115,7 +115,7 @@ export default async function TicketsPage({ searchParams }: { searchParams: Sear
     <div className="space-y-6">
       <PageHeader
         title="Boletas"
-        description="Todas las boletas de la organización. Búscalas por su número diario o semanal."
+        description="Todas las boletas de la organización. Búscalas por sus números."
         actions={
           <>
             <Button asChild variant="outline" className={HEADER_ACTION_CLASS}>

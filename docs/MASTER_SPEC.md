@@ -248,8 +248,11 @@ vendedores, o los vendedores las **apartan** (§9.10).
 
 Detalle normativo con identificadores en `docs/BUSINESS_RULES.md`.
 
-1. `daily_number` y `weekly_number` son **texto**, 1 a 4 dígitos, con ceros iniciales conservados.
-2. La combinación (`organization_id`, `raffle_id`, `daily_number`, `weekly_number`) es **única**.
+1. `daily_number` y `weekly_number` son **texto**, 1 a 4 dígitos, con ceros iniciales conservados. **Desde D-261
+   (solo en local)** cada rifa define al crearse si sus boletas llevan uno o dos números, sus nombres y sus cifras
+   **exactas** (2, 3 o 4), y eso no cambia después (BR-N19..BR-N25); las que ya existían, «Diario» y «Semanal» de cuatro.
+2. La combinación (`organization_id`, `raffle_id`, `daily_number`, `weekly_number`) es **única**; en una rifa de un
+   solo número, ese número (BR-N22).
 3. La unicidad aplica **entre vendedores** y también a combinaciones **anuladas** (no se reutilizan en el MVP).
 4. La misma combinación **sí** puede existir en otra rifa.
 5. `sale_price` es lo que debe el cliente, fijado al vender: el precio de la rifa, o menos si el

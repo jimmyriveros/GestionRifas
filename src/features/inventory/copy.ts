@@ -14,6 +14,7 @@
  */
 
 import { formatTimeEs } from '@/lib/dates'
+import { numberGroupTitle } from '@/lib/ticket-number-format'
 
 import { formatCount, HOLD_EXTENSION_MINUTES, type InventoryAvailability } from './rules'
 
@@ -40,22 +41,24 @@ export const INVENTORY_COPY = {
   generator: {
     title: 'Generar boletas por rangos',
     description:
-      'Crea todas las combinaciones de un rango de números diarios y otro de semanales. Quedan en el inventario común de la rifa, sin vendedor.',
+      'Crea todas las boletas de un rango de números —o todas las combinaciones de dos rangos, si la rifa tiene dos números—. Quedan en el inventario común de la rifa, sin vendedor.',
     modeWrite: 'Escribir los números',
     modeGenerate: 'Generar por rangos',
     modeLabel: 'Cómo quieres crear las boletas',
     raffleLabel: 'Rifa',
     rafflePlaceholder: 'Elige una rifa',
-    dailyLegend: 'Números diarios',
-    weeklyLegend: 'Números semanales',
     fromLabel: 'Desde',
     toLabel: 'Hasta',
-    dailyFromExample: 'Ejemplo: 0000',
-    dailyToExample: 'Ejemplo: 9999',
-    weeklyFromExample: 'Ejemplo: 00',
-    weeklyToExample: 'Ejemplo: 09',
-    widthHint:
-      'Escribe los dos números con la misma cantidad de cifras. Los ceros de delante se conservan: de 00 a 09 crea 00, 01, … 09.',
+    /**
+     * D-261: el ancho lo da el número de la rifa, no lo escrito. Se enseña con
+     * un ejemplo de SU número, porque es lo único que no se ve en el campo.
+     */
+    groupWidthHint: (name: string, digits: number) =>
+      `Cada número sale con las cifras de la rifa: «${name}» tiene ${digits}, así que del 0 al 5 crea ${'0'.repeat(digits)}, ${'1'.padStart(digits, '0')}, … ${'5'.padStart(digits, '0')}.`,
+    /** «Número diario», «Número mayor»: el título del número en toda la aplicación. */
+    groupLegend: (name: string) => numberGroupTitle(name),
+    groupFromExample: (digits: number) => `Ejemplo: ${'0'.repeat(digits)}`,
+    groupToExample: (digits: number) => `Ejemplo: ${'9'.repeat(digits)}`,
     calculate: 'Calcular',
     calculating: 'Calculando…',
     tooMany: (total: number, max: number) =>
@@ -116,8 +119,20 @@ export const INVENTORY_COPY = {
     runsEmpty: 'Todavía no has generado boletas por rangos.',
     runInProgress: 'Sin terminar',
     runCompleted: 'Terminada',
-    runRanges: (dailyFrom: string, dailyTo: string, weeklyFrom: string, weeklyTo: string) =>
-      `Diario ${dailyFrom}–${dailyTo} · Semanal ${weeklyFrom}–${weeklyTo}`,
+    /**
+     * Los rangos de una generación, con los nombres de los números de SU rifa
+     * (D-261); con uno solo, un solo rango.
+     */
+    runRanges: (
+      names: readonly string[],
+      dailyFrom: string,
+      dailyTo: string,
+      weeklyFrom: string | null,
+      weeklyTo: string | null,
+    ) =>
+      weeklyFrom === null || weeklyTo === null
+        ? `${names[0] ?? 'Diario'} ${dailyFrom}–${dailyTo}`
+        : `${names[0] ?? 'Diario'} ${dailyFrom}–${dailyTo} · ${names[1] ?? 'Semanal'} ${weeklyFrom}–${weeklyTo}`,
     runCounts: (processed: number, total: number, created: number) =>
       `${formatCount(processed)} de ${formatCount(total)} revisadas · ${formatCount(created)} creadas`,
     runOpen: 'Ver generación',
@@ -250,12 +265,10 @@ export const INVENTORY_COPY = {
     returnConfirm: 'Devolver boleta',
     returned: 'La boleta volvió al inventario común.',
     searchLegend: 'Buscar una boleta',
-    dailyLabel: 'Número diario',
-    weeklyLabel: 'Número semanal',
-    dailyPlaceholder: 'Ejemplo: 1234',
-    weeklyPlaceholder: 'Ejemplo: 56',
     searchHint:
       'Escribe uno de los dos números, o los dos. Un número puede repetirse en varias boletas: fíjate en los dos antes de apartar.',
+    /** D-261: con un solo número, cada boleta es su número: no hay otro que mirar. */
+    searchHintSingle: 'Escribe el número completo o una parte.',
     showLabel: 'Mostrar',
     showFree: 'Solo las libres',
     showAll: 'Todas',

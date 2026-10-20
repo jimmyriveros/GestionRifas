@@ -41,10 +41,11 @@ const NUMBER = /^[0-9]{1,4}$/
  * Por que no vale un rango, o `null` si vale. Las MISMAS frases que
  * `ticket_generation_range_problem` de la 0081, en el mismo orden.
  *
- * El ancho es EXPLICITO: los dos extremos se escriben con la misma cantidad de
- * cifras y esa es la de todos los numeros generados. «007» a «010» da 007, 008,
- * 009 y 010; nunca 7, 8, 9 y 10 (BR-N03, BR-N15). Por eso no se recorta nada:
- * un espacio cuenta como algo que no es una cifra.
+ * DESDE D-261 EL FORMULARIO NO LA USA: el ancho lo pone la rifa y el rango de
+ * cada número se valida con `groupRangeProblem`. Se conserva como espejo de la
+ * función de la base, que sigue protegiendo la FORMA de los rangos guardados en
+ * `ticket_generation_runs` (sus CHECK de la 0081 y la 0084): se guardan ya con
+ * los ceros de su número, así que sus dos extremos tienen siempre el mismo ancho.
  */
 export function rangeProblem(from: string, to: string): string | null {
   if (from === '' || to === '') return RANGE_MESSAGES.empty
@@ -55,16 +56,69 @@ export function rangeProblem(from: string, to: string): string | null {
 }
 
 export type NumberRange = { from: string; to: string }
-export type GenerationRanges = { daily: NumberRange; weekly: NumberRange }
+/**
+ * Los rangos de una generacion. Con un solo número en la rifa (D-261) el
+ * segundo no existe: `weekly` es `null` y cada número es una boleta.
+ */
+export type GenerationRanges = { daily: NumberRange; weekly: NumberRange | null }
 
 /** Cuantos numeros tiene un rango que ya vale. */
 export function rangeSize(range: NumberRange): number {
   return Number(range.to) - Number(range.from) + 1
 }
 
-/** Cuantas combinaciones dan los dos rangos. */
+/** Cuantas boletas dan los rangos: la combinacion de los dos, o los numeros de uno. */
 export function generationTotal(ranges: GenerationRanges): number {
-  return rangeSize(ranges.daily) * rangeSize(ranges.weekly)
+  return rangeSize(ranges.daily) * (ranges.weekly ? rangeSize(ranges.weekly) : 1)
+}
+
+/**
+ * Por que no vale el rango de UN número de la rifa (D-261), o `null`. Las
+ * MISMAS frases que `ticket_generation_group_range_problem` de la 0084, en el
+ * mismo orden. El ANCHO lo da el número de la rifa, no lo escrito: con cuatro
+ * cifras, del 0 al 5 vale y crea 0000…0005. Más cifras que las del número se
+ * rechazan; nada se recorta.
+ */
+export const GROUP_RANGE_MESSAGES = {
+  empty: (name: string) => `Escribe el primer y el último número del rango de «${name}».`,
+  format: (name: string) => `Escribe el rango de «${name}» solo con cifras, sin letras ni símbolos.`,
+  tooLong: (name: string, digits: number) =>
+    `El número «${name}» tiene ${digits} cifras: su rango va como mucho del ${'0'.repeat(digits)} al ${'9'.repeat(digits)}.`,
+  order: (name: string) =>
+    `En el rango de «${name}», el primer número no puede ser mayor que el último.`,
+} as const
+
+export function groupRangeProblem(
+  from: string,
+  to: string,
+  group: { name: string; digits: number },
+): string | null {
+  if (from === '' || to === '') return GROUP_RANGE_MESSAGES.empty(group.name)
+  if (!/^[0-9]+$/.test(from) || !/^[0-9]+$/.test(to)) return GROUP_RANGE_MESSAGES.format(group.name)
+  if (from.length > group.digits || to.length > group.digits) {
+    return GROUP_RANGE_MESSAGES.tooLong(group.name, group.digits)
+  }
+  if (Number(from) > Number(to)) return GROUP_RANGE_MESSAGES.order(group.name)
+  return null
+}
+
+/**
+ * Lo escrito, con el ancho de cada número de la rifa: «0» a «5» en un número de
+ * cuatro cifras es «0000» a «0005». Es lo que se ve en la vista previa y lo que
+ * guarda la base (`ticket_generation_padded_ranges`). Solo con rangos que valen.
+ */
+export function paddedRanges(
+  groups: readonly { digits: number }[],
+  values: { dailyFrom: string; dailyTo: string; weeklyFrom: string; weeklyTo: string },
+): GenerationRanges {
+  const [first, second] = groups
+  const pad = (value: string, digits: number) => value.padStart(digits, '0')
+  return {
+    daily: { from: pad(values.dailyFrom, first!.digits), to: pad(values.dailyTo, first!.digits) },
+    weekly: second
+      ? { from: pad(values.weeklyFrom, second.digits), to: pad(values.weeklyTo, second.digits) }
+      : null,
+  }
 }
 
 /**
@@ -75,7 +129,11 @@ export function generationTotal(ranges: GenerationRanges): number {
 export function combinationAt(
   ranges: GenerationRanges,
   index: number,
-): { daily: string; weekly: string } {
+): { daily: string; weekly: string | null } {
+  if (!ranges.weekly) {
+    const daily = Number(ranges.daily.from) + index
+    return { daily: String(daily).padStart(ranges.daily.from.length, '0'), weekly: null }
+  }
   const weeklySpan = rangeSize(ranges.weekly)
   const daily = Number(ranges.daily.from) + Math.floor(index / weeklySpan)
   const weekly = Number(ranges.weekly.from) + (index % weeklySpan)
@@ -92,7 +150,10 @@ export function combinationAt(
 export function generationSample(
   ranges: GenerationRanges,
   edge = 3,
-): { first: { daily: string; weekly: string }[]; last: { daily: string; weekly: string }[] } {
+): {
+  first: { daily: string; weekly: string | null }[]
+  last: { daily: string; weekly: string | null }[]
+} {
   const total = generationTotal(ranges)
   const firstCount = Math.min(edge, total)
   const first = Array.from({ length: firstCount }, (_, i) => combinationAt(ranges, i))

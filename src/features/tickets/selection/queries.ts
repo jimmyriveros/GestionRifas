@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { listRaffleNumberFormats } from '@/features/raffles/number-formats'
+
 import { BULK_SELECTION_MAX } from '@/lib/constants'
 import { createClient } from '@/lib/supabase/server'
 
@@ -28,7 +30,9 @@ export async function listTicketEligibility(
 
   if (error) throw error
 
+  const formats = await listRaffleNumberFormats()
   return (data ?? []).map((row) => ({
+    numberFormat: formats.get(row.raffle_id),
     audience: 'seller' as const,
     ticketId: row.ticket_id,
     dailyNumber: row.daily_number,

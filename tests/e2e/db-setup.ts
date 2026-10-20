@@ -472,8 +472,9 @@ export async function generationRunIds(options: {
   raffleId: string
   dailyFrom: string
   dailyTo: string
-  weeklyFrom: string
-  weeklyTo: string
+  /** `null` en una rifa de un solo número, que no tiene segundo rango (D-261). */
+  weeklyFrom: string | null
+  weeklyTo: string | null
   since: string
 }): Promise<string[]> {
   const db = new PgClient({ connectionString: DB_URL })
@@ -482,7 +483,8 @@ export async function generationRunIds(options: {
     const { rows } = await db.query<{ id: string }>(
       `select id from ticket_generation_runs
         where raffle_id = $1 and daily_from = $2 and daily_to = $3
-          and weekly_from = $4 and weekly_to = $5 and created_at >= $6`,
+          and weekly_from is not distinct from $4 and weekly_to is not distinct from $5
+          and created_at >= $6`,
       [
         options.raffleId,
         options.dailyFrom,

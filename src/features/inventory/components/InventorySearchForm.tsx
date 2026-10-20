@@ -15,6 +15,12 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
+import {
+  LEGACY_NUMBER_FORMAT,
+  numberGroupTitle,
+  type RaffleNumberFormat,
+} from '@/lib/ticket-number-format'
+
 import { INVENTORY_COPY } from '../copy'
 
 const C = INVENTORY_COPY.seller
@@ -33,12 +39,16 @@ export function InventorySearchForm({
   daily,
   weekly,
   show,
+  numberFormat = LEGACY_NUMBER_FORMAT,
 }: {
   raffleId: string | null
   daily: string
   weekly: string
   show: 'free' | 'all'
+  /** D-261: los números de la rifa: cuántos campos y cómo se llaman. */
+  numberFormat?: RaffleNumberFormat
 }) {
+  const [firstGroup, secondGroup] = numberFormat.groups
   const router = useRouter()
   const pathname = usePathname()
   const id = useId()
@@ -82,27 +92,31 @@ export function InventorySearchForm({
       {raffleId ? <input type="hidden" name="raffleId" value={raffleId} /> : null}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(3,minmax(0,1fr))_auto] md:items-end">
         <div className="grid content-start gap-1.5">
-          <Label htmlFor={`${id}-daily`}>{C.dailyLabel}</Label>
+          <Label htmlFor={`${id}-daily`}>{numberGroupTitle(firstGroup.name)}</Label>
           <TicketNumberInput
             id={`${id}-daily`}
             name="daily"
             value={dailyValue}
             onChange={setDailyValue}
-            placeholder={C.dailyPlaceholder}
+            placeholder={`Ejemplo: ${'1234'.slice(-firstGroup.digits)}`}
+            maxDigits={firstGroup.digits}
             aria-describedby={`${id}-hint`}
           />
         </div>
-        <div className="grid content-start gap-1.5">
-          <Label htmlFor={`${id}-weekly`}>{C.weeklyLabel}</Label>
-          <TicketNumberInput
-            id={`${id}-weekly`}
-            name="weekly"
-            value={weeklyValue}
-            onChange={setWeeklyValue}
-            placeholder={C.weeklyPlaceholder}
-            aria-describedby={`${id}-hint`}
-          />
-        </div>
+        {secondGroup ? (
+          <div className="grid content-start gap-1.5">
+            <Label htmlFor={`${id}-weekly`}>{numberGroupTitle(secondGroup.name)}</Label>
+            <TicketNumberInput
+              id={`${id}-weekly`}
+              name="weekly"
+              value={weeklyValue}
+              onChange={setWeeklyValue}
+              placeholder={`Ejemplo: ${'56'.slice(-secondGroup.digits)}`}
+              maxDigits={secondGroup.digits}
+              aria-describedby={`${id}-hint`}
+            />
+          </div>
+        ) : null}
         <div className="col-span-2 grid content-start gap-1.5 md:col-span-1">
           <Label htmlFor={`${id}-show`}>{C.showLabel}</Label>
           <Select
@@ -139,7 +153,7 @@ export function InventorySearchForm({
         </div>
       </div>
       <p id={`${id}-hint`} className="text-muted-foreground text-sm">
-        {C.searchHint}
+        {secondGroup ? C.searchHint : C.searchHintSingle}
       </p>
     </form>
   )

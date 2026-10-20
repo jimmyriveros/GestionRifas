@@ -6,7 +6,6 @@ import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
-import { TicketNumberInput } from '@/components/form/TicketNumberInput'
 import { CompactActionSlot } from '@/components/layout/CompactHeader'
 import { Button } from '@/components/ui/button'
 import {
@@ -31,10 +30,12 @@ import { assignInventoryTickets, recoverInventoryTickets } from '@/features/inve
 import { INVENTORY_COPY } from '@/features/inventory/copy'
 import type { TicketCustody } from '@/features/inventory/rules'
 import type { TicketInventoryStatus } from '@/lib/constants'
+import { ticketNumbersProblem, type RaffleNumberFormat } from '@/lib/ticket-number-format'
 
 import { approveTickets, cancelTicket, reassignTicketSeller, updateTicketNumbers } from '../actions'
 import { cancelTicketSchema, updateTicketNumbersSchema } from '../schemas'
 import { bulkDeleteTickets } from '../selection/actions'
+import { TicketNumberFields, ticketNumbersHelp } from './TicketNumberFields'
 
 /**
  * Lo UNICO que estas acciones necesitan de la boleta (D-198). Es un componente
@@ -50,6 +51,8 @@ export type TicketActionsTicket = {
   sellerId: string | null
   /** Quien la tiene: decide que acciones de inventario se ofrecen (D-257). */
   custody: TicketCustody
+  /** D-261: cuantos numeros pide la boleta y con cuantas cifras. */
+  numberFormat?: RaffleNumberFormat
 }
 
 type TicketActionsProps = {
@@ -118,6 +121,14 @@ export function TicketActions({ ticket, sellers }: TicketActionsProps) {
     if (!parsed.success) {
       setNumbersError(parsed.error.issues[0]?.message ?? 'Revisa los números.')
       return
+    }
+    // D-261: las cifras exactas de la rifa, con la frase de la base.
+    if (ticket.numberFormat) {
+      const problem = ticketNumbersProblem(ticket.numberFormat, daily, weekly || null, true)
+      if (problem) {
+        setNumbersError(problem)
+        return
+      }
     }
     setNumbersError(null)
 
@@ -324,9 +335,7 @@ export function TicketActions({ ticket, sellers }: TicketActionsProps) {
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Editar números</DialogTitle>
-            <DialogDescription>
-              Entre 1 y 4 dígitos. Los ceros iniciales importan: 007 no es lo mismo que 7.
-            </DialogDescription>
+            <DialogDescription>{ticketNumbersHelp(ticket.numberFormat)}</DialogDescription>
           </DialogHeader>
 
           {numbersError ? (
@@ -338,16 +347,12 @@ export function TicketActions({ ticket, sellers }: TicketActionsProps) {
             </p>
           ) : null}
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="daily-number">Número diario</Label>
-              <TicketNumberInput id="daily-number" value={daily} onChange={setDaily} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="weekly-number">Número semanal</Label>
-              <TicketNumberInput id="weekly-number" value={weekly} onChange={setWeekly} />
-            </div>
-          </div>
+          <TicketNumberFields
+            format={ticket.numberFormat}
+            values={{ daily, weekly }}
+            onChange={(slot, value) => (slot === 'daily_number' ? setDaily(value) : setWeekly(value))}
+            idPrefix="ticket-number"
+          />
 
           <DialogFooter>
             <Button

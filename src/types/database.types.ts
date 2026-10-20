@@ -1909,10 +1909,15 @@ export type Database = {
           currency: string
           description: string | null
           end_date: string
+          first_group_digits: number
+          first_group_name: string
           id: string
           name: string
+          number_group_count: number
           organization_id: string
           prize_mode: Database["public"]["Enums"]["raffle_prize_mode"]
+          second_group_digits: number | null
+          second_group_name: string | null
           short_code: string
           start_date: string
           status: Database["public"]["Enums"]["raffle_status"]
@@ -1928,10 +1933,15 @@ export type Database = {
           currency?: string
           description?: string | null
           end_date: string
+          first_group_digits?: number
+          first_group_name?: string
           id?: string
           name: string
+          number_group_count?: number
           organization_id: string
           prize_mode?: Database["public"]["Enums"]["raffle_prize_mode"]
+          second_group_digits?: number | null
+          second_group_name?: string | null
           short_code?: string
           start_date: string
           status?: Database["public"]["Enums"]["raffle_status"]
@@ -1947,10 +1957,15 @@ export type Database = {
           currency?: string
           description?: string | null
           end_date?: string
+          first_group_digits?: number
+          first_group_name?: string
           id?: string
           name?: string
+          number_group_count?: number
           organization_id?: string
           prize_mode?: Database["public"]["Enums"]["raffle_prize_mode"]
+          second_group_digits?: number | null
+          second_group_name?: string | null
           short_code?: string
           start_date?: string
           status?: Database["public"]["Enums"]["raffle_status"]
@@ -2582,8 +2597,8 @@ export type Database = {
           status: string
           total_count: number
           updated_at: string
-          weekly_from: string
-          weekly_to: string
+          weekly_from: string | null
+          weekly_to: string | null
         }
         Insert: {
           completed_at?: string | null
@@ -2602,8 +2617,8 @@ export type Database = {
           status?: string
           total_count: number
           updated_at?: string
-          weekly_from: string
-          weekly_to: string
+          weekly_from?: string | null
+          weekly_to?: string | null
         }
         Update: {
           completed_at?: string | null
@@ -2622,8 +2637,8 @@ export type Database = {
           status?: string
           total_count?: number
           updated_at?: string
-          weekly_from?: string
-          weekly_to?: string
+          weekly_from?: string | null
+          weekly_to?: string | null
         }
         Relationships: [
           {
@@ -2724,6 +2739,7 @@ export type Database = {
           id: string
           internal_code: string
           inventory_status: Database["public"]["Enums"]["ticket_inventory_status"]
+          number_group_count: number
           organization_id: string
           paid_amount: number
           payment_status:
@@ -2754,6 +2770,7 @@ export type Database = {
           id?: string
           internal_code?: string
           inventory_status?: Database["public"]["Enums"]["ticket_inventory_status"]
+          number_group_count?: number
           organization_id: string
           paid_amount?: number
           payment_status?:
@@ -2784,6 +2801,7 @@ export type Database = {
           id?: string
           internal_code?: string
           inventory_status?: Database["public"]["Enums"]["ticket_inventory_status"]
+          number_group_count?: number
           organization_id?: string
           paid_amount?: number
           payment_status?:
@@ -3558,8 +3576,20 @@ export type Database = {
           run_id: string
           status: string
           total_count: number
-          weekly_from: string
-          weekly_to: string
+          weekly_from: string | null
+          weekly_to: string | null
+        }[]
+      }
+      admin_raffle_nonconforming_tickets: {
+        Args: { p_limit?: number; p_offset?: number; p_raffle_id: string }
+        Returns: {
+          daily_number: string | null
+          internal_code: string
+          inventory_status: Database["public"]["Enums"]["ticket_inventory_status"]
+          problem: string
+          ticket_id: string
+          total_count: number
+          weekly_number: string | null
         }[]
       }
       admin_recover_inventory_tickets: {
@@ -3587,8 +3617,8 @@ export type Database = {
           run_id: string
           status: string
           total_count: number
-          weekly_from: string
-          weekly_to: string
+          weekly_from: string | null
+          weekly_to: string | null
         }[]
       }
       admin_ticket_bulk_eligibility: {
@@ -3681,8 +3711,8 @@ export type Database = {
           raffle_short_code: string
           status: string
           total_count: number
-          weekly_from: string
-          weekly_to: string
+          weekly_from: string | null
+          weekly_to: string | null
         }[]
       }
       admin_ticket_inventory: {
@@ -4278,7 +4308,12 @@ export type Database = {
         Args: { p_slug: string }
         Returns: {
           available_count: number
+          first_group_digits: number
+          first_group_name: string
+          number_group_count: number
           raffle_name: string
+          second_group_digits: number | null
+          second_group_name: string | null
           seller_alias: string
           seller_name: string
           taken_count: number
@@ -5861,7 +5896,7 @@ export type Database = {
       payment_reminder_status: "active" | "paused" | "archived"
       push_outbox_status: "queued" | "sending" | "sent" | "failed"
       raffle_prize_category: "main" | "daily" | "weekly" | "special"
-      raffle_prize_digits: "four" | "last_three"
+      raffle_prize_digits: "four" | "last_three" | "last_two"
       raffle_prize_lottery_mode: "corresponding" | "fixed"
       raffle_prize_mode: "legacy" | "configurable"
       raffle_prize_reward_mode: "fixed" | "winner_choice"
@@ -6068,7 +6103,7 @@ export const Constants = {
       payment_reminder_status: ["active", "paused", "archived"],
       push_outbox_status: ["queued", "sending", "sent", "failed"],
       raffle_prize_category: ["main", "daily", "weekly", "special"],
-      raffle_prize_digits: ["four", "last_three"],
+      raffle_prize_digits: ["four", "last_three", "last_two"],
       raffle_prize_lottery_mode: ["corresponding", "fixed"],
       raffle_prize_mode: ["legacy", "configurable"],
       raffle_prize_reward_mode: ["fixed", "winner_choice"],

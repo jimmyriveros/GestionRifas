@@ -208,6 +208,9 @@ const CHECKS: Check[] = [
               'raffle_hold_settings_for', 'return_ticket_hold', 'sell_ticket_hold',
               'seller_inventory_summary', 'seller_inventory_tickets',
               'seller_ticket_holds', 'set_raffle_hold_settings', 'take_ticket_hold',
+              -- 0084 (D-261): las boletas que no tienen el formato de su rifa.
+              -- Solo el personal obtiene filas y solo la lista blanca de D-198
+              'admin_raffle_nonconforming_tickets',
               -- Usadas por las POLITICAS de RLS: sin EXECUTE no se lee nada
               'current_org_ids', 'current_profile_id', 'current_profile_leads_team',
               'current_staff_org_ids', 'current_team_seller_ids', 'has_org_role',
@@ -473,6 +476,43 @@ const CHECKS: Check[] = [
             and (select count(*) from pg_proc q
                   where q.pronamespace = p.pronamespace and q.proname = p.proname) = 1`,
     esperado: 2,
+  },
+  {
+    // 0084 (D-261): los numeros de la boleta los define su rifa. Las dos
+    // guardas existen, la unicidad de un solo numero es un indice UNICO parcial
+    // —no una regla que dejaria pasar nulos— y ninguna de las funciones puras de
+    // la regla es ejecutable desde una sesion. Antes de la 0084 falla a proposito.
+    nombre: 'Los grupos de numeros de cada rifa y su formato exacto (0084)',
+    sql: `select x from (
+            select 'disparador ' || t.tgname as x
+              from pg_trigger t join pg_class c on c.oid = t.tgrelid
+             where c.relname in ('raffles', 'tickets')
+               and t.tgname in ('raffles_guard_number_groups', 'tickets_enforce_number_format')
+               and not t.tgisinternal
+            union all
+            select 'indice ' || i.indexname
+              from pg_indexes i
+             where i.schemaname = 'public' and i.tablename = 'tickets'
+               and i.indexname = 'tickets_single_group_unique'
+               and i.indexdef like 'CREATE UNIQUE INDEX%WHERE (number_group_count = 1)%'
+            union all
+            select 'funciones puras cerradas'
+             where not exists (
+               select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                where n.nspname = 'public'
+                  and p.proname in ('ticket_numbers_problem', 'raffle_number_groups_problem',
+                                    'raffle_ticket_numbers_problem', 'raffle_prize_digits_count',
+                                    'ticket_generation_group_range_problem',
+                                    'ticket_generation_padded_ranges',
+                                    'tickets_enforce_number_format', 'raffles_guard_number_groups')
+                  and (has_function_privilege('authenticated', p.oid, 'EXECUTE')
+                       or has_function_privilege('anon', p.oid, 'EXECUTE'))
+             )
+            union all
+            select 'last_two'
+             where 'last_two' = any (enum_range(null::raffle_prize_digits)::text[])
+          ) s`,
+    esperado: 5,
   },
   {
     // 0077 (D-220, I-157): R999 -> R1000, sin recortar. Y la funcion del

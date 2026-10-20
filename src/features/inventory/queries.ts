@@ -1,7 +1,9 @@
 import 'server-only'
 
+import { listRaffleNumberFormats } from '@/features/raffles/number-formats'
 import { PAGE_SIZE } from '@/lib/constants'
 import { createClient } from '@/lib/supabase/server'
+import type { RaffleNumberFormat } from '@/lib/ticket-number-format'
 
 import { parseAvailability, type InventoryAvailability } from './rules'
 
@@ -23,8 +25,9 @@ export type GenerationRun = {
   raffleShortCode: string
   dailyFrom: string
   dailyTo: string
-  weeklyFrom: string
-  weeklyTo: string
+  /** `null` en una rifa de un solo número (D-261). */
+  weeklyFrom: string | null
+  weeklyTo: string | null
   totalCount: number
   processedCount: number
   createdCount: number
@@ -34,6 +37,8 @@ export type GenerationRun = {
   createdByName: string | null
   createdAt: string
   completedAt: string | null
+  /** D-261: los números de su rifa, para nombrar sus rangos. */
+  numberFormat?: RaffleNumberFormat
 }
 
 type RunRow = {
@@ -43,8 +48,8 @@ type RunRow = {
   raffle_short_code: string
   daily_from: string
   daily_to: string
-  weekly_from: string
-  weekly_to: string
+  weekly_from: string | null
+  weekly_to: string | null
   total_count: number
   processed_count: number
   created_count: number
@@ -86,7 +91,11 @@ export async function listGenerationRuns(raffleId?: string, limit = 20): Promise
     p_limit: limit,
   })
   if (error) throw error
-  return ((data ?? []) as RunRow[]).map(mapRun)
+  const formats = await listRaffleNumberFormats()
+  return ((data ?? []) as RunRow[]).map((row) => ({
+    ...mapRun(row),
+    numberFormat: formats.get(row.raffle_id),
+  }))
 }
 
 /** Una generacion, o `null` si no existe o no es de la organizacion de quien pregunta. */
@@ -98,13 +107,16 @@ export async function getGenerationRun(runId: string): Promise<GenerationRun | n
   })
   if (error) throw error
   const row = (data ?? [])[0] as RunRow | undefined
-  return row ? mapRun(row) : null
+  if (!row) return null
+  const formats = await listRaffleNumberFormats()
+  return { ...mapRun(row), numberFormat: formats.get(row.raffle_id) }
 }
 
 export type GenerationExistingItem = {
   ticketId: string
   dailyNumber: string
-  weeklyNumber: string
+  /** `null` en una rifa de un solo número (D-261). */
+  weeklyNumber: string | null
   inventoryStatus: string
   otherGeneration: boolean
 }
@@ -215,7 +227,8 @@ export type SellerInventoryItem = {
   /** `null` para lo ajeno: la base no lo devuelve (BR-I21). */
   ticketId: string | null
   dailyNumber: string
-  weeklyNumber: string
+  /** `null` en una rifa de un solo número (D-261). */
+  weeklyNumber: string | null
   availability: InventoryAvailability
   holdId: string | null
   holdExpiresAt: string | null
@@ -281,7 +294,8 @@ export type SellerTicketHold = {
   ticketId: string
   raffleId: string
   dailyNumber: string
-  weeklyNumber: string
+  /** `null` en una rifa de un solo número (D-261). */
+  weeklyNumber: string | null
   startedAt: string
   expiresAt: string
   extended: boolean
@@ -290,6 +304,8 @@ export type SellerTicketHold = {
   minSalePrice: number
   /** La hora de la base al leer: la cuenta atras no se fia del reloj del telefono. */
   serverNow: string
+  /** D-261: los números de su rifa, para nombrarlos. */
+  numberFormat?: RaffleNumberFormat
 }
 
 export async function listSellerTicketHolds(raffleId?: string): Promise<SellerTicketHold[]> {
@@ -299,7 +315,9 @@ export async function listSellerTicketHolds(raffleId?: string): Promise<SellerTi
     raffleId ? { p_raffle_id: raffleId } : {},
   )
   if (error) throw error
+  const formats = await listRaffleNumberFormats()
   return (data ?? []).map((row) => ({
+    numberFormat: formats.get(row.raffle_id),
     holdId: row.hold_id,
     ticketId: row.ticket_id,
     raffleId: row.raffle_id,

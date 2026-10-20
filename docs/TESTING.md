@@ -1,6 +1,8 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.48 · **Actualizado:** 2026-10-20 (§4.19, D-260, **solo en local**: la suite de volumen pasa de 4 a 8 —la
+- **Versión:** 2.49 · **Actualizado:** 2026-10-20, más tarde (**§4.20 nueva**, D-261, **solo en local**: los números
+  de cada rifa —34 pruebas de base, 28 unitarias y 5 E2E nuevas— y las suites que escribían números cortos en rifas de
+  cuatro cifras, adaptadas; §4.19 al día). Antes, ese mismo día (§4.19, D-260, **solo en local**: la suite de volumen pasa de 4 a 8 —la
   estadística que deja el generador, lotes de 10 a 1.000 a un vendedor con equipo justo después de generar, un lote
   cortado, su reintento y uno con una boleta apartada— y **controla la estadística** apagando el análisis automático de
   `tickets` mientras corre). Antes, 2026-10-19, por la noche (§4.19, D-259: **cómo se ensaya una migración con la
@@ -1596,8 +1598,9 @@ sonda en un perfil temporal (`TEST_RESULTS`, «D-255»), no en la batería.
 | `tests/e2e/inventario-comun.spec.ts` | **6** (escritorio, en serie) | El Dueño genera desde «Crear en lote» —con la vista previa y sin repetir lo que ya existe—, entrega un lote y lo recupera; el Administrador ve los apartados y no los cambia; el vendedor aparta viendo los dos números, pide los 30 minutos, devuelve, vuelve a apartar y vende; **libera esa venta y la boleta vuelve al inventario común**, con el aviso antes de confirmar y la salida a «Mis boletas» (D-258); otro vendedor ve «No disponible» y el Dueño, quién la tiene |
 | `tests/e2e/inventario-comun-movil.spec.ts` | **2** (móvil, en serie) | El Dueño genera desde el teléfono y el vendedor llega desde «Mis boletas», aparta y vende, con las tres acciones del apartado dentro de la pantalla y sin desbordar |
 
-**Cómo no se pisan con las demás suites.** Todo ocurre en la rifa del seed con números de **tres** cifras —las demás
-escriben cuatro, y «900» no es «0900» (BR-N03)— y un primer número sorteado. `purgeCommonInventory` (`tests/e2e/db-setup.ts`)
+**Cómo no se pisan con las demás suites.** Todo ocurre en la rifa del seed, que desde D-261 tiene dos números de
+**cuatro** cifras: el diario se sortea entre 1000 y 8999 y el semanal se **escribe** «3» y «4» (en el teléfono, «5» y «6»)
+y se guarda «0003» y «0004», que es lo que prueba el generador. Hasta D-261 se usaban números de tres cifras. `purgeCommonInventory` (`tests/e2e/db-setup.ts`)
 borra las boletas de sus generaciones, sus apartados, sus ventas, los clientes que crearon, la configuración de los
 apartados que cambiaron y su bitácora; `purgeTestRaffles` y `purgeSellers` se ampliaron para no fallar si una prueba
 futura deja apartados o generaciones.
@@ -1614,6 +1617,25 @@ sondas que crean, venden y leen boletas como `authenticated`, cada operación en
 sigue comparando 0 filas—; y un proxy TCP que da a la CLI 90–200 ms de ida y vuelta. Las herramientas, fuera de Git, en
 `build/publicacion-inventario/`, y las órdenes en `RUNBOOK` §13.3. No es una suite: se ejecuta al preparar una
 publicación con cerrojos sobre tablas vivas.
+
+### 4.20 Los números de cada rifa (BR-N19..BR-N25, BR-J24..BR-J26; D-261, `0083` y `0084`)
+
+| Suite | Pruebas | Qué comprueba |
+|---|---|---|
+| `tests/db/raffle-number-groups.test.ts` | **34** | Las frases de los grupos, de los números y del rango de cada número, **iguales en SQL y en TypeScript**; la estructura creada por la sesión del Dueño y rechazada con su frase; que **no cambia** ni en borrador, ni con la service role, ni por SQL, mientras el nombre y el precio sí; uno y dos números con **todas** las combinaciones de 2, 3 y 4 cifras; los ceros de delante; que una rifa de un número no admite segundo —ni vacío, ni cero—; corregir, crear en lote, crear como vendedor y aprobar con la misma regla; la unicidad de un número aunque el segundo sea nulo, **con dos conexiones a la vez**, en otra rifa y con una anulada; el generador —un número de 0 a 5 en 0000…0005, dos anchos distintos, el rechazo sin recortar, el tope, la continuación, la solicitud y el bloque repetidos y lo que ya existía—; un lote de 1.000 nada más generar; vender, apartar y liberar una boleta de un número; lo que ya existía fuera de formato, sin tocar, que no se aprueba ni se vende, listado solo para el personal y corregible con su bitácora; el catálogo público con los nombres; premios que no usan un número que no existe ni más cifras; `last_two` con 5307 → 07 y no 7; **4 > 3 > 2** entre números y boletas de un cliente, los empates enteros, sin cruzar clientes, rifas ni sorteos, en una rifa de un número y con la defensa de la tabla de enlaces; y el aislamiento |
+| `tests/unit/ticket-number-format.test.ts` | **28** | Las reglas puras de la pantalla, los títulos y frases de cada número, los rangos del generador y las columnas del importador |
+| `tests/e2e/rifa-un-numero.spec.ts` | **5** (escritorio, en serie) | El Dueño crea una rifa de un número de tres cifras con su resumen, la edición solo lo lee, una boleta lleva ese número solo —«7» se rechaza con «escribe 007»—, el generador crea 008 y 009 y la lista nombra «Ver la boleta 008», y un premio no ofrece cuatro cifras |
+
+**Adaptadas, no reescritas.** Las suites que escribían números de menos cifras en rifas de cuatro —`tickets-numbering`,
+`ticket-search`, `lottery-results`, `raffle-prize-matching`, `common-inventory` y su volumen, y las E2E del inventario
+común— conservan lo que probaban: donde un número corto era el **dato** de la prueba —el motor comparando «46» con
+«0046», la búsqueda ordenando «123», «1239» y «9123»— se siembra **como una boleta de antes de la `0084`**, sin
+disparadores, que es la única forma de que exista; donde solo era un número cualquiera, se escribe con sus cifras, o la
+rifa de la prueba se crea con las cifras que la prueba usa (`common-inventory` en 2+2, su volumen en 4+2). Crear una
+rifa por la interfaz pasa por `submitNewRaffle` (`tests/e2e/fixtures.ts`), que confirma el resumen.
+
+**Lo que no se automatiza.** El ensayo de cerrojos de la `0084` sobre una copia de producción con su latencia: es parte
+de revisar la publicación (I-216).
 
 ## 5. Pruebas unitarias clave
 

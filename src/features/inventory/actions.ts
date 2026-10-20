@@ -5,12 +5,14 @@ import { revalidatePath } from 'next/cache'
 import type { ActionResultWith } from '@/lib/action-result'
 import { authorizeAction, authorizeCapability } from '@/lib/auth/guards'
 import { mapPgError } from '@/lib/errors'
+import { numberFormatFromRow, RAFFLE_NUMBER_FORMAT_COLUMNS } from '@/lib/ticket-number-format'
 import { createClient } from '@/lib/supabase/server'
 
 import { INVENTORY_COPY } from './copy'
 import {
   assignInventorySchema,
   generationChunkSchema,
+  generationRangesProblem,
   generationPreviewSchema,
   generationStartSchema,
   holdIdSchema,
@@ -55,6 +57,23 @@ export type GenerationPreview = {
   inProgressRunId: string | null
 }
 
+/**
+ * Los rangos contra los números de LA rifa (D-261), con las frases de la base.
+ * Una rifa que no aparece lo dice la función de la base, con su frase.
+ */
+async function rangesProblemFor(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  v: { raffleId: string; dailyFrom: string; dailyTo: string; weeklyFrom: string; weeklyTo: string },
+): Promise<string | null> {
+  const { data } = await supabase
+    .from('raffles')
+    .select(RAFFLE_NUMBER_FORMAT_COLUMNS)
+    .eq('id', v.raffleId)
+    .maybeSingle()
+  if (!data) return null
+  return generationRangesProblem(numberFormatFromRow(data).groups, v)?.message ?? null
+}
+
 /** Cuantas combinaciones y cuantas ya existen. No escribe nada. */
 export async function previewTicketGeneration(
   input: unknown,
@@ -67,6 +86,8 @@ export async function previewTicketGeneration(
   const v = parsed.data
 
   const supabase = await createClient()
+  const problem = await rangesProblemFor(supabase, v)
+  if (problem) return { error: problem }
   const { data, error } = await supabase.rpc('admin_ticket_generation_preview', {
     p_raffle_id: v.raffleId,
     p_daily_from: v.dailyFrom,
@@ -140,6 +161,8 @@ export async function startTicketGeneration(
   const v = parsed.data
 
   const supabase = await createClient()
+  const problem = await rangesProblemFor(supabase, v)
+  if (problem) return { error: problem }
   const { data, error } = await supabase.rpc('admin_start_ticket_generation', {
     p_raffle_id: v.raffleId,
     p_daily_from: v.dailyFrom,

@@ -536,6 +536,9 @@ describe('BR-Q02 lo que devuelve la proyeccion administrativa es una lista blanc
       'admin_prize_award_totals',
       'admin_prize_awards',
       'admin_process_ticket_generation',
+      // 0084 (D-261): las boletas sin el formato de su rifa: números, código
+      // interno, estado y la frase del problema. Nada de la cartera.
+      'admin_raffle_nonconforming_tickets',
       'admin_recover_inventory_tickets',
       'admin_start_ticket_generation',
       'admin_ticket_bulk_eligibility',
@@ -1194,7 +1197,8 @@ describe('BR-Q03 el inventario sigue siendo del personal', () => {
       p_weekly_number: cambiado!.weekly,
     })
     expect(letras.error).not.toBeNull()
-    expect(letras.error!.message).toMatch(/entre 1 y 4 dígitos/i)
+    // D-261: la frase nombra el número de la rifa («Diario») y dice qué escribir.
+    expect(letras.error!.message).toBe('El número «Diario» lleva solo cifras, sin letras ni símbolos.')
   })
 
   it('crea una boleta sin venta con su propio id, sin poder leerla de vuelta', async () => {

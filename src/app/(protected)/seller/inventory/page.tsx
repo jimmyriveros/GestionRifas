@@ -16,6 +16,7 @@ import {
   listSellerInventoryTickets,
   listSellerTicketHolds,
 } from '@/features/inventory/queries'
+import { listRaffleNumberFormats } from '@/features/raffles/number-formats'
 import { inventorySearchSchema } from '@/features/inventory/schemas'
 import { getWhatsappSettings } from '@/features/whatsapp/queries'
 import { cn } from '@/lib/utils'
@@ -81,7 +82,7 @@ export default async function SellerInventoryPage({
   const show = search.show ?? 'free'
   const searching = daily !== '' || weekly !== ''
 
-  const [holds, results, clients, whatsappSettings] = await Promise.all([
+  const [holds, results, clients, whatsappSettings, formats] = await Promise.all([
     listSellerTicketHolds(raffle.raffleId),
     listSellerInventoryTickets({
       raffleId: raffle.raffleId,
@@ -92,7 +93,10 @@ export default async function SellerInventoryPage({
     }),
     listClientOptions(),
     getWhatsappSettings(),
+    listRaffleNumberFormats(),
   ])
+  // D-261: los números de ESTA rifa, para el buscador y los resultados.
+  const numberFormat = formats.get(raffle.raffleId)
 
   const capReached = holds.length >= raffle.maxActivePerSeller
 
@@ -153,6 +157,7 @@ export default async function SellerInventoryPage({
           daily={daily}
           weekly={weekly}
           show={show}
+          numberFormat={numberFormat}
         />
 
         {results.total === 0 ? (
@@ -176,6 +181,7 @@ export default async function SellerInventoryPage({
               rows={results.rows}
               durationMinutes={raffle.durationMinutes}
               capReached={capReached}
+              numberFormat={numberFormat}
             />
             <DataTablePagination
               total={results.total}

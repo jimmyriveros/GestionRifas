@@ -39,7 +39,13 @@ export function GenerationRunsList({ runs }: { runs: GenerationRun[] }) {
                 </StatusBadge>
               </div>
               <p className="text-muted-foreground font-mono text-sm tabular-nums">
-                {C.runRanges(run.dailyFrom, run.dailyTo, run.weeklyFrom, run.weeklyTo)}
+                {C.runRanges(
+                  run.numberFormat?.groups.map((group) => group.name) ?? [],
+                  run.dailyFrom,
+                  run.dailyTo,
+                  run.weeklyFrom,
+                  run.weeklyTo,
+                )}
               </p>
               <p className="text-muted-foreground text-xs">
                 {C.runCounts(run.processedCount, run.totalCount, run.createdCount)} ·{' '}

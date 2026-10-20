@@ -69,6 +69,7 @@ export default async function GenerateTicketsPage({
             id: raffle.id,
             label: `${raffle.shortCode} — ${raffle.name}`,
             name: raffle.name,
+            numberFormat: raffle.numberFormat,
           }))}
           defaultRaffleId={raffleId}
         />

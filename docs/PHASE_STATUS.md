@@ -3,7 +3,32 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-10-20 — **I-214, SOLO EN LOCAL: la generación por rangos deja al día la estadística de
+- **Actualizado:** 2026-10-20, más tarde — **D-261, SOLO EN LOCAL: los números de cada boleta los define su rifa**
+  (migraciones `0083` y `0084`; nada publicado, empujado ni cambiado en producción). Encargo del dueño, que amplía el
+  inventario común; sin fase ni etiqueta nuevas. Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** al crear una rifa, el Dueño o el Administrador eligen si cada boleta lleva **uno o dos**
+  números, su nombre y sus cifras exactas (2, 3 o 4), revisan un resumen y confirman; después no cambia. Cada boleta
+  tiene exactamente los números de su rifa, con sus ceros, en la creación manual, en lote, la importación, la edición, la
+  aprobación, el generador por rangos —que pone el ancho de la rifa—, el inventario común y la API. Los nombres se ven en
+  los dos portales, el catálogo, WhatsApp, premios, reportes y CSV; una boleta de un número se escribe con ese número
+  solo. Los premios eligen el número de la rifa con el que juegan, comparan como mucho sus cifras y pueden comparar las
+  **dos últimas**; el motor aplica **4 > 3 > 2** por cliente, rifa y resultado. Las rifas existentes, Diario 4 + Semanal 4,
+  sin cambiar datos; el personal ve en la ficha de la rifa las boletas que ya existían fuera de formato.
+  **(2) Pruebas:** unitarias ✅ 2.267/2.267; `test:db` ✅ **1.658 + 1 omitida** sobre una base recién sembrada (34
+  nuevas, más las suites adaptadas; volumen 8/8); lint y tipos ✅; E2E **1.075/1.077** en 59,8 min sobre una base recién sembrada; los 2 fallos, explicados: `pausa-publicacion.spec.ts:185` lee las migraciones **del commit** (`git ls-tree HEAD`) y la `0083` y la `0084` todavía no estaban en ninguno —se repite después del commit—, y `ventas-por-fecha.spec.ts:163` es I-090, que depende del orden de la suite completa; `npm run verify` ✅. Errores encontrados y corregidos:
+  el `ON CONFLICT` ambiguo del generador, la llamada por candidata en el motor, la nota de reversión de la `0083`, un
+  `useMemo` rechazado por el compilador y los rótulos «Diario» donde iba «Número diario». Detalle en `TEST_RESULTS`,
+  «D-261».
+  **(3) Migraciones:** `0083`, el valor `last_two` de `raffle_prize_digits`, sola; `0084`, la estructura de cada
+  rifa, el formato y la unicidad en `tickets`, el generador, los premios, el motor, el catálogo y la auditoría. Local,
+  `0001`–`0084`; producción, `0001`–`0080`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** **I-215**, 14 boletas fuera de formato en la base de revisión del dueño —12 de prueba y
+  2 del seed antiguo—, intactas, para que decida; **I-216**, la preparación de la publicación **no está vigente** hasta
+  incorporar la `0083` y la `0084` y ensayar sus cerrojos; **I-210**, el plan antes de la primera generación grande.
+  **(6) Antes de empezar:** leer D-261, I-215 e I-216; no ejecutar `RUNBOOK` §13 tal como está; ejecutar las E2E sobre
+  una base recién sembrada, nunca justo después de `test:db`.
+- **Antes:** 2026-10-20 — **I-214, SOLO EN LOCAL: la generación por rangos deja al día la estadística de
   `tickets` (D-260)**, dentro de la `0081` (nada publicado, empujado ni leído en producción). Encargo de la sesión que
   prepara la publicación de D-257, D-258 e I-211, con las condiciones del dueño; sin fase ni etiqueta nuevas. Los seis
   puntos de `CLAUDE.md` §34.3:

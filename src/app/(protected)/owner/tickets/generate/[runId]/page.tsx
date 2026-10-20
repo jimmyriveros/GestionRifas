@@ -56,7 +56,13 @@ export default async function GenerationRunPage({
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center gap-2">
           <CardTitle className="font-mono text-base tabular-nums">
-            {C.runRanges(run.dailyFrom, run.dailyTo, run.weeklyFrom, run.weeklyTo)}
+            {C.runRanges(
+              run.numberFormat?.groups.map((group) => group.name) ?? [],
+              run.dailyFrom,
+              run.dailyTo,
+              run.weeklyFrom,
+              run.weeklyTo,
+            )}
           </CardTitle>
           <StatusBadge tone={run.status === 'completed' ? 'success' : 'warning'}>
             {run.status === 'completed' ? C.runCompleted : C.runInProgress}
@@ -126,7 +132,11 @@ export default async function GenerationRunPage({
                   className="flex flex-wrap items-center justify-between gap-3 p-3"
                 >
                   <TicketNumbersCell
-                    ticket={{ dailyNumber: row.dailyNumber, weeklyNumber: row.weeklyNumber }}
+                    ticket={{
+                      dailyNumber: row.dailyNumber,
+                      weeklyNumber: row.weeklyNumber,
+                      numberFormat: run.numberFormat,
+                    }}
                     href={`/owner/tickets/${row.ticketId}`}
                   />
                   <div className="flex flex-wrap items-center gap-2">

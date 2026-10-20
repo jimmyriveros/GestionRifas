@@ -1,6 +1,8 @@
 # ARQUITECTURA
 
-- **Versión:** 1.55 · **Estado:** implementado · **Actualizado:** 2026-10-19, más tarde (§8.33: liberar lo vendido
+- **Versión:** 1.56 · **Estado:** implementado · **Actualizado:** 2026-10-20 (**§8.34 nueva**: los números de cada
+  rifa —`lib/ticket-number-format.ts`, el mapa de formatos que cada página carga una vez y lo que cambia en las
+  pantallas—, D-261, **solo en local**). Antes, 2026-10-19, más tarde (§8.33: liberar lo vendido
   desde un apartado lo devuelve al inventario común y la pantalla sale a «Mis boletas» —D-258, **solo en local**—).
   Antes, ese mismo día (§5, §6 y **§8.33 nueva**: el módulo
   `features/inventory/`, las rutas `/owner/tickets/generate`, `/owner/tickets/generate/[runId]` y `/seller/inventory`
@@ -2542,6 +2544,28 @@ sus cuatro (D-106). En el teléfono se llega desde el menú de usuario y desde e
 —`tickets_select` solo enseña las propias, así que si ya no aparece, volvió al inventario común—. Entonces el diálogo
 sale a «Mis boletas» en vez de refrescar un detalle que ya no se podría abrir; si esa lectura falla (`null`), usa lo
 que sabía al abrirse.
+
+### 8.34 Los números de cada rifa: una ranura, un nombre y un mapa por página (D-261)
+
+**La identidad es la ranura.** El primer número vive en `tickets.daily_number` y el segundo en `weekly_number`, las
+mismas ranuras de `lottery_match_field`, del motor y de los premios. El nombre que el dueño eligió solo se pinta: nada
+decide por él. Por eso no se renombró ninguna columna ni ninguna función.
+
+| Pieza | Qué hace | Quién la usa |
+|---|---|---|
+| `src/lib/ticket-number-format.ts` | El tipo `RaffleNumberFormat`, `LEGACY_NUMBER_FORMAT` (Diario 4 + Semanal 4), `numberFormatFromRow` y las reglas puras con las MISMAS frases que la base: `numberGroupsProblem` y `ticketNumbersProblem`. Y cómo se nombra un número: `numberGroupTitle`, `numberGroupPhrase`, `numberGroupDescription`, `numberFormatLegend` | Formularios, acciones, listas, catálogo, premios, generador, importador. Puro: lo importa también el navegador |
+| `src/features/raffles/number-formats.ts` (`server-only`) | `listRaffleNumberFormats`: el mapa rifa → formato de la organización, **una consulta por petición** (`cache` de React), y `withNumberFormat`, que lo adjunta a cada fila | Las páginas y consultas que listan boletas de varias rifas. Sin consultas por fila (§10) |
+| `src/features/raffles/number-groups.ts` | El formulario de la rifa: valores por omisión, de formulario a fila y a formato, y todos sus textos | `RaffleForm` y `RaffleNumberGroupsField` |
+| `ticketLabel(numbers, groupCount?)` (`lib/tickets.ts`) | Con un número, solo ese; con dos, «d / w». Sin `groupCount`, una boleta sin segundo número se nombra por el primero | Toda pantalla que nombra una boleta |
+| `TicketNumberFields` (`features/tickets/components/`) | Un campo por número, con su título y su tope de cifras | Corregir números (los dos portales) |
+
+**La base es la frontera.** El formato exacto lo valida `tickets_enforce_number_format` en la tabla, y las acciones lo
+comprueban antes para dar la frase en el campo; la estructura de la rifa la protege `raffles_guard_number_groups`. La
+pantalla de editar la rifa enseña los números en solo lectura y ni siquiera manda esos campos.
+
+**Lo que no se adapta a propósito**: el comparador fijo de las rifas `legacy` y la transición de D-204, que solo existen
+para rifas de dos números de cuatro cifras; y la plantilla del importador de la rifa de siempre, que conserva las
+columnas de su Excel (`importColumns`, `UX_COPY_GUIDELINES` Anexo B).
 
 ## 9. Configuración regional
 

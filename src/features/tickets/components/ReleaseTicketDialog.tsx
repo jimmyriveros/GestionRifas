@@ -9,6 +9,11 @@ import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  LEGACY_NUMBER_FORMAT,
+  numberGroupTitle,
+  type RaffleNumberFormat,
+} from '@/lib/ticket-number-format'
 
 import { releaseTicket } from '../actions'
 import { releaseTicketSchema } from '../schemas'
@@ -19,6 +24,8 @@ type ReleaseTicketDialogProps = {
   ticketNumbers: string
   dailyNumber: string | null
   weeklyNumber: string | null
+  /** D-261: cada número con el nombre que le dio la rifa; con uno solo, una fila. */
+  numberFormat?: RaffleNumberFormat
   /** A quien pertenece HOY la boleta. Viaja al servidor como `expectedClientId`. */
   currentClientId: string
   currentClientName: string
@@ -50,6 +57,7 @@ export function ReleaseTicketDialog({
   ticketNumbers,
   dailyNumber,
   weeklyNumber,
+  numberFormat = LEGACY_NUMBER_FORMAT,
   currentClientId,
   currentClientName,
   returnsToCommon,
@@ -154,8 +162,14 @@ export function ReleaseTicketDialog({
           {/* Que boleta y de quien, delante de los ojos: quien confirma no tiene
               por que recordarlo de memoria ni volver a la pantalla de atras. */}
           <dl className="bg-muted/40 space-y-1 rounded-lg border px-3 py-2 text-sm">
-            <ReleaseDetail label="Número diario" value={dailyNumber ?? '—'} mono />
-            <ReleaseDetail label="Número semanal" value={weeklyNumber ?? '—'} mono />
+            {numberFormat.groups.map((group) => (
+              <ReleaseDetail
+                key={group.slot}
+                label={numberGroupTitle(group.name)}
+                value={(group.slot === 'daily_number' ? dailyNumber : weeklyNumber) ?? '—'}
+                mono
+              />
+            ))}
             <ReleaseDetail label="Cliente actual" value={currentClientName} />
           </dl>
 

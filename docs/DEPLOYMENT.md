@@ -1887,7 +1887,12 @@ SMTP, plantillas o variables de entorno.
 | La revisión del dueño, con su sesión | **Sin cambiar ninguna contraseña real.** **(1)** En `/login`: escribir, mostrar y ocultar, seguir escribiendo e ingresar con la contraseña a la vista; su gestor de contraseñas, si lo usa, tiene que rellenar el campo y, si lo ofrece, guardar. **(2)** En «Cambiar contraseña» (`/account/password`): escribir dos contraseñas **distintas** inventadas, mostrar cada una con su ojo —se mueven por separado— y pulsar «Cambiar contraseña»: sale «Las contraseñas no coinciden.» y las dos siguen a la vista; salir **sin** guardar. **(3)** Avisar al terminar, para leer los registros **dentro de la hora**. «Nueva contraseña» (`/reset-password`) es la misma pieza; abrirla sin un enlace de correo no aporta más |
 | Riesgo que queda | Sin comprobar con un gestor de contraseñas real, con una extensión que pinte su icono dentro del campo ni en Safari de iPhone. Si el JavaScript no llega, el ojo se queda desactivado, como «Ingresar» (I-204) |
 
-#### 3.3.j El inventario común: D-257, D-258, I-211, D-259 y D-260, con la `0081` y la `0082` — **PREPARADA Y ENSAYADA EN LOCAL, SIN AUTORIZAR**
+#### 3.3.j El inventario común: D-257, D-258, I-211, D-259 y D-260, con la `0081` y la `0082` — **NO VIGENTE desde el 2026-10-20: falta incorporar la `0083` y la `0084` (D-261, I-216)**
+
+> **La versión candidata es ahora la `0081`, la `0082`, la `0083` y la `0084` con el código de D-261.** Esta
+> preparación —su delta esperado y la rama `publicar/inventario-comun`— es la **candidata anterior** y no se publica:
+> la rama no lleva los números por rifa. Hay que rehacer el delta, ensayar los cerrojos de la `0084` sobre una copia
+> de producción y rehacer la rama desde la versión nueva (I-216). Nada de esto está autorizado.
 
 Encargo del dueño: integrar I-211, verificar el conjunto y preparar la publicación y la recuperación **sin publicar**.
 La autorización de empujar, migrar y desplegar es suya, y cada paso está en `RUNBOOK` §13.1 con la autorización que

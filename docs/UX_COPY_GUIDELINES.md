@@ -336,7 +336,12 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 |---|---|---|
 | Sorteo que agrupa las boletas | **Rifa** | Sorteo, campaña, evento |
 | Unidad que se vende | **Boleta** | Ticket, número, cupón |
-| Sus dos números | **Número diario** y **número semanal** | Combinación diaria/semanal, cifra |
+| Sus dos números | **Número diario** y **número semanal**; en una rifa que los nombró de otro modo, los suyos (D-261) | Combinación diaria/semanal, cifra |
+| Los números de la boleta de una rifa, cuando la rifa los define (D-261) | El **título** del número como rótulo —**«Número diario»**, **«Número mayor»**, y **«Número»** a secas si así lo llamó el dueño—; dentro de una frase, **«el número mayor»**; y entre comillas angulares cuando un aviso cita el nombre literal: «El número «Mayor» lleva exactamente 4 cifras» | Grupo, grupo de números, campo, slot, combinación |
+| En el formulario de la rifa, cada uno de esos números | **Primer número** y **Segundo número**; la sección, **«Números de cada boleta»**; la pregunta, **«¿Cuántos números tiene cada boleta?»**, con **Uno** y **Dos** (D-261) | Grupo 1, grupo 2, cantidad de grupos, estructura |
+| Cuántas cifras lleva un número | **Cifras**: «4 cifras (0000 a 9999)»; y en una línea, «Diario, de 4 cifras (0000 a 9999)» (D-261) | Dígitos, longitud, ancho, formato |
+| Las boletas que ya existían y no tienen las cifras de su rifa | **Boletas sin el formato de esta rifa** (D-261) | Inválidas, corruptas, heredadas, legacy |
+| Comparar las dos últimas cifras del resultado | **Últimas 2** en una columna estrecha; **Últimas dos cifras** donde cabe (D-261) | Terminación, cifras finales, dos cifras |
 | Los dos, en **la columna de una tabla o en una tarjeta**, donde se escriben juntos | **Boleta**, con la leyenda **«Diario · Semanal»** debajo (D-130) | Dos columnas separadas; «Núm. diario» y «Núm. semanal», que ya no existen |
 | Lo abonado de una boleta | **Abonado** | Pagado, recaudado, cobrado |
 | Lo que falta por cobrar de una boleta, **en la columna de una tabla larga** | **Falta** (D-130) | Debe, pendiente, restante |
@@ -394,7 +399,7 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Las boletas de una rifa que todavía no tiene ningún vendedor | **Inventario común** (D-257) | Bolsa, stock, pool, banco de boletas, inventario general |
 | Crear todas las combinaciones de un rango de números diarios y otro de semanales | **Generar por rangos**; cada vez, una **generación** (D-257) | Autogenerar, crear masivamente, «lote», que es escribir los números en «Crear en lote» |
 | Lo otro que ofrece «Crear en lote»: los números escritos a mano, hasta 1.000, para un vendedor | **Escribir los números** (D-257) | Manual, digitar, cargar |
-| Los dos extremos de un rango | **Desde** y **Hasta**, dentro de «Números diarios» y «Números semanales» | Inicio y fin, mínimo y máximo |
+| Los dos extremos de un rango | **Desde** y **Hasta**, dentro del título de cada número: «Número diario», «Número mayor» (D-261; antes, «Números diarios» y «Números semanales») | Inicio y fin, mínimo y máximo |
 | Devolver al inventario común boletas que un vendedor tiene sin vender | **Recuperar al inventario común** (D-257) | Devolver, quitar, retirar, revocar |
 | Tomar por un rato una boleta del inventario común para venderla | **Apartar**; el hecho, un **apartado** (D-257) | Reservar, separar, bloquear, tomar. En el catálogo **público** sigue prohibido: allí se **solicita** y no se aparta nada (Anexo C) |
 | Una boleta del inventario común que nadie tiene apartada | **Libre** (D-257) | **Disponible**, que es el estado de cualquier boleta sin cliente; suelta, abierta |
@@ -586,9 +591,48 @@ una de las veinticinco filas.
 > números se juntaron en una sola llamada «Boleta» —que cabe entera— con la leyenda «Diario ·
 > Semanal» debajo. La regla sigue vigente tal cual, y la paginación la sigue aplicando con «1 de 5».
 
-**Cómo se nombra una boleta en pantalla:** por sus **dos números**, «1234 / 5678» (BR-N11). El
+**Cómo se nombra una boleta en pantalla:** por sus **números**, «1234 / 5678» (BR-N11); la de una rifa de un solo
+número, por ese número, «387», sin «/» ni hueco (D-261). El
 **código interno** es información administrativa: aparece solo dentro del detalle de la boleta y
 nunca se ofrece como forma de buscar. Un texto que diga «busca por código» está mal.
+
+**Los números se llaman como los llamó la rifa** (D-261). El dueño decide al crear la rifa si cada boleta lleva uno o
+dos números, cómo se llama cada uno y cuántas cifras tiene. A partir de ahí la pantalla no inventa nombres: usa los
+suyos. Tres formas, según dónde va el nombre, y las tres salen de `lib/ticket-number-format.ts`:
+
+| Dónde | Cómo se escribe | Ejemplo |
+|---|---|---|
+| Rótulo de un campo, una caja, una columna o un desplegable | El título | «Número diario», «Número mayor», «Número» |
+| Dentro de una frase | En minúscula, con «número» delante | «el número mayor», «del número semanal» |
+| Un aviso que cita el nombre literal | Entre comillas angulares | «El número «Seco» lleva exactamente 2 cifras, y 123 tiene 3.» |
+| La leyenda de una lista y las tarjetas | Los nombres a secas, en orden (D-130) | «Diario · Semanal», «Mayor · Seco» |
+
+La rifa de siempre suena **exactamente igual que antes**: se llama «Diario» y «Semanal», y sus títulos son «Número
+diario» y «Número semanal». **«Grupo» es la palabra de la documentación, no de la pantalla**: el formulario dice
+«Primer número» y «Segundo número».
+
+**Antes de crear la rifa se resume y se dice que no cambia después.** Es lo único que el dueño no puede deducir del
+formulario, y es definitivo. El diálogo se titula **«Revisa los números de la boleta»**, enumera cada número
+—«Mayor, de 4 cifras (0000 a 9999)»— y dice la consecuencia: «Después de crear la rifa no podrás cambiar cuántos
+números tiene cada boleta, sus nombres ni sus cifras.». Los botones son **«Crear rifa»** y **«Volver»**. En la
+edición, la sección se lee y lo dice: «Los números de una rifa no se cambian después de crearla.»
+
+**Un error de cifras dice qué escribir.** «El número «Número» lleva exactamente 3 cifras: escribe 007.» y no «formato
+inválido»: los ceros de delante cuentan y **nada se rellena solo** (BR-N03), así que la salida es escribirlos. Con más
+cifras de las que caben, la frase dice cuántas tiene lo escrito. Son **las mismas frases en la pantalla y en la base**.
+
+**El generador dice el ancho con el número de la rifa**, porque es lo único que no se ve en el campo: «Cada número sale
+con las cifras de la rifa: «Diario» tiene 4, así que del 0 al 5 crea 0000, 0001, … 0005.». La vista previa enseña el
+**formato final**, con los ceros puestos.
+
+**El importador conserva las columnas del Excel de siempre.** En la rifa de siempre siguen siendo **«Premio semanal»** y
+**«Premio diario»** —son los nombres de las columnas del archivo, no términos de pantalla—; en otra rifa, los nombres
+de sus números.
+
+**Las boletas que ya existían fuera de formato se explican sin culpar a nadie.** El personal lee, en la ficha de la
+rifa, «Boletas sin el formato de esta rifa» y «Se crearon antes de que la rifa tuviera sus números definidos y no se
+cambiaron: no se pueden aprobar ni vender hasta que se corrijan.», con la salida: abrir cada una para corregir sus
+números o, si nunca se vendió, eliminarla. Quien intenta venderla lee cuál es y por qué.
 
 **Nombrar una boleta y titular una pantalla no son lo mismo** (D-126). El encabezado del detalle de
 una boleta dice **«Detalle boleta»**, a secas, en los dos portales. Decía «4593 / 8868» con
@@ -613,8 +657,9 @@ que de verdad está pasando: «Los números de una boleta tienen 4 cifras como m
 buscamos el teléfono del cliente». Un resultado que la persona no sabe explicar parece un fallo.
 
 **En el portal administrativo ese mismo buscador encuentra solo números** (D-198, BR-Q05). El personal
-no ve clientes, así que ahí se dice lo que sí sirve y nada más: con letras, **«Escribe solo el número
-diario o el semanal de la boleta.»**; con más de cuatro cifras, **«Los números de una boleta tienen 4
+no ve clientes, así que ahí se dice lo que sí sirve y nada más: con letras, **«Escribe solo uno de los
+números de la boleta.»** —hasta D-261 decía «el número diario o el semanal», que en una rifa con otros nombres
+sería falso—; con más de cuatro cifras, **«Los números de una boleta tienen 4
 cifras como máximo.»**, sin la segunda frase del vendedor, porque ahí no se busca ningún teléfono.
 **Nunca se escribe «ese cliente no existe»** ni nada que cambie según el nombre buscado: un nombre real
 y uno inventado tienen que recibir exactamente la misma respuesta.
@@ -2060,6 +2105,13 @@ hay ninguna nueva, no hay botón: «Generar 0 boletas» no es una acción.
 | Las frases que rechazan un rango del generador | `src/features/inventory/rules.ts` (`RANGE_MESSAGES`). **Viven también en SQL**, en `ticket_generation_range_problem` de la `0081`, y una prueba de base las compara letra por letra: cambiar una es cambiar las dos, con una migración nueva |
 | Lo que responde la base al apartar, pedir los 30 minutos, devolver, vender desde un apartado, asignar o recuperar | Los `raise` de la `0081`: el cupo con su cifra —«Ya tienes 2 boletas apartadas en esta rifa, que es el máximo…»—, «Este apartado ya terminó…» y «No se realizó ningún cambio: …», que dice cuántas de las seleccionadas ya no servían |
 
+| Todos los textos de «Números de cada boleta»: el formulario, el resumen antes de crear y la nota de solo lectura; y el aviso de las boletas sin el formato de la rifa | `src/features/raffles/number-groups.ts` (`RAFFLE_NUMBER_GROUPS_COPY` y `NONCONFORMING_COPY`, D-261) |
+| Las frases que rechazan los números de una rifa y los de una boleta | `src/lib/ticket-number-format.ts` (`NUMBER_GROUPS_MESSAGES` y `TICKET_NUMBER_MESSAGES`). **Viven también en SQL**, en `raffle_number_groups_problem` y `ticket_numbers_problem` de la `0084`, y una prueba de base las compara letra por letra |
+| El título, la frase y la descripción de cada número —«Número diario», «el número mayor», «Diario, de 4 cifras (0000 a 9999)»— | `numberGroupTitle`, `numberGroupPhrase` y `numberGroupDescription`, en `src/lib/ticket-number-format.ts` (D-261). Ninguna pantalla los compone a mano |
+| Las frases del rango de cada número en el generador, y la ayuda del ancho | `GROUP_RANGE_MESSAGES` en `src/features/inventory/rules.ts` —también en SQL, `ticket_generation_group_range_problem` de la `0084`— y `INVENTORY_COPY.generator.groupWidthHint` (D-261) |
+| Las columnas que espera el importador y su pregunta en el mapeo | `importColumns`, en `src/features/tickets/import/sample.ts` (D-261) |
+| Lo que un premio no puede comparar —un número que la rifa no tiene, o más cifras de las suyas— | `prizeGroupProblem` y `PRIZE_FORM_COPY.digitsLimited`, en `src/features/raffle-prizes/copy.ts`, con las **mismas** frases que `raffle_prize_version_problem` de la `0084` |
+
 Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extrae.
 
 ## Anexo C — Contradicciones detectadas y cómo se resuelven
@@ -2084,6 +2136,7 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | «Apartar» estaba en lo que no se dice para «Solicitar», en el catálogo público, y desde D-257 es un término del glosario | Las dos cosas siguen: en el catálogo **público** no se aparta nada y se dice «Solicitar» —y su pie, «Tocar «Solicitar» no aparta el número», es ahora todavía más exacto—; **apartar** es solo lo que hace un vendedor en el inventario común |
 | «Devolver» estaba en lo que no se dice para **liberar**, y desde D-257 nombra terminar un apartado | No se cruzan: **liberar** deshace una venta —la boleta se queda con su vendedor, salvo que esa venta saliera de un apartado: entonces **vuelve** al inventario común (D-258)—; **devolver** termina un apartado y la boleta vuelve al inventario común. Ninguna pantalla ofrece las dos sobre la misma boleta |
 | «No disponible» está prohibido para la boleta tomada del catálogo **público**, y el encargo de D-257 pide que el vendedor vea lo ajeno «como libre o no disponible» | Manda el encargo en el catálogo **interno** (`CLAUDE.md` §35.2.4): dice que no la puede tomar sin decir por qué, que es justo lo que pide la privacidad (BR-I21). El catálogo público no cambia |
+| El encargo de D-261 habla de «grupos de números», y la pantalla dice «número» | Manda la comprensión (`CLAUDE.md` §35.2.4): para quien vende, cada boleta tiene **números**, no grupos. El formulario dice «Primer número» y «Segundo número», y «grupo» se queda en el código y la documentación |
 
 ## Anexo D — Estado de aplicación
 

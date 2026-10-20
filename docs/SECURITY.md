@@ -1,6 +1,9 @@
 # SEGURIDAD
 
-- **Versión:** 2.42 · **Estado:** implementado · **Actualizado:** 2026-10-20 (§4.28: el generador analiza `tickets` en su
+- **Versión:** 2.43 · **Estado:** implementado · **Actualizado:** 2026-10-20, más tarde (§4.29 nueva: los **números
+  de cada rifa** —la estructura que no cambia por ninguna vía, el formato exacto en la base, las reglas puras cerradas a
+  toda sesión y la lista de boletas fuera de formato solo para el personal—, D-261, migraciones `0083` y `0084`, **solo
+  en local**). Antes, ese mismo día (§4.28: el generador analiza `tickets` en su
   primer bloque y en el último con los privilegios de su dueño, sin dar `MAINTAIN` a ninguna sesión —D-260, I-214,
   **solo en local**—). Antes, 2026-10-19, por la noche (§4.28: la `0081` y la
   `0082`, **ensayadas con los privilegios del proyecto alojado** sobre una copia de producción, y `verify:remote` con la
@@ -190,6 +193,10 @@ defensas no se relajan: se duplican.
 | Ver quién tiene apartada una boleta y hasta cuándo — inventario, no cartera (BR-I21) | ✓ | ✓ | ✗ (lo ajeno solo como «No disponible») |
 | Cambiar la duración y el cupo de los apartados de una rifa — por la **capacidad** `raffles.holds.manage` (BR-I27) | ✓ | ✗ | ✗ |
 | Buscar en el inventario común y apartar, pedir 30 minutos más, devolver y vender desde un apartado (BR-I20..BR-I26) | ✗ | ✗ | P (sus apartados, en rifas activas) |
+| **Números de cada rifa** (`0084`, §4.29 — **solo en local**) |
+| Definir cuántos números lleva cada boleta, sus nombres y sus cifras, **al crear la rifa** (BR-N19) | ✓ | ✓ | ✗ |
+| Cambiarlos después (BR-N20) | ✗ | ✗ | ✗ — nadie, tampoco la service role |
+| Ver las boletas que no tienen el formato de su rifa (BR-N23) | ✓ | ✓ | ✗ |
 | **Clientes** |
 | Ver todos los clientes de la organización | ✗ | ✗ | ✗ |
 | Ver / crear / editar clientes (BR-Q06) | ✗ | ✗ | P |
@@ -1634,6 +1641,24 @@ La liberación (`ticket.release_client`) anota desde la `0082` `sold_from_hold` 
 están en la lista: al personal le llega el `seller_id` que pasa a nulo.
 Las de la configuración (`raffle.hold_settings`) pasan enteras, como cualquier cambio de una rifa: son la duración y
 el cupo. Las del generador (`ticket_generation`) le llegan **sin valores**. Lo completo sigue en `audit_logs`.
+
+### 4.29 Los números de cada rifa (`0083` y `0084`; BR-N19..BR-N25, BR-J24..BR-J26; D-261)
+
+> 🟡 **Solo en local.** Nada de esto está en el proyecto real.
+
+| Riesgo | Cómo se cierra |
+|---|---|
+| Alguien cambia la estructura de una rifa ya creada —por la API, con la service role o por SQL— y deja sus boletas con un formato que no es el suyo | `raffles_guard_number_groups` rechaza **cualquier** `UPDATE` de las cinco columnas, también en borrador. No depende de la aplicación ni del rol: es un disparador sobre la tabla. Probado con la sesión del Dueño, con la service role y con `postgres` |
+| Una boleta entra con otro formato por una vía que la pantalla no ve —PostgREST directo, una RPC nueva, la importación— | `tickets_enforce_number_format` está sobre la tabla: vale para todas las vías presentes y futuras. Las RPC que crean o cambian números (`bulk_create_tickets`, `admin_update_ticket_numbers`, el generador) validan además antes, con las **mismas** frases |
+| Una boleta de un solo número se repite porque su segundo número es nulo | Índice único parcial `tickets_single_group_unique`, que no depende de nulos; `number_group_count` lo pone el disparador desde la rifa y escribirlo a mano no cambia nada. Probado con dos conexiones a la vez: entra una |
+| Las reglas puras sirven para sondear la base desde el navegador | `raffle_number_groups_problem`, `ticket_numbers_problem`, `raffle_ticket_numbers_problem`, `raffle_prize_digits_count`, `ticket_generation_group_range_problem`, `ticket_generation_padded_ranges` y las dos funciones de disparador están **revocadas** de `public`, `anon`, `authenticated` y `service_role`. Los dos disparadores son `SECURITY DEFINER` con `search_path` fijo, porque la boleta la escribe la sesión de un vendedor y la regla no se le concede; solo leen la rifa de la fila. `verify:remote` lo comprueba |
+| El personal ve la cartera al listar las boletas fuera de formato | `admin_raffle_nonconforming_tickets` (`SECURITY DEFINER`, solo personal de la organización de la rifa, paginada) devuelve **solo** identificador, código interno, números, estado y la frase del problema: está en la lista de `admin-privacy.test.ts`, que comprueba que ninguna `admin_*` declara una columna de la cartera. Un vendedor o otra organización reciben cero filas |
+| La auditoría de la `0084` expone datos de la organización | `raffle_number_format_audits` tiene RLS forzada y solo la lee la service role. Guarda recuentos y anchos, ningún número de boleta ni ningún cliente |
+| El catálogo público revela algo nuevo | `public_catalog_seller` gana solo **cómo se llaman** los números de la rifa publicada y sus cifras. Sigue siendo ejecutable solo por la service role (BR-K07) |
+| Un premio compara un número que la rifa no tiene, o más cifras de las suyas, y el motor premia lo que no debe | `raffle_prize_version_problem` lo rechaza al publicar la versión, en la base. La prioridad 4 > 3 > 2 la defiende `lottery_ticket_match_prizes_check` sobre la tabla de enlaces: un enlace escrito a mano que la rompa se rechaza, también con `postgres` |
+
+**Las boletas que ya existían** no se tocan: una fila fuera de formato se sigue leyendo y gestionando, pero el disparador
+no la deja aprobar ni vender (BR-N23). Corregirla es `admin_update_ticket_numbers`, del personal y auditada.
 
 ## 5. Protección de Server Actions y Route Handlers
 
