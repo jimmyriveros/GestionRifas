@@ -13,7 +13,8 @@ Un error corregido documentado es información; ocultarlo es deuda.
 
 | Fase | Unitarias | Base de datos | E2E | Verify | Estado |
 |---|---|---|---|---|---|
-| **Post-9 vigente (I-211: «Aprobada» en el detalle del vendedor solo cuando dice algo, `ApprovalDetailLine`, solo en local, sin migración, 2026-10-19)** | **2.237/2.237** en 111 archivos (+3: `ticket-approval-line`, **1 falla con la regla anterior**) | Sin repetir: sin cambio de esquema; la última, **1.618 ✅ y 1 omitida**, en D-258 | Nueva **1/1** —**falla con el código anterior**—; con `detalle-boleta-composicion`, `detalle-boleta-admin` y `privacidad-admin`, **76/76** | `tsc` y `eslint` ✅ (los 2 avisos de siempre); sin `build` | ✅ Solo en local; sin push ni despliegue |
+| **Post-9 vigente (Preparación de la publicación de D-257, D-258 e I-211, con D-259 —la `0081` y la `0082` reordenadas—, ensayada sobre una copia de producción; nada publicado, 2026-10-19)** | **2.237/2.237** en 111 archivos, sobre `a9622cc` y sobre `7c383ef` | **1.618 ✅ y 1 omitida** con las reordenadas. Ensayo: con 94 ms de ida y vuelta, `tickets` bloqueada **10,5 y 13,8 s** con las originales (3 caídas por pasada) y **0,47–0,62 s** con las reordenadas (0 caídas); puerta **CONTINUAR**, 0 filas tocadas; `verify:remote` 59 + 1 (los cron que apaga el ensayo) | Código servido contra la base nueva: **1.059/1.063**, los 4 explicados; reversión con inventario común, **3/3**; código final, **275/275** en 20 suites | `verify` ✅ dos veces, con `build` | ✅ Solo en local; sin push ni despliegue; I-214 abierta |
+| Post-9 anterior (I-211: «Aprobada» en el detalle del vendedor solo cuando dice algo, `ApprovalDetailLine`, solo en local, sin migración, 2026-10-19) | **2.237/2.237** en 111 archivos (+3: `ticket-approval-line`, **1 falla con la regla anterior**) | Sin repetir: sin cambio de esquema; la última, **1.618 ✅ y 1 omitida**, en D-258 | Nueva **1/1** —**falla con el código anterior**—; con `detalle-boleta-composicion`, `detalle-boleta-admin` y `privacidad-admin`, **76/76** | `tsc` y `eslint` ✅ (los 2 avisos de siempre); sin `build` | ✅ Solo en local; sin push ni despliegue |
 | Post-9 anterior (D-257: inventario común, generación por rangos y apartados, migración `0081`, solo en local, 2026-10-19) | **2.234/2.234** en 110 archivos (+16, `inventory-rules`) | **1.613 ✅ y 1 omitida** en 66 archivos (+40: `common-inventory` 36 y `common-inventory-volume` 4, con 100.000 boletas) sobre la base recreada con las 81 migraciones | Nuevas **7/7**; completa **1.066/1.070** en 1,1 h, con la huella igual antes y después: `pausa-publicacion:185` (la `0081` aún sin commit, como en D-241; después del commit, 4/4), I-179, I-148 e I-090, contrastadas | ✅ (los 2 avisos de siempre) | ✅ Solo en local; sin push ni despliegue |
 | Post-9 anterior (Publicación de D-253 y D-254: `b1f8dc1` EN PRODUCCIÓN, sin migración ni pausa, 2026-10-11, 18:11–18:13 UTC; Auth sin tocar) | CI del PR (`38162104280`) sobre `b1f8dc1`: ✅ 2/2, 109 archivos; en `main`, run **`38162750164`** (`push`): ✅ **2/2** (18:11:13–18:19:08 UTC), **2.218/2.218** unitarias y **1.573 ✅ y 1 omitida** de base | En el CI: **1.573 ✅ y 1 omitida**. Producción en `0080`; `verify:remote` **58/58** antes y después | En vivo, todo en verde antes y después, con las huellas de D-253 y D-254 ausentes y presentes | ✅ | ✅ **Publicado**; P3–P8 pendientes |
 | Post-9 anterior (Preparación de D-253 y D-254 sobre `c13d831`: la rama integra `main` sin cambiar su árbol, 2026-10-11; nada publicado) | **2.218/2.218** en 109 archivos, sobre la integración | Sin repetir: el árbol es el de `cc7e96a`, con **1.573 ✅ y 1 omitida** el 2026-10-08 | Acceso, invitaciones y el ojo, escritorio y móvil: **77/77**. La completa del mismo código, **1.061/1.063** el 2026-10-08 (I-090, I-075) | ✅ `verify` | Producción, solo leída: `c13d831` servido, `verify:remote` 58/58, registro público abierto |
@@ -19096,3 +19097,171 @@ dice Rifa, Creada, Asignada «Todavía no» y Código interno, **sin** «Aprobad
 hay cambio de base ni de configuración; el `next dev` compiló y sirvió las dos páginas en las E2E. Tampoco la E2E
 completa ni el proyecto móvil: el cambio es una fila de «Detalles», que las suites de escritorio miden de 320 a 1.920
 px. Producción.
+
+## Preparación de la publicación de D-257, D-258 e I-211 — ensayada en local, con D-259 (2026-10-19, por la noche; nada publicado)
+
+Encargo del dueño: integrar I-211, verificar el conjunto, ensayar la `0081` y la `0082` juntas —datos existentes y
+escrituras en curso—, medir el almacenamiento de 100.000 boletas y preparar la publicación y la recuperación. **Producción,
+sin tocar ni leer**; sin push ni despliegue. La base local es compartida: antes del primer restablecimiento, ningún
+`next dev` escuchando, ninguna petición a Kong desde las 22:02:17 UTC y las dos sesiones hermanas en reposo; la nota «base
+local en uso» quedó en la carpeta compartida de las sesiones.
+
+### a. Git
+
+| Paso | Resultado |
+|---|---|
+| Relación de las ramas | `claude/suspicious-burnell-99e02b` = `a9622cc` (I-211), hija directa de `1c9a90f`, la cabeza de `feature/inventario-comun` |
+| Integración | `git merge --ff-only` en la copia principal: `1c9a90f..a9622cc`, 11 archivos. Los tres archivos del usuario (`DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`), intactos |
+| Árboles de trabajo | El de esta sesión, avanzado sin cambios hasta `a9622cc`; uno aparte, separado, en `b1f8dc1` —el código servido— para su E2E y para aplicar la `0080` como producción |
+
+### b. Errores encontrados, en orden
+
+| Qué | Cómo se vio | Corrección |
+|---|---|---|
+| **I-212.** Con la latencia de producción, la `0081` bloqueaba `tickets` 10,5–13,8 s y hacía caer peticiones por los 8 s | En local, sin latencia, solo 1,5 s y ningún fallo; con el proxy de 94 ms, 3 caídas `57014` en cada pasada (§d) | **D-259**: privilegios antes y cerrojos en un bloque `do` en las dos migraciones; mismo esquema (§d) |
+| **I-213.** `verify:remote` seguía en rojo después de migrar | «search_tickets y admin_list_tickets con la firma de orden: 1 (esperado 2)»: `admin_list_tickets` tiene once argumentos | La comprobación pide diez y once, una versión de cada una (D-259) |
+| **I-214.** Recién generadas 100.000, un lote de 500 cayó por los 8 s | El ensayo de almacenamiento se detuvo en «entregar»; medido por tamaño de lote, ≈23 ms por boleta hasta un `ANALYZE` (§e) | **Sin corregir**: registrada con la propuesta |
+| Mío: `cerrar` la pausa local se negaba en la copia | La copia trae 2 recordatorios vencidos —sus cron, apagados para el ensayo— | En local, la pausa se cierra con su fila de estado, como §5.2 la abre |
+| Mío: la CLI por el proxy exigía TLS | Con otro puerto la trata como remota: «The server does not support SSL connections» | `sslmode=disable` en la dirección del ensayo |
+| Mío: `npx supabase` desde una carpeta sin `node_modules` | npm **descargó `supabase@2.121.0`** (el paquete oficial) y lo ejecutó; falló al leer la configuración, antes de conectar | Las herramientas llaman a `node_modules/.bin/supabase` (2.111.0, el del proyecto) |
+| Mío: una edición con `node -e` | Git Bash estropea las barras invertidas | Los guiones, escritos con la herramienta de archivos |
+| Entorno: la caché del catálogo de la CLI | Tras cada `db push` por el proxy: «failed to cache migrations catalog … ECONNREFUSED 127.0.0.1:55432» —el contenedor no ve el proxy— | Ninguna: es un aviso posterior a «Finished»; la migración ya estaba aplicada |
+
+### c. El código integrado (`a9622cc`) y el final
+
+| Comando | Resultado |
+|---|---|
+| `npm run verify` sobre `a9622cc` —la compilación que I-211 dejó pendiente— | ✅ `tsc`; `eslint`, 0 errores y los 2 avisos de siempre; **2.237/2.237** unitarias en 111 archivos; `next build` compilado en 7,6 s, 44 páginas. 1 min 43 s. Con un `.env.local` **solo local** en este árbol: el build no lleva la dirección de producción |
+| `npm run db:reset` + `seed:local` + `npm run test:db` con la `0081` y la `0082` **reordenadas** | ✅ **1.618 y 1 omitida** en 66 archivos, 215 s: las mismas que D-258 |
+
+### d. La `0081` y la `0082` juntas, con escrituras en curso (D-259)
+
+**La base: una copia de producción.** El respaldo `Rifas-backups/2026-10-01-antes-0080` (C3 del cierre de cuentas, en
+`0079`) restaurado con `restore-backup.ts` —los cinco pasos en 1,2 s—, el historial reparado a `0079` y la `0080` aplicada
+**con la CLI desde el árbol de `b1f8dc1`** (8,7 s): exactamente lo que tiene producción, con sus datos del 2026-10-01
+(1.321 boletas, 6.795 filas de bitácora, 580 pagos). **Privilegios alojados:** `schema.sql` trae los privilegios por
+defecto de producción —`postgres` da `EXECUTE` a `service_role` en toda función nueva (I-132)— y
+`gate-mirror-privileges.ts` con la foto de producción del 2026-10-05 aplicó **0 sentencias**: ya eran iguales. Los cron
+de recordatorios, apagados en la copia (§5.2); el Vault, sin secretos. Cada corrida empieza de cero con
+`reset-antes.sh` (~21 s).
+
+**Las sondas** (`lock-probe.mjs`): tres conexiones en bucle, cada operación en su transacción como una petición de
+PostgREST —rol `authenticated`, `request.jwt.claims` y 8 s de `statement_timeout`— y con **ROLLBACK**, para que la foto
+de después siga comparando 0 filas: el Dueño crea una boleta (`tickets_insert_staff`), un vendedor vende una suya
+disponible (`bulk_assign_tickets`) y lee sus 25 últimas. Otra conexión muestrea cada ~25 ms qué sentencia ejecuta la CLI
+y qué cerrojos tiene sobre `tickets`. **La latencia:** un proxy TCP (`latency-proxy.mjs`) que retrasa cada fragmento 45 ms
+por sentido —`select 1` en 94 ms de mediana, frente a 90,3 ms desde el equipo del dueño hasta producción en P0 de D-240— o
+100 ms. Las sondas van directas a la base: en producción, PostgREST está junto a ella.
+
+**Lo que vio el muestreo:** la CLI envía el archivo **sentencia a sentencia** —entre una y otra, `idle in transaction` y
+`wait_event_type = Client`—, cada archivo en su propia transacción con su fila de historial, y un cerrojo dura hasta
+confirmar.
+
+| Corrida | `db push` | ACCESS EXCLUSIVE sobre `tickets` (`0081` / `0082`) | Operaciones | Mediana (crear/vender/leer, ms) | Más lenta con éxito (ms) | Caídas |
+|---|---|---|---|---|---|---|
+| r1 — originales, local | 11,3 s | 1,48 / 0,12 s | 10.243 | 5,3 / 6,3 / 4,2 | 1.518 | 0 |
+| r2 — originales, 94 ms | 31,2 s | **10,48 / 1,00 s** | 16.631 | 5,2 / 6,1 / 4,2 | 2.537 | **3 × `57014`** a los 8.004 ms |
+| r2b — originales, 94 ms | 38,3 s | **13,75 / 1,34 s** | 17.853 | 5,2 / 6,1 / 4,2 | 5.755 | **3 × `57014`** a los 8.004 ms |
+| r3 — reordenadas, 94 ms | 31,4 s | 0,47 / 0,47 s | 22.578 | 5,2 / 6,1 / 4,2 | 505 | 0 |
+| r5 — reordenadas, 94 ms | 39,3 s | 0,62 / 0,59 s | 24.934 | 5,4 / 6,4 / 4,3 | 647 | 0 |
+| r7 — reordenadas, ~200 ms | 61,8 s | 1,18 / 0,96 s | 33.655 | 5,9 / 6,7 / 4,7 | 1.223 | 0 |
+| r4 — reordenadas, local, **con la puerta** | 17,8 s | 0,21 / 0,18 s | 14.574 | 5,4 / 6,2 / 4,3 | 245 | 0 |
+| r6 — reordenadas, local, **con una lectura larga abierta** | **falla** a los 27,2 s: `55P03` en la sentencia 131 | — | 17.127 | 6,0 / 6,9 / 4,6 | 902 | 0 |
+| r6b — el reintento | 38,3 s | 0,46 / 0,45 s | 21.108 | 6,1 / 7,4 / 4,9 | 505 | 0 |
+
+En r6, con la `0081` rendida: historial en `0080`, `ticket_holds` sin crear y `seller_id` todavía `NOT NULL` —**no quedó
+nada aplicado**—, y las sondas esperaron como mucho los 900 ms de `lock_timeout`. El `db push` por el proxy tarda más
+entero, pero eso no bloquea a nadie: lo que cuenta es la columna de cerrojos.
+
+**La puerta, con las reordenadas (r4)** —`RUNBOOK` §11.3 aplicado a estas dos—:
+
+| Paso | Resultado |
+|---|---|
+| `verify:remote` contra la copia, **antes** | **57 OK y 3 en rojo**: las 16 funciones del inventario (0 de 16) y la firma de orden (1 de 2), las dos a propósito, y los cron de avisos, que el ensayo apaga. En producción se esperan **58 OK y 2 en rojo** |
+| `db push --dry-run` | **Exactamente** `0081` y `0082`, sin semillas ni roles |
+| `db push … ?lock_timeout=900ms --yes` | Salida 0 |
+| `verify:remote` **después** | **59 OK y 1 en rojo**, los cron apagados. En producción, **60/60**. Con el `verify-remote.ts` de `a9622cc`, la firma de orden seguía en rojo (I-213) |
+| Estructura después de migrar: originales (r1) frente a reordenadas (r4) | `{}` —**ninguna diferencia**— |
+| El delta de estructura | El mismo **byte a byte** con las originales y con las reordenadas (34.455 bytes): tablas +3; columnas +37 ~1 (`tickets.seller_id` admite nulo); restricciones +28; índices +13; disparadores +5 ~1; funciones +33 −1 ~10; migraciones +2. Guardado como `build/gate/delta-esperado-0081-0082.json` |
+| `gate-compare --operation migrations --migrations 0081,0082` | **CONTINUAR**: 0 diferencias con lo ensayado, **0 filas tocadas** —ninguna de las filas reales de la copia cambió, con 14.574 operaciones de las sondas en curso— y las tres tablas nuevas vacías |
+| Quién ejecuta las 43 funciones nuevas o redefinidas: privilegios alojados (la foto de después) frente a los locales (la base sembrada) | **41 iguales**. Las otras dos, `assign_ticket_row` y `bulk_change_ticket_seller`, llevan `service_role=X` en la copia porque **ya lo tenían** en producción antes de la `0081` —la foto del 2026-10-05 lo dice— y `create or replace` conserva el ACL: es la parte abierta de I-132, no algo que traiga esta entrega |
+
+### e. Almacenamiento de 100.000 boletas (I-210) y los lotes (I-214)
+
+Sobre la copia de producción **recién restaurada** —tablas sin huecos, el peor caso— y con las reordenadas, con las mismas
+funciones que la aplicación y la identidad de quien las usa (`storage.mjs`).
+
+| Paso | La base crece | Detalle |
+|---|---|---|
+| Generar 100.000 (10.000 diarios × 10 semanales), una rifa nueva | **65,9 MB** (0,67 KB por boleta) | `tickets`: 16,6 MB de tabla y **49,2 MB en 21 índices** —con la tabla entera al final del ensayo, los tres de trigramas suman 15,5 MB y los cinco únicos, clave incluida, 26,4 MB—, sin TOAST. Bitácora: **21 filas** (inicio y 20 bloques). 8,4 s en 20 bloques: mediana 410 ms, el más lento 511 ms |
+| Entregar 1.000 a un vendedor (lotes de 500) | 1,23 MB (1,26 KB por boleta) | La versión nueva de cada boleta 0,66 KB; una fila de bitácora por boleta, 0,61 KB |
+| Venderlas (de a 50) | 1,90 MB (1,94 KB) | Bitácora 0,94 KB —dos filas por boleta—; **dos avisos por venta**, 0,58 KB; la boleta 0,35 KB |
+| Un abono por el total de cada una | 1,45 MB (1,48 KB) | El pago y su reparto, 0,35 KB cada uno; el movimiento de comisión, 0,30 KB; bitácora 0,46 KB |
+| `VACUUM (ANALYZE)` | +0,3 MB | No devuelve espacio al sistema |
+
+**Total: 4,7 KB por boleta entregada, vendida y cobrada en un abono; cada abono más, ~1,5 KB.** El tamaño que cuenta en
+Supabase es la suma de `pg_database_size`, y por encima de **500 MB** un proyecto Free pasa a **solo lectura**: ninguna
+escritura —ventas, abonos, recordatorios— se guarda (`25006`) hasta ampliar el plan o liberar espacio (documentación de
+Supabase, leída el 2026-10-19). **El margen**, con los 31 MB de producción del 2026-10-02: tras una generación de 100.000
+quedan ~403 MB, que alcanzan para ~**86.000** boletas vendidas y cobradas en un abono, o ~**65.000** con dos abonos.
+Una rifa de 100.000 vendida entera no cabe en el plan gratuito.
+
+**Los lotes, justo después de generar (I-214):**
+
+| Lote | Recién generadas | Tras `ANALYZE tickets` (126 ms) |
+|---|---|---|
+| 10 | 259 ms | 14 ms |
+| 50 | 1.167 ms | 44 ms |
+| 100 | 2.357 ms | 77 ms |
+| 200 | 4.779 ms | 144 ms |
+| 500 | (el primero cayó por los 8 s) | 252 ms |
+| 1.000 | — | 556–767 ms |
+
+Con 100 boletas y el perfil de funciones (`track_functions = 'all'`) **ya** tras el análisis automático, la llamada
+entera tardó 55 ms: no es una función cara, es el plan con la estadística vieja de `tickets`, que el `autovacuum`
+corrige solo. En el ensayo, el último análisis automático había caído **durante** la generación.
+
+### f. El código servido (`b1f8dc1`) contra la base con la `0081` y la `0082`
+
+Desde el árbol aparte de `b1f8dc1`, con su propia suite y su `dev:local`, contra la base local recién restablecida con
+las 82 migraciones —las reordenadas— y el seed: **ninguna boleta sin vendedor**, como estará producción al publicar.
+
+| Comando | Resultado |
+|---|---|
+| `npx playwright test` (completa, escritorio y teléfono) | **1.059/1.063** en 57,1 min, en una sola pasada |
+| `back-navigation:25` | **I-075**, la primera de la pasada con `.next/dev` frío; sola, ✅ |
+| `pausa-publicacion:185` | **Esperado, no es un fallo del código**: «El código de b1f8dc1 espera la base en 0080, y está en 0082: no son pareja. La pausa sigue como estaba.» Es la guarda de D-239 haciendo su trabajo; esta publicación no usa la pausa |
+| `ventas-por-fecha:163` | **I-090**: cuenta «las ventas de hoy» sobre lo que la suite acumuló; sola tras la pasada, otra vez roja; sobre el seed recién puesto, ✅ |
+| `ventas-por-fecha:257` | **I-090/I-164**: «Las fechas están al revés» encontró dos elementos, uno oculto —la copia del `Suspense`—; sola, ✅ |
+
+**Y la reversión con inventario común ya generado** —lo que vería el personal si se volviera a `b1f8dc1` después de
+generar—: una prueba **sin versionar** en ese árbol genera 30 boletas sin vendedor con el generador de la `0081` y
+recorre el código viejo. **3/3**: el personal ve esas boletas en «Boletas» y las encuentra buscando; su detalle se
+pinta; el panel, los reportes, los vendedores y las rifas, sin errores ni respuestas 5xx; el vendedor no las ve en sus
+boletas ni buscándolas, y la dirección de una le dice «no encontrada». **Lo que se ve raro:** el código viejo escribe
+**«Vendedor»** donde no hay vendedor —`sellerNames.get(…) ?? 'Vendedor'`— y su tarjeta lleva a `/owner/sellers/null`,
+que responde **404**. Engaña a la vista, no rompe nada: las reglas de la base siguen en pie.
+
+### g. El código final (`7c383ef`, con D-259)
+
+| Comando | Resultado |
+|---|---|
+| `npm run verify` | ✅ `tsc`; `eslint`, 0 errores y los 2 avisos de siempre; **2.237/2.237**; `next build` compilado. 2 min 24 s |
+| `npx playwright test` de las 20 suites que pasan por el inventario, la venta, liberar, cambiar el cliente, el detalle de los dos portales, la privacidad del personal, la selección y los lotes, «Boletas» de los dos portales, los abonos, la pausa, el orden y el buscador, y el panel —escritorio y teléfono—, sobre el seed recién puesto y **después del commit** (`pausa-publicacion:185` compara la última migración con la de `HEAD`) | ✅ **275/275** en 14,2 min (264 de escritorio y 11 de teléfono), en una sola pasada y sin reintentos |
+
+### h. Lo que no se comprobó
+
+| Qué | Por qué |
+|---|---|
+| Producción | No se tocó ni se leyó: el tamaño de hoy de la base, las versiones y la actividad se leen en I0 de `RUNBOOK` §13, con autorización |
+| La red real hacia la base, el tiempo de un `db push` en el proyecto alojado y su CPU | El proxy reproduce la ida y vuelta medida, no la variación ni lo que tarde la base alojada en cada sentencia. Con 200 ms, el doble de lo medido, el bloqueo sigue en 1,2 s |
+| La E2E completa del código final | La pasó el de D-257 (1.066/1.070); de D-258 a D-259 cambian el detalle, liberar y el orden de dos migraciones con el mismo esquema, y se corrieron las 20 suites que pasan por ahí (§g) |
+| El generador y los lotes con la base alojada | I-210 e I-214 se midieron en local |
+
+### i. Entorno al terminar
+
+Base local restablecida con las 82 migraciones —las reordenadas— y el seed, sin pausa y con los cron de siempre; la copia
+de producción, borrada con ese restablecimiento. Sin servidor de desarrollo. Los proxys del ensayo, parados. El árbol de
+`b1f8dc1` en la carpeta temporal de la sesión, con la prueba de reversión **sin versionar**. Las herramientas y los
+resultados, en `build/publicacion-inventario/` de la copia principal; el delta esperado, en su `build/gate/`. La nota
+«base local en uso» de la carpeta compartida, cambiada a **LIBRE**.

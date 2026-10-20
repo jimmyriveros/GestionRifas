@@ -3,7 +3,31 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-10-19, más tarde aún — **I-211, SOLO EN LOCAL: el detalle de una boleta del vendedor escribe
+- **Actualizado:** 2026-10-19, por la noche — **La publicación de D-257, D-258 e I-211, PREPARADA Y ENSAYADA EN LOCAL,
+  con D-259** (nada publicado, empujado ni leído en producción). Encargo del dueño; sin fase ni etiqueta nuevas. Los seis
+  puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** ninguna nueva para el usuario. I-211, integrada en `feature/inventario-comun`. La `0081` y la
+  `0082`, **reordenadas** para que lo que bloquea `tickets` viaje en una sola sentencia —con la latencia de producción
+  pasaban de 10–14 s de bloqueo a 0,5–0,6 s—, con el esquema que dejan idéntico (D-259, I-212); `verify:remote` conoce la
+  firma nueva de `admin_list_tickets` (I-213). El procedimiento de publicación y recuperación, en `RUNBOOK` §13 y
+  `DEPLOYMENT` §3.3.j, **sin autorizar**.
+  **(2) Pruebas:** `verify` sobre lo integrado ✅ (2.237/2.237 y el build); `test:db` ✅ **1.618 + 1** con las
+  reordenadas; el ensayo sobre una copia de producción —nueve corridas, con escrituras en curso, privilegios alojados y
+  94 o 200 ms de ida y vuelta—, la puerta **CONTINUAR** con 0 filas tocadas y `verify:remote` contra la copia; el
+  almacenamiento de 100.000 boletas; el código servido (`b1f8dc1`) contra la base nueva, E2E completa **1.059/1.063**
+  con los 4 fallos explicados y la reversión con inventario común ya generado, 3/3; y la E2E del código integrado:
+  **275/275** en las 20 suites que pasan por lo cambiado. Detalle en
+  `TEST_RESULTS`, «Preparación de la publicación de D-257, D-258 e I-211».
+  **(3) Migraciones:** ninguna nueva; la `0081` y la `0082`, reordenadas sin cambiar lo que dejan. Local, `0001`–`0082`;
+  producción, `0001`–`0080`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** **I-210**, ahora con su margen —una rifa de 100.000 vendida entera no cabe en el plan
+  gratuito, que pasa a solo lectura por encima de 500 MB—; **I-214**, nueva: el primer lote grande justo después de
+  generar cae por los 8 s hasta que PostgreSQL analiza la tabla; la validación legal para comercializar, sin resolver.
+  **I-212** e **I-213**, resueltas en local.
+  **(6) Antes de empezar:** leer D-259, `RUNBOOK` §13 y `HANDOFF` §1.a; publicar exige la autorización del dueño y su
+  elección de cómo empujar (A o B, `DEPLOYMENT` §3.3.j); no empujar solos los 8 commits de documentos.
+- **Antes:** 2026-10-19, más tarde aún — **I-211, SOLO EN LOCAL: el detalle de una boleta del vendedor escribe
   «Aprobada» solo cuando dice algo** (sin migración, push ni despliegue). Encargo de la sesión de D-258, que la vio al
   revisarlo; sin fase ni etiqueta nuevas. Los seis puntos de `CLAUDE.md` §34.3:
   **(1) Funcionalidades:** la fila «Aprobada» de «Detalles de la boleta» dice la fecha si la boleta se aprobó, «Todavía

@@ -16954,7 +16954,11 @@ dar al Administrador la configuración.
   escrituras en curso, como se hizo con la `0080`. Mientras nadie genere boletas sin vendedor, el código servido hoy no
   encuentra ninguna; las funciones `admin_*` ganan columnas y un parámetro con valor por omisión. Esa compatibilidad
   **está razonada, no ensayada** contra el código servido. Las dos cosas se comprueban al preparar la publicación, que
-  **no está autorizada**. `verify:remote` ya conoce las 16 funciones nuevas.
+  **no está autorizada**. `verify:remote` ya conoce las 16 funciones nuevas. *Nota posterior, el mismo día (D-259):*
+  medido con la latencia de producción, ese bloqueo duraba 10–14 s y hacía caer peticiones por los 8 s de
+  `authenticated` (I-212); con la sección en un bloque `do` y los privilegios antes, 0,5–0,6 s. Y `verify:remote` no
+  conocía la firma de once argumentos de `admin_list_tickets` (I-213). La compatibilidad con el código servido, en
+  `TEST_RESULTS`, «Preparación de la publicación de D-257, D-258 e I-211».
 - Un carrito público futuro tiene que usar `ticket_holds`; no puede inventar otra disponibilidad (BR-I30).
 
 ---
@@ -16999,6 +17003,74 @@ procedencia de la venta (una columna basta, y vive con la venta que describe).
 - **La `0082` se publica con la `0081`, nunca después:** sola, la `0081` dejaría ventas desde apartados sin marca, y al
   liberarlas se quedarían con su vendedor. Ninguna de las dos está autorizada para publicarse.
 - El ensayo de la publicación de la `0081` que pide D-257 tiene que incluir la `0082`: su CHECK también recorre
-  `tickets` con un bloqueo exclusivo.
+  `tickets` con un bloqueo exclusivo. *Nota posterior, el mismo día:* ensayado —con escrituras en curso, con los
+  privilegios alojados y con la latencia de producción— en **D-259**, que reordena las dos.
+
+---
+
+## D-259 — La `0081` y la `0082` bloquean `tickets` en una sola sentencia, y `verify:remote` conoce la firma nueva de `admin_list_tickets`
+
+**Fecha:** 2026-10-19 · **Estado:** aceptada — **decisión técnica mía**, tomada al ensayar la publicación de D-257 y
+D-258 que encargó el dueño; **solo en local**: sin push, despliegue ni cambios en producción, y la publicación **sigue
+sin autorizar** · Migraciones `0081` y `0082` (sin publicar en ningún sitio), reordenadas · `scripts/verify-remote.ts` ·
+**I-212** e **I-213**, resueltas en local
+
+**Contexto.** D-257 y D-258 dejaron pendiente medir cuánto bloquean la `0081` y la `0082` con escrituras de boletas en
+curso y comprobarlas con los privilegios del proyecto alojado (I-132). Se ensayaron sobre una **copia de producción**
+restaurada en local (el respaldo del 2026-10-01, en `0079`, más la `0080`: 1.321 boletas), aplicándolas con la CLI
+como en C4 de `RUNBOOK` §11 mientras tres conexiones escribían y leían boletas como `authenticated`, y con un proxy
+que da a la CLI la ida y vuelta medida desde el equipo del dueño hasta producción (90 ms en P0 de D-240; el proxy, 94).
+
+**Lo que se encontró.** La CLI envía el archivo **sentencia a sentencia** y espera cada respuesta —entre una y otra,
+la conexión está `idle in transaction` esperando al cliente—, y un cerrojo dura hasta confirmar. En la `0081`, la
+primera sentencia de la sección de cerrojos toma ACCESS EXCLUSIVE sobre `tickets` —bloquea **lecturas y
+escrituras**— y la seguían 72 sentencias: 15 de esa sección, las 56 de privilegios y la fila de historial. Con la
+latencia de producción, `tickets` estuvo bloqueada **10,5 s y 13,8 s** en dos pasadas, y en cada una **tres
+peticiones cayeron por los 8 s de `statement_timeout`**: una venta, una creación de boleta y lecturas de «Mis boletas»
+(I-212). Y `verify:remote` exigía diez argumentos a `admin_list_tickets`, que la `0081` deja con once: después de
+publicar habría quedado en rojo (I-213).
+
+**Lo que decidí** (cada punto se puede cambiar con su motivo):
+
+| Qué | Cómo, y por qué |
+|---|---|
+| Los privilegios, antes de los cerrojos | En la `0081`, la sección de privilegios pasa a ser la 9 y la de cerrojos la 10. Conceder o revocar `EXECUTE` no toca ninguna tabla, y ninguna de esas sentencias depende de la sección de cerrojos |
+| Lo que bloquea, en **un** bloque `do` | La sección 10 de la `0081` (16 sentencias) y la 4 de la `0082` (5) van dentro de un `do` cada una: **las mismas sentencias en el mismo orden**, y una sola ida y vuelta. El cerrojo dura el bloque, la fila de historial y la confirmación |
+| El esquema que queda | **Idéntico**: la estructura después de migrar con los archivos originales y con los reordenados no difiere en nada (`gate-compare --structure-only`: `{}`), y el delta esperado es **byte a byte** el mismo (34.455 bytes). Los cuerpos de las funciones no cambian |
+| Por qué se pudo editar | Ninguna de las dos se ha aplicado fuera de bases locales, que se recrean con `db:reset`. Una migración publicada no se edita nunca (`DEPLOYMENT` §4.2) |
+| `verify:remote` | La comprobación de la firma de orden (`0075`, `0076`) pide ahora `search_tickets` con diez argumentos y `admin_list_tickets` con once, **una sola versión de cada una** —una sobrecarga vieja confundiría a PostgREST— y ninguna ejecutable por `anon`. Antes de la `0081` falla a propósito, como la de las 16 funciones del inventario |
+
+**Medido** (`TEST_RESULTS`, «Preparación de la publicación de D-257, D-258 e I-211»), siempre sobre la misma copia y
+con las mismas sondas:
+
+| Migraciones | Ida y vuelta de la CLI | `tickets` bajo ACCESS EXCLUSIVE (`0081` / `0082`) | Operación más lenta | Caídas por los 8 s |
+|---|---|---|---|---|
+| Originales | local | 1,48 s / 0,12 s | 1,5 s | 0 |
+| Originales | 94 ms | 10,48 s / 1,00 s y 13,75 s / 1,34 s | 5,8 s | **3 y 3** |
+| Reordenadas | local | 0,21 s / 0,18 s | 0,25 s | 0 |
+| Reordenadas | 94 ms | 0,47 s / 0,47 s y 0,62 s / 0,59 s | 0,65 s | 0 |
+| Reordenadas | ~200 ms | 1,18 s / 0,96 s | 1,2 s | 0 |
+
+Con una lectura larga abierta sobre `tickets`, la reordenada se rinde a los 900 ms de `lock_timeout` con `55P03` **sin
+aplicar nada** —ni tablas, ni la columna, ni el historial—, las sondas esperan como mucho 0,9 s, y el reintento
+termina. `verify:remote` contra esa copia: antes, 57 OK y 3 en rojo —las dos esperadas y los cron que el ensayo apaga—;
+después, 59 OK y solo los cron.
+
+**Alternativas descartadas.** Publicar los archivos tal como estaban en una franja sin actividad: basta un vendedor
+vendiendo en ese momento para que su venta falle, y el encargo era no interrumpir ventas ni abonos. La pausa de la API
+(D-239): pararía todas las ventas durante toda la ventana, minutos, frente a medio segundo. Aplicar el SQL desde el
+editor del panel, que no paga idas y vueltas: se sale del procedimiento —sin `--dry-run`, sin `lock_timeout` y con el
+historial reparado a mano—. Solo subir los privilegios, sin el bloque `do`: dejaría 16 sentencias detrás del cerrojo —a
+146–191 ms cada una, lo medido—, 2–3 s con la latencia de producción.
+
+**Consecuencias.**
+
+- La `0081` y la `0082` que se publiquen son las reordenadas. Cualquier base local que tenga las de antes se recrea
+  con `db:reset`: la CLI no compara el contenido de lo ya aplicado.
+- La regla para las migraciones siguientes: lo que bloquea una tabla viva va **al final y en un solo bloque `do`**;
+  en producción, cada sentencia que vaya detrás del primer cerrojo lo alarga una ida y vuelta (más lo que tarde la CLI).
+  El ensayo con el proxy de latencia está en `RUNBOOK` §13.3.
+- El procedimiento de publicación —sin pausa, con la base primero— está en `RUNBOOK` §13 y `DEPLOYMENT` §3.3.j, **sin
+  autorizar**.
 
 ---

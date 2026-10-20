@@ -1,6 +1,8 @@
 # SEGURIDAD
 
-- **Versión:** 2.40 · **Estado:** implementado · **Actualizado:** 2026-10-19, más tarde (§4.28: la marca
+- **Versión:** 2.41 · **Estado:** implementado · **Actualizado:** 2026-10-19, por la noche (§4.28: la `0081` y la
+  `0082`, **ensayadas con los privilegios del proyecto alojado** sobre una copia de producción, y `verify:remote` con la
+  firma nueva de `admin_list_tickets` —D-259, I-213, **solo en local**—). Antes, ese mismo día, más tarde (§4.28: la marca
   `tickets.sold_from_hold`, que solo escriben la venta desde un apartado y la liberación, y la guarda que la protege
   —D-258, migración `0082`, **solo en local**—). Antes, ese mismo día (§2 y **§4.28 nueva**: el inventario
   común, la generación por rangos y los apartados —D-257, migración `0081`, **solo en local**—: tres tablas sin
@@ -1614,7 +1616,7 @@ ellas de disparador, que no ejecuta ninguna sesión (I-132, I-020, I-078). Ningu
 | La configuración de los apartados la cambia quien no debe | Capacidad `raffles.holds.manage`, solo del Dueño por defecto, en `app_role_default_capabilities` y en su espejo `capabilities.ts`; la prueba J1-08 de `raffle-prizes.test.ts` compara las dos y fija que el Administrador **no** la tiene (el encargo lo pedía así) |
 | Una persona desactivada sigue apartando | `take_ticket_hold` exige membresía de vendedor activa (BR-A04), y desactivarla cierra sus apartados en el acto |
 | Otra organización toca el inventario | Todas las funciones toman la organización de la fila y comprueban la membresía de quien llama; probado con las sesiones de «Rifas Control» |
-| Una función nace ejecutable por quien no debe | Revocadas de `public`, `anon`, `authenticated` y `service_role`, y concedidas una a una. Las 16 están en la lista blanca de `tests/db/catalog.test.ts` (I-078) y `verify:remote` comprueba que son de `authenticated` y no de `anon`, y que las tres tablas no tienen privilegios para las sesiones |
+| Una función nace ejecutable por quien no debe | Revocadas de `public`, `anon`, `authenticated` y `service_role`, y concedidas una a una. Las 16 están en la lista blanca de `tests/db/catalog.test.ts` (I-078) y `verify:remote` comprueba que son de `authenticated` y no de `anon`, y que las tres tablas no tienen privilegios para las sesiones. **Ensayado con los privilegios del proyecto alojado** —`service_role` con `EXECUTE` en toda función nueva (I-132)— sobre una copia de producción: las 33 funciones nuevas y 8 de las 10 redefinidas quedan con el mismo `EXECUTE` efectivo que en local; las otras dos, `assign_ticket_row` y `bulk_change_ticket_seller`, conservan el de `service_role` que **ya tenían** en producción (la parte abierta de I-132): `create or replace` no lo cambia. `verify:remote` exige además la firma de once argumentos de `admin_list_tickets` y que no quede la de diez (D-259, I-213) |
 
 **La aplicación.** Las páginas del generador y de sus generaciones viven bajo el layout del portal administrativo
 (`requireRole(['owner', 'admin'])`), como «Crear en lote»; la del catálogo interno, bajo el del vendedor. Las Server

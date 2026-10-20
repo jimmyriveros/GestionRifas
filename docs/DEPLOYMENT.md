@@ -1,6 +1,6 @@
 # DESPLIEGUE
 
-**Actualizado:** 2026-10-13, 01:20 UTC (**§3.3.h, COMPLETA**: Auth configurado por el dueño —P4, P7, P6 y P5, en ese orden— y P8 conforme con correos reales; §2.1 al día). Antes, 2026-10-11, 18:20 UTC (**§3.2.aa nueva**: D-253 y D-254 EN PRODUCCIÓN, `b1f8dc1`, sin migración ni pausa; Auth sin tocar; §3.3.h y §4.1, al día). Antes, 2026-10-09, 00:20 UTC (**§3.2.z nueva: D-255 y D-256 EN PRODUCCIÓN** —`c13d831`, el ojo de los cinco
+**Actualizado:** 2026-10-19, por la noche (**§3.3.j nueva**: el inventario común —D-257, D-258, I-211 y D-259, con la `0081` y la `0082` reordenadas—, preparado y ensayado en local y **sin autorizar**; cómo publicar sin empujar solos los 8 commits de documentos; §4.1, el punto de reversión si se publica). Antes, 2026-10-13, 01:20 UTC (**§3.3.h, COMPLETA**: Auth configurado por el dueño —P4, P7, P6 y P5, en ese orden— y P8 conforme con correos reales; §2.1 al día). Antes, 2026-10-11, 18:20 UTC (**§3.2.aa nueva**: D-253 y D-254 EN PRODUCCIÓN, `b1f8dc1`, sin migración ni pausa; Auth sin tocar; §3.3.h y §4.1, al día). Antes, 2026-10-09, 00:20 UTC (**§3.2.z nueva: D-255 y D-256 EN PRODUCCIÓN** —`c13d831`, el ojo de los cinco
 campos de contraseña, publicado solo y desde una rama aislada, sin D-253 ni D-254; sin migración ni pausa; el punto de
 reversión pasa a `783b08f`—; §3.3.i nueva, y §3.3.h y §4.1, al día). Antes, 2026-10-05, 15:00 UTC (**§3.2.y nueva: el lote D-249 a D-252 EN PRODUCCIÓN** —`783b08f`, sin
 migración ni pausa; la revisión del dueño, «todo ok»; el punto de reversión pasa a `0490d69`, que reintroduciría I-200
@@ -1887,6 +1887,23 @@ SMTP, plantillas o variables de entorno.
 | La revisión del dueño, con su sesión | **Sin cambiar ninguna contraseña real.** **(1)** En `/login`: escribir, mostrar y ocultar, seguir escribiendo e ingresar con la contraseña a la vista; su gestor de contraseñas, si lo usa, tiene que rellenar el campo y, si lo ofrece, guardar. **(2)** En «Cambiar contraseña» (`/account/password`): escribir dos contraseñas **distintas** inventadas, mostrar cada una con su ojo —se mueven por separado— y pulsar «Cambiar contraseña»: sale «Las contraseñas no coinciden.» y las dos siguen a la vista; salir **sin** guardar. **(3)** Avisar al terminar, para leer los registros **dentro de la hora**. «Nueva contraseña» (`/reset-password`) es la misma pieza; abrirla sin un enlace de correo no aporta más |
 | Riesgo que queda | Sin comprobar con un gestor de contraseñas real, con una extensión que pinte su icono dentro del campo ni en Safari de iPhone. Si el JavaScript no llega, el ojo se queda desactivado, como «Ingresar» (I-204) |
 
+#### 3.3.j El inventario común: D-257, D-258, I-211 y D-259, con la `0081` y la `0082` — **PREPARADA Y ENSAYADA EN LOCAL, SIN AUTORIZAR**
+
+Encargo del dueño: integrar I-211, verificar el conjunto y preparar la publicación y la recuperación **sin publicar**.
+La autorización de empujar, migrar y desplegar es suya, y cada paso está en `RUNBOOK` §13.1 con la autorización que
+necesita. Sin pausa: la base primero, en una franja tranquila, y el código después.
+
+| | |
+|---|---|
+| Qué publica | El inventario común, la generación por rangos, los lotes y los apartados (D-257), liberar lo vendido desde un apartado de vuelta al inventario (D-258), «Aprobada» en el detalle del vendedor solo cuando dice algo (I-211) y las dos migraciones **reordenadas** por D-259, con `verify:remote` al día (I-213). Migraciones **`0081` y `0082`, juntas y en ese orden** |
+| Lo que no publica | Ninguna variable de entorno nueva; nada de Supabase Auth; sin cambios en `package.json`, el *lock*, `next.config.ts`, `vercel.json` —el programador, igual—, `.github/`, `public/` ni `src/proxy.ts` (comprobado con `git diff b1f8dc1`) |
+| Dependencias | La `0082` exige la `0081`, y el código exige las dos: nunca el código antes, nunca la `0081` sola (D-258, `RUNBOOK` §13.0) |
+| Comprobado en local | `verify` sobre `a9622cc` —la compilación pendiente de I-211—; `test:db` **1.618 + 1** con las reordenadas; el ensayo de las dos sobre una copia de producción, con escrituras en curso, privilegios alojados y la latencia de producción; el almacenamiento de 100.000 boletas; y el código servido contra la base nueva: `TEST_RESULTS`, «Preparación de la publicación de D-257, D-258 e I-211» |
+| La rama, y los 8 commits de documentos | Lo que hay que publicar está encima de **8 commits de solo documentos** —el registro de D-253 y D-254 en producción, `8660b47..913cbe9`— que el relevo dice no empujar **solos**: un empujón a `main` despliega, y en Hobby cada despliegue mueve el punto de reversión. Dos formas, y el dueño elige: **A (recomendada)** — empujar `feature/inventario-comun` tal cual: los 8 viajan en el **mismo** empujón que el código, hay **un** despliegue y el punto de reversión es el que tiene que ser, el de `b1f8dc1`. Es lo que ya pasó con `cc7e96a` (el registro de D-255 y D-256, «sin empujar»), que llegó a `main` dentro de la publicación de D-253 y D-254. **B** — si no se quieren en la historia de `main`: la rama local **`publicar/inventario-comun`**, preparada, con `origin/main` como padre y **un solo commit cuyo árbol es idéntico** al de la cabeza de `feature/inventario-comun` (`git diff` vacío entre las dos). No arrastra esos commits, aunque sí su texto —los documentos dicen la verdad sobre D-253 y D-254—. Lo que **no** conviene: un árbol sin ese texto (cuatro documentos chocan al aplicar los commits sobre `main`, y quedaría pendiente un empujón posterior de solo documentos, que movería el punto de reversión lejos de `b1f8dc1` justo cuando hace falta) |
+| Punto de reversión | **`dpl_8v5s7XDzSeYvNYJcohpKo4Ue5AWp`** (`b1f8dc1`), el servido hoy —candidato a *Instant Rollback* por ser el anterior—. **Compatible** con la `0081` y la `0082`: su E2E completa pasó contra la base nueva (§13.3 de `RUNBOOK`). Volver a él quita el generador, los lotes y los apartados; las tablas y las boletas se quedan. Lo pulsa el dueño (§4.1) |
+| Al publicar | `RUNBOOK` §13.1, de I0 a I7: solo lectura, CI 2/2 sobre el SHA exacto, franja, respaldo y foto, las dos migraciones con `lock_timeout`, `verify:remote` **60/60** y CONTINUAR, el código por avance rápido y la revisión **solo mirando** |
+| Lo que queda abierto | **I-210**, el plan antes de la primera generación grande: una rifa de 100.000 vendida entera no cabe en el plan gratuito. **I-214**, el primer lote grande justo después de generar puede caer por los 8 s. **La validación legal pendiente para comercializar y operar** sigue sin resolverse (D-257) |
+
 ---
 
 ## 4. Reversión
@@ -1950,6 +1967,14 @@ base** —la entrega no la cambia— y **conserva el ojo**, **pero reintroduce**
 plantillas de Auth ya apuntan a `/auth/confirm`, primero se restauran las por defecto**, con el SMTP propio todavía
 activo, que es cuando el panel deja editarlas: si no, la invitación y la
 recuperación quedarían rotas para todo el mundo. Se vuelve solo si lo nuevo falla de una forma peor que eso.
+
+**Si se publican D-257, D-258 e I-211** (§3.3.j, **sin autorizar**), el despliegue anterior pasará a ser
+`dpl_8v5s7XDzSeYvNYJcohpKo4Ue5AWp` (`b1f8dc1`), candidato a *Instant Rollback*. Volver a él es **compatible con la
+`0081` y la `0082`** —su E2E completa pasó contra esa base, con los cuatro fallos explicados— y quita el generador, los
+lotes y los apartados; las tablas, los apartados abiertos —vencen solos— y las boletas se quedan. **Con boletas sin
+vendedor ya generadas**, el código viejo las enseña con «Vendedor» como nombre y su tarjeta lleva a una ficha 404:
+probado, sin errores ni 5xx, y hay que decírselo al personal (`RUNBOOK` §13.4). Las migraciones no se revierten para
+volver.
 
 ### 4.2 Base de datos
 

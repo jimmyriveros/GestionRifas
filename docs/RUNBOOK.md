@@ -1,6 +1,9 @@
 # RUNBOOK — problemas frecuentes en producción
 
-**Actualizado:** 2026-10-05, 20:30 UTC (**§12 EJECUTADA**: el proyecto pasó a 17.11.0.002 con PostgREST 14.18 a las
+**Actualizado:** 2026-10-19, por la noche (**§13 nueva**: publicar el inventario común —la `0081` y la `0082`,
+reordenadas por D-259, y su código—, preparada y **ensayada en local sobre una copia de producción** con escrituras en
+curso, los privilegios alojados y la ida y vuelta de producción; sin pausa, con la base primero; **sin autorizar**).
+Antes, 2026-10-05, 20:30 UTC (**§12 EJECUTADA**: el proyecto pasó a 17.11.0.002 con PostgREST 14.18 a las
 19:11:54 UTC, con la API sin servicio de 19:06:17 a 19:12:54; **§12.8 nueva**, el resultado y lo aprendido;
 §12.2.c.1, `cron.alter_job` en vez de `update cron.job`; **§5.2**, la diferencia esperada nueva de I-205). Antes,
 2026-10-05, 17:03 UTC (**§12.2.c y §12.3: el dueño autoriza la opción A con datos reales y elige
@@ -2116,3 +2119,113 @@ Supabase, EJECUTADA».
 **Lo que queda:** el seguimiento de I-202 de §12.6, por los mismos tramos, el **2026-10-12** y el **2026-10-19**;
 borrar la copia del USB (W2) y la frase del gestor **como mucho el 2026-10-20**, anotando aquí la fecha; e I-205 e
 I-206, para decidir aparte.
+
+---
+
+## 13. Publicar el inventario común (`0081`, `0082` y su código: D-257, D-258, I-211 y D-259) — **PREPARADA Y ENSAYADA EN LOCAL, SIN AUTORIZAR**
+
+> **Nada de esto se ha ejecutado contra producción.** Preparado el 2026-10-19 sobre una copia de producción restaurada en
+> local (D-259; `TEST_RESULTS`, «Preparación de la publicación de D-257, D-258 e I-211»). Publicar exige la
+> **autorización expresa del dueño**, y cada puerta de §13.1 dice qué autorización necesita. Qué se publica y desde qué
+> rama: `DEPLOYMENT` §3.3.j.
+
+### 13.0 Por qué no lleva pausa, y qué la hace segura
+
+| Hecho | Medido en el ensayo (§13.3) | Consecuencia |
+|---|---|---|
+| **El código servido funciona con la base nueva** | `b1f8dc1` con su E2E completa contra la `0081` y la `0082`: **1.059/1.063**, y los 4 fallos explicados —I-075, I-090 dos veces y la guarda de la pausa, que se niega a propósito porque código y base no son pareja— (§13.3). `release_ticket_client` y `sell_ticket_hold` conservan su firma; las `admin_*` ganan columnas y un parámetro con valor por omisión, y PostgREST las elige por los nombres que ya manda el código servido | **La base va primero**, y la pausa de D-239, que es para cambios incompatibles, no hace falta |
+| **No toca datos** | `gate-compare` da **CONTINUAR** con **0 filas tocadas** sobre las 1.321 boletas reales de la copia y las tres tablas nuevas vacías. Ninguna boleta queda sin vendedor: el inventario común nace vacío | Nada que explicar ni que recuperar |
+| **Dos transacciones** | La CLI aplica cada archivo con su fila de historial; si la `0081` se rinde, no queda nada (ni tablas, ni la columna, ni el historial) | Si la `0081` entra y la `0082` no, **se repite la `0082` antes de desplegar**: el código nuevo nunca se sirve sobre la `0081` sola (D-258) |
+| **Cerrojos** | ACCESS EXCLUSIVE sobre `tickets` —**lecturas y escrituras**— durante **0,47–0,62 s** por migración con la ida y vuelta de producción (94 ms), y 1,2 s con 200 ms; **0 peticiones caídas**. Con los archivos de antes de D-259, 10,5–13,8 s y caídas (I-212) | Una franja tranquila fuera del programador y `lock_timeout=900ms`: una venta que coincida espera menos de un segundo |
+| **Código nuevo sin la base** | El filtro «Inventario» de «Boletas» manda `p_custody`, que la `admin_list_tickets` de la `0080` no tiene; el generador, los lotes del inventario y los apartados llaman a funciones que no existen; el detalle y el listado esperan columnas nuevas (razonado sobre el código, no ensayado: no hace falta, porque no se hace) | **Nunca** se despliega el código antes de las dos migraciones |
+
+### 13.1 El orden, con sus puertas
+
+`<SHA>` es el commit que se publique —la cabeza de la rama elegida en `DEPLOYMENT` §3.3.j, con su CI **2/2**—;
+`<REF>`, la referencia del proyecto; `<SUPABASE_DB_URL>`, la conexión directa (*session pooler*), que nunca se escribe en
+un documento. Las herramientas son las de §11.1; la pausa y la recuperación no se usan.
+
+| # | Puerta | Qué se hace | Se sigue solo si |
+|---|---|---|---|
+| I0 | Solo lectura (agente; necesita que el dueño autorice leer producción) | `npx supabase migration list --db-url "<SUPABASE_DB_URL>"`: la última aplicada es `0080` y no hay ninguna posterior. El despliegue servido es `b1f8dc1` (`dpl_8v5s7XDzSeYvNYJcohpKo4Ue5AWp`) y **el anterior existe** (la reversión de Hobby solo va al anterior, `DEPLOYMENT` §4.1). `npm run verify:remote` **con el código de `<SHA>`**: **58 OK y 2 en rojo a propósito** —las 16 funciones del inventario («0 (esperado 16)») y la firma de orden («1 (esperado 2)»)—. El tamaño de la base, `select pg_size_pretty(sum(pg_database_size(datname))) from pg_database;` (I-210) | Exactamente eso. Otra roja, una migración posterior a `0080` o un despliegue servido distinto detienen |
+| I1 | Rama y CI — **requiere autorización de push** | Empujar la rama elegida **sin `force`**, PR en borrador y CI **2/2** sobre `<SHA>`: el trabajo de base de datos aplica las 82 migraciones desde cero —las reordenadas— y corre `test:db` | 2/2 |
+| I2 | Franja — con el dueño | Una hora tranquila (§13.5), **fuera** de las del programador (UTC 3, 4, 5, 6, 12, 13, 15 y 16 = Bogotá 22, 23, 0, 1, 7, 8, 10 y 11): su turno lee boletas y escribe en `lottery_ticket_matches`, y la `0081` redefine `match_lottery_result`. Ningún recordatorio en la hora siguiente. Se anotan, en solo lectura, las ventas y los abonos de los últimos 15 minutos. No se desactiva ni se suspende nada (D-208) | Franja acordada con el dueño |
+| I3 | Respaldo y foto | `npx tsx scripts/take-backup.ts "<CARPETA-NUEVA-FUERA-DEL-REPO>" --production --project-ref <REF>` y `npx tsx scripts/gate-snapshot.ts antes-0081 --production --project-ref <REF>`; se anota la ruta de la foto | Manifiesto **COMPLETO** y «Guardada en build\gate\foto-antes-0081-produccion-….json» |
+| I4 | Migrar — **requiere autorización de migrar** | `npx supabase db push --dry-run --db-url "<SUPABASE_DB_URL>"` lista **exactamente** `0081` y `0082`; después `npx supabase db push --db-url "<SUPABASE_DB_URL>?lock_timeout=900ms" --yes` —con `&` si la URL ya trae parámetros— | «Finished supabase db push.». Un `55P03` es un cerrojo que no se consiguió: se mira `migration list` y, si la `0081` no está, **no se aplicó nada**; se espera un minuto y se repite desde el `--dry-run`. Si la `0081` está y la `0082` no, el `--dry-run` tiene que listar **solo** la `0082` y se repite. Cualquier otro error detiene y se reporta |
+| I5 | Comprobar | `npm run verify:remote` **60/60**. `npx tsx scripts/gate-snapshot.ts despues-0082 --production --project-ref <REF> --base <foto de I3>` y `npx tsx scripts/gate-compare.ts <foto de I3> <foto de después> --production --project-ref <REF> --operation migrations --migrations 0081,0082 --expected-delta build/gate/delta-esperado-0081-0082.json --report i5.json` | 60/60 y **CONTINUAR**. Un DETENER se lee y se reporta: las ventas, los cobros y un turno programado de la franja son actividad normal; cualquier otra fila, no |
+| I6 | Código — **requiere autorización de push y de despliegue** | `git ls-remote origin refs/heads/main` (sigue en `b1f8dc1`); `git push origin <SHA>:refs/heads/main` por avance rápido; **un** despliegue | READY sobre `<SHA>` y su identificador servido (`DEPLOYMENT` §6.1) |
+| I7 | En vivo y revisión | El agente: en vivo (§13.2), `verify:remote` 60/60 y los registros de Vercel de esa hora, sin errores. El dueño, con su sesión: **solo mirar** (§13.2) | Todo como en local. **No se genera, no se aparta y no se entrega nada de prueba**: serían boletas reales de la rifa |
+
+### 13.2 Qué se comprueba en vivo (I7)
+
+| Quién | Qué | Bien si |
+|---|---|---|
+| Agente, sin sesión | El identificador de versión de `<SHA>` (sha256 del commit, 12 hex) en los fragmentos de JavaScript de `/login`, **ausente antes y presente después** —el método de `DEPLOYMENT` §6.1: los textos nuevos viven en páginas con sesión—; `verify:remote` 60/60; registros de Vercel de la hora, sin 5xx ni errores de ejecución | Las tres cosas |
+| Dueño, con su sesión | «Boletas»: el filtro «Inventario» y el listado de siempre; el detalle de una boleta vendida; «Crear en lote» ofrece «Escribir los números» y «Generar por rangos», y la vista previa de un rango **sin pulsar «Generar»**; la ficha de la rifa con su resumen de inventario. Como vendedor —una cuenta de prueba, nunca la de un vendedor real—: «Mis boletas» y «Inventario común» en el menú, que dirá que no hay boletas libres | Todo se ve como en local; nada nuevo en los registros |
+| Dueño, después y **cuando decida** | La primera generación real, **solo con el plan decidido (I-210)** y esperando un par de minutos antes de entregar lotes grandes (I-214) | — |
+
+### 13.3 El ensayo (hecho el 2026-10-19, en local, sobre una copia de producción y con la latencia de producción)
+
+Las herramientas están **fuera de Git**, en `build/publicacion-inventario/` de la copia principal (`LEEME.md`); se
+ejecutan desde la raíz del repositorio y solo contra la base local.
+
+```
+RESPALDO=<respaldo de producción en 0079> SERVIDO=<árbol de b1f8dc1> FOTO=<foto de producción> \
+  bash build/publicacion-inventario/reset-antes.sh
+npx tsx scripts/gate-snapshot.ts ensayo-antes-0081 --local
+npm run verify:remote          # con SUPABASE_DB_URL apuntando a la base local, ?sslmode=disable
+node build/publicacion-inventario/latency-proxy.mjs 55432 45     # en otra terminal: ~94 ms de ida y vuelta
+bash build/publicacion-inventario/run-push.sh <etiqueta> 54322   # directo; 55432 por el proxy
+npx tsx scripts/gate-snapshot.ts ensayo-despues-0082 --local --base <foto de antes>
+npx tsx scripts/gate-compare.ts <antes> <después> --structure-only --save-delta build/gate/delta-esperado-0081-0082.json
+npx tsx scripts/gate-compare.ts <antes> <después> --local --operation migrations --migrations 0081,0082 --expected-delta build/gate/delta-esperado-0081-0082.json
+```
+
+| Resultado | |
+|---|---|
+| La base | El respaldo del 2026-10-01 (`0079`) más la `0080` aplicada con la CLI desde `b1f8dc1`: 1.321 boletas reales; privilegios alojados (`gate-mirror-privileges` aplicó 0 sentencias: el `schema.sql` ya los trae) |
+| `--dry-run` | Exactamente `0081` y `0082` |
+| Cerrojos con escrituras en curso | Ver la tabla de §13.0 y la de `TEST_RESULTS` §d: con 94 ms de ida y vuelta, **0,47–0,62 s** por migración y **0 caídas** entre 22.578 y 24.934 operaciones; con 200 ms, 1,2 s |
+| Una lectura larga abierta sobre `tickets` | La `0081` se rinde con `55P03` a los 900 ms, **sin aplicar nada**; las sondas esperan como mucho 0,9 s; el reintento termina |
+| La comparación | **CONTINUAR**, 0 diferencias con lo ensayado, **0 filas tocadas**, las tres tablas nuevas vacías; el delta, el mismo byte a byte que con los archivos de antes de D-259 |
+| `verify:remote` | Antes, 57 OK y 3 en rojo (los dos esperados y los cron que el ensayo apaga); después, 59 OK y los cron |
+| El código servido | `b1f8dc1` contra la base con la `0081` y la `0082` y **ninguna boleta sin vendedor**: E2E completa **1.059/1.063**, cada fallo con su causa (`TEST_RESULTS` §f). Y con 30 boletas sin vendedor ya generadas —la reversión después de usar el generador—, **3/3** sin errores ni 5xx: el código viejo las enseña con «Vendedor» como nombre y su tarjeta lleva a una ficha que responde 404 |
+
+El delta y las fotos quedan en `build/gate/`, **fuera de Git**. En otro equipo, o si cambia una de las dos migraciones, se
+repite el ensayo con una foto de producción tomada en I0: la del 2026-10-05 es anterior a cualquier cambio posterior.
+
+### 13.4 Si algo falla
+
+| Dónde | Qué se hace |
+|---|---|
+| I4 falla en la `0081` | No quedó nada: cada migración es una transacción. `55P03` se repite; otro error se reporta sin tocar nada más |
+| I4: la `0081` entró y la `0082` no | La base queda en `0081`: el código servido sigue funcionando —no tiene pantallas de apartados, así que nadie puede vender desde uno—. Se repite la `0082`; si no entra, **no se despliega** y se reporta. El único hueco: una venta desde un apartado hecha llamando a la API a mano antes de la `0082` quedaría sin la marca de D-258 |
+| I5 dice DETENER | No se despliega. Se reporta cada motivo; el código servido sigue funcionando con la base nueva |
+| El código nuevo falla después de I6 | *Instant Rollback* al despliegue anterior (`b1f8dc1`, `dpl_8v5s7XDzSeYvNYJcohpKo4Ue5AWp`), que funciona con la `0081` y la `0082` (§13.3). Lo pulsa el dueño; antes de volver a desplegar, «Undo Rollback» (`DEPLOYMENT` §4.1). Lo que se pierde al volver: las pantallas del generador, los lotes y los apartados. Los apartados abiertos vencen solos a los 30 minutos. **Si ya se generaron boletas sin vendedor**, el código viejo las enseña en «Boletas» con «Vendedor» escrito como si fuera un nombre, y su tarjeta lleva a una ficha que responde 404: engaña a la vista y no rompe nada (comprobado, §13.3), y se avisa al personal de que esas boletas **no tienen vendedor** hasta volver a publicar |
+| Hay que retirar la `0081` y la `0082` | Una **migración nueva**, según las notas del final de las dos: exacta mientras no haya boletas sin vendedor, apartados ni generaciones. Con filas, primero se exportan; las boletas sin vendedor se asignan o se eliminan antes (nunca hay una vendida: el CHECK lo impide) |
+
+### 13.5 Cuándo, según el uso real
+
+| Dato | Valor | De dónde |
+|---|---|---|
+| Horas del programador de loterías | UTC 3, 4, 5, 6, 12, 13, 15 y 16 —Bogotá 22, 23, 0, 1, 7, 8, 10 y 11—; en Hobby el turno cae en cualquier minuto de esa hora | `vercel.json`, sin cambios en esta entrega |
+| Lo que la publicación hace a quien esté vendiendo | Una espera de **menos de un segundo** por migración, sin fallos (§13.0) | Ensayo con 94 ms y con 200 ms |
+| Franja medida sin actividad | De 2:00 a 3:30 en Bogotá, **0 acciones en 28 días** (medido para I-202, `RUNBOOK` §12) | Bitácora de producción, 2026-10-05 |
+| Publicaciones anteriores sin incidentes | 20:01 en Bogotá (la `0080`) y 13:12 en Bogotá (D-253 y D-254) | `DEPLOYMENT` §3.2.v y §3.2.aa |
+
+**Recomendación:** una tarde entre semana, **de 19:00 a 21:30 en Bogotá** (00:00–02:30 UTC) —libre de programador
+hasta las 22:00 y con el dueño disponible para I7—, o de **13:00 a 15:00** (18:00–20:00 UTC). La franja de 2:00 a 3:30
+es la más vacía, pero exige que el dueño esté despierto para autorizar I4 e I6 y para la revisión. En I2 se mira la
+actividad real de los últimos 15 minutos, las peticiones en curso y los recordatorios de la hora siguiente; si hay ventas
+en curso, se espera: el cerrojo es corto, pero no hay prisa.
+
+### 13.6 Lo que NO se hace nunca
+
+* **No** se despliega el código antes de las dos migraciones, ni sobre la `0081` sola.
+* **No** se publican la `0081` y la `0082` de antes de D-259: con la latencia de producción tiraban peticiones (I-212).
+* **No** se migra sin `lock_timeout`, ni en una hora del programador.
+* **No** se edita ni se vuelve a aplicar la `0081` o la `0082` una vez publicadas: un cambio es una migración nueva.
+* **No** se genera, se aparta ni se entrega nada de prueba en producción; la primera generación real, con el plan
+  decidido (I-210).
+* **No** se empujan los commits de documentos por separado: cada empujón a `main` despliega y mueve el punto de
+  reversión (`DEPLOYMENT` §3.3.j).

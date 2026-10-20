@@ -1,6 +1,8 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.46 · **Actualizado:** 2026-10-19, más tarde (§4.19, D-258, **solo en local**: liberar lo vendido
+- **Versión:** 2.47 · **Actualizado:** 2026-10-19, por la noche (§4.19, D-259: **cómo se ensaya una migración con la
+  latencia de producción** y con escrituras en curso, al preparar la publicación de la `0081` y la `0082`; I-210, medida
+  sobre una copia de producción). Antes, ese mismo día, más tarde (§4.19, D-258, **solo en local**: liberar lo vendido
   desde un apartado lo devuelve al inventario común —5 de base más, 41 en total; 1 E2E más, 6 de escritorio; y
   `liberar-boleta.spec.ts` comprueba que una venta que no salió de un apartado sigue diciendo lo de siempre—).
   Antes, ese mismo día (**§4.19 nueva**, D-257, **solo en local**: el inventario común, la
@@ -1599,7 +1601,16 @@ futura deja apartados o generaciones.
 
 **Lo que no se automatiza.** El vencimiento real de 30 minutos: las pruebas lo fuerzan en la base. El instante exacto en
 que una extensión y un vencimiento coinciden: lo decide la fila bloqueada con la hora de la base. Y el tamaño en un
-proyecto alojado: el de I-210 es local.
+proyecto alojado: el de I-210 es local —medido también sobre una copia de producción en D-259—.
+
+**La publicación, ensayada con la latencia de producción (D-259).** Una migración que bloquea una tabla viva no se
+mide bien en local: la CLI la envía sentencia a sentencia, cada una paga una ida y vuelta, y en local esa ida y vuelta
+es casi cero. Con la `0081`, 1,5 s en local y 10–14 s con la de producción, con peticiones caídas (I-212). El método,
+para esta y las siguientes: una copia de producción restaurada en local con la `0080` aplicada desde el código servido;
+sondas que crean, venden y leen boletas como `authenticated`, cada operación en su transacción y con ROLLBACK —la puerta
+sigue comparando 0 filas—; y un proxy TCP que da a la CLI 90–200 ms de ida y vuelta. Las herramientas, fuera de Git, en
+`build/publicacion-inventario/`, y las órdenes en `RUNBOOK` §13.3. No es una suite: se ejecuta al preparar una
+publicación con cerrojos sobre tablas vivas.
 
 ## 5. Pruebas unitarias clave
 
