@@ -19595,6 +19595,8 @@ preguntar mientras cada comprobación fuera satisfactoria. **No se detuvo.** Det
 | I6 | `en-vivo.mjs`; `git push origin 1c7cfc4…:refs/heads/main` | El código servido, igual sobre la base nueva; `b1f8dc1..1c7cfc4`; `dpl_J7bcAc1tKF8i3HQHCsmor4wX5zvP` READY 21:22:20 |
 | I7 | `en-vivo.mjs`; `verify:remote`; `get_runtime_logs` por nivel desde 21:05; `get_runtime_errors` 1 h; `list_deployments` | `63ba58442624` servido; 61/61; 16 `info`, 0 avisos, 0 errores; ninguno; el punto de reversión, el inmediatamente anterior |
 | CI de `main` | run `39677999062` | ✅ 2/2 (21:20:40–21:28:47) |
+| I7, después de la revisión del dueño | `get_runtime_logs` 21:04–21:59 por nivel, despliegue y ruta, y en líneas; `get_runtime_errors` 2 h | 38 líneas, todas `info` `[rifas:instancia] nueva` (34 del despliegue nuevo); 0 avisos, 0 errores; ningún error agrupado. La hora entera no se puede pedir: «1h» ya cae fuera de lo que guarda el plan, y se pidió «55m» |
+| I7, después de la revisión del dueño | `gate-snapshot revision-dueno --base <despues-0084>` y `gate-compare <despues-0084> <revision-dueno> --operation none` | **CONTINUAR**, sin cambios de estructura, **0 filas tocadas** entre las 21:17 y las 22:00: la revisión no escribió nada. Un primer intento, con la base equivocada, dio «No hay veredicto» —la herramienta exige la foto de antes como base— |
 | Local | La base de revisión del dueño, devuelta otra vez después de verificar el respaldo | 45 boletas, 2 rifas, 6 usuarios; las 14 fuera de formato, intactas (I-215) |
 
 **Errores encontrados:** el respaldo necesita Docker y estaba cerrado (corregido abriéndolo; el intento quedó marcado

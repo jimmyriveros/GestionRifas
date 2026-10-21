@@ -14,7 +14,8 @@ las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican 
   en `TEST_RESULTS`, «Publicación de D-257 a D-262 EN PRODUCCIÓN».
   **(3) Migraciones:** `0081`–`0084` aplicadas en producción a las 21:16 UTC. Local y producción, `0001`–`0084`.
   **(4) Variables de entorno:** ninguna nueva.
-  **(5) Problemas que permanecen:** la revisión del dueño con su sesión (`RUNBOOK` §13.2); **I-210**, el plan antes de la
+  **(5) Problemas que permanecen:** ninguno de la publicación —la revisión del dueño con su sesión, hecha, con los
+  registros limpios y 0 filas escritas—; **I-210**, el plan antes de la
   primera generación grande; **I-215**, solo en la base local del dueño; la validación legal pendiente (D-257).
   **(6) Antes de empezar:** partir de `origin/main` (`1c7cfc4`) o integrarlo: `feature/inventario-comun` lleva otros
   commits con el mismo árbol; no empujar solos los commits de documentos.

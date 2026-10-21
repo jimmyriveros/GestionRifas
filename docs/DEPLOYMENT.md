@@ -1536,6 +1536,8 @@ de antes en `/`, `/login`, `/forgot-password`, los dos paneles sin sesión, `/ma
 
 **Lo que no se comprueba desde fuera:** las pantallas con sesión. Las revisa el dueño, **solo mirando** (`RUNBOOK` §13.2).
 
+**La revisión del dueño, con su sesión** (terminada a las ~21:58 UTC; avisó al terminar y los registros se leyeron en el acto, 21:59). **Registros** de producción de 21:04 a 21:59: **38** líneas, todas `info` y todas `[rifas:instancia] nueva` —34 de `dpl_J7bcAc1…` con la versión `63ba58442624` y 4 de `dpl_8v5s7XD…` antes del cambio—; **0** avisos —ninguna `[rifas:supabase]`, o sea, ninguna llamada lenta ni fallida a la base— y **0** errores; `get_runtime_errors` de las 2 últimas horas, ninguno. Las rutas que arrancaron instancia coinciden con la revisión: el portal administrativo (rifas, premios, vendedores y la ficha de uno, usuarios, cierre de cuentas, «Boletas», «Crear en lote» y «Nueva boleta») y el del vendedor (panel, clientes, pagos, «Mis boletas» y «Crear boletas"). Solo escribe línea una instancia nueva, así que **no es la lista completa** de lo que se abrió. **Y la revisión no escribió nada:** la foto `revision-dueno` (22:00:33, sobre la de I5) frente a `despues-0084` (21:17:02), con `--operation none`: **CONTINUAR**, sin cambios de estructura y **0 filas tocadas**.
+
 ### 3.3 Despliegues futuros
 
 #### 3.3.a Publicación de D-211 a D-226, con Next 16.3.6 (**EJECUTADA el 2026-09-26: P0–P10**)

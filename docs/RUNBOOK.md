@@ -2265,7 +2265,8 @@ en curso, se espera: el cerrojo es corto, pero no hay prisa.
 | I4 | 21:16:09–21:16:44 | El `--dry-run`, exactamente las cuatro; aplicadas en 35 s, sin `55P03` |
 | I5 | 21:16–21:18 | `verify:remote` **61/61**; **CONTINUAR**, 0 diferencias con lo ensayado, 0 filas tocadas, auditoría `{"rifas": 2, "boletas": 1329, "fuera_de_formato": 0}` |
 | I6 | 21:20:35–21:22:20 | El código servido, igual sobre la base nueva; `main` `b1f8dc1..1c7cfc4` por avance rápido; `dpl_J7bcAc1tKF8i3HQHCsmor4wX5zvP` READY |
-| I7 | 21:24 | `63ba58442624` servido y `60647d464acc` desaparecido; `verify:remote` 61/61; registros sin avisos ni errores; el punto de reversión, `dpl_8v5s7XD…`, el inmediatamente anterior. La revisión del dueño con su sesión, pendiente |
+| I7 | 21:24 | `63ba58442624` servido y `60647d464acc` desaparecido; `verify:remote` 61/61; registros sin avisos ni errores; el punto de reversión, `dpl_8v5s7XD…`, el inmediatamente anterior |
+| I7, el dueño | ~21:39–21:58 | La revisión con su sesión, solo mirando. Registros leídos al terminar (21:59): 38 líneas `info`, 0 avisos, 0 errores. La foto de las 22:00 frente a la de las 21:17: **0 filas tocadas** —la revisión no escribió nada— (`DEPLOYMENT` §3.2.ab) |
 
 **Lo aprendido:** antes de I3, comprobar que Docker está abierto (`docker info`): `take-backup.ts` lo necesita y, si
 no, se detiene limpio en el primer volcado. Con la CLI alojada, las cuatro migraciones tardaron 35 s —en el ensayo local,
