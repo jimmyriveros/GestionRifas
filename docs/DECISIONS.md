@@ -17285,7 +17285,8 @@ dejaría pasar cualquier tabla nueva con cualquier fila.
 - El delta esperado es `build/gate/delta-esperado-0081-0084.json` de la copia principal, fuera de Git; el de la `0081`
   y la `0082` ya no sirve para esta publicación.
 - `RUNBOOK` §13 y `DEPLOYMENT` §3.3.j vuelven a estar vigentes, para las cuatro migraciones; I-216 queda resuelta en
-  local.
+  local. **Publicada el 2026-10-21** (`DEPLOYMENT` §3.2.ab): la `0084` se aplicó en producción sin ningún `55P03` y la
+  puerta dio CONTINUAR con 0 filas tocadas.
 - `limpiar()` de `raffle-number-groups.test.ts` borra también los pagos de sus boletas. G7-03 es la primera prueba de
   esa suite que cobra, y sin ese cambio un pago sin asignaciones rompía «todo pago cuadra» de `catalog.test.ts`.
 

@@ -1,6 +1,6 @@
 # DESPLIEGUE
 
-**Actualizado:** 2026-10-20, por la noche (**§3.3.j rehecha con D-261 y D-262**: las cuatro migraciones —la `0081`, la `0082`, la `0083` y la `0084`—, ensayadas sobre la copia de producción con escrituras en curso y la latencia de producción, el código servido contra la base nueva y con rifas nuevas, la rama B nueva —`publicar/inventario-comun-d261`— y la anterior, renombrada `obsoleta/publicar-inventario-comun-d260`; §4.1 al día; **sin autorizar**). Antes, 2026-10-20 (**§3.3.j con D-260**: la `0081` deja al día la estadística de `tickets` al generar —I-214, resuelta en local—, ensayada otra vez sobre la copia de producción, con el delta esperado nuevo y la rama B rehecha; sigue **sin autorizar**). Antes, 2026-10-19, por la noche (**§3.3.j nueva**: el inventario común —D-257, D-258, I-211 y D-259, con la `0081` y la `0082` reordenadas—, preparado y ensayado en local y **sin autorizar**; cómo publicar sin empujar solos los 8 commits de documentos; §4.1, el punto de reversión si se publica). Antes, 2026-10-13, 01:20 UTC (**§3.3.h, COMPLETA**: Auth configurado por el dueño —P4, P7, P6 y P5, en ese orden— y P8 conforme con correos reales; §2.1 al día). Antes, 2026-10-11, 18:20 UTC (**§3.2.aa nueva**: D-253 y D-254 EN PRODUCCIÓN, `b1f8dc1`, sin migración ni pausa; Auth sin tocar; §3.3.h y §4.1, al día). Antes, 2026-10-09, 00:20 UTC (**§3.2.z nueva: D-255 y D-256 EN PRODUCCIÓN** —`c13d831`, el ojo de los cinco
+**Actualizado:** 2026-10-21, 21:30 UTC (**§3.2.ab nueva: D-257 a D-262 EN PRODUCCIÓN** —`1c7cfc4`, la forma B de §3.3.j, con la `0081`–`0084` aplicadas de 21:16:09 a 21:16:44 UTC, respaldo verificado, puerta CONTINUAR con 0 filas tocadas y `dpl_J7bcAc1tKF8i3HQHCsmor4wX5zvP` READY a las 21:22:20—; §3.3.j y §4.1, al día). Antes, 2026-10-20, por la noche (**§3.3.j rehecha con D-261 y D-262**: las cuatro migraciones —la `0081`, la `0082`, la `0083` y la `0084`—, ensayadas sobre la copia de producción con escrituras en curso y la latencia de producción, el código servido contra la base nueva y con rifas nuevas, la rama B nueva —`publicar/inventario-comun-d261`— y la anterior, renombrada `obsoleta/publicar-inventario-comun-d260`; §4.1 al día; **sin autorizar**). Antes, 2026-10-20 (**§3.3.j con D-260**: la `0081` deja al día la estadística de `tickets` al generar —I-214, resuelta en local—, ensayada otra vez sobre la copia de producción, con el delta esperado nuevo y la rama B rehecha; sigue **sin autorizar**). Antes, 2026-10-19, por la noche (**§3.3.j nueva**: el inventario común —D-257, D-258, I-211 y D-259, con la `0081` y la `0082` reordenadas—, preparado y ensayado en local y **sin autorizar**; cómo publicar sin empujar solos los 8 commits de documentos; §4.1, el punto de reversión si se publica). Antes, 2026-10-13, 01:20 UTC (**§3.3.h, COMPLETA**: Auth configurado por el dueño —P4, P7, P6 y P5, en ese orden— y P8 conforme con correos reales; §2.1 al día). Antes, 2026-10-11, 18:20 UTC (**§3.2.aa nueva**: D-253 y D-254 EN PRODUCCIÓN, `b1f8dc1`, sin migración ni pausa; Auth sin tocar; §3.3.h y §4.1, al día). Antes, 2026-10-09, 00:20 UTC (**§3.2.z nueva: D-255 y D-256 EN PRODUCCIÓN** —`c13d831`, el ojo de los cinco
 campos de contraseña, publicado solo y desde una rama aislada, sin D-253 ni D-254; sin migración ni pausa; el punto de
 reversión pasa a `783b08f`—; §3.3.i nueva, y §3.3.h y §4.1, al día). Antes, 2026-10-05, 15:00 UTC (**§3.2.y nueva: el lote D-249 a D-252 EN PRODUCCIÓN** —`783b08f`, sin
 migración ni pausa; la revisión del dueño, «todo ok»; el punto de reversión pasa a `0490d69`, que reintroduciría I-200
@@ -1494,6 +1494,48 @@ enlaces de los correos, que siguen saliendo con las plantillas por defecto hasta
 
 **P3, hecha por el dueño** (hacia las 18:24 UTC): en una ventana privada abrió `/login?next=/%5Cejemplo.invalid`, ingresó y llegó a `gestion-rifas.vercel.app/owner/dashboard`; cerró la pestaña sin «Cerrar sesión». **Registros** de 17:46 a 18:26 UTC: 30 líneas `info`, todas `[rifas:instancia] nueva`; 0 avisos, 0 errores, ninguna `[rifas:supabase]`; `get_runtime_errors` de la última hora, ninguno. Los registros no dicen de quién es cada petición: lo confirma el relato del dueño.
 
+### 3.2.ab Release del inventario común y los números de cada rifa: D-257 a D-262, con la `0081`–`0084` — 2026-10-21, 21:16–21:24 UTC (16:16–16:24 en Bogotá)
+
+**Sin pausa: la base primero y el código después** (`RUNBOOK` §13). Autorización expresa del dueño para completar I0–I7
+de `RUNBOOK` §13.1 por la **forma B** de §3.3.j —la comprobación inicial, el push de la rama candidata, el CI, el
+respaldo verificado, las cuatro migraciones, las verificaciones, la integración en `main` y el despliegue—, continuando
+entre etapas mientras sus comprobaciones fueran satisfactorias. **No se detuvo**: ninguna comprobación falló. Ni datos de
+prueba en producción, ni cambios de plan ni de servicios.
+
+| Dato | Valor |
+|---|---|
+| Commit desplegado | **`1c7cfc4268decd84f982b1f65cdc41138b82c099`**, la rama `publicar/inventario-comun-d261`: un solo commit sobre `b1f8dc1` con el árbol **idéntico** al de `feature/inventario-comun` en `684fd73` —comprobado antes de empezar: el mismo árbol (`a31a73f`) y, entre `af5654a` (el código probado) y `684fd73`, solo documentos— |
+| Cómo se integró | La rama, empujada **sin `force`**; PR **#16** en borrador; `main` avanzó por **avance rápido** `b1f8dc1..1c7cfc4` a las **21:20:35 UTC**, sin commit de fusión. GitHub marcó el PR como fusionado. Los commits de `feature/inventario-comun` **no** están en `main`: su texto sí |
+| Commit anterior en producción | `b1f8dc1299f521b236ca92d70bbb6b79cc92d522` (§3.2.aa) |
+| Despliegue Vercel | **`dpl_J7bcAc1tKF8i3HQHCsmor4wX5zvP`**: creado a las 21:20:38, **READY a las 21:22:20 UTC**, en `iad1`, alias `gestion-rifas.vercel.app` sin error; el dominio sirve **`63ba58442624`** y ya no `60647d464acc` (21:24:10) |
+| Despliegue anterior (**punto de reversión**) | **`dpl_8v5s7XDzSeYvNYJcohpKo4Ue5AWp`** (`b1f8dc1`), el inmediatamente anterior y candidato a *Instant Rollback* (comprobado después de desplegar). **Compatible** con las cuatro migraciones —en producción respondió igual sobre la base nueva antes de desplegar, y su E2E pasó contra ella en local—; volver a él quita el generador, los lotes, los apartados y elegir los números al crear una rifa (§4.1). Lo pulsa el dueño desde el panel |
+| **Migraciones** | **`0081`, `0082`, `0083` y `0084`**, de 21:16:09 a 21:16:44 UTC, con `lock_timeout=900ms`, cada una en su transacción y sin ningún `55P03`. Antes, 80 (`0001`–`0080`); después, **84** |
+| Respaldo | `Rifas-backups/2026-10-21-antes-0081`, fuera del repositorio: **COMPLETO**, 21:08:45–21:10:47 UTC, sin escrituras durante el volcado, con la huella de cada archivo. **Verificado** antes de migrar: restaurado en la pila local en `0080`, con la pausa local cerrada, **las 35 tablas con las mismas filas** que al tomarlo. Un primer intento, a las 21:07, se detuvo en `roles.sql` porque Docker no estaba abierto: quedó como `2026-10-21-antes-0081-INCOMPLETO` y no sirve para restaurar |
+| Dependencias y configuración | **Sin cambios** en `package.json`, el *lock*, `next.config.ts`, `vercel.json`, `.github/`, `public/` ni `src/proxy.ts`; ninguna variable nueva. `check:env` pasó en el build de producción. **El valor de `NEXT_PUBLIC_SITE_URL` no se pudo confirmar desde fuera** (el conector da 403 y solo lo usa el servidor): lo confirma el dueño en el panel |
+| CI | En el PR, run **`39676139491`** sobre `1c7cfc4`: ✅ **2/2** —«Migraciones desde cero + pruebas de base de datos» en 7 min 53 s y «Typecheck, lint, unitarias, build» en 2 min 6 s—. La vista previa del PR, en rojo **por D-066**, como todas: Preview no tiene las variables de Supabase. En `main`, run **`39677999062`** (`push`) sobre `1c7cfc4`: ✅ **2/2** (21:20:40–21:28:47 UTC) |
+
+**I0, en solo lectura** (21:03–21:07 UTC): `migration list`, `0001`–`0080` y nada después; `b1f8dc1` servido y su anterior
+existente; `verify:remote` **58 OK y las 3 en rojo a propósito** —las 16 funciones del inventario, la firma de orden y los
+números de cada rifa—; la base, **32 MB** (47 MB contando todas las del servidor); en vivo, `60647d464acc` servido.
+
+**I2 e I3:** hora 21 UTC, fuera del programador; el candado libre desde las 16:57, 0 corridas sin terminar; ningún
+recordatorio en las 24 h siguientes; 0 ventas, 0 pagos y 0 filas de bitácora en los 15 minutos anteriores (21:15:57) y
+ninguna petición en curso. La foto `antes-0081` (21:13:29): 1.329 boletas en 2 rifas, **0 fuera de «Diario» 4 +
+«Semanal» 4**.
+
+**I5:** `verify:remote` **61/61**. La foto `despues-0084` (21:17:02, sobre la de I3) y `gate-compare` con
+`--migrations 0081,0082,0083,0084` y `delta-esperado-0081-0084.json`: **CONTINUAR**, **0 diferencias con lo ensayado**,
+**0 filas tocadas**, los efectos de datos `{"rifas": 2, "boletas": 1329, "fuera_de_formato": 0}` y las tablas nuevas
+`raffle_hold_settings` 0, `raffle_number_format_audits` 2, `ticket_generation_runs` 0 y `ticket_holds` 0. Antes de
+desplegar, el código servido respondía igual que antes sobre la base nueva (21:20:30).
+
+**I7, verificación en vivo (21:24 UTC):** `63ba58442624` servido y `60647d464acc` **desaparecido**; las mismas respuestas
+de antes en `/`, `/login`, `/forgot-password`, los dos paneles sin sesión, `/mantenimiento` y un catálogo inexistente;
+`verify:remote` **61/61**; **registros** de producción desde las 21:05: **16** líneas `info` y **0** avisos ni errores;
+`get_runtime_errors` de la última hora, ninguno.
+
+**Lo que no se comprueba desde fuera:** las pantallas con sesión. Las revisa el dueño, **solo mirando** (`RUNBOOK` §13.2).
+
 ### 3.3 Despliegues futuros
 
 #### 3.3.a Publicación de D-211 a D-226, con Next 16.3.6 (**EJECUTADA el 2026-09-26: P0–P10**)
@@ -1887,7 +1929,7 @@ SMTP, plantillas o variables de entorno.
 | La revisión del dueño, con su sesión | **Sin cambiar ninguna contraseña real.** **(1)** En `/login`: escribir, mostrar y ocultar, seguir escribiendo e ingresar con la contraseña a la vista; su gestor de contraseñas, si lo usa, tiene que rellenar el campo y, si lo ofrece, guardar. **(2)** En «Cambiar contraseña» (`/account/password`): escribir dos contraseñas **distintas** inventadas, mostrar cada una con su ojo —se mueven por separado— y pulsar «Cambiar contraseña»: sale «Las contraseñas no coinciden.» y las dos siguen a la vista; salir **sin** guardar. **(3)** Avisar al terminar, para leer los registros **dentro de la hora**. «Nueva contraseña» (`/reset-password`) es la misma pieza; abrirla sin un enlace de correo no aporta más |
 | Riesgo que queda | Sin comprobar con un gestor de contraseñas real, con una extensión que pinte su icono dentro del campo ni en Safari de iPhone. Si el JavaScript no llega, el ojo se queda desactivado, como «Ingresar» (I-204) |
 
-#### 3.3.j El inventario común y los números de cada rifa: D-257 a D-262, con la `0081`, la `0082`, la `0083` y la `0084` — **PREPARADA y ensayada en local el 2026-10-20; sin autorizar**
+#### 3.3.j El inventario común y los números de cada rifa: D-257 a D-262, con la `0081`, la `0082`, la `0083` y la `0084` — **EJECUTADA el 2026-10-21 por la forma B: EN PRODUCCIÓN desde las 21:22 UTC (§3.2.ab)**
 
 > **Sustituye** a la preparación del 2026-10-19 para la `0081` y la `0082` solas (I-216, resuelta en local). Aquella
 > rama, ahora **`obsoleta/publicar-inventario-comun-d260`** —se llamaba `publicar/inventario-comun`—, no lleva los
@@ -1974,7 +2016,7 @@ plantillas de Auth ya apuntan a `/auth/confirm`, primero se restauran las por de
 activo, que es cuando el panel deja editarlas: si no, la invitación y la
 recuperación quedarían rotas para todo el mundo. Se vuelve solo si lo nuevo falla de una forma peor que eso.
 
-**Si se publican D-257 a D-262** (§3.3.j, **sin autorizar**), el despliegue anterior pasará a ser
+**Con D-257 a D-262, publicados el 2026-10-21** (§3.2.ab), el despliegue anterior es
 `dpl_8v5s7XDzSeYvNYJcohpKo4Ue5AWp` (`b1f8dc1`), candidato a *Instant Rollback*. Volver a él es **compatible con las
 cuatro migraciones** —su E2E completa pasó contra esa base, con los cuatro fallos explicados— y quita el generador, los
 lotes, los apartados y elegir los números al crear una rifa; las tablas, los apartados abiertos —vencen solos—, las

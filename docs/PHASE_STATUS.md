@@ -3,7 +3,22 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-10-20, por la noche — **La publicación de D-257 a D-261, PREPARADA y ensayada en local, con
+- **Actualizado:** 2026-10-21, 21:30 UTC — **D-257 a D-262 EN PRODUCCIÓN** (la `0081`–`0084` y `1c7cfc4`, por la forma
+  B, con la autorización del dueño; sin fase ni etiqueta nuevas). Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** en producción, el inventario común, la generación por rangos, los lotes y los apartados
+  (D-257, D-258, D-259, D-260), «Aprobada» solo cuando dice algo (I-211) y los números de cada boleta definidos por su
+  rifa, con los premios de las dos últimas cifras (D-261, D-262). Las dos rifas que ya existían quedan «Diario» 4 +
+  «Semanal» 4, con 0 boletas fuera de formato.
+  **(2) Pruebas:** CI 2/2 en el PR y en `main` sobre `1c7cfc4`; respaldo COMPLETO y verificado en local; `verify:remote`
+  58 + 3 → 61/61; puerta CONTINUAR con 0 filas tocadas; en vivo, la versión nueva servida y los registros limpios. Detalle
+  en `TEST_RESULTS`, «Publicación de D-257 a D-262 EN PRODUCCIÓN».
+  **(3) Migraciones:** `0081`–`0084` aplicadas en producción a las 21:16 UTC. Local y producción, `0001`–`0084`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** la revisión del dueño con su sesión (`RUNBOOK` §13.2); **I-210**, el plan antes de la
+  primera generación grande; **I-215**, solo en la base local del dueño; la validación legal pendiente (D-257).
+  **(6) Antes de empezar:** partir de `origin/main` (`1c7cfc4`) o integrarlo: `feature/inventario-comun` lleva otros
+  commits con el mismo árbol; no empujar solos los commits de documentos.
+- **Antes:** 2026-10-20, por la noche — **La publicación de D-257 a D-261, PREPARADA y ensayada en local, con
   D-262** (las cuatro migraciones sobre una copia de producción; nada publicado, empujado ni leído en producción).
   Encargo del dueño; sin fase ni etiqueta nuevas. Los seis puntos de `CLAUDE.md` §34.3:
   **(1) Funcionalidades:** ninguna nueva para el usuario. La `0084` toca `tickets` y `raffles` en un solo bloque final

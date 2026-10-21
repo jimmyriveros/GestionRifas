@@ -1,6 +1,6 @@
 # RUNBOOK — problemas frecuentes en producción
 
-**Actualizado:** 2026-10-20, por la noche (**§13 rehecha**: publicar el inventario común y los números de cada rifa —la
+**Actualizado:** 2026-10-21, 21:30 UTC (**§13 EJECUTADA**: I0–I7 sin detenerse, la `0081`–`0084` aplicadas de 21:16:09 a 21:16:44 UTC y `1c7cfc4` servido desde las 21:22; **§13.7 nueva**, lo que pasó). Antes, 2026-10-20, por la noche (**§13 rehecha**: publicar el inventario común y los números de cada rifa —la
 `0081`, la `0082`, la `0083` y la `0084`, con D-262—, preparada y **ensayada en local sobre una copia de producción** con
 escrituras en curso y la latencia de producción; el delta nuevo, `verify:remote` 58 + 3 → 61, la foto que dice cuántas
 boletas quedan fuera de formato y la reversión con rifas nuevas; **sin autorizar**). Antes, 2026-10-19, por la noche
@@ -2126,9 +2126,12 @@ I-206, para decidir aparte.
 
 ---
 
-## 13. Publicar el inventario común y los números de cada rifa (`0081`–`0084` y su código: D-257 a D-262) — **PREPARADA y ensayada en local el 2026-10-20; sin autorizar**
+## 13. Publicar el inventario común y los números de cada rifa (`0081`–`0084` y su código: D-257 a D-262) — **EJECUTADA el 2026-10-21: I0–I7; EN PRODUCCIÓN desde las 21:22 UTC**
 
-> **Nada de esto se ha ejecutado contra producción.** Preparado y ensayado el 2026-10-20 sobre una copia de producción
+> **Ejecutada el 2026-10-21** con la autorización del dueño, por la forma B, sin detenerse: §13.7 y `DEPLOYMENT` §3.2.ab.
+> Lo de abajo es el procedimiento tal como se preparó, y sirve de modelo.
+
+> Preparado y ensayado el 2026-10-20 sobre una copia de producción
 > restaurada en local, con escrituras en curso y con la latencia de producción (D-262; `TEST_RESULTS`, «Preparación de
 > la publicación de D-257 a D-261»). **Sustituye** a la preparación del 2026-10-19 para la `0081` y la `0082` solas
 > (I-216, resuelta en local): su delta esperado, sus recuentos de `verify:remote` y la rama `publicar/inventario-comun` —renombrada
@@ -2250,3 +2253,20 @@ en curso, se espera: el cerrojo es corto, pero no hay prisa.
   generación real, con el plan decidido (I-210).
 * **No** se empujan los commits de documentos por separado: cada empujón a `main` despliega y mueve el punto de
   reversión (`DEPLOYMENT` §3.3.j).
+
+### 13.7 Lo que pasó el 2026-10-21
+
+| Puerta | Hora (UTC) | Resultado |
+|---|---|---|
+| I0 | 21:03–21:07 | `0001`–`0080` y nada después; `b1f8dc1` servido y su anterior existente; `verify:remote` 58 OK y las 3 rojas esperadas; la base, 32 MB (47 MB todas las del servidor) |
+| I1 | 21:07–21:15 | La rama B empujada sin `force`; PR #16; CI **2/2** sobre `1c7cfc4` (run `39676139491`). La vista previa, en rojo por D-066, como siempre |
+| I3 | 21:08–21:13 | El primer respaldo se detuvo en `roles.sql`: **Docker no estaba abierto** —la CLI vuelca con Docker—. Con Docker en marcha, **COMPLETO** (21:08:45–21:10:47, sin escrituras durante el volcado) y **verificado** restaurándolo en local: 35 tablas con las mismas filas. La foto `antes-0081`, 0 boletas fuera de formato |
+| I2 | 21:15:57 | Hora 21, el candado libre, ningún recordatorio en 24 h, 0 ventas, pagos ni bitácora en 15 min, 0 peticiones en curso |
+| I4 | 21:16:09–21:16:44 | El `--dry-run`, exactamente las cuatro; aplicadas en 35 s, sin `55P03` |
+| I5 | 21:16–21:18 | `verify:remote` **61/61**; **CONTINUAR**, 0 diferencias con lo ensayado, 0 filas tocadas, auditoría `{"rifas": 2, "boletas": 1329, "fuera_de_formato": 0}` |
+| I6 | 21:20:35–21:22:20 | El código servido, igual sobre la base nueva; `main` `b1f8dc1..1c7cfc4` por avance rápido; `dpl_J7bcAc1tKF8i3HQHCsmor4wX5zvP` READY |
+| I7 | 21:24 | `63ba58442624` servido y `60647d464acc` desaparecido; `verify:remote` 61/61; registros sin avisos ni errores; el punto de reversión, `dpl_8v5s7XD…`, el inmediatamente anterior. La revisión del dueño con su sesión, pendiente |
+
+**Lo aprendido:** antes de I3, comprobar que Docker está abierto (`docker info`): `take-backup.ts` lo necesita y, si
+no, se detiene limpio en el primer volcado. Con la CLI alojada, las cuatro migraciones tardaron 35 s —en el ensayo local,
+de 87 a 149 s—.
