@@ -19629,6 +19629,8 @@ apagado por omisión**; sin push, despliegue ni cambios en producción, y sin fa
 | La misma, con **`HEAD` (`28955dd`)** en una copia aparte con su `npm ci`, en el puerto 3001 y la misma base | 7 de 8: el primero, compilación en frío (I-075) |
 | La misma, con este código y el servidor **reiniciado** | 6 de 8 (los dos primeros, en frío) y, en caliente, **7 de 8**, con el único fallo de modo estricto. **Ningún clic perdido**: venían del servidor de desarrollo con horas de recargas, no del código |
 | `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; **114/114 archivos, 2.322 pruebas unitarias**; `next build` compilado en 75 s |
+| `pausa-publicacion.spec.ts`, después del commit `c7dbb61` | Primero ❌ «localhost:3000 no sirve el build de c7dbb61»: el servidor de desarrollo había arrancado antes del commit. Reiniciado: ✅ **4/4** |
+| Devolver los datos de revisión del dueño (`db:reset` con las 85 migraciones, vaciar las 62 tablas del volcado y `pg_restore --data-only --disable-triggers` como `supabase_admin`, sin `auth.schema_migrations`) | ✅ **62 tablas, 293 filas, 0 diferencias** con el volcado del 2026-10-26 (`build/portal-comprador/respaldo-revision-local/`); 45 boletas, 2 rifas y 6 usuarios; la bandera del portal, encendida como la deja `seed:local` |
 
 **Recorrido manual** (base local, dos vendedores de dos organizaciones y una compradora):
 
