@@ -65,6 +65,15 @@ const CONSTRAINT_MESSAGES: Record<string, string> = {
     'Esta confirmación ya se había enviado con otros datos. Vuelve a abrir la cuenta.',
   settlement_prize_payments_request_key:
     'Esta confirmación ya se había enviado con otros datos. Vuelve a abrir la cuenta.',
+  // D-263: una boleta que hizo parte de una solicitud del catálogo, o de una
+  // compra que ve su comprador, es historia: eliminarla borraría lo que él ve.
+  // Llega también desde «Eliminar» en lote, así que vale para una o varias.
+  buyer_request_lines_ticket_org_fk:
+    'Hay boletas que ya hicieron parte de una solicitud de compra del catálogo: no se pueden eliminar. Puedes anularlas.',
+  buyer_purchases_ticket_org_fk:
+    'Hay boletas que ya hicieron parte de una compra desde el catálogo: no se pueden eliminar. Puedes anularlas.',
+  buyer_client_links_one_live_per_client:
+    'Ese cliente ya está vinculado con otra cuenta de comprador. Elige otro o crea uno nuevo.',
 }
 
 const GENERIC_MESSAGE = 'Ocurrió un error. Intenta de nuevo.'
@@ -78,7 +87,7 @@ const GENERIC_MESSAGE = 'Ocurrió un error. Intenta de nuevo.'
  *   23514 -> `using errcode = 'check_violation'` de nuestros triggers.
  *   42501 -> `using errcode = 'insufficient_privilege'` de nuestras RPC.
  */
-const BUSINESS_MESSAGE_CODES = new Set(['P0001', '23514', '42501'])
+const BUSINESS_MESSAGE_CODES = new Set(['P0001', '23514', '42501', '0A000'])
 
 /**
  * Firma de los mensajes que redacta PostgreSQL, no nosotros. Si un mensaje

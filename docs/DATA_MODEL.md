@@ -1,6 +1,8 @@
 # MODELO DE DATOS
 
-- **Versión:** 2.38 · **Estado:** implementado · **Actualizado:** 2026-10-20 (§4.4, §4.6, §4.27, §4.28 nueva, §5 y §7:
+- **Versión:** 2.39 · **Estado:** implementado · **Actualizado:** 2026-10-26 (**§4.29 nueva**: el portal del
+  comprador —doce tablas, `ticket_holds.kind`, dos disparadores en `tickets` y uno en `auth.users`—, D-263 y D-264,
+  migración `0085`, **solo en local y apagado por omisión**). Antes, 2026-10-20 (§4.4, §4.6, §4.27, §4.28 nueva, §5 y §7:
   **los números de cada boleta los define su rifa** —cinco columnas en `raffles`, `tickets.number_group_count`, el
   índice único parcial de un solo número, los disparadores de formato e inmutabilidad, `last_two` y la auditoría de
   la `0084`—, D-261, migraciones `0083` y `0084`, **solo en local**). Antes, 2026-10-19, más tarde (§4.6, §4.27, §6.g.3 y §7:
@@ -1625,6 +1627,44 @@ la evidencia de que la compatibilidad no se dedujo de los datos, sino que se asi
 | `daily_lengths` / `weekly_lengths` | Los anchos que había en cada número |
 
 RLS forzada y **solo la lee la service role**: ninguna sesión la ve. La migración no la vuelve a escribir.
+
+### 4.29 Portal del comprador (`0085`, BR-Y01..BR-Y30, D-263 y D-264; **solo en local y apagado por omisión**)
+
+Doce tablas nuevas, una columna en `ticket_holds` y dos disparadores. **Todas con RLS forzada, sin políticas y sin
+privilegios para ninguna sesión**: se leen y se escriben solo por funciones SECURITY DEFINER (BR-Y20, el patrón de
+BR-Z17). La service role puede leerlas.
+
+| Tabla | Qué guarda | Claves y reglas |
+|---|---|---|
+| `app_feature_flags` | Las banderas de la aplicación; hoy solo `buyer_portal`, que nace en `false` | `key` PK; la cambia solo `set_app_feature_flag` (service role) |
+| `buyer_accounts` | La cuenta de comprador: nombre, correo, celular E.164 y país, y su origen (`signup` o `existing_identity`) | Una por usuario de Auth (`auth_user_id` único); `CHECK` con `buyer_name_problem` y `buyer_phone_problem` (BR-Y01, BR-Y03) |
+| `buyer_identifiers` | Correo y celular **como métodos de acceso**: `login_enabled`, `verified_at`, `in_conflict` | Uno por tipo y cuenta; un valor que ingresa es único (`buyer_identifiers_login_value`); un celular **nunca** tiene `verified_at` (BR-Y02) |
+| `buyer_consents` | Lo aceptado, con documento, **versión**, fuente y hora | Términos y datos solo se guardan aceptados; la comercial, en los dos sentidos (BR-Y04) |
+| `buyer_account_events` | La bitácora propia de la cuenta: registro, perfil, carrito, envío, vínculos | Sin actor interno: el comprador no tiene perfil |
+| `raffle_public_reservation_settings` | La reserva de una rifa: minutos (5 a 180) y la prórroga **guardada y apagada** | `CHECK (not auto_extension_enabled)`: no se puede encender (BR-Y11) |
+| `buyer_carts` / `buyer_cart_items` | El carrito, uno por comprador, vendedor y rifa, y sus boletas | Una boleta una vez por carrito; borrar el carrito borra sus filas (BR-Y07) |
+| `buyer_requests` | La solicitud enviada: referencia, `request_key`, copia de nombre, correo y celular, plazo, cuentas de asignadas y devueltas, y el cliente cuando ya se eligió | Referencia `S` + 6; `(buyer_account_id, request_key)` único; 1 a 1.000 líneas (BR-Y12, BR-Y13) |
+| `buyer_request_lines` | Cada boleta de la solicitud, con su apartado (`hold_id`) y cómo terminó: `pending`, `assigned` (con lo recibido y el precio) o `returned` | Un apartado por línea; una boleta una vez por solicitud |
+| `buyer_request_operations` | Cada operación del vendedor: líneas, huella, lo asignado, lo devuelto, lo recibido y el pago | PK = el identificador que manda la pantalla: repetirla devuelve lo guardado (BR-Y20) |
+| `buyer_client_links` | El vínculo entre una cuenta y un cliente de UN vendedor: `proposed`, `active` o `rejected`, con su origen | Un cliente vivo con una sola cuenta (`buyer_client_links_one_live_per_client`); FK compuesta al cliente y al vendedor (BR-Y17..BR-Y19) |
+| `buyer_purchases` | Las ventas que le corresponden al comprador, con sus números, precio y fecha de ese momento, y cuándo y por qué dejaron de ser suyas | Una abierta por boleta (`buyer_purchases_one_open_per_ticket`); `source` = `request` o `link`; `end_reason` = `released`, `client_changed` o `cancelled` (BR-Y26, BR-Y27) |
+
+**Lo que cambia en tablas que ya existían**
+
+| Dónde | Qué |
+|---|---|
+| `ticket_holds.kind` | `seller` (los apartados de D-257) o `public` (la reserva de una solicitud), con su índice parcial. Las funciones de D-257 se acotan a `seller` (D-264) |
+| `tickets_guard_public_reservation` | BEFORE UPDATE OR DELETE: una boleta disponible con reserva vigente no se toca (BR-Y14) |
+| `tickets_track_buyer_purchases` | AFTER UPDATE: abre y cierra las filas de `buyer_purchases` al vender, liberar, cambiar el cliente o anular |
+| `on_auth_user_buyer_sync` (en `auth.users`) | Lleva a `buyer_identifiers` la confirmación del correo y, con ella, ocupa el celular (BR-Y03, BR-Y05) |
+| `notifications` | El tipo `buyer_request.submitted` y el índice único `notifications_buyer_request_once`: un aviso por solicitud (BR-Y15) |
+| `public_catalog_tickets` / `public_catalog_seller` | Lo reservado no se publica y cuenta como tomado (BR-Y14) |
+
+**Llaves foráneas hacia tablas vivas** (al final de la `0085`, en un solo bloque): `buyer_request_lines` y
+`buyer_purchases` a `tickets` **con `on delete restrict`**. Por eso una boleta que estuvo en una solicitud o en una
+compra del catálogo **no se puede eliminar** (BR-B05) y la pantalla lo dice (`src/lib/errors.ts`); se anula.
+
+**Revertir** es una migración nueva, con los pasos de la nota final de la `0085`.
 
 ---
 

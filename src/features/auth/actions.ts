@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 
+import { BUYER_HOME, isActiveBuyer } from '@/lib/auth/buyer-session'
 import { dashboardPathForRole, getActiveMembershipOrMaintenance } from '@/lib/auth/guards'
 import { MembershipCheckError } from '@/lib/auth/membership-check'
 import type { ActiveMembership } from '@/lib/auth/session'
@@ -76,6 +77,11 @@ export async function login(input: unknown): Promise<ActionResult> {
     redirect(safeNextPath(next) ?? '/')
   }
   if (!membership) {
+    // Un comprador que entro por aqui no es una cuenta inactiva (D-263).
+    if (await isActiveBuyer()) {
+      resetRateLimit(rateKey)
+      redirect(BUYER_HOME)
+    }
     await supabase.auth.signOut()
     return { error: 'Tu cuenta está inactiva. Contacta a tu administrador.' }
   }

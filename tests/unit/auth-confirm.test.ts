@@ -76,6 +76,59 @@ describe('D-254: /auth/confirm', () => {
   })
 })
 
+describe('D-263: /auth/confirm con el portal del comprador encendido', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  function supabaseWithBuyerState(
+    state: { has_account: boolean; has_internal_access: boolean } | null,
+  ) {
+    const verifyOtp = vi.fn().mockResolvedValue({ data: {}, error: null })
+    const rpc = vi.fn().mockResolvedValue({ data: state ? [state] : [], error: null })
+    vi.mocked(supabaseServer.createClient).mockResolvedValue({ auth: { verifyOtp }, rpc } as never)
+    return { verifyOtp, rpc }
+  }
+
+  it('la confirmación del correo de un comprador lleva a la bienvenida', async () => {
+    vi.stubEnv('RIFAS_BUYER_PORTAL', 'on')
+    const { verifyOtp } = supabaseWithBuyerState(null)
+    await expect(confirmLocation({ token_hash: 'hash', type: 'signup' })).resolves.toBe(
+      `${ORIGIN}/comprador/bienvenida`,
+    )
+    expect(verifyOtp).toHaveBeenCalledWith({ type: 'signup', token_hash: 'hash' })
+  })
+
+  it('una confirmación vencida vuelve al ingreso del comprador con su aviso', async () => {
+    vi.stubEnv('RIFAS_BUYER_PORTAL', 'on')
+    supabaseVerifying({ message: 'Email link is invalid or has expired', code: 'otp_expired' })
+    await expect(confirmLocation({ token_hash: 'usado', type: 'signup' })).resolves.toBe(
+      `${ORIGIN}/comprador/ingresar?error=enlace`,
+    )
+  })
+
+  it('elegir contraseña: el comprador va a su pantalla; quien tiene acceso interno, a la de siempre', async () => {
+    vi.stubEnv('RIFAS_BUYER_PORTAL', 'on')
+    supabaseWithBuyerState({ has_account: true, has_internal_access: false })
+    await expect(confirmLocation({ token_hash: 'hash', type: 'recovery' })).resolves.toBe(
+      `${ORIGIN}/comprador/nueva-contrasena`,
+    )
+    supabaseWithBuyerState({ has_account: true, has_internal_access: true })
+    await expect(confirmLocation({ token_hash: 'hash', type: 'recovery' })).resolves.toBe(
+      `${ORIGIN}/reset-password`,
+    )
+  })
+
+  it('apagado, la confirmación de un comprador ni siquiera pregunta a Auth', async () => {
+    vi.stubEnv('RIFAS_BUYER_PORTAL', '')
+    const verifyOtp = supabaseVerifying()
+    await expect(confirmLocation({ token_hash: 'hash', type: 'signup' })).resolves.toBe(
+      `${ORIGIN}/login?error=auth_callback`,
+    )
+    expect(verifyOtp).not.toHaveBeenCalled()
+  })
+})
+
 describe('D-254: las plantillas y la configuración local', () => {
   const config = readFileSync(path.join(ROOT, 'supabase/config.toml'), 'utf8')
 
@@ -109,6 +162,23 @@ describe('D-254: las plantillas y la configuración local', () => {
     expect(html.split(link)).toHaveLength(3)
     expect(html).toContain(`>${button}</a`)
     // Ni la plantilla por defecto ni comentarios: el motor también evaluaría lo que hay dentro.
+    expect(html).not.toContain('ConfirmationURL')
+    expect(html).not.toContain('<!--')
+    expect(html).not.toMatch(/\b(ticket|usuario|admin|owner|link)\b/i)
+  })
+
+  it('D-263: la confirmación del comprador abre /auth/confirm como «signup»', () => {
+    expect(setting('auth.email.template.confirmation', 'subject')).toBe(
+      '"Confirma tu correo de Rifas"',
+    )
+    expect(setting('auth.email.template.confirmation', 'content_path')).toBe(
+      '"./supabase/templates/confirmation.html"',
+    )
+    const html = readFileSync(path.join(ROOT, 'supabase/templates/confirmation.html'), 'utf8')
+    const link = '{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup'
+    expect(html).toContain(`href="${link}"`)
+    expect(html.split(link)).toHaveLength(3)
+    expect(html).toContain('>Confirmar mi correo</a')
     expect(html).not.toContain('ConfirmationURL')
     expect(html).not.toContain('<!--')
     expect(html).not.toMatch(/\b(ticket|usuario|admin|owner|link)\b/i)

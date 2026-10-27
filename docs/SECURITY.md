@@ -1,6 +1,9 @@
 # SEGURIDAD
 
-- **Versión:** 2.43 · **Estado:** implementado · **Actualizado:** 2026-10-20, más tarde (§4.29 nueva: los **números
+- **Versión:** 2.44 · **Estado:** implementado · **Actualizado:** 2026-10-26 (**§4.30 nueva**: el **portal del
+  comprador** —doble interruptor, cuentas sin membresía, tablas sin políticas, 33 RPC en la lista blanca de I-078 y sus
+  auxiliares cerradas, guarda propia de sus acciones, errores genéricos y vínculos con dos voluntades—, D-263 y D-264,
+  migración `0085`, **solo en local y apagado por omisión**). Antes, 2026-10-20, más tarde (§4.29 nueva: los **números
   de cada rifa** —la estructura que no cambia por ninguna vía, el formato exacto en la base, las reglas puras cerradas a
   toda sesión y la lista de boletas fuera de formato solo para el personal—, D-261, migraciones `0083` y `0084`, **solo
   en local**). Antes, ese mismo día (§4.28: el generador analiza `tickets` en su
@@ -1659,6 +1662,27 @@ el cupo. Las del generador (`ticket_generation`) le llegan **sin valores**. Lo c
 
 **Las boletas que ya existían** no se tocan: una fila fuera de formato se sigue leyendo y gestionando, pero el disparador
 no la deja aprobar ni vender (BR-N23). Corregirla es `admin_update_ticket_numbers`, del personal y auditada.
+
+### 4.30 El portal del comprador (`0085`; BR-Y01..BR-Y30; D-263 y D-264; **solo en local y apagado por omisión**)
+
+Una persona **ajena a la organización** —sin perfil, membresía ni rol— entra a la aplicación. Todo lo que puede hacer
+pasa por funciones que la autorizan dentro; las tablas no tienen ni una política (BR-Z17 es el mismo patrón).
+
+| Amenaza | Cómo se cierra |
+|---|---|
+| Encender el portal en producción por error | **Doble interruptor** (BR-Y30): la bandera `buyer_portal` de la base, que solo cambia la service role, **y** `RIFAS_BUYER_PORTAL=on` en el servidor. Con la bandera apagada, toda función del comprador responde que no está disponible aunque se la llame por la API; con la variable apagada, las rutas no existen (`notFound`) |
+| Registrarse para entrar a una organización | El registro crea el usuario de Auth en el servidor (`admin.createUser`) y una `buyer_accounts`: **nunca** un perfil ni una membresía. `handle_new_auth_user` no crea perfil a un comprador. El registro público de Auth **sigue cerrado** (`enable_signup = false`): la confirmación sale con `auth.resend` (BR-Y01) |
+| Un comprador llama a una RPC interna | Las tablas `buyer_*` tienen RLS forzada sin políticas y sin privilegios para `authenticated`. Las 33 RPC del portal están en la lista blanca de I-078 (`catalog.test.ts` y `verify-remote.ts`) y cada una pide su sesión dentro: `require_buyer` —cuenta activa, correo confirmado, portal encendido— o el vendedor de la solicitud. **Las auxiliares puras están cerradas a toda sesión** (corregido en esta entrega: la primera `0085` las dejaba ejecutables por `authenticated`, y la prueba I-078 lo detectó) |
+| Una Server Action del comprador sin guarda | `authorizeBuyerAction` es la primera línea de cada acción de `buyers/actions.ts`; `server-actions-guard.test.ts` la acepta **solo** en ese módulo y fija la lista de acciones públicas de `buyers/auth-actions.ts` (registro, ingreso, reenvío, recuperación, contraseña nueva, activación y salida) |
+| Saber si un correo o un celular tiene cuenta | Errores genéricos en el ingreso, el reenvío y la recuperación; un celular desconocido se resuelve a un correo inexistente. Límite de intentos en registro (5/h), reenvío (3/15 min), ingreso y recuperación (`rate-limit.ts`). **No medí** si el tiempo de respuesta delata algo (I-220) |
+| Apropiarse del celular de otra persona | El celular **no se verifica** (BR-Y02) y solo sirve para ingresar a la primera cuenta que **confirma su correo**; otra que lo declare queda en conflicto y no ingresa con él (I-220) |
+| Un vendedor ve lo de otro, o el personal ve carteras | `seller_buyer_*` filtran por `auth.uid()` = vendedor de la solicitud; el personal no tiene ninguna función del portal. La reserva de un vendedor no aparece en el catálogo de otro. Probado también entre dos organizaciones (BY-13, BY-26 y BY-32) |
+| El comprador ve datos de la cartera | Ve sus solicitudes y `buyer_purchases`, nunca la fila de `clients`: ni el nombre que tiene en la cartera, ni las notas del cliente ni las de los abonos (BR-Y25). Una propuesta de vínculo dice solo quién la hace, cuántas boletas son y si el celular coincide (BR-Y17) |
+| Ver la reventa de una boleta a otra persona | `buyer_purchases` cierra la compra al liberar, cambiar el cliente o anular, y lo posterior no entra (BR-Y27) |
+| Vincular compras ajenas | Exige la propuesta del vendedor **y** la aceptación del comprador autenticado; un cliente vivo se vincula con una sola cuenta (índice único) y todo queda en `buyer_account_events` y `audit_logs` (BR-Y17..BR-Y19) |
+| Doble venta, doble cobro, doble aviso | La reserva es un apartado de `ticket_holds` (índice único de un abierto por boleta); `tickets_guard_public_reservation` bloquea otra escritura; `request_key` y `operation_id` con huella hacen idempotentes el envío y cada operación; el aviso es único por solicitud (BR-Y13..BR-Y15, BR-Y20) |
+| El aviso del teléfono expone datos | Solo título, texto fijo y la dirección con el id de la solicitud, validado como UUID (BR-V05; `push-dispatch.test.ts`) |
+| Un enlace del correo manipulado | `/auth/confirm` acepta `signup` solo con el portal encendido, y cada tipo tiene destino fijo (D-253) |
 
 ## 5. Protección de Server Actions y Route Handlers
 

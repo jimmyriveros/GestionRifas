@@ -29,6 +29,9 @@ const env = {
   SUPABASE_SERVICE_ROLE_KEY: target.serviceRoleKey,
   SEED_DEFAULT_PASSWORD: target.seedPassword,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
+  // El portal del comprador (D-263) solo se enciende contra la base local. La
+  // base tiene su propia bandera, que enciende `npm run seed:local`.
+  RIFAS_BUYER_PORTAL: 'on',
   TZ: 'UTC',
 }
 

@@ -41,9 +41,10 @@ const GENERICO: PushMessage = {
  * Nótese que **no recibe ningún dato**: no hay forma de que el nombre de un
  * cliente o un importe acabe aquí, porque la función no los ve. Es la misma
  * idea que hizo que las cuentas se añadieran solas al mensaje en vez de por un
- * marcador (BR-S07): lo que no existe no se puede romper.
+ * marcador (BR-S07): lo que no existe no se puede romper. La solicitud de un
+ * comprador (D-263) recibe solo su identificador, para el enlace.
  */
-export function pushMessageFor(kind: string): PushMessage {
+export function pushMessageFor(kind: string, entityId?: string | null): PushMessage {
   switch (kind) {
     case 'payment_reminder.due':
       return {
@@ -52,12 +53,24 @@ export function pushMessageFor(kind: string): PushMessage {
         url: '/seller/settings/reminders',
         tag: 'payment-reminder',
       }
+    // D-263: una solicitud nueva del catalogo. Ni quien la envio ni cuantas
+    // boletas: solo que hay una y a donde ir. El identificador de la solicitud
+    // no es un dato de nadie, y sin el se va a la lista.
+    case 'buyer_request.submitted':
+      return {
+        title: 'Tienes una solicitud nueva',
+        body: 'Abre Rifas para ver el carrito y atenderlo.',
+        url: entityId && UUID.test(entityId) ? `/seller/carritos/${entityId}` : '/seller/carritos',
+        tag: entityId ? `buyer-request-${entityId}` : 'buyer-request',
+      }
     default:
       return GENERICO
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 /** El cuerpo cifrado que viaja: exactamente lo que el service worker sabe leer. */
-export function pushPayloadJson(kind: string): string {
-  return JSON.stringify(pushMessageFor(kind))
+export function pushPayloadJson(kind: string, entityId?: string | null): string {
+  return JSON.stringify(pushMessageFor(kind, entityId))
 }

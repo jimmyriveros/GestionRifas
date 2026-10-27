@@ -117,8 +117,18 @@ const ACCIONES = leerAcciones()
  */
 const GUARDAS = ['authorizeAction(', 'authorizeCapability('] as const
 
-function guardaDe(cuerpo: string): number {
-  const posiciones = GUARDAS.map((guarda) => cuerpo.indexOf(guarda)).filter((pos) => pos !== -1)
+/**
+ * D-263: la guarda del COMPRADOR, que vale solo en su modulo. Un comprador no
+ * tiene membresia, asi que `authorizeAction` lo rechazaria siempre; su guarda
+ * pide sesion de comprador con el correo confirmado y el portal encendido, y
+ * devuelve `{ error }` igual. Fuera de `buyers` no autoriza nada: una accion de
+ * negocio que la usara dejaria pasar a cualquier comprador.
+ */
+const GUARDA_COMPRADOR = 'authorizeBuyerAction('
+
+function guardaDe(cuerpo: string, modulo: string): number {
+  const guardas: readonly string[] = modulo === 'buyers' ? [...GUARDAS, GUARDA_COMPRADOR] : GUARDAS
+  const posiciones = guardas.map((guarda) => cuerpo.indexOf(guarda)).filter((pos) => pos !== -1)
   return posiciones.length === 0 ? -1 : Math.min(...posiciones)
 }
 
@@ -146,7 +156,7 @@ describe('F7-25 toda Server Action se autoriza a si misma', () => {
     const sinGuarda = ACCIONES.filter((accion) => {
       const clave = `${accion.modulo}/${accion.nombre}`
       if (clave in SIN_GUARDA_JUSTIFICADA) return false
-      return guardaDe(accion.cuerpo) === -1
+      return guardaDe(accion.cuerpo, accion.modulo) === -1
     }).map((accion) => `${accion.modulo}/${accion.nombre}`)
 
     expect(sinGuarda, 'acciones sin autorizacion').toEqual([])
@@ -159,7 +169,7 @@ describe('F7-25 toda Server Action se autoriza a si misma', () => {
       const clave = `${accion.modulo}/${accion.nombre}`
       if (clave in SIN_GUARDA_JUSTIFICADA) return false
 
-      const posGuarda = guardaDe(accion.cuerpo)
+      const posGuarda = guardaDe(accion.cuerpo, accion.modulo)
       if (posGuarda === -1) return false
 
       const posCliente = accion.cuerpo.search(/createClient\(\)|createAdminClient\(\)/)
@@ -173,7 +183,7 @@ describe('F7-25 toda Server Action se autoriza a si misma', () => {
     // `authorizeAction` devuelve `{ error }` en vez de lanzar: sin el `if` que
     // lo comprueba, la accion continuaria como si estuviera autorizada.
     const sinComprobar = ACCIONES.filter((accion) => {
-      if (guardaDe(accion.cuerpo) === -1) return false
+      if (guardaDe(accion.cuerpo, accion.modulo) === -1) return false
       return !/if \('error' in \w+\) return/.test(accion.cuerpo)
     }).map((accion) => `${accion.modulo}/${accion.nombre}`)
 
@@ -186,6 +196,28 @@ describe('F7-25 toda Server Action se autoriza a si misma', () => {
     const nombres = Object.keys(SIN_GUARDA_JUSTIFICADA)
     expect(nombres.every((nombre) => nombre.startsWith('auth/'))).toBe(true)
     expect(nombres.length).toBe(5)
+  })
+
+  it('D-263: las acciones de acceso del comprador son exactamente su flujo publico', () => {
+    // `buyers/auth-actions.ts` no se llama `actions.ts`, asi que la red de arriba
+    // no la lee. Son el registro y el ingreso del comprador: como `auth/`, no
+    // pueden exigir una sesion que todavia no existe, y cada una se protege con
+    // lo suyo —limite de intentos, la sesion de Auth o la base (`0085`)—. Fijar
+    // la lista impide que una accion de negocio se esconda en ese archivo.
+    const fuente = readFileSync(join(FEATURES_DIR, 'buyers', 'auth-actions.ts'), 'utf8')
+    expect(fuente.startsWith("'use server'")).toBe(true)
+    const nombres = [...fuente.matchAll(/export async function (\w+)\s*\(/g)].map(
+      (match) => match[1],
+    )
+    expect(nombres).toEqual([
+      'registerBuyer', // limite de intentos; crea la identidad, nunca una membresia
+      'resendBuyerConfirmation', // limite de intentos; respuesta igual exista o no
+      'loginBuyer', // limite de intentos; error generico
+      'requestBuyerPasswordReset', // limite de intentos; respuesta igual exista o no
+      'setBuyerNewPassword', // la sesion que abrio el enlace del correo
+      'activateBuyerAccount', // la sesion interna; la base exige `require_auth`
+      'logoutBuyer', // cerrar sesion no puede exigir permisos
+    ])
   })
 
   it('ningun esquema acepta `organization_id` del cliente', () => {

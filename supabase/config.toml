@@ -261,6 +261,13 @@ content_path = "./supabase/templates/invite.html"
 subject = "Elige tu contraseña de Rifas"
 content_path = "./supabase/templates/recovery.html"
 
+# Portal del comprador (D-263, solo en local): la verificacion del correo de una cuenta de
+# comprador. La envia el servidor con `resend({ type: 'signup' })` despues de crear el usuario
+# con la clave de servicio; el registro publico de Auth sigue cerrado. NO esta en produccion.
+[auth.email.template.confirmation]
+subject = "Confirma tu correo de Rifas"
+content_path = "./supabase/templates/confirmation.html"
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true

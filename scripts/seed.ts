@@ -460,6 +460,17 @@ async function main() {
     await seedControlBusiness(control.orgId, control.ids)
   }
 
+  // El portal del comprador (D-263) nace apagado en la base. Se enciende SOLO
+  // contra la base local: este mismo script puede apuntar a otro proyecto.
+  if (target.isLocal) {
+    const { error } = await admin.rpc('set_app_feature_flag', {
+      p_key: 'buyer_portal',
+      p_enabled: true,
+    })
+    if (error) throw error
+    console.log('\nPortal del comprador: encendido en la base local (D-263)')
+  }
+
   console.log('\nListo. Cuentas de desarrollo:')
   for (const u of [...DEMO_USERS, ...CONTROL_USERS]) {
     console.log(`  ${u.role.padEnd(6)} ${u.email}`)

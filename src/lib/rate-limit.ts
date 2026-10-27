@@ -77,6 +77,14 @@ export const RATE_LIMITS = {
    * contra una no puede cerrar la otra.
    */
   pushDispatchAuth: { limit: 20, windowMs: 15 * 60_000 },
+  /**
+   * Registro de un comprador (D-263), por CORREO y por CELULAR. Cada registro
+   * crea un usuario de Auth y envia un correo real; el limite global de envio
+   * sigue siendo el de Supabase Auth.
+   */
+  buyerRegister: { limit: 5, windowMs: 60 * 60_000 },
+  /** Reenviar la confirmacion del correo: cada intento envia un correo. */
+  buyerResend: { limit: 3, windowMs: 15 * 60_000 },
 } as const satisfies Record<string, RateLimitRule>
 
 export type RateLimitResult =

@@ -1,6 +1,8 @@
 # ARQUITECTURA
 
-- **Versión:** 1.56 · **Estado:** implementado · **Actualizado:** 2026-10-20 (**§8.34 nueva**: los números de cada
+- **Versión:** 1.57 · **Estado:** implementado · **Actualizado:** 2026-10-26 (**§6.1 nueva**: las rutas y módulos del
+  portal del comprador y de «Carritos», D-263 y D-264, **solo en local y apagado por omisión**). Antes, 2026-10-20
+  (**§8.34 nueva**: los números de cada
   rifa —`lib/ticket-number-format.ts`, el mapa de formatos que cada página carga una vez y lo que cambia en las
   pantallas—, D-261, **solo en local**). Antes, 2026-10-19, más tarde (§8.33: liberar lo vendido
   desde un apartado lo devuelve al inventario común y la pantalla sale a «Mis boletas» —D-258, **solo en local**—).
@@ -334,6 +336,34 @@ Grupo `(protected)` — exige sesión y membresía activa.
 **Nota de nomenclatura:** el prefijo de ruta es `/owner` para Owner **y** Admin, tal como exige
 `CLAUDE.md` §21. El segmento de URL no implica que el usuario sea Owner; el rol se verifica en cada
 operación.
+
+### 6.1 El portal del comprador (D-263, D-264; **solo en local y apagado por omisión**)
+
+Todas estas rutas existen solo con `RIFAS_BUYER_PORTAL=on` en el servidor (`lib/buyer-portal.ts`); apagado, el layout
+de `(comprador)` responde `notFound` y el menú del vendedor no ofrece «Carritos». La base, además, no hace nada sin su
+bandera (BR-Y30).
+
+| Ruta | Quién | Qué |
+|---|---|---|
+| `/catalogo/[slug]` | público | Con el portal encendido **en el servidor y en la base** (`catalogCartEnabled`, `lib/buyer-portal-flag.ts`, leído en cada petición), cada boleta dice «Agregar al carrito» y hay una barra con el recuento; sin sesión de comprador lo elegido vive en el navegador (`local-cart.ts`). Con la bandera apagada, el de siempre |
+| `/catalogo/[slug]/carrito` | público | El carrito sin sesión, con «Crear cuenta» e «Ingresar» que guardan la vuelta |
+| `/comprador/ingresar`, `/registro`, `/recuperar`, `/nueva-contrasena`, `/bienvenida`, `/activar` | público (las cuatro primeras) o con sesión | Grupo `(entrada)`, con `BuyerAuthCard`. La bienvenida pasa lo elegido a la cuenta (`LocalCartSync`); activar es para quien ya tiene acceso interno |
+| `/comprador/terminos`, `/datos-personales` | público | Grupo `(textos)`: los dos borradores legales (BR-Y04) |
+| `/comprador/boletas` y `/[purchaseId]` | comprador | «Mis boletas» y su detalle, con filtros en la URL y las propuestas de compras anteriores |
+| `/comprador/solicitudes` y `/[requestId]` | comprador | «Mis solicitudes»; `?enviada=1` pinta el aviso de envío con su WhatsApp |
+| `/comprador/carritos` y `/[cartId]` | comprador | Sus carritos y el envío; `?catalogo=` redirige al de ese catálogo |
+| `/comprador/cuenta` | comprador | «Mi cuenta»: datos, autorización comercial y contraseña |
+| `/seller/carritos` y `/[requestId]` | seller | «Carritos»: las solicitudes de su catálogo, filtradas por estado y rifa, y la atención por boleta (`RequestLinesProcessor`) |
+
+`proxy.ts` deja públicas las de entrada y los textos, y manda a `/comprador/ingresar?next=` cualquier otra de
+`/comprador` sin sesión. Una persona sin membresía que es compradora activa va a `/comprador/boletas` desde `/`,
+`/login` y las guardas internas, **sin cerrar su sesión** (`lib/auth/buyer-session.ts`).
+
+**Módulos.** `features/buyers` (reglas, copia, esquemas, sesión, acciones, consultas, carrito local y componentes) y
+`features/buyer-requests` (lo del vendedor y la ficha de la rifa). Reutilizan `ClientOptionsPicker`, `useRemoteSearch`,
+`MoneyInput`, `DataTablePagination`, `EmptyState`, `Notice`, `ConfirmDialog`, `ReservationCountdown` sobre `use-now` de
+D-257 y el tema del catálogo (`CatalogBackdrop`, extraído del layout del catálogo). Nuevo y compartido:
+`components/data/UrlSelectFilters.tsx`, filtros de desplegable en la URL.
 
 ---
 

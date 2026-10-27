@@ -156,6 +156,10 @@ Después del login:
 * Owner y Admin ingresan al portal administrativo.
 * Seller ingresa al portal de vendedor.
 
+> **Ampliado el 2026-10-26 (D-263, BR-Y01, solo en local y apagado por omisión).** Las cuentas de **comprador**, que no
+> son internas, tienen su propia entrada (`/comprador/ingresar`) y su portal. El personal y los vendedores siguen
+> entrando solo por `/login`.
+
 ---
 
 # 5. STACK DEL PROYECTO
@@ -1106,6 +1110,10 @@ No implementar todavía:
 * Integraciones contables.
 
 No construyas estas funciones durante las fases actuales.
+
+> **El «portal de clientes» existe desde el 2026-10-26, por encargo del dueño, solo en local y apagado por omisión**
+> (D-263, D-264, migración `0085`, BR-Y01..BR-Y30): se llama portal del comprador. **No se habilita en producción**
+> mientras siga pendiente la validación de la reserva y del registro (I-219). Lo demás de esta lista sigue fuera.
 
 ---
 

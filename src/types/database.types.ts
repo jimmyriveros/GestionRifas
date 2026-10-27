@@ -34,6 +34,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_feature_flags: {
+        Row: {
+          enabled: boolean
+          key: string
+          updated_at: string
+        }
+        Insert: {
+          enabled?: boolean
+          key: string
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       audit_logs: {
         Row: {
           action: string
@@ -88,6 +106,814 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      buyer_account_events: {
+        Row: {
+          action: string
+          buyer_account_id: string
+          created_at: string
+          id: number
+          new_values: Json | null
+          old_values: Json | null
+        }
+        Insert: {
+          action: string
+          buyer_account_id: string
+          created_at?: string
+          id?: never
+          new_values?: Json | null
+          old_values?: Json | null
+        }
+        Update: {
+          action?: string
+          buyer_account_id?: string
+          created_at?: string
+          id?: never
+          new_values?: Json | null
+          old_values?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_account_events_buyer_account_id_fkey"
+            columns: ["buyer_account_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      buyer_accounts: {
+        Row: {
+          auth_user_id: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          origin: string
+          phone_country: string
+          phone_e164: string
+          updated_at: string
+        }
+        Insert: {
+          auth_user_id: string
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          origin: string
+          phone_country: string
+          phone_e164: string
+          updated_at?: string
+        }
+        Update: {
+          auth_user_id?: string
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          origin?: string
+          phone_country?: string
+          phone_e164?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      buyer_cart_items: {
+        Row: {
+          added_at: string
+          cart_id: string
+          id: string
+          organization_id: string
+          ticket_id: string
+        }
+        Insert: {
+          added_at?: string
+          cart_id: string
+          id?: string
+          organization_id: string
+          ticket_id: string
+        }
+        Update: {
+          added_at?: string
+          cart_id?: string
+          id?: string
+          organization_id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_cart_items_cart_id_fkey"
+            columns: ["cart_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_carts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_cart_items_ticket_org_fk"
+            columns: ["ticket_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_cart_items_ticket_org_fk"
+            columns: ["ticket_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_seller_ticket_list"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_cart_items_ticket_org_fk"
+            columns: ["ticket_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_ticket_balances"
+            referencedColumns: ["ticket_id", "organization_id"]
+          },
+        ]
+      }
+      buyer_carts: {
+        Row: {
+          buyer_account_id: string
+          catalog_slug: string
+          created_at: string
+          id: string
+          organization_id: string
+          raffle_id: string
+          seller_id: string
+          updated_at: string
+        }
+        Insert: {
+          buyer_account_id: string
+          catalog_slug: string
+          created_at?: string
+          id?: string
+          organization_id: string
+          raffle_id: string
+          seller_id: string
+          updated_at?: string
+        }
+        Update: {
+          buyer_account_id?: string
+          catalog_slug?: string
+          created_at?: string
+          id?: string
+          organization_id?: string
+          raffle_id?: string
+          seller_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_carts_buyer_account_id_fkey"
+            columns: ["buyer_account_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_carts_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "raffles"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_carts_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_raffle_summary"
+            referencedColumns: ["raffle_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_carts_seller_org_fk"
+            columns: ["seller_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["profile_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_carts_seller_org_fk"
+            columns: ["seller_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_org_member_list"
+            referencedColumns: ["profile_id", "organization_id"]
+          },
+        ]
+      }
+      buyer_client_links: {
+        Row: {
+          activated_at: string | null
+          buyer_account_id: string
+          client_id: string
+          created_at: string
+          id: string
+          organization_id: string
+          origin: string
+          proposed_at: string
+          proposed_by: string | null
+          rejected_at: string | null
+          request_id: string | null
+          seller_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          activated_at?: string | null
+          buyer_account_id: string
+          client_id: string
+          created_at?: string
+          id?: string
+          organization_id: string
+          origin: string
+          proposed_at?: string
+          proposed_by?: string | null
+          rejected_at?: string | null
+          request_id?: string | null
+          seller_id: string
+          status: string
+          updated_at?: string
+        }
+        Update: {
+          activated_at?: string | null
+          buyer_account_id?: string
+          client_id?: string
+          created_at?: string
+          id?: string
+          organization_id?: string
+          origin?: string
+          proposed_at?: string
+          proposed_by?: string | null
+          rejected_at?: string | null
+          request_id?: string | null
+          seller_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_client_links_buyer_account_id_fkey"
+            columns: ["buyer_account_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_client_links_client_seller_fk"
+            columns: ["client_id", "seller_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id", "seller_id"]
+          },
+          {
+            foreignKeyName: "buyer_client_links_client_seller_fk"
+            columns: ["client_id", "seller_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_balances"
+            referencedColumns: ["client_id", "seller_id"]
+          },
+          {
+            foreignKeyName: "buyer_client_links_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_client_links_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_client_links_seller_org_fk"
+            columns: ["seller_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["profile_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_client_links_seller_org_fk"
+            columns: ["seller_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_org_member_list"
+            referencedColumns: ["profile_id", "organization_id"]
+          },
+        ]
+      }
+      buyer_consents: {
+        Row: {
+          accepted: boolean
+          buyer_account_id: string
+          document: string
+          id: number
+          recorded_at: string
+          source: string
+          version: string
+        }
+        Insert: {
+          accepted: boolean
+          buyer_account_id: string
+          document: string
+          id?: never
+          recorded_at?: string
+          source: string
+          version: string
+        }
+        Update: {
+          accepted?: boolean
+          buyer_account_id?: string
+          document?: string
+          id?: never
+          recorded_at?: string
+          source?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_consents_buyer_account_id_fkey"
+            columns: ["buyer_account_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      buyer_identifiers: {
+        Row: {
+          buyer_account_id: string
+          created_at: string
+          id: string
+          in_conflict: boolean
+          kind: string
+          login_enabled: boolean
+          updated_at: string
+          value: string
+          verified_at: string | null
+        }
+        Insert: {
+          buyer_account_id: string
+          created_at?: string
+          id?: string
+          in_conflict?: boolean
+          kind: string
+          login_enabled?: boolean
+          updated_at?: string
+          value: string
+          verified_at?: string | null
+        }
+        Update: {
+          buyer_account_id?: string
+          created_at?: string
+          id?: string
+          in_conflict?: boolean
+          kind?: string
+          login_enabled?: boolean
+          updated_at?: string
+          value?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_identifiers_buyer_account_id_fkey"
+            columns: ["buyer_account_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      buyer_purchases: {
+        Row: {
+          buyer_account_id: string
+          client_id: string
+          created_at: string
+          daily_number: string
+          end_reason: string | null
+          ended_at: string | null
+          id: string
+          link_id: string | null
+          organization_id: string
+          raffle_id: string
+          request_line_id: string | null
+          sale_date: string
+          sale_price: number
+          seller_id: string
+          source: string
+          started_at: string
+          ticket_id: string
+          weekly_number: string | null
+        }
+        Insert: {
+          buyer_account_id: string
+          client_id: string
+          created_at?: string
+          daily_number: string
+          end_reason?: string | null
+          ended_at?: string | null
+          id?: string
+          link_id?: string | null
+          organization_id: string
+          raffle_id: string
+          request_line_id?: string | null
+          sale_date: string
+          sale_price: number
+          seller_id: string
+          source: string
+          started_at: string
+          ticket_id: string
+          weekly_number?: string | null
+        }
+        Update: {
+          buyer_account_id?: string
+          client_id?: string
+          created_at?: string
+          daily_number?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          id?: string
+          link_id?: string | null
+          organization_id?: string
+          raffle_id?: string
+          request_line_id?: string | null
+          sale_date?: string
+          sale_price?: number
+          seller_id?: string
+          source?: string
+          started_at?: string
+          ticket_id?: string
+          weekly_number?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_purchases_buyer_account_id_fkey"
+            columns: ["buyer_account_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_purchases_client_seller_fk"
+            columns: ["client_id", "seller_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id", "seller_id"]
+          },
+          {
+            foreignKeyName: "buyer_purchases_client_seller_fk"
+            columns: ["client_id", "seller_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_balances"
+            referencedColumns: ["client_id", "seller_id"]
+          },
+          {
+            foreignKeyName: "buyer_purchases_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_client_links"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_purchases_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "raffles"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_purchases_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_raffle_summary"
+            referencedColumns: ["raffle_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_purchases_request_line_id_fkey"
+            columns: ["request_line_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_request_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_purchases_ticket_org_fk"
+            columns: ["ticket_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_purchases_ticket_org_fk"
+            columns: ["ticket_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_seller_ticket_list"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_purchases_ticket_org_fk"
+            columns: ["ticket_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_ticket_balances"
+            referencedColumns: ["ticket_id", "organization_id"]
+          },
+        ]
+      }
+      buyer_request_lines: {
+        Row: {
+          hold_id: string
+          id: string
+          operation_id: string | null
+          organization_id: string
+          position: number
+          received_amount: number | null
+          request_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          sale_price: number | null
+          status: string
+          ticket_id: string
+        }
+        Insert: {
+          hold_id: string
+          id?: string
+          operation_id?: string | null
+          organization_id: string
+          position: number
+          received_amount?: number | null
+          request_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          sale_price?: number | null
+          status?: string
+          ticket_id: string
+        }
+        Update: {
+          hold_id?: string
+          id?: string
+          operation_id?: string | null
+          organization_id?: string
+          position?: number
+          received_amount?: number | null
+          request_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          sale_price?: number | null
+          status?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_request_lines_hold_fkey"
+            columns: ["hold_id"]
+            isOneToOne: true
+            referencedRelation: "ticket_holds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_request_lines_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_request_lines_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_request_lines_ticket_org_fk"
+            columns: ["ticket_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_request_lines_ticket_org_fk"
+            columns: ["ticket_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_seller_ticket_list"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_request_lines_ticket_org_fk"
+            columns: ["ticket_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_ticket_balances"
+            referencedColumns: ["ticket_id", "organization_id"]
+          },
+        ]
+      }
+      buyer_request_operations: {
+        Row: {
+          assigned_count: number
+          client_id: string | null
+          created_at: string
+          fingerprint: string
+          id: string
+          line_ids: string[]
+          organization_id: string
+          payment_id: string | null
+          received_total: number
+          request_id: string
+          returned_count: number
+          seller_id: string
+        }
+        Insert: {
+          assigned_count: number
+          client_id?: string | null
+          created_at?: string
+          fingerprint: string
+          id: string
+          line_ids: string[]
+          organization_id: string
+          payment_id?: string | null
+          received_total: number
+          request_id: string
+          returned_count: number
+          seller_id: string
+        }
+        Update: {
+          assigned_count?: number
+          client_id?: string | null
+          created_at?: string
+          fingerprint?: string
+          id?: string
+          line_ids?: string[]
+          organization_id?: string
+          payment_id?: string | null
+          received_total?: number
+          request_id?: string
+          returned_count?: number
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_request_operations_client_seller_fk"
+            columns: ["client_id", "seller_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id", "seller_id"]
+          },
+          {
+            foreignKeyName: "buyer_request_operations_client_seller_fk"
+            columns: ["client_id", "seller_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_balances"
+            referencedColumns: ["client_id", "seller_id"]
+          },
+          {
+            foreignKeyName: "buyer_request_operations_payment_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_request_operations_payment_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "v_payment_history"
+            referencedColumns: ["payment_id"]
+          },
+          {
+            foreignKeyName: "buyer_request_operations_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      buyer_requests: {
+        Row: {
+          assigned_count: number
+          buyer_account_id: string
+          buyer_email: string
+          buyer_name: string
+          buyer_phone: string
+          cart_id: string | null
+          client_id: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          last_operation_at: string | null
+          line_count: number
+          organization_id: string
+          raffle_id: string
+          reference: string
+          request_key: string
+          reservation_minutes: number
+          returned_count: number
+          seller_id: string
+          submitted_at: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_count?: number
+          buyer_account_id: string
+          buyer_email: string
+          buyer_name: string
+          buyer_phone: string
+          cart_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          last_operation_at?: string | null
+          line_count: number
+          organization_id: string
+          raffle_id: string
+          reference: string
+          request_key: string
+          reservation_minutes: number
+          returned_count?: number
+          seller_id: string
+          submitted_at: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_count?: number
+          buyer_account_id?: string
+          buyer_email?: string
+          buyer_name?: string
+          buyer_phone?: string
+          cart_id?: string | null
+          client_id?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          last_operation_at?: string | null
+          line_count?: number
+          organization_id?: string
+          raffle_id?: string
+          reference?: string
+          request_key?: string
+          reservation_minutes?: number
+          returned_count?: number
+          seller_id?: string
+          submitted_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_requests_buyer_account_id_fkey"
+            columns: ["buyer_account_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_requests_cart_id_fkey"
+            columns: ["cart_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_carts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_requests_client_seller_fk"
+            columns: ["client_id", "seller_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id", "seller_id"]
+          },
+          {
+            foreignKeyName: "buyer_requests_client_seller_fk"
+            columns: ["client_id", "seller_id"]
+            isOneToOne: false
+            referencedRelation: "v_client_balances"
+            referencedColumns: ["client_id", "seller_id"]
+          },
+          {
+            foreignKeyName: "buyer_requests_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "raffles"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_requests_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_raffle_summary"
+            referencedColumns: ["raffle_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_requests_seller_org_fk"
+            columns: ["seller_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["profile_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "buyer_requests_seller_org_fk"
+            columns: ["seller_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_org_member_list"
+            referencedColumns: ["profile_id", "organization_id"]
           },
         ]
       }
@@ -1900,6 +2726,61 @@ export type Database = {
           },
         ]
       }
+      raffle_public_reservation_settings: {
+        Row: {
+          auto_extension_enabled: boolean
+          duration_minutes: number
+          extension_minutes: number | null
+          max_extensions: number
+          organization_id: string
+          raffle_id: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          auto_extension_enabled?: boolean
+          duration_minutes: number
+          extension_minutes?: number | null
+          max_extensions?: number
+          organization_id: string
+          raffle_id: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          auto_extension_enabled?: boolean
+          duration_minutes?: number
+          extension_minutes?: number | null
+          max_extensions?: number
+          organization_id?: string
+          raffle_id?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "raffle_public_reservation_settings_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "raffles"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "raffle_public_reservation_settings_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_raffle_summary"
+            referencedColumns: ["raffle_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "raffle_public_reservation_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       raffles: {
         Row: {
           allow_seller_ticket_creation: boolean
@@ -2664,6 +3545,7 @@ export type Database = {
           expires_at: string
           extended_at: string | null
           id: string
+          kind: string
           organization_id: string
           raffle_id: string
           request_id: string
@@ -2677,6 +3559,7 @@ export type Database = {
           expires_at: string
           extended_at?: string | null
           id?: string
+          kind?: string
           organization_id: string
           raffle_id: string
           request_id: string
@@ -2690,6 +3573,7 @@ export type Database = {
           expires_at?: string
           extended_at?: string | null
           id?: string
+          kind?: string
           organization_id?: string
           raffle_id?: string
           request_id?: string
@@ -2706,10 +3590,24 @@ export type Database = {
             referencedColumns: ["id", "organization_id"]
           },
           {
+            foreignKeyName: "ticket_holds_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_raffle_summary"
+            referencedColumns: ["raffle_id", "organization_id"]
+          },
+          {
             foreignKeyName: "ticket_holds_seller_org_fk"
             columns: ["seller_id", "organization_id"]
             isOneToOne: false
             referencedRelation: "memberships"
+            referencedColumns: ["profile_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "ticket_holds_seller_org_fk"
+            columns: ["seller_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_org_member_list"
             referencedColumns: ["profile_id", "organization_id"]
           },
           {
@@ -2718,6 +3616,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tickets"
             referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "ticket_holds_ticket_org_fk"
+            columns: ["ticket_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_seller_ticket_list"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "ticket_holds_ticket_org_fk"
+            columns: ["ticket_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_ticket_balances"
+            referencedColumns: ["ticket_id", "organization_id"]
           },
         ]
       }
@@ -3740,6 +4652,7 @@ export type Database = {
         Returns: undefined
       }
       app_capability_catalog: { Args: never; Returns: string[] }
+      app_feature_enabled: { Args: { p_key: string }; Returns: boolean }
       app_role_default_capabilities: {
         Args: { p_role: Database["public"]["Enums"]["app_role"] }
         Returns: string[]
@@ -3816,6 +4729,441 @@ export type Database = {
       bulk_delete_tickets: {
         Args: { p_reason: string; p_ticket_ids: string[] }
         Returns: number
+      }
+      buyer_account_for_user: {
+        Args: { p_uid: string }
+        Returns: {
+          auth_user_id: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          origin: string
+          phone_country: string
+          phone_e164: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "buyer_accounts"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      buyer_activate_account: {
+        Args: {
+          p_full_name: string
+          p_marketing?: boolean
+          p_phone: string
+          p_phone_country: string
+          p_privacy_version: string
+          p_terms_version: string
+        }
+        Returns: string
+      }
+      buyer_assert_account_data: {
+        Args: {
+          p_full_name: string
+          p_phone: string
+          p_phone_country: string
+          p_privacy_version: string
+          p_terms_version: string
+        }
+        Returns: undefined
+      }
+      buyer_cart_add: {
+        Args: { p_daily: string; p_slug: string; p_weekly?: string }
+        Returns: {
+          cart_id: string
+          item_id: string
+          outcome: string
+        }[]
+      }
+      buyer_cart_add_for: {
+        Args: {
+          p_buyer_id: string
+          p_daily: string
+          p_slug: string
+          p_weekly: string
+        }
+        Returns: {
+          cart_id: string
+          item_id: string
+          outcome: string
+        }[]
+      }
+      buyer_cart_item_list: {
+        Args: { p_cart_id: string; p_limit?: number; p_offset?: number }
+        Returns: {
+          added_at: string
+          availability: string
+          daily_number: string
+          item_id: string
+          total_count: number
+          weekly_number: string
+        }[]
+      }
+      buyer_cart_list: {
+        Args: { p_cart_id?: string }
+        Returns: {
+          available_count: number
+          cart_id: string
+          catalog_open: boolean
+          catalog_slug: string
+          first_group_digits: number
+          first_group_name: string
+          item_count: number
+          number_group_count: number
+          organization_name: string
+          raffle_name: string
+          reservation_minutes: number
+          second_group_digits: number
+          second_group_name: string
+          seller_alias: string
+          seller_name: string
+          seller_whatsapp: string
+          ticket_price: number
+          updated_at: string
+        }[]
+      }
+      buyer_cart_marks: {
+        Args: { p_numbers: Json; p_slug: string }
+        Returns: {
+          cart_count: number
+          daily_number: string
+          weekly_number: string
+        }[]
+      }
+      buyer_cart_merge: {
+        Args: { p_items: Json }
+        Returns: {
+          item_index: number
+          outcome: string
+        }[]
+      }
+      buyer_cart_merge_for_new_account: {
+        Args: { p_auth_user_id: string; p_items: Json }
+        Returns: {
+          item_index: number
+          outcome: string
+        }[]
+      }
+      buyer_cart_merge_max_items: { Args: never; Returns: number }
+      buyer_cart_remove: { Args: { p_item_ids: string[] }; Returns: number }
+      buyer_cart_remove_numbers: {
+        Args: { p_daily: string; p_slug: string; p_weekly?: string }
+        Returns: number
+      }
+      buyer_cart_remove_unavailable: {
+        Args: { p_cart_id: string }
+        Returns: number
+      }
+      buyer_catalog_open: {
+        Args: { p_org: string; p_raffle: string; p_seller: string }
+        Returns: boolean
+      }
+      buyer_claim_phone: { Args: { p_account: string }; Returns: undefined }
+      buyer_consent_version: { Args: { p_document: string }; Returns: string }
+      buyer_filter_options: {
+        Args: never
+        Returns: {
+          detail: string
+          id: string
+          kind: string
+          label: string
+        }[]
+      }
+      buyer_link_proposals: {
+        Args: never
+        Returns: {
+          link_id: string
+          organization_name: string
+          phone_matches: boolean
+          proposed_at: string
+          seller_alias: string
+          seller_name: string
+          ticket_count: number
+        }[]
+      }
+      buyer_login_email_for_phone: {
+        Args: { p_phone: string }
+        Returns: string
+      }
+      buyer_name_problem: { Args: { p_name: string }; Returns: string }
+      buyer_notify_request: {
+        Args: { p_request_id: string }
+        Returns: undefined
+      }
+      buyer_operation_max_lines: { Args: never; Returns: number }
+      buyer_payment_policy: { Args: never; Returns: string }
+      buyer_payment_problem: {
+        Args: { p_amount: number; p_policy: string; p_sale_price: number }
+        Returns: string
+      }
+      buyer_phone_problem: { Args: { p_phone: string }; Returns: string }
+      buyer_portal_require_enabled: { Args: never; Returns: undefined }
+      buyer_profile: {
+        Args: never
+        Returns: {
+          account_id: string
+          created_at: string
+          email: string
+          full_name: string
+          has_internal_access: boolean
+          marketing_accepted: boolean
+          phone_country: string
+          phone_e164: string
+          phone_in_conflict: boolean
+          phone_login_enabled: boolean
+          privacy_version: string
+          terms_version: string
+        }[]
+      }
+      buyer_record_consents: {
+        Args: { p_account: string; p_marketing: boolean; p_source: string }
+        Returns: undefined
+      }
+      buyer_register_account: {
+        Args: {
+          p_auth_user_id: string
+          p_full_name: string
+          p_marketing?: boolean
+          p_phone: string
+          p_phone_country: string
+          p_privacy_version: string
+          p_terms_version: string
+        }
+        Returns: string
+      }
+      buyer_request_detail: {
+        Args: { p_request_id: string }
+        Returns: {
+          assigned_count: number
+          catalog_slug: string
+          expires_at: string
+          first_group_digits: number
+          first_group_name: string
+          line_count: number
+          number_group_count: number
+          organization_name: string
+          raffle_name: string
+          reference: string
+          request_id: string
+          reservation_minutes: number
+          reserved_count: number
+          returned_count: number
+          second_group_digits: number
+          second_group_name: string
+          seller_alias: string
+          seller_name: string
+          seller_whatsapp: string
+          server_now: string
+          state: string
+          submitted_at: string
+          ticket_price: number
+        }[]
+      }
+      buyer_request_line_list: {
+        Args: { p_limit?: number; p_offset?: number; p_request_id: string }
+        Returns: {
+          daily_number: string
+          line_id: string
+          purchase_id: string
+          status: string
+          total_count: number
+          weekly_number: string
+        }[]
+      }
+      buyer_request_max_lines: { Args: never; Returns: number }
+      buyer_request_new_reference: { Args: never; Returns: string }
+      buyer_request_state: {
+        Args: {
+          p_assigned_count: number
+          p_expires_at: string
+          p_line_count: number
+          p_returned_count: number
+        }
+        Returns: string
+      }
+      buyer_requests_list: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_raffle_id?: string
+          p_seller_id?: string
+          p_state?: string
+        }
+        Returns: {
+          assigned_count: number
+          expires_at: string
+          line_count: number
+          organization_name: string
+          raffle_id: string
+          raffle_name: string
+          reference: string
+          request_id: string
+          returned_count: number
+          seller_alias: string
+          seller_id: string
+          seller_name: string
+          server_now: string
+          state: string
+          submitted_at: string
+          total_count: number
+        }[]
+      }
+      buyer_reservation_default_minutes: { Args: never; Returns: number }
+      buyer_reservation_policy: {
+        Args: { p_raffle_id: string }
+        Returns: {
+          auto_extension_enabled: boolean
+          duration_minutes: number
+          extension_minutes: number
+          is_default: boolean
+          max_extensions: number
+        }[]
+      }
+      buyer_respond_link: {
+        Args: { p_accept: boolean; p_link_id: string }
+        Returns: string
+      }
+      buyer_session_state: {
+        Args: never
+        Returns: {
+          email_confirmed: boolean
+          has_account: boolean
+          has_internal_access: boolean
+          portal_enabled: boolean
+        }[]
+      }
+      buyer_set_marketing_consent: {
+        Args: { p_accepted: boolean }
+        Returns: undefined
+      }
+      buyer_submit_cart: {
+        Args: { p_cart_id: string; p_request_key: string }
+        Returns: {
+          expires_at: string
+          line_count: number
+          outcome: string
+          reference: string
+          remaining_count: number
+          request_id: string
+          server_now: string
+          unavailable_items: Json
+        }[]
+      }
+      buyer_ticket_detail: {
+        Args: { p_purchase_id: string }
+        Returns: {
+          daily_number: string
+          end_reason: string
+          ended_at: string
+          first_group_digits: number
+          first_group_name: string
+          is_current: boolean
+          number_group_count: number
+          organization_name: string
+          paid_amount: number
+          payment_status: string
+          pending_amount: number
+          purchase_id: string
+          raffle_name: string
+          raffle_status: Database["public"]["Enums"]["raffle_status"]
+          request_id: string
+          request_reference: string
+          sale_date: string
+          sale_price: number
+          second_group_digits: number
+          second_group_name: string
+          seller_alias: string
+          seller_name: string
+          seller_whatsapp: string
+          source: string
+          started_at: string
+          weekly_number: string
+        }[]
+      }
+      buyer_ticket_matches: {
+        Args: { p_purchase_id: string }
+        Returns: {
+          draw_number: string
+          in_conflict: boolean
+          lottery_code: Database["public"]["Enums"]["lottery_code"]
+          match_field: Database["public"]["Enums"]["lottery_match_field"]
+          matched_number: string
+          prize_digits: Database["public"]["Enums"]["raffle_prize_digits"]
+          prize_title: string
+          reference_date: string
+          winning_number: string
+        }[]
+      }
+      buyer_ticket_numbers_label: {
+        Args: { p_daily: string; p_weekly: string }
+        Returns: string
+      }
+      buyer_ticket_payments: {
+        Args: { p_purchase_id: string }
+        Returns: {
+          amount: number
+          is_voided: boolean
+          payment_date: string
+          payment_method: Database["public"]["Enums"]["payment_method"]
+          recorded_at: string
+        }[]
+      }
+      buyer_tickets: {
+        Args: {
+          p_current?: string
+          p_limit?: number
+          p_offset?: number
+          p_payment_status?: string
+          p_raffle_id?: string
+          p_seller_id?: string
+        }
+        Returns: {
+          daily_number: string
+          end_reason: string
+          ended_at: string
+          first_group_digits: number
+          first_group_name: string
+          is_current: boolean
+          number_group_count: number
+          organization_name: string
+          paid_amount: number
+          payment_status: string
+          pending_amount: number
+          purchase_id: string
+          raffle_id: string
+          raffle_name: string
+          sale_date: string
+          sale_price: number
+          second_group_digits: number
+          second_group_name: string
+          seller_alias: string
+          seller_id: string
+          seller_name: string
+          total_count: number
+          weekly_number: string
+        }[]
+      }
+      buyer_update_profile: {
+        Args: { p_full_name: string; p_phone: string; p_phone_country: string }
+        Returns: undefined
+      }
+      buyer_write_audit: {
+        Args: {
+          p_action: string
+          p_entity_id: string
+          p_entity_type: string
+          p_new: Json
+          p_org: string
+        }
+        Returns: undefined
+      }
+      buyer_write_event: {
+        Args: { p_account: string; p_action: string; p_new: Json; p_old: Json }
+        Returns: undefined
       }
       cancel_ticket: {
         Args: { p_reason: string; p_ticket_id: string }
@@ -4669,6 +6017,18 @@ export type Database = {
         Args: { p_weekdays: number[] }
         Returns: boolean
       }
+      raffle_public_reservation_settings_for: {
+        Args: { p_raffle_id: string }
+        Returns: {
+          auto_extension_enabled: boolean
+          can_manage: boolean
+          duration_minutes: number
+          extension_minutes: number
+          is_default: boolean
+          max_extensions: number
+          raffle_id: string
+        }[]
+      }
       raffle_status_word: {
         Args: { p_status: Database["public"]["Enums"]["raffle_status"] }
         Returns: string
@@ -4827,6 +6187,26 @@ export type Database = {
         }[]
       }
       require_auth: { Args: never; Returns: string }
+      require_buyer: {
+        Args: never
+        Returns: {
+          auth_user_id: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          origin: string
+          phone_country: string
+          phone_e164: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "buyer_accounts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       require_seller_org: { Args: never; Returns: string }
       restore_raffle_prize: {
         Args: { p_expected_version_id: string; p_prize_id: string }
@@ -4883,6 +6263,96 @@ export type Database = {
         }[]
       }
       search_normalize: { Args: { value: string }; Returns: string }
+      seller_buyer_request_clients: {
+        Args: { p_request_id: string }
+        Returns: {
+          activated_at: string
+          client_id: string
+          client_name: string
+          client_phone: string
+        }[]
+      }
+      seller_buyer_request_detail: {
+        Args: { p_request_id: string }
+        Returns: {
+          assigned_count: number
+          buyer_email: string
+          buyer_name: string
+          buyer_phone: string
+          client_id: string
+          client_link_status: string
+          client_name: string
+          expires_at: string
+          first_group_digits: number
+          first_group_name: string
+          line_count: number
+          min_sale_price: number
+          number_group_count: number
+          raffle_id: string
+          raffle_name: string
+          raffle_status: Database["public"]["Enums"]["raffle_status"]
+          reference: string
+          request_id: string
+          reservation_minutes: number
+          reserved_count: number
+          returned_count: number
+          second_group_digits: number
+          second_group_name: string
+          server_now: string
+          state: string
+          submitted_at: string
+          suggested_client_id: string
+          suggested_client_name: string
+          ticket_price: number
+        }[]
+      }
+      seller_buyer_request_lines: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_request_id: string
+          p_status?: string
+        }
+        Returns: {
+          can_assign: boolean
+          daily_number: string
+          line_id: string
+          received_amount: number
+          resolved_at: string
+          sale_price: number
+          status: string
+          ticket_id: string
+          total_count: number
+          weekly_number: string
+        }[]
+      }
+      seller_buyer_requests: {
+        Args: {
+          p_from?: string
+          p_limit?: number
+          p_offset?: number
+          p_raffle_id?: string
+          p_search?: string
+          p_state?: string
+          p_to?: string
+        }
+        Returns: {
+          assigned_count: number
+          buyer_name: string
+          expires_at: string
+          line_count: number
+          raffle_id: string
+          raffle_name: string
+          reference: string
+          request_id: string
+          returned_count: number
+          server_now: string
+          state: string
+          submitted_at: string
+          total_count: number
+        }[]
+      }
+      seller_buyer_requests_open_count: { Args: never; Returns: number }
       seller_prize_award_totals: {
         Args: {
           p_client_id?: string
@@ -5009,6 +6479,27 @@ export type Database = {
           ticket_id: string | null
           total_count: number
           weekly_number: string
+        }[]
+      }
+      seller_process_buyer_request: {
+        Args: {
+          p_client_id?: string
+          p_client_mode?: string
+          p_lines: Json
+          p_operation_id: string
+          p_payment_date?: string
+          p_payment_method?: Database["public"]["Enums"]["payment_method"]
+          p_payment_notes?: string
+          p_request_id: string
+        }
+        Returns: {
+          assigned_count: number
+          client_id: string
+          outcome: string
+          payment_id: string
+          pending_count: number
+          received_total: number
+          returned_count: number
         }[]
       }
       seller_settlement_account: {
@@ -5139,6 +6630,19 @@ export type Database = {
           weekly_number: string
         }[]
       }
+      seller_ticket_reservations: {
+        Args: { p_ticket_ids: string[] }
+        Returns: {
+          expires_at: string
+          reference: string
+          request_id: string
+          ticket_id: string
+        }[]
+      }
+      set_app_feature_flag: {
+        Args: { p_enabled: boolean; p_key: string }
+        Returns: boolean
+      }
       set_payment_reminder_status: {
         Args: {
           p_id: string
@@ -5177,6 +6681,23 @@ export type Database = {
           extension_minutes: number
           is_default: boolean
           max_active_per_seller: number
+          raffle_id: string
+        }[]
+      }
+      set_raffle_public_reservation_settings: {
+        Args: {
+          p_duration_minutes: number
+          p_extension_minutes?: number
+          p_max_extensions?: number
+          p_raffle_id: string
+        }
+        Returns: {
+          auto_extension_enabled: boolean
+          can_manage: boolean
+          duration_minutes: number
+          extension_minutes: number
+          is_default: boolean
+          max_extensions: number
           raffle_id: string
         }[]
       }

@@ -1,6 +1,8 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.49 · **Actualizado:** 2026-10-20, más tarde (**§4.20 nueva**, D-261, **solo en local**: los números
+- **Versión:** 2.50 · **Actualizado:** 2026-10-26 (**§4.21 nueva**, D-263 y D-264, **solo en local**: el portal del
+  comprador —38 pruebas de base, 39 + 5 unitarias y 3 E2E nuevas, y tres suites ajustadas—). Antes, 2026-10-20, más
+  tarde (**§4.20 nueva**, D-261, **solo en local**: los números
   de cada rifa —34 pruebas de base, 28 unitarias y 5 E2E nuevas— y las suites que escribían números cortos en rifas de
   cuatro cifras, adaptadas; §4.19 al día). Antes, ese mismo día (§4.19, D-260, **solo en local**: la suite de volumen pasa de 4 a 8 —la
   estadística que deja el generador, lotes de 10 a 1.000 a un vendedor con equipo justo después de generar, un lote
@@ -1637,6 +1639,35 @@ rifa por la interfaz pasa por `submitNewRaffle` (`tests/e2e/fixtures.ts`), que c
 
 **Lo que no se automatiza.** El ensayo de cerrojos de la `0084` sobre una copia de producción con su latencia: es parte
 de revisar la publicación (I-216).
+
+### 4.21 El portal del comprador (BR-Y01..BR-Y30; D-263 y D-264, `0085`)
+
+| Suite | Pruebas | Qué comprueba |
+|---|---|---|
+| `tests/db/buyer-portal.test.ts` | **38** (BY-01..BY-38), con dos rifas propias —una de dos números de cuatro cifras en «Rifas Demo» y una de UN número de tres cifras en «Rifas Control»—, tres catálogos y sus compradores; todo se borra al final en una transacción | Las frases y constantes en espejo con TypeScript; registro sin perfil ni membresía y consentimientos con versión; funciones solo del servidor; sin correo confirmado no se opera; conflicto de celular; activación de una identidad interna; aislamiento entre compradores, vendedores y organizaciones; la bandera apagada; el perfil que no reescribe clientes; carritos, fusión y envío; avisos; la guarda de la reserva; una sola disponibilidad con los apartados internos y su concurrencia; todo o nada al enviar; catálogo, rifa o vendedor cerrados; la configuración del Dueño; el vencimiento sin tarea; **más de 1.000 boletas**; atomicidad con un disparador que falla a propósito; asignar sin abono, con abono y con el pago completo; devolver; idempotencia y concurrencia de operaciones; sobrepago; reutilizar el cliente; propuesta, aceptación y vínculo contradictorio; liberación, reventa y corrección de cliente; catálogo desactivado; la bitácora del personal |
+| `tests/unit/buyer-portal.test.ts` | **39** | «Correo o celular» (lo que entiende y lo que rechaza antes de Auth), el celular en E.164 con su país, el nombre, la forma de cobro y sus tres políticas, y los dos avisos de una solicitud —el del teléfono sin nombres ni importes— |
+| `tests/unit/auth-confirm.test.ts` | **+5** | `/auth/confirm` con el portal encendido —bienvenida, enlace vencido, la contraseña del comprador frente a la interna— y apagado; la plantilla de confirmación |
+| `tests/unit/server-actions-guard.test.ts` | ajustada | `authorizeBuyerAction` vale **solo** en `buyers`; la lista de acciones públicas de `buyers/auth-actions.ts` queda fijada |
+| `tests/unit/push-dispatch.test.ts` | ajustada | `pushMessageFor` acepta el id de la solicitud y no cambia por él el título ni el texto |
+| `tests/db/catalog.test.ts` | ajustada | Las 33 RPC del portal en la lista blanca de I-078; las auxiliares puras, fuera |
+| `tests/e2e/portal-comprador-movil.spec.ts` | **3** (teléfono, en serie) | Sin cuenta elige dos boletas, crea su cuenta, confirma el correo con el enlace de Mailpit y envía la solicitud —lo elegido sobrevive—; el vendedor la atiende en «Carritos» con una pagada y otra devuelta, y la devuelta vuelve al catálogo; el comprador ingresa con su **celular** y ve su boleta pagada. Sin desborde horizontal en ninguna pantalla. Usa el catálogo del **vendedor 2** y devuelve su membresía como estaba |
+
+**Para ejecutarlas** hace falta el portal encendido en el servidor: `npm run dev:local` pone `RIFAS_BUYER_PORTAL=on`.
+Con un servidor arrancado de otra forma, las rutas del comprador no existen y la E2E falla en el catálogo.
+
+**Las dos modalidades del catálogo en el mismo servidor.** El catálogo público mira también la bandera de la base en
+cada petición (`catalogCartEnabled`). `setBuyerPortalFlag` (`tests/e2e/db-setup.ts`) la fija y devuelve cómo estaba:
+`montarCatalogo` la **apaga** —las suites del catálogo prueban el de producción, «Solicitar» por WhatsApp (BR-K09)— y
+`desmontarCatalogo` la deja como estaba; `portal-comprador-movil` la **enciende** y la restituye al terminar. Sin esto,
+seis pruebas de `catalogo-publico` y una de su gemela móvil fallaban con el portal encendido.
+
+**Cuidado con los datos de revisión.** Un vínculo aceptado con un cliente **del seed** hace que sus ventas entren en
+`buyer_purchases`, y la llave foránea hacia `tickets` impide entonces borrar esas boletas: la limpieza de
+`reports-sales-by-date.test.ts` falló así sobre la base del recorrido manual (TEST_RESULTS). Sobre una base recién
+sembrada no pasa.
+
+**Lo que no se automatiza.** El ensayo de la `0085` con tráfico y sobre una copia de producción, y la medición del
+tiempo de respuesta del ingreso por celular (I-220).
 
 ## 5. Pruebas unitarias clave
 

@@ -184,7 +184,20 @@ describe('lo que se lee en el teléfono (BR-V05)', () => {
    * firma cambiaría y esta prueba se caería.
    */
   it('la función no acepta ningún dato de nadie', () => {
-    expect(pushMessageFor.length).toBe(1)
+    // D-263: el segundo parámetro es el identificador de la solicitud, y solo
+    // decide A DÓNDE lleva el aviso. Un UUID no dice nada de nadie; cualquier
+    // otra cosa se descarta, y el título y el texto no cambian con él.
+    expect(pushMessageFor.length).toBe(2)
+    const id = '5ed02679-861d-4b84-8a0e-a7ebb4eb28ba'
+    const con = pushMessageFor('buyer_request.submitted', id)
+    const sin = pushMessageFor('buyer_request.submitted')
+    expect([con.title, con.body]).toEqual([sin.title, sin.body])
+    expect(pushMessageFor('buyer_request.submitted', 'Sofía Compradora $50.000').url).toBe(
+      '/seller/carritos',
+    )
+    expect(pushMessageFor('payment_reminder.due', id)).toEqual(
+      pushMessageFor('payment_reminder.due'),
+    )
   })
 
   it('el aviso no lleva cuentas, ni importes, ni clientes, ni saldos', () => {

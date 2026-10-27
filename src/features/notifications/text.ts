@@ -26,6 +26,7 @@ export type NotificationKind =
   | 'payment_reminder.due'
   | 'raffle_prize.changed'
   | 'raffle.dates_changed'
+  | 'buyer_request.submitted'
 
 type NotificationData = Record<string, unknown>
 
@@ -240,6 +241,23 @@ function isoDate(data: NotificationData, key: string): string | null {
 }
 
 /**
+ * D-263: alguien envio una solicitud desde el catalogo del vendedor. Dice quien
+ * —su primer nombre—, cuantas boletas, de que rifa y la referencia que va a leer
+ * en WhatsApp. Ni importes ni contacto: eso esta dentro, en «Carritos».
+ */
+function buyerRequestMessage(data: NotificationData): string {
+  const name = text(data, 'buyer_first_name') ?? 'Alguien'
+  const lines = count(data, 'line_count')
+  const raffle = text(data, 'raffle_name')
+  const reference = text(data, 'reference')
+  const boletas = lines === 1 ? '1 boleta' : `${lines.toLocaleString('es-CO')} boletas`
+  return (
+    `${name} te envió una solicitud de ${boletas}${raffle ? ` de ${raffle}` : ''}.` +
+    (reference ? ` Referencia ${reference}.` : '')
+  )
+}
+
+/**
  * «Cambiaron las fechas de una rifa activa» (BR-R12, D-206).
  *
  * DICE LA RIFA Y LA FECHA NUEVA, que es lo que cambia para quien vende: hasta
@@ -276,8 +294,11 @@ function raffleDatesMessage(data: NotificationData): string {
  * que ya paso y no hay nada que hacer con ellos, asi que no se les inventa un
  * enlace (D-189).
  */
-export function notificationHref(kind: string): string | null {
-  return kind === 'payment_reminder.due' ? '/seller/settings/reminders' : null
+export function notificationHref(kind: string, entityId?: string | null): string | null {
+  if (kind === 'payment_reminder.due') return '/seller/settings/reminders'
+  // D-263: el aviso de una solicitud lleva al carrito que hay que atender.
+  if (kind === 'buyer_request.submitted' && entityId) return `/seller/carritos/${entityId}`
+  return null
 }
 
 export function notificationMessage(kind: string, data: NotificationData): string {
@@ -320,6 +341,9 @@ export function notificationMessage(kind: string, data: NotificationData): strin
 
     case 'raffle.dates_changed':
       return raffleDatesMessage(data)
+
+    case 'buyer_request.submitted':
+      return buyerRequestMessage(data)
 
     default:
       // Un aviso de un tipo que esta version no conoce: se muestra algo

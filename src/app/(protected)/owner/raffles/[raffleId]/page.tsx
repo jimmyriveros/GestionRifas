@@ -7,7 +7,9 @@ import { PageHeader } from '@/components/data/PageHeader'
 import { RaffleStatusBadge } from '@/components/data/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ReservationSettingsCard } from '@/features/buyer-requests/components/ReservationSettingsCard'
 import { RaffleInventorySection } from '@/features/inventory/components/RaffleInventorySection'
+import { buyerPortalEnabled } from '@/lib/buyer-portal'
 import { PrizeList } from '@/features/raffle-prizes/components/PrizeList'
 import { PRIZE_PANEL_COPY } from '@/features/raffle-prizes/copy'
 import { listRafflePrizes } from '@/features/raffle-prizes/queries'
@@ -155,6 +157,11 @@ export default async function RaffleDetailPage({
 
       {/* El inventario comun y los apartados de esta rifa (D-257). */}
       <RaffleInventorySection raffleId={raffle.id} editable={editable} />
+
+      {/* La reserva de las solicitudes del catalogo (D-263), solo con el portal encendido. */}
+      {buyerPortalEnabled() ? (
+        <ReservationSettingsCard raffleId={raffle.id} editable={editable} />
+      ) : null}
 
       {showPrizes ? (
         <section className="space-y-3">

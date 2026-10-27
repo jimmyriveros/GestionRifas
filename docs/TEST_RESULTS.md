@@ -19604,3 +19604,56 @@ INCOMPLETO). Ninguno en producción.
 
 **Lo que no se comprobó:** las pantallas con sesión —las revisa el dueño, solo mirando— y el valor de
 `NEXT_PUBLIC_SITE_URL` en Vercel, que el conector no deja leer y que solo usa el servidor.
+
+---
+
+## D-263 y D-264 — el portal del comprador, solo en local (2026-10-26)
+
+Encargo del dueño: el portal del comprador, sus carritos del catálogo y «Carritos» del vendedor, **solo en local y
+apagado por omisión**; sin push, despliegue ni cambios en producción, y sin fase nueva. Migración `0085`.
+
+| Verificación | Resultado |
+|---|---|
+| `npx tsc --noEmit` | ✅ sin errores |
+| `npx eslint .` | ✅ 0 errores; las 2 advertencias de siempre (`DataTable.tsx`, `BulkTicketCreator.tsx`) |
+| `npm run test:db`, primera pasada (sobre la base del recorrido manual) | ❌ 2 fallos de 1.698: **I-078** —doce auxiliares puras de la `0085` (`buyer_name_problem`, `app_feature_enabled`, …) ejecutables por `authenticated`— y la limpieza de `reports-sales-by-date.test.ts`, que no pudo borrar sus boletas por la llave `buyer_purchases_ticket_org_fk` (ver abajo) |
+| `npm run test:db`, sobre una base recién restablecida y sembrada | ✅ **68/68 archivos, 1.697 + 1 omitida** (la de siempre), en 238 s. `buyer-portal.test.ts`: **38/38** (BY-01..BY-38; más de 1.000 boletas en 1,4 s) |
+| `npx vitest run`, primera pasada | ❌ 2 fallos de 2.321: `server-actions-guard` no conocía `authorizeBuyerAction`, y `push-dispatch` fijaba la firma de `pushMessageFor` en un parámetro. Las dos se ajustaron con su motivo (D-264) |
+| `tests/unit/buyer-portal.test.ts` y `auth-confirm.test.ts` | ✅ 39 + 18 (5 nuevas) |
+| E2E `portal-comprador-movil.spec.ts` | ✅ **3/3** en 28 s: registro con el enlace real de Mailpit, envío, atención del vendedor, ingreso por celular. Antes, dos fallos **de la prueba**: un localizador ambiguo (el número también está en el nombre de «Quitar») y la boleta en la página 2 tras la siembra nueva |
+| E2E `catalogo-publico` y su gemela móvil, con el portal encendido | ❌ **6 + 1** fallos: esperan «Solicitar» por WhatsApp. Corregido haciendo que el catálogo lea también la bandera de la base (`catalogCartEnabled`) y que esas suites la apaguen mientras corren (D-264). Después: ✅ **58/58** junto con la del comprador |
+| Recorrido manual en el navegador integrado (375 × 812) | Ver abajo |
+| E2E completa, **primera pasada** —sobre la base que acababa de usar `test:db`— | ❌ **Detenida** a los 25 min con 387 ✅: fallaban `back-navigation`, `equipo`, `importar-boletas`, `inventario-comun` e `invitaciones` porque las pruebas de base dejan rifas y datos —«Rifa reapertura …» anulada de `phase3-admin.test.ts`, «Loteria 2099 A …» que el inventario abría por defecto—. **Error mío de procedimiento**: la E2E completa se corre sobre una base recién sembrada. Registro en `scratchpad/e2e-full-sucia.log` |
+| E2E completa sobre `db:reset` + `seed:local` | ⚠️ **1.077/1.080** en 1,1 h. `back-navigation:127`; `pausa-publicacion:185` —«El código de 28955dd espera la base en 0084, y está en 0085»: el script de la pausa compara con la migración del commit, y la `0085` todavía no estaba en ninguno—; `catalogo-publico-movil:103`, la fragilidad ya medida (I-106), que pasa sola 3/3 |
+| `back-navigation:127`, aislada, con el servidor de esa sesión (horas de recargas en caliente) | ❌ 5 de 8: tres **clics perdidos** —ninguna petición al detalle llegó al servidor— y dos de **modo estricto**, dos boletas con el mismo número aleatorio por lo que acumuló la completa (familia I-090) |
+| La misma, con **`HEAD` (`28955dd`)** en una copia aparte con su `npm ci`, en el puerto 3001 y la misma base | 7 de 8: el primero, compilación en frío (I-075) |
+| La misma, con este código y el servidor **reiniciado** | 6 de 8 (los dos primeros, en frío) y, en caliente, **7 de 8**, con el único fallo de modo estricto. **Ningún clic perdido**: venían del servidor de desarrollo con horas de recargas, no del código |
+| `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; **114/114 archivos, 2.322 pruebas unitarias**; `next build` compilado en 75 s |
+
+**Recorrido manual** (base local, dos vendedores de dos organizaciones y una compradora):
+
+| Paso | Resultado |
+|---|---|
+| Sin cuenta, dos boletas del catálogo de Julián (Rifas Demo) → carrito → «Crear cuenta» → correo de Mailpit → bienvenida | Lo elegido pasó a la cuenta; carrito con su aviso de 15 minutos |
+| «Enviar solicitud» | SUE8ZBP, reservada hasta las 5:25 p. m.; aviso en la campana de Julián |
+| Julián, en «Carritos»: 0100 con $50.000 y 0101 devuelta, cliente nuevo | La base: 0100 asignada con $50.000 (Abonada), 0101 disponible y otra vez en su catálogo, cliente creado y vínculo activo |
+| La compradora, por **celular**: «Mis boletas» y «Mis solicitudes» | 0100 «Abonada», 42 %, $70.000 de saldo; SUE8ZBP «Atendida» |
+| Dos boletas del catálogo de Mateo (Rifas Control, rifa de **un** número de tres cifras) | SA8PSRE; aviso solo a Mateo, que no ve la de Julián |
+| Mateo asigna la 001 sin abono a **un cliente que ya tenía** (Fabio Nieto) | «Atendida en parte»; vínculo **propuesto**; el detalle de la 002 dice que está reservada y no ofrece «Asignar boleta» |
+| La compradora acepta las compras anteriores | Vínculo activo |
+| A las 5:33 p. m. vence la reserva de la 002 | Vuelve sola al catálogo de Mateo, sin ninguna tarea |
+| Recuperación pedida con el **celular** → enlace de Mailpit | «Elige tu contraseña nueva»; la misma contraseña responde «La nueva contraseña debe ser diferente a la actual.» |
+
+**Errores encontrados en el recorrido y corregidos:** «1 asignadas» (concordancia); «Nada para mostrar» al no quedar
+pendientes; «Activa tu cuenta de comprador» sin salida para quien entró con su usuario interno («Ingresar con otra
+cuenta» y «Ir a mi panel de Rifas»); el filtro «Vigencia» de «Mis boletas», que es la palabra de un premio; «Listo:»
+en un aviso de éxito; el resumen del vendedor con grupos en cero; «Después volverás a donde ibas», que no siempre era
+cierto; el carrito vacío que decía «Todavía no tienes carritos» a quien ya había enviado dos; el título genérico de la
+confirmación de compras anteriores; textos escritos fuera de los archivos de copia. Y un defecto **anterior**, no
+corregido aquí: **I-218**, el catálogo interno de los apartados no enseña ninguna boleta de una rifa de un solo número
+(0 de 30 en la de Mateo).
+
+**La llave hacia `tickets`.** En la primera pasada de `test:db`, el vínculo que acepté en el recorrido manual era con
+un cliente **del seed** (Fabio Nieto), así que `reports-sales-by-date` le vendió boletas que entraron en
+`buyer_purchases` y su limpieza no pudo borrarlas. Sobre una base recién sembrada pasa. Lo que sí deja ver: una boleta
+con historia del catálogo **no se puede eliminar** (BR-B05); la pantalla lo dice ahora con su frase (`errors.ts`).

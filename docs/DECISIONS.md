@@ -17291,3 +17291,104 @@ dejaría pasar cualquier tabla nueva con cualquier fila.
   esa suite que cobra, y sin ese cambio un pago sin asignaciones rompía «todo pago cuadra» de `catalog.test.ts`.
 
 ---
+
+## D-263 — El portal del comprador: una cuenta para comprar a varios vendedores, carritos del catálogo con reserva al enviar y su gestión en «Carritos»
+
+**Fecha:** 2026-10-26 · **Estado:** aceptada — **el alcance y las reglas son del encargo del dueño**; las soluciones
+técnicas están en **D-264** · **Solo en local y apagado por omisión**: sin push, despliegue ni cambios en producción ·
+Migración **`0085`** · Reglas **BR-Y01..BR-Y30** (`BUSINESS_RULES` §12.k) · **No es una fase**: mantenimiento posterior
+al plan (`CLAUDE.md` §34.2)
+
+**Contexto.** Hasta aquí el catálogo público (D-159) solo abría WhatsApp: tocar «Solicitar» no apartaba nada y el
+vendedor confirmaba a mano. El dueño pide que quien compra pueda **elegir varias boletas, enviarlas como una
+solicitud que las reserva**, tener **una sola cuenta** para comprarle a cualquier vendedor y ver sus boletas, y que el
+vendedor atienda esas solicitudes desde la aplicación con las ventas y los abonos de siempre. Pide además que nada de
+eso rompa el aislamiento: la cartera sigue siendo de cada vendedor (BR-Q01).
+
+**Lo que pidió el encargo y cómo quedó** (cada fila cita su regla):
+
+| Qué | Cómo quedó |
+|---|---|
+| Una cuenta para varios vendedores y organizaciones | `buyer_accounts`, sin perfil ni membresía; vínculos explícitos con el cliente de cada vendedor (BR-Y01, BR-Y17) |
+| Aislamiento | El comprador ve lo suyo; cada vendedor, su relación; el personal no gana acceso a carteras; las notas internas no salen nunca (BR-Y20, BR-Y25) |
+| Registro y acceso | Nombres, correo, celular, contraseña y confirmación; ingreso con «Correo o celular»; verificación de correo, recuperación y cambio de contraseña; errores genéricos y límites de intentos (BR-Y03, BR-Y05) |
+| Identidad separada del método | `buyer_identifiers`, preparado para códigos, sin SMS ni WhatsApp de códigos y sin marcar el celular como verificado (BR-Y02) |
+| Celulares internacionales | E.164 con Colombia por defecto (BR-Y03) |
+| Reutilizar una identidad interna | `buyer_activate_account` (BR-Y01) |
+| Registrarse no concede membresías | Ni el registro público abre cuentas internas (BR-Y01) |
+| Compras anteriores | Propuesta del vendedor y aceptación autenticada del comprador; nada automático; contradicciones rechazadas; todo en bitácora; se reutiliza el cliente vinculado (BR-Y17..BR-Y19) |
+| Cambiar el perfil | No sobrescribe los registros de los vendedores (BR-Y06) |
+| Recorrido | catálogo → seleccionar → carrito → solicitar → registrarse o ingresar → confirmar → avisar al vendedor; lo elegido sobrevive al registro, la verificación, el ingreso y la recuperación (BR-Y08) |
+| Agregar no reserva | La reserva empieza cuando la base confirma la solicitud (BR-Y07, BR-Y12) |
+| Carritos separados | Por vendedor y rifa (BR-Y07) |
+| Sin límite comercial | Paginación y bloques; sin duplicados ni efectos repetidos (BR-Y07, BR-Y13) |
+| Reserva | 15 minutos, configurable por el Dueño; prórroga automática desactivada con sus parámetros guardados; cada solicitud conserva su plazo; manda la hora de la base; sin tarea programada; al vencer, vuelve al catálogo (BR-Y11) |
+| Una sola disponibilidad | Con los apartados internos de D-257 (BR-Y14, BR-I30) |
+| Validaciones | Rifa, catálogo y vendedor activos; lo no disponible se informa sin sustituir nada (BR-Y09, BR-Y10) |
+| Avisos | Campana y Web Push al enviarse, con enlace al carrito; un fallo del push no pierde la solicitud (BR-Y15) |
+| «Carritos» del vendedor | Paginada y filtrada por estado y rifa; atención por boleta: asignar sin abono, con abono o con pago completo, devolver o dejar pendiente; atención parcial; resumen antes de guardar; operaciones atómicas e idempotentes, también grandes (BR-Y20..BR-Y24) |
+| WhatsApp | Después de guardar, con la referencia y un resumen (BR-Y23) |
+| Política de pago | Centralizada (`allow_unpaid`, `require_deposit`, `require_full`), sin pantalla y sin activar las dos últimas (BR-Y22) |
+| Portal del comprador | «Mis boletas», «Mis solicitudes», «Carritos», detalles, «Mi cuenta»; números con los nombres de su rifa; filtros en la dirección; coincidencias sin presentarlas como premio (BR-Y26..BR-Y28) |
+| Historial | Desactivar un catálogo no borra nada; liberaciones, correcciones y reventas no enseñan ventas posteriores a otra persona (BR-Y27, BR-Y29) |
+| Términos y datos | Aceptación con versión y autorización comercial opcional; **sin inventar textos legales**: son borradores y lo dicen (BR-Y04) |
+
+**Lo que el encargo deja fuera y no se construyó:** pasarela de pago, códigos, campañas, venta del dueño por catálogo y
+certificación legal.
+
+**Lo que sigue pendiente, por encargo** (I-219): validar la reserva de **15 minutos** frente a los **10** del anexo
+técnico y el registro con las reglas del canal de venta por internet. **No se declara resuelto** y por eso el portal
+**no se habilita en producción**: la `0085` puede publicarse con la bandera apagada, pero encenderla es una decisión
+del dueño que esta entrega no toma.
+
+**Consecuencias.**
+
+- Con el portal apagado nada cambia para nadie: el catálogo sigue con «Solicitar» por WhatsApp (BR-K09) y las rutas
+  del comprador no existen.
+- **Contradicción resuelta por el encargo**: `CLAUDE.md` §4 y BR-A01 hablan de una sola página de autenticación. El
+  personal y los vendedores siguen entrando solo por `/login`; las cuentas de comprador, que no son internas, tienen
+  `/comprador/ingresar`. BR-A01 lleva la nota.
+- **«Comprador» y «cliente» no son lo mismo** (`UX_COPY_GUIDELINES`, Anexo A y C): *cliente* sigue siendo la ficha de
+  la cartera de un vendedor; *comprador* es la persona con cuenta, y solo aparece en sus propias pantallas.
+
+---
+
+## D-264 — Cómo se construyó el portal del comprador: reserva en `ticket_holds`, todo detrás de funciones, doble interruptor y historial propio
+
+**Fecha:** 2026-10-26 · **Estado:** aceptada — **son mis decisiones técnicas** para cumplir D-263; cada una se puede
+cambiar con su motivo · **Solo en local** · Migración `0085`
+
+| Qué | Cómo, y por qué |
+|---|---|
+| El interruptor | **Doble**: `app_feature_flags.buyer_portal` en la base (la lee cada función, la cambia solo `service_role` con `set_app_feature_flag`) **y** `RIFAS_BUYER_PORTAL=on` en el servidor (rutas, menú, carrito del catálogo). La base defiende aunque alguien llame la API con la variable puesta; la variable evita que una pantalla aparezca con la base encendida por error. `seed:local` enciende la bandera solo en la base local; `dev:local` pone la variable. **El catálogo público lee además la bandera en cada petición** (`catalogCartEnabled`, `lib/buyer-portal-flag.ts`): es la única pantalla pública que cambia, y así las E2E del catálogo de producción —«Solicitar» por WhatsApp— la apagan mientras corren sin reiniciar el servidor. Con solo la variable, siete de ellas fallaban con el portal encendido |
+| La cuenta | Usuario de Auth creado en el servidor con `admin.createUser` (`email_confirm: false`, `user_metadata.rifas_account = 'buyer'`) y `buyer_register_account`; el correo de confirmación sale con `auth.resend({ type: 'signup' })`, que funciona con el registro público de Auth **cerrado** (`enable_signup = false` sigue igual). Abrir el registro público de Auth habría permitido crear usuarios sin pasar por las reglas |
+| El ingreso por celular | `buyer_login_email_for_phone` (solo `service_role`) resuelve el correo en el servidor; un celular desconocido usa un correo que no existe, así que el error es el mismo. **No medí** si el tiempo de respuesta delata algo |
+| Quién ocupa un celular | La primera cuenta que **confirma su correo** (`buyer_claim_phone`, al confirmar). Reservarlo al registrarse dejaría que cualquiera bloqueara el celular de otra persona sin confirmar nada |
+| La reserva | Un apartado de `ticket_holds` con columna nueva `kind` (`seller` o `public`) y `seller_id` del dueño de la boleta: el índice único de siempre impide dos apartados abiertos, y los cálculos de D-257 se acotan a `kind = 'seller'`. Una tabla aparte habría creado la disponibilidad paralela que prohíbe BR-I30 |
+| Que una boleta reservada no se toque | `tickets_guard_public_reservation` (BEFORE UPDATE OR DELETE) bloquea cualquier cambio de una boleta disponible con reserva vigente. No tiene excepciones: la operación del vendedor **termina antes la reserva** de esa línea, en la misma transacción, y después vende con las funciones de siempre |
+| El estado de una solicitud | Derivado (`buyer_request_state`) de sus líneas y de la hora, no guardado: no hace falta ninguna tarea que lo actualice al vencer |
+| El historial del comprador | `buyer_purchases`, mantenida por `tickets_track_buyer_purchases`: abre una compra al asignar desde una solicitud o al aceptar un vínculo, y la cierra con su motivo al liberar, cambiar el cliente o anular. Leer las ventas de la cartera al vuelo habría enseñado las reventas a otra persona |
+| Acceso | Todas las tablas nuevas con RLS forzada, **sin políticas** y sin privilegios para una sesión; todo pasa por funciones SECURITY DEFINER con su lista de EXECUTE. Es el patrón del cierre de cuentas (BR-Z17) |
+| Tamaños | Solicitud de hasta **1.000** líneas (el lote de BR-B07), operación del vendedor de hasta **100**, fusión del carrito local en tandas de **500**: son bloques técnicos, no topes comerciales |
+| Idempotencia | `request_key` en la solicitud (guardada en `sessionStorage` del navegador) y `operation_id` con huella md5 en cada operación del vendedor |
+| La referencia | 7 caracteres, `S` y seis de un alfabeto sin caracteres que se confunden al dictarlos (0/O, 1/I/L) |
+| El carrito sin sesión | `localStorage` por catálogo (`rifas:carrito:<slug>`) y la ruta de vuelta en `rifas:comprador:volver`; `LocalCartSync` lo pasa a la cuenta y solo lo borra si todo se guardó |
+| El aviso | Un `notifications` por solicitud (índice único `notifications_buyer_request_once`) y el push con el id de la solicitud solo en la dirección: `pushMessageFor` acepta ese id, validado como UUID, y nada más |
+| Los textos legales | Versiones `*-borrador-2026-10` y la página lo dice: ningún texto se presenta como aprobado |
+| El orden de la `0085` | El de D-259 y D-262: funciones y tablas nuevas primero; todo lo que toca `tickets`, `ticket_holds`, `notifications`, `auth.users` y las llaves foráneas hacia tablas vivas, al final y en un solo bloque `do`. **No se ensayó con tráfico** ni contra una copia de producción: se hará al preparar su publicación |
+
+**Alternativas descartadas.** Un rol `buyer` en `memberships`: un comprador habría tenido organización y habría
+entrado en todas las comprobaciones de rol. Una variable de entorno de la base: hay que redesplegar para cambiarla.
+Reservar al agregar al carrito: el encargo lo prohíbe. Una tarea programada que venza las reservas: el encargo no la
+quiere y la hora de la base basta.
+
+**Consecuencias.**
+
+- La prueba de guardas (`server-actions-guard.test.ts`) acepta `authorizeBuyerAction` **solo** en el módulo `buyers` y
+  fija la lista de acciones públicas de `buyers/auth-actions.ts`. La del aviso del teléfono (`push-dispatch.test.ts`)
+  acepta el segundo parámetro de `pushMessageFor` y comprueba que no cambia el título ni el texto.
+- Un **defecto anterior encontrado al probar**, no corregido aquí (I-218): `seller_inventory_tickets` exige
+  `weekly_number`, así que el catálogo interno de los apartados no enseña ninguna boleta de una rifa de un solo número
+  (D-261). La `0085` reescribe esa función solo para acotarla a `kind = 'seller'` y conserva ese filtro tal cual.
+
+---

@@ -639,6 +639,14 @@ de alcance.
 suscripciones. Un apartado es del **vendedor**, dentro de la aplicación; un carrito público futuro tendrá que usar esa
 misma disponibilidad (BR-I30).
 
+⚠️ **El «Portal de clientes» existe desde el 2026-10-26, solo en local y apagado por omisión** (D-263, D-264, migración
+`0085`, BR-Y01..BR-Y30), por encargo del dueño. Se llama **portal del comprador**: una cuenta con la que alguien elige
+boletas en los catálogos, las envía como solicitud con reserva y ve sus compras de todos los vendedores; el vendedor
+las atiende en «Carritos» con las ventas y los abonos de siempre. Sigue fuera de alcance todo lo demás de la lista y,
+dentro del portal, **la pasarela de pago, los códigos por SMS o WhatsApp, las campañas, el Dueño como vendedor y la
+certificación legal**. **No está habilitado en producción** mientras siga pendiente la validación de la reserva de 15
+minutos y del registro (I-219).
+
 ---
 
 ## 11. Verificación lógica obligatoria (Fase 0)

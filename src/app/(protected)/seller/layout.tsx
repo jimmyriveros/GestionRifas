@@ -4,6 +4,7 @@ import {
   BoxesIcon,
   HandCoinsIcon,
   LayoutDashboardIcon,
+  ShoppingCartIcon,
   TicketIcon,
   UserRoundIcon,
   UsersIcon,
@@ -15,6 +16,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import type { NavItem } from '@/components/layout/nav-items'
 import { ClientCreatedProvider } from '@/features/whatsapp/components/ClientCreatedProvider'
 import { requireRole } from '@/lib/auth/guards'
+import { buyerPortalEnabled } from '@/lib/buyer-portal'
 
 // Una sola lista para las tres barras del portal (D-106). En la barra inferior
 // del telefono cada opcion dispone de unos 72 px, asi que las cuatro primarias
@@ -38,6 +40,9 @@ const NAV_ITEMS: NavItem[] = [
   // No es `primary`: la barra inferior sigue con sus cuatro (D-106); en el
   // telefono se llega desde el menu de usuario y desde «Mis boletas».
   { href: '/seller/inventory', label: 'Inventario común', icon: <BoxesIcon /> },
+  // Las solicitudes que llegan desde su catalogo publico (D-263). Solo con el
+  // portal del comprador encendido; tampoco es `primary` (D-106).
+  { href: '/seller/carritos', label: 'Carritos', icon: <ShoppingCartIcon /> },
   {
     href: '/seller/clients',
     label: 'Mis clientes',
@@ -74,7 +79,11 @@ export default async function SellerLayout({ children }: { children: ReactNode }
       profileId={membership.profileId}
       fullName={membership.fullName}
       email={membership.email}
-      navItems={NAV_ITEMS}
+      navItems={
+        buyerPortalEnabled()
+          ? NAV_ITEMS
+          : NAV_ITEMS.filter((item) => item.href !== '/seller/carritos')
+      }
     >
       {/*
         El dialogo de exito al crear un cliente vive AQUI y no dentro de la

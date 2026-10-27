@@ -211,6 +211,22 @@ const CHECKS: Check[] = [
               -- 0084 (D-261): las boletas que no tienen el formato de su rifa.
               -- Solo el personal obtiene filas y solo la lista blanca de D-198
               'admin_raffle_nonconforming_tickets',
+              -- 0085 (D-263): el portal del comprador y «Carritos». Cada una pide
+              -- su sesion dentro y no hace nada con el portal apagado; las
+              -- auxiliares puras no estan aqui (I-078)
+              'buyer_activate_account', 'buyer_cart_add', 'buyer_cart_item_list',
+              'buyer_cart_list', 'buyer_cart_marks', 'buyer_cart_merge', 'buyer_cart_remove',
+              'buyer_cart_remove_numbers', 'buyer_cart_remove_unavailable',
+              'buyer_filter_options', 'buyer_link_proposals', 'buyer_profile',
+              'buyer_request_detail', 'buyer_request_line_list', 'buyer_requests_list',
+              'buyer_respond_link', 'buyer_session_state', 'buyer_set_marketing_consent',
+              'buyer_submit_cart', 'buyer_ticket_detail', 'buyer_ticket_matches',
+              'buyer_ticket_payments', 'buyer_tickets', 'buyer_update_profile',
+              'raffle_public_reservation_settings_for', 'seller_buyer_request_clients',
+              'seller_buyer_request_detail', 'seller_buyer_request_lines',
+              'seller_buyer_requests', 'seller_buyer_requests_open_count',
+              'seller_process_buyer_request', 'seller_ticket_reservations',
+              'set_raffle_public_reservation_settings',
               -- Usadas por las POLITICAS de RLS: sin EXECUTE no se lee nada
               'current_org_ids', 'current_profile_id', 'current_profile_leads_team',
               'current_staff_org_ids', 'current_team_seller_ids', 'has_org_role',

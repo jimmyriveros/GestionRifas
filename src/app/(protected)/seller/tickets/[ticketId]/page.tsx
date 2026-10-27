@@ -6,6 +6,8 @@ import { PageHeader } from '@/components/data/PageHeader'
 import { Notice } from '@/components/feedback/Notice'
 import { Button } from '@/components/ui/button'
 import { CardContent } from '@/components/ui/card'
+import { SELLER_REQUEST_COPY } from '@/features/buyer-requests/copy'
+import { sellerTicketReservations } from '@/features/buyer-requests/queries'
 import { ClientEmptyCard, ClientLinkCard } from '@/features/clients/components/ClientLinkCard'
 import { listClientOptions } from '@/features/clients/queries'
 import { TicketPaymentsCard } from '@/features/payments/components/TicketPaymentsCard'
@@ -32,6 +34,7 @@ import { canReassignClient } from '@/features/tickets/reassign-client'
 import { hasTicketClientActions } from '@/features/tickets/release-ticket'
 import { SellerTicketActions } from '@/features/tickets/seller/components/SellerTicketActions'
 import { getWhatsappSettings } from '@/features/whatsapp/queries'
+import { buyerPortalEnabled } from '@/lib/buyer-portal'
 import { formatDateEs } from '@/lib/dates'
 import { formatCOP } from '@/lib/money'
 import { ticketLabel } from '@/lib/tickets'
@@ -77,7 +80,7 @@ export default async function SellerTicketDetailPage({
   // La configuracion de WhatsApp viaja con el HTML (D-176): el dialogo de exito
   // de la venta no consulta nada al abrirse. En el mismo `Promise.all` para no
   // anadir un viaje en serie.
-  const [clients, reassignClients, payments, whatsappSettings] = await Promise.all([
+  const [clients, reassignClients, payments, whatsappSettings, reservations] = await Promise.all([
     ticket.inventoryStatus === 'available' ? listClientOptions() : Promise.resolve([]),
     canReassign
       ? listClientOptions(undefined, undefined, { sellerId: ticket.sellerId })
@@ -86,10 +89,18 @@ export default async function SellerTicketDetailPage({
     // los 100 mas recientes del cliente, elegidos despues en el navegador.
     ticket.clientId ? listTicketPayments(ticket.id, ticket.clientId) : Promise.resolve([]),
     getWhatsappSettings(),
+    // D-263: una boleta disponible puede estar reservada por una solicitud del
+    // catalogo. Entonces no se vende desde aqui: se atiende en «Carritos», y la
+    // pantalla lo dice en vez de ofrecer una venta que la base va a rechazar.
+    buyerPortalEnabled() && ticket.inventoryStatus === 'available'
+      ? sellerTicketReservations([ticket.id])
+      : Promise.resolve(new Map<string, { requestId: string; reference: string }>()),
   ])
+  const reservation = reservations.get(ticket.id) ?? null
 
   const reason = blockedReason(ticket.inventoryStatus, ticket.raffleStatus)
-  const canAssign = ticket.inventoryStatus === 'available' && reason === null
+  const canAssign =
+    ticket.inventoryStatus === 'available' && reason === null && reservation === null
   const canEditSalePrice =
     ticket.inventoryStatus === 'assigned' &&
     ticket.salePrice !== null &&
@@ -177,6 +188,20 @@ export default async function SellerTicketDetailPage({
           que la pantalla tenga que saber en que tema esta. La geometria no
           cambia: `default` ya era `rounded-lg px-4 py-3 text-sm`. */}
       {reason ? <Notice tone="warning">{reason}</Notice> : null}
+      {reservation ? (
+        <Notice
+          tone="warning"
+          action={
+            <Button asChild size="touch" variant="outline">
+              <Link href={`/seller/carritos/${reservation.requestId}`}>
+                {SELLER_REQUEST_COPY.reservedAction}
+              </Link>
+            </Button>
+          }
+        >
+          {SELLER_REQUEST_COPY.reservedNote(reservation.reference)}
+        </Notice>
+      ) : null}
 
       {/* LA COMPOSICION (D-231): seis tarjetas, y el HTML va en el orden del
           TELEFONO —numeros, cliente, venta, estado, abonos, detalles—, que es

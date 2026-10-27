@@ -3,7 +3,33 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-10-21, 21:30 UTC — **D-257 a D-262 EN PRODUCCIÓN** (la `0081`–`0084` y `1c7cfc4`, por la forma
+- **Actualizado:** 2026-10-26 — **D-263 y D-264, SOLO EN LOCAL y apagado por omisión: el portal del comprador**
+  (migración `0085`; encargo del dueño; sin push, despliegue ni cambios en producción, y sin fase ni etiqueta nuevas).
+  Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** la cuenta de comprador —registro, ingreso con «Correo o celular», confirmación del correo,
+  recuperación, activación de una identidad interna y «Mi cuenta»—; el carrito del catálogo, también sin sesión; el
+  envío como solicitud con reserva de 15 minutos, configurable por el Dueño; «Mis boletas», «Mis solicitudes» y las
+  compras anteriores con la aceptación del comprador; «Carritos» del vendedor, con asignar sin abono, con abono o con el
+  pago completo, devolver o dejar pendiente, en operaciones atómicas e idempotentes; la campana y el push al vendedor.
+  Todo detrás de `RIFAS_BUYER_PORTAL=on` y de la bandera `buyer_portal` (BR-Y01..BR-Y30).
+  **(2) Pruebas:** `test:db` **1.697 + 1 omitida** sobre base limpia (`buyer-portal` 38/38; la primera pasada, roja por
+  I-078 y por la limpieza de `reports-sales-by-date` sobre la base del recorrido manual, corregida); unitarias nuevas
+  39 + 5 y tres suites ajustadas; E2E del comprador **3/3** y del catálogo **58/58** (siete fallaban con el portal
+  encendido: corregido, D-264); `verify` ✅ con **2.322** unitarias y `build`; E2E completa **1.077/1.080** sobre base
+  limpia (los tres, explicados en `TEST_RESULTS`); recorrido manual con dos vendedores de dos organizaciones y una
+  compradora. Detalle en `TEST_RESULTS`, «D-263 y D-264».
+  **(3) Migraciones:** `0085_buyer_portal.sql` —doce tablas `buyer_*` y de banderas, `ticket_holds.kind`, dos
+  disparadores en `tickets` y uno en `auth.users`, 33 RPC con sesión y las del servidor—, **solo en local**. Local,
+  `0001`–`0085`; producción, `0001`–`0084`.
+  **(4) Variables de entorno:** `RIFAS_BUYER_PORTAL` (solo local, la pone `dev:local`; **no** se define en producción).
+  **(5) Problemas que permanecen:** **I-219**, el portal no se habilita en producción hasta validar la reserva de 15
+  minutos frente a los 10 del anexo técnico y el registro, con textos legales aprobados; **I-218**, anterior y en
+  producción: el catálogo interno de los apartados no enseña las boletas de una rifa de un solo número; **I-220**, lo
+  que el portal deja para después (celular sin verificar, correo fijo, sin buscador en «Carritos», la `0085` sin
+  ensayar con tráfico). Siguen I-210, I-215 y la validación legal de D-257.
+  **(6) Antes de empezar:** leer D-263 y D-264, y `HANDOFF` §1.a; en local el catálogo sale con el carrito, y las suites
+  del catálogo de producción apagan la bandera mientras corren.
+- **Antes:** 2026-10-21, 21:30 UTC — **D-257 a D-262 EN PRODUCCIÓN** (la `0081`–`0084` y `1c7cfc4`, por la forma
   B, con la autorización del dueño; sin fase ni etiqueta nuevas). Los seis puntos de `CLAUDE.md` §34.3:
   **(1) Funcionalidades:** en producción, el inventario común, la generación por rangos, los lotes y los apartados
   (D-257, D-258, D-259, D-260), «Aprobada» solo cuando dice algo (I-211) y los números de cada boleta definidos por su

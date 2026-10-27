@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test'
 
-import { createTicket, loadSeedRefs, serviceClient, type SeedRefs } from './db-setup'
+import {
+  createTicket,
+  loadSeedRefs,
+  serviceClient,
+  setBuyerPortalFlag,
+  type SeedRefs,
+} from './db-setup'
 
 /**
  * Preparacion compartida del catalogo publico (D-159).
@@ -29,6 +35,8 @@ export type CatalogFixture = {
   refs: SeedRefs
   clienteId: string
   creadas: string[]
+  /** Como estaba la bandera del portal del comprador antes de apagarla (D-263). */
+  portalComprador: boolean
 }
 
 /** Enciende o apaga el catalogo del vendedor 1 sin tocar nada mas. */
@@ -116,7 +124,10 @@ export async function montarCatalogo(): Promise<CatalogFixture> {
   }
 
   await configurarCatalogo(refs, true)
-  return { refs, clienteId: cliente!.id, creadas }
+  // Estas suites prueban el catalogo de PRODUCCION —«Solicitar» por WhatsApp,
+  // BR-K09—: el carrito del portal del comprador se apaga mientras corren.
+  const portalComprador = await setBuyerPortalFlag(false)
+  return { refs, clienteId: cliente!.id, creadas, portalComprador }
 }
 
 /** Devuelve la base al estado del seed. */
@@ -133,6 +144,7 @@ export async function desmontarCatalogo(fixture: CatalogFixture): Promise<void> 
     .eq('profile_id', fixture.refs.sellerId)
   if (fixture.creadas.length > 0) await svc.from('tickets').delete().in('id', fixture.creadas)
   if (fixture.clienteId) await svc.from('clients').delete().eq('id', fixture.clienteId)
+  await setBuyerPortalFlag(fixture.portalComprador)
 }
 
 /** Abre una ruta SIN sesion: es como llega quien recibe el enlace. */

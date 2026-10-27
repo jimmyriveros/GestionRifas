@@ -3,6 +3,7 @@ import 'server-only'
 import { redirect } from 'next/navigation'
 
 import { createClient } from '@/lib/supabase/server'
+import { BUYER_HOME, isActiveBuyer } from '@/lib/auth/buyer-session'
 import type { AppCapability } from '@/lib/auth/capabilities'
 import { hasCapability } from '@/lib/auth/capability-resolver'
 import type { AppRole } from '@/lib/constants'
@@ -53,6 +54,9 @@ export async function requireActiveMembership() {
 
   const membership = await getActiveMembershipOrMaintenance()
   if (!membership) {
+    // Un comprador no tiene membresia y no es una cuenta inactiva (D-263): va a
+    // su portal, con su sesion.
+    if (await isActiveBuyer()) redirect(BUYER_HOME)
     const supabase = await createClient()
     await supabase.auth.signOut()
     redirect('/login?error=inactive')

@@ -804,6 +804,31 @@ export async function setMembershipActive(email: string, isActive: boolean): Pro
 }
 
 /**
+ * Enciende o apaga la bandera `buyer_portal` de la base (D-263) y devuelve como
+ * estaba, para dejarla igual al terminar.
+ *
+ * `npm run dev:local` pone el portal del servidor encendido y `seed:local`
+ * enciende la bandera, asi que el catalogo publico sale con el carrito. Las
+ * suites que prueban el catalogo de PRODUCCION —«Solicitar» por WhatsApp,
+ * BR-K09— la apagan: el catalogo la lee en cada peticion (`catalogCartEnabled`).
+ */
+export async function setBuyerPortalFlag(enabled: boolean): Promise<boolean> {
+  const svc = serviceClient()
+  const { data, error: readError } = await svc
+    .from('app_feature_flags')
+    .select('enabled')
+    .eq('key', 'buyer_portal')
+    .maybeSingle()
+  if (readError) throw readError
+  const { error } = await svc.rpc('set_app_feature_flag', {
+    p_key: 'buyer_portal',
+    p_enabled: enabled,
+  })
+  if (error) throw error
+  return data?.enabled === true
+}
+
+/**
  * Un pago con su reparto, en UNA transaccion.
  *
  * `payments_balance_check` NO es diferible: salta en el mismo `insert` del

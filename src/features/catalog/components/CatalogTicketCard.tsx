@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { CatalogCartToggle } from '@/features/buyers/components/CatalogCart'
 import { LEGACY_NUMBER_FORMAT, type RaffleNumberFormat } from '@/lib/ticket-number-format'
 import { ticketLabel } from '@/lib/tickets'
 
@@ -58,12 +59,18 @@ export function CatalogTicketCard({
   sellerShortName,
   whatsappNumber,
   numberFormat = LEGACY_NUMBER_FORMAT,
+  withCart = false,
 }: {
   ticket: PublicCatalogTicket
   sellerShortName: string
   whatsappNumber: string
   /** D-261: cómo se llama cada número de la boleta; con uno solo, una cifra. */
   numberFormat?: RaffleNumberFormat
+  /**
+   * D-263: con el portal del comprador encendido, la boleta se agrega al carrito
+   * en vez de abrir WhatsApp. Apagado —produccion—, la tarjeta es la de siempre.
+   */
+  withCart?: boolean
 }) {
   const { dailyNumber, weeklyNumber } = ticket
   const [firstGroup, secondGroup] = numberFormat.groups
@@ -126,22 +133,30 @@ export function CatalogTicketCard({
         </p>
       ) : null}
 
-      <Button asChild size="touch" className="mt-1 w-full">
-        {/*
+      {withCart ? (
+        <CatalogCartToggle
+          daily={dailyNumber}
+          weekly={weeklyNumber}
+          ticketName={`la boleta ${ticketLabel({ dailyNumber, weeklyNumber }, numberFormat.groups.length)}`}
+        />
+      ) : (
+        <Button asChild size="touch" className="mt-1 w-full">
+          {/*
           Un enlace normal, no una accion: abrir WhatsApp no registra una venta,
           no cambia el estado de la boleta, no crea un cliente y no reserva
           nada (BR-K09). `rel="noopener noreferrer"` porque sale del sitio.
         */}
-        <a
-          href={whatsappUrl(whatsappNumber, message)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Solicitar por WhatsApp la boleta ${ticketLabel({ dailyNumber, weeklyNumber }, numberFormat.groups.length)}`}
-        >
-          <WhatsappIcon className="size-4" />
-          Solicitar
-        </a>
-      </Button>
+          <a
+            href={whatsappUrl(whatsappNumber, message)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Solicitar por WhatsApp la boleta ${ticketLabel({ dailyNumber, weeklyNumber }, numberFormat.groups.length)}`}
+          >
+            <WhatsappIcon className="size-4" />
+            Solicitar
+          </a>
+        </Button>
+      )}
     </li>
   )
 }

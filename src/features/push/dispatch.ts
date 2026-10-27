@@ -56,7 +56,8 @@ type ClaimedRow = {
 type Device = { subscriptionId: string; endpoint: string; p256dh: string; auth: string }
 
 /** Un aviso con la lista de teléfonos a los que hay que mandarlo. */
-type Job = { outboxId: string; kind: string; devices: Device[] }
+/** `entityId`: solo lo traen los avisos que llevan a algo concreto (D-263). */
+type Job = { outboxId: string; kind: string; entityId: string | null; devices: Device[] }
 
 function groupByOutbox(rows: ClaimedRow[]): Job[] {
   const jobs = new Map<string, Job>()
@@ -64,7 +65,8 @@ function groupByOutbox(rows: ClaimedRow[]): Job[] {
     let job = jobs.get(row.outbox_id)
     if (!job) {
       const kind = typeof row.payload?.kind === 'string' ? row.payload.kind : 'desconocido'
-      job = { outboxId: row.outbox_id, kind, devices: [] }
+      const entityId = typeof row.payload?.entity_id === 'string' ? row.payload.entity_id : null
+      job = { outboxId: row.outbox_id, kind, entityId, devices: [] }
       jobs.set(row.outbox_id, job)
     }
     // Las columnas del dispositivo vienen en NULL cuando esa persona ya no tiene
@@ -146,7 +148,7 @@ export async function runPushDispatch(options: { limit?: number } = {}): Promise
   summary.claimed = jobs.length
 
   for (const job of jobs) {
-    const payload = pushPayloadJson(job.kind)
+    const payload = pushPayloadJson(job.kind, job.entityId)
     const outcomes: PushOutcome[] = []
 
     for (const device of job.devices) {

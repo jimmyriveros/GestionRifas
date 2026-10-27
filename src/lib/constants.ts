@@ -92,6 +92,8 @@ export const LIST_ITEM_LABELS = {
   admins: { one: 'administrador', many: 'administradores' },
   sellers: { one: 'vendedor', many: 'vendedores' },
   raffles: { one: 'rifa', many: 'rifas' },
+  /** Las solicitudes del catalogo, en «Carritos» del vendedor y en las del comprador (D-263). */
+  requests: { one: 'solicitud', many: 'solicitudes' },
 } as const
 
 export type ListItemKind = keyof typeof LIST_ITEM_LABELS
@@ -375,6 +377,50 @@ export const SETTLEMENT_STATUS_TONES: Record<SettlementAccountStatus, StatusTone
   in_favor: 'info',
   to_close: 'warning',
   closed: 'success',
+}
+
+/**
+ * Las solicitudes del catalogo y sus boletas (D-263, BR-Y16). El estado de una
+ * solicitud se DERIVA de sus boletas y de la hora de la base —nunca se guarda—,
+ * y el de cada boleta lo dice quien mira: al vendedor, «Devuelta»; al
+ * comprador, «No asignada», que es lo que le paso a el.
+ */
+export type BuyerRequestState = 'new' | 'partial' | 'expired' | 'done'
+export type BuyerLineStatus = 'reserved' | 'expired' | 'assigned' | 'returned'
+
+export const BUYER_REQUEST_STATE_LABELS: Record<BuyerRequestState, string> = {
+  new: 'Nueva',
+  partial: 'Atendida en parte',
+  expired: 'Reserva vencida',
+  done: 'Atendida',
+}
+
+export const BUYER_REQUEST_STATE_TONES: Record<BuyerRequestState, StatusTone> = {
+  new: 'warning',
+  partial: 'info',
+  expired: 'neutral',
+  done: 'success',
+}
+
+export const BUYER_LINE_STATUS_LABELS: Record<BuyerLineStatus, string> = {
+  reserved: 'Reservada',
+  expired: 'Reserva vencida',
+  assigned: 'Asignada',
+  returned: 'No asignada',
+}
+
+export const SELLER_LINE_STATUS_LABELS: Record<BuyerLineStatus, string> = {
+  reserved: 'Reservada',
+  expired: 'Reserva vencida',
+  assigned: 'Asignada',
+  returned: 'Devuelta',
+}
+
+export const BUYER_LINE_STATUS_TONES: Record<BuyerLineStatus, StatusTone> = {
+  reserved: 'warning',
+  expired: 'neutral',
+  assigned: 'success',
+  returned: 'neutral',
 }
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {

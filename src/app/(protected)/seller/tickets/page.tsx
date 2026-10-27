@@ -6,6 +6,8 @@ import { EmptyState } from '@/components/data/EmptyState'
 import { PageHeader } from '@/components/data/PageHeader'
 import { Notice } from '@/components/feedback/Notice'
 import { Button } from '@/components/ui/button'
+import { SELLER_REQUEST_COPY } from '@/features/buyer-requests/copy'
+import { countOpenSellerRequests } from '@/features/buyer-requests/queries'
 import { CLIENT_FILTER_OPTIONS_LIMIT, listClientOptions } from '@/features/clients/queries'
 import { INVENTORY_COPY } from '@/features/inventory/copy'
 import { getSellerInventorySummary } from '@/features/inventory/queries'
@@ -20,6 +22,7 @@ import { TicketSelectionModeButton } from '@/features/tickets/selection/componen
 import { TicketSelectionToolbar } from '@/features/tickets/selection/components/TicketSelectionToolbar'
 import { TicketSelectionProvider } from '@/features/tickets/selection/TicketSelectionContext'
 import { getWhatsappSettings } from '@/features/whatsapp/queries'
+import { buyerPortalEnabled } from '@/lib/buyer-portal'
 import { parseListSort } from '@/lib/list-sort'
 import { SEARCH_OPTIONS_LIMIT } from '@/lib/search'
 
@@ -73,6 +76,11 @@ export default async function SellerTicketsPage({ searchParams }: { searchParams
     .filter((item) => item.maxActivePerSeller > 0)
     .reduce((sum, item) => sum + item.freeCount, 0)
 
+  // D-263: las solicitudes del catalogo con reserva vigente. Sus boletas no se
+  // venden por aqui: se atienden en «Carritos». Un fallo de esta lectura no
+  // tumba «Mis boletas»: solo falta el aviso.
+  const openRequests = buyerPortalEnabled() ? await countOpenSellerRequests().catch(() => 0) : 0
+
   const canCreate = raffles.some(
     (raffle) => raffle.status === 'active' && raffle.allowSellerTicketCreation,
   )
@@ -122,6 +130,22 @@ export default async function SellerTicketsPage({ searchParams }: { searchParams
           ) : undefined
         }
       />
+
+      {openRequests > 0 ? (
+        <Notice
+          tone="warning"
+          density="compact"
+          action={
+            <Button asChild size="touch" variant="outline">
+              <Link href="/seller/carritos?estado=open">
+                {SELLER_REQUEST_COPY.myTicketsNoticeAction}
+              </Link>
+            </Button>
+          }
+        >
+          {SELLER_REQUEST_COPY.myTicketsNotice(openRequests)}
+        </Notice>
+      ) : null}
 
       {freeInCommon > 0 ? (
         <Notice

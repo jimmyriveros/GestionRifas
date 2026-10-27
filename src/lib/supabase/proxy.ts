@@ -46,6 +46,18 @@ const PUBLIC_PATHS = [
    * recibir la Content-Security-Policy con su nonce.
    */
   '/catalogo',
+  /**
+   * El portal del comprador (D-263): solo sus pantallas de entrada son publicas
+   * —ingresar, crear la cuenta, recuperar la contraseña, la bienvenida tras
+   * confirmar el correo y los textos que se aceptan—. Lo demas de `/comprador`
+   * exige sesion, y sin ella va a SU ingreso, no al del personal (abajo).
+   */
+  '/comprador/ingresar',
+  '/comprador/registro',
+  '/comprador/recuperar',
+  '/comprador/bienvenida',
+  '/comprador/terminos',
+  '/comprador/datos-personales',
 ]
 
 function isPublicPath(pathname: string) {
@@ -143,7 +155,10 @@ export async function updateSession(request: NextRequest, csp?: CspContext) {
 
   if (!user && !isPublicPath(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
+    const isBuyerPath =
+      request.nextUrl.pathname === '/comprador' ||
+      request.nextUrl.pathname.startsWith('/comprador/')
+    url.pathname = isBuyerPath ? '/comprador/ingresar' : '/login'
     url.searchParams.set('next', request.nextUrl.pathname)
     const redirectResponse = NextResponse.redirect(url)
     // La redireccion es una respuesta NUEVA y no hereda nada de

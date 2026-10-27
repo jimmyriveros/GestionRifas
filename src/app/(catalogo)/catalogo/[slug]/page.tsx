@@ -3,6 +3,9 @@ import type { Metadata } from 'next'
 import { ShieldCheckIcon } from 'lucide-react'
 
 import { EmptyState } from '@/components/data/EmptyState'
+import { CatalogCartBar, CatalogCartProvider } from '@/features/buyers/components/CatalogCart'
+import { BUYER_COPY } from '@/features/buyers/copy'
+import { catalogCartMarks } from '@/features/buyers/queries'
 import { CatalogHeader } from '@/features/catalog/components/CatalogHeader'
 import { CatalogHero } from '@/features/catalog/components/CatalogHero'
 import { CatalogPagination } from '@/features/catalog/components/CatalogPagination'
@@ -12,6 +15,8 @@ import { CatalogTicketCard } from '@/features/catalog/components/CatalogTicketCa
 import { getPublicCatalog } from '@/features/catalog/queries'
 import { CatalogStickyProvider } from '@/features/catalog/sticky'
 import { CATALOG_SEARCH_EMPTY_DESCRIPTION } from '@/features/search/hints'
+import { isActiveBuyer } from '@/lib/auth/buyer-session'
+import { catalogCartEnabled } from '@/lib/buyer-portal-flag'
 
 /**
  * El catalogo publico de un vendedor: `/catalogo/<slug>` (D-159, BR-K01..BR-K14).
@@ -47,6 +52,9 @@ export const dynamic = 'force-dynamic'
  * algo que no existe.
  */
 const INTRO = "Elige el número que más te guste y toca 'Solicitar' para escribirnos por WhatsApp."
+
+/** D-263: con el carrito, se eligen varios y se solicitan juntos. */
+const INTRO_CART = 'Elige los números que más te gusten, agrégalos al carrito y envía tu solicitud.'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -98,7 +106,19 @@ export default async function PublicCatalogPage({
   const { tickets, sellerName, sellerShortName, whatsappNumber, raffleName, stats } = catalog
   const isSearching = search !== undefined && search !== ''
 
-  return (
+  // D-263: el carrito solo existe con el portal del comprador encendido. Con
+  // sesion de comprador, la pagina llega con sus boletas ya marcadas; sin ella,
+  // lo elegido vive en el navegador.
+  const withCart = await catalogCartEnabled()
+  const buyer = withCart && (await isActiveBuyer())
+  const marks = buyer
+    ? await catalogCartMarks(
+        slug,
+        tickets.map((ticket) => ({ daily: ticket.dailyNumber, weekly: ticket.weeklyNumber })),
+      )
+    : null
+
+  const page = (
     /*
       El proveedor envuelve al encabezado Y al hero porque el primero necesita
       saber cuando el segundo se pierde de vista. Es lo unico que comparten.
@@ -108,8 +128,14 @@ export default async function PublicCatalogPage({
 
       <CatalogHeader sellerName={sellerName} raffleName={raffleName} />
 
-      <main className="pb-[calc(3rem+env(safe-area-inset-bottom,0px))]">
-        <CatalogHero raffleName={raffleName} intro={INTRO} />
+      <main
+        className={
+          withCart
+            ? 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))]'
+            : 'pb-[calc(3rem+env(safe-area-inset-bottom,0px))]'
+        }
+      >
+        <CatalogHero raffleName={raffleName} intro={withCart ? INTRO_CART : INTRO} />
 
         <div className="mx-auto w-full max-w-7xl px-4">
           {/*
@@ -150,6 +176,7 @@ export default async function PublicCatalogPage({
                   ticket={ticket}
                   sellerShortName={sellerShortName}
                   whatsappNumber={whatsappNumber}
+                  withCart={withCart}
                 />
               ))}
             </ul>
@@ -164,13 +191,31 @@ export default async function PublicCatalogPage({
           */}
           <p className="text-muted-foreground border-border-glass bg-surface-glass-subtle mx-auto mt-10 flex max-w-2xl items-start justify-center gap-2 rounded-2xl border px-4 py-3 text-center text-xs text-pretty">
             <ShieldCheckIcon className="text-secondary mt-px size-4 shrink-0" aria-hidden />
-            <span>
-              Tocar «Solicitar» no aparta el número. {sellerShortName} te confirmará por WhatsApp si
-              sigue disponible.
-            </span>
+            {withCart ? (
+              <span>{BUYER_COPY.catalog.notReserved}</span>
+            ) : (
+              <span>
+                Tocar «Solicitar» no aparta el número. {sellerShortName} te confirmará por WhatsApp
+                si sigue disponible.
+              </span>
+            )}
           </p>
         </div>
       </main>
+      {withCart ? <CatalogCartBar /> : null}
     </CatalogStickyProvider>
+  )
+
+  if (!withCart) return page
+
+  return (
+    <CatalogCartProvider
+      mode={buyer ? 'buyer' : 'anonymous'}
+      slug={slug}
+      initialKeys={marks?.keys}
+      initialCount={marks?.count}
+    >
+      {page}
+    </CatalogCartProvider>
   )
 }

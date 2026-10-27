@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { LoginForm } from '@/features/auth/components/LoginForm'
 import { safeNextPath } from '@/features/auth/safe-next-path'
 import { dashboardPathForRole, getActiveMembershipOrMaintenance } from '@/lib/auth/guards'
+import { BUYER_HOME, isActiveBuyer } from '@/lib/auth/buyer-session'
 import { getAuthUser } from '@/lib/auth/session'
 
 type LoginPageProps = {
@@ -21,6 +22,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     if (membership) {
       redirect(dashboardPathForRole(membership.role))
     }
+    // Un comprador con sesion va a su portal (D-263): este ingreso es del personal.
+    if (await isActiveBuyer()) redirect(BUYER_HOME)
   }
 
   const initialError =

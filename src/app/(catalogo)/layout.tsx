@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 
+import { CatalogBackdrop } from '@/features/catalog/components/CatalogBackdrop'
+
 /**
  * Armazon del catalogo publico (D-159, rediseñado en D-163).
  *
@@ -35,11 +37,5 @@ export const metadata: Metadata = {
 }
 
 export default function CatalogLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="catalog-theme text-foreground relative isolate min-h-svh ps-[var(--safe-left)] pe-[var(--safe-right)]">
-      <div className="catalog-glow -z-10" aria-hidden />
-      <div className="catalog-stars -z-10" aria-hidden />
-      {children}
-    </div>
-  )
+  return <CatalogBackdrop>{children}</CatalogBackdrop>
 }

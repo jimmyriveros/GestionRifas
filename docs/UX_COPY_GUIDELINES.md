@@ -363,7 +363,17 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Identificador que genera el sistema | **Código interno** | ID, código de barras |
 | La etiqueta del campo donde se escribe ese número | **Teléfono** | Móvil, contacto, número de contacto |
 | Cómo se escribe un teléfono en un campo, y cómo se pone de ejemplo | **`300 123 4567`**, y **`+57 300 123 4567`** cuando el campo pide indicativo (D-184) | `3001234567` y `573001234567`, que era como se veían hasta el 2026-09-09 |
-| Persona que compra | **Cliente** | Comprador, usuario, participante |
+| Persona que compra | **Cliente** | Comprador, usuario, participante (salvo «cuenta de comprador», D-263: Anexo C) |
+| La cuenta con la que alguien compra desde los catálogos, y ve sus boletas de todos los vendedores (D-263) | **Cuenta de comprador**; en sus propias pantallas, **«Tu cuenta»** y **«Mi cuenta»** | Perfil, usuario, «cuenta de cliente» —**cliente** es la ficha que cada vendedor tiene en su cartera, y es otra cosa— |
+| Esa persona, vista por el vendedor en «Carritos» | **Quien la envió**, con su nombre | Comprador, usuario, solicitante |
+| Lo elegido en un catálogo antes de enviarlo (D-263) | **Carrito**; la sección del vendedor que los recibe, **Carritos** | Cesta, bolsa, pedido, orden |
+| Poner una boleta en el carrito | **Agregar al carrito**; ya puesta, **En tu carrito**; sacarla, **Quitar** | Reservar, apartar, comprar, seleccionar |
+| El carrito ya enviado al vendedor | **Solicitud**, y su **referencia** —«SUE8ZBP»— para nombrarla por WhatsApp | Pedido, orden, compra, «reserva» como nombre del envío |
+| El tiempo que quedan apartadas las boletas de una solicitud | **Reserva**: «Reservadas hasta las 5:25 p. m.», «Reserva vencida» | **Apartado**, que es lo que hace un vendedor en el inventario común (D-257); bloqueo, retención |
+| Los cuatro estados de una solicitud | **Nueva · Atendida en parte · Reserva vencida · Atendida** (`BUYER_REQUEST_STATE_LABELS`) | Pendiente, procesada, cerrada, cancelada |
+| Lo que el vendedor decide con cada boleta de una solicitud | **Asignar**, **Devolver al catálogo** y **Dejar pendiente** | Rechazar, cancelar, **liberar** —que deshace una venta (Anexo A)— |
+| Las ventas de un cliente de la cartera que el vendedor propone mostrarle a una cuenta de comprador | **Compras anteriores**; aceptar, **«Sí, son mis compras»**; rechazar, **«No son mías»** | Vincular, fusionar, unir cuentas, sincronizar |
+| Una boleta que el comprador tuvo y ya no tiene —se liberó, cambió de cliente o se anuló— | **Ya no es tuya**; el filtro, **«Las que tienes»** y **«Las que ya no son tuyas»** | Vigente / no vigente —**vigente** es la palabra de un premio—, cancelada, perdida |
 | Persona que vende | **Vendedor** | Colaborador, usuario, asesor |
 | Persona dueña de la organización | **Dueño** | Owner, propietario, titular |
 | Persona con permisos administrativos | **Administrador** | Admin, gestor, supervisor |
@@ -1924,6 +1934,28 @@ boletas que **se van a crear** —«Se crearán 2 boletas»—, que es lo que di
 dice de dónde sale: «De las 8 combinaciones, 6 ya existen en la rifa: no se crean otra vez.». Si no
 hay ninguna nueva, no hay botón: «Generar 0 boletas» no es una acción.
 
+**El portal del comprador le habla a alguien que llegó por un enlace, y dice lo que de verdad pasa** (D-263). Solo
+existe en local y con el portal encendido (BR-Y30); estas son sus reglas propias:
+
+* **Agregar no aparta, y se dice antes.** El pie del catálogo y el carrito lo escriben: la reserva empieza al enviar la
+  solicitud, y el carrito dice cuántos minutos durará **antes** de enviarla.
+* **Lo que no se sabe no se promete.** Tras enviar: «¡Solicitud enviada!» y «{vendedor} ya puede verla.» —no «te
+  confirmará»—, con «La solicitud ya está guardada, aunque no envíes el mensaje.» junto al botón de WhatsApp, que es
+  opcional. Nunca se dice que el mensaje salió ni que el vendedor lo leyó (BR-W08).
+* **Nada se sustituye en silencio.** Una boleta que ya no está disponible se nombra y se deja quitar: «No cambiamos
+  ningún número por otro.»
+* **Los textos legales son borradores y lo dicen** en cada sitio donde se aceptan: «Textos provisionales: todavía no
+  tienen revisión legal.» Ningún texto se presenta como aprobado (BR-Y04).
+* **El dinero lo confirma el vendedor.** Su resumen antes de guardar dice «Confirma que este dinero ya está en tu
+  cuenta. Un comprobante que te envíen no registra el pago.», y «Se guarda todo junto: si algo falla, no se guarda
+  nada.» El resumen cuenta solo los grupos que tienen boletas: «0 pagadas» no dice nada.
+* **Una coincidencia no es un premio**: «Una coincidencia no es un premio confirmado. El vendedor te confirmará lo que
+  corresponda.» (BR-L15).
+* **Antes de aceptar compras anteriores** el comprador ve quién se las propone, cuántas boletas son y si el celular
+  coincide, y confirma con una pregunta concreta: «¿Le compraste a {vendedor}?».
+* **Los errores no dicen si una cuenta existe** (BR-Y03): la recuperación responde lo mismo siempre —«Si existe una
+  cuenta con ese dato, te enviamos un enlace…»— y el ingreso, el error de siempre.
+
 ## Anexo B — Dónde vive cada texto
 
 | Tipo de texto | Dónde se escribe |
@@ -2111,6 +2143,15 @@ hay ninguna nueva, no hay botón: «Generar 0 boletas» no es una acción.
 | Las frases del rango de cada número en el generador, y la ayuda del ancho | `GROUP_RANGE_MESSAGES` en `src/features/inventory/rules.ts` —también en SQL, `ticket_generation_group_range_problem` de la `0084`— y `INVENTORY_COPY.generator.groupWidthHint` (D-261) |
 | Las columnas que espera el importador y su pregunta en el mapeo | `importColumns`, en `src/features/tickets/import/sample.ts` (D-261) |
 | Lo que un premio no puede comparar —un número que la rifa no tiene, o más cifras de las suyas— | `prizeGroupProblem` y `PRIZE_FORM_COPY.digitsLimited`, en `src/features/raffle-prizes/copy.ts`, con las **mismas** frases que `raffle_prize_version_problem` de la `0084` |
+| Todos los textos del portal del comprador: registro, ingreso, recuperación, activación, el carrito del catálogo y el suyo, el envío, «Mis boletas», «Mis solicitudes», «Mi cuenta», las compras anteriores y los dos textos legales provisionales | `src/features/buyers/copy.ts` (`BUYER_COPY`), **todos juntos** (D-263). Los nombres accesibles de sus tarjetas y el mensaje de WhatsApp de una boleta, también ahí |
+| Las frases que rechazan un nombre, un celular, la forma de cobro o un valor recibido | `src/features/buyers/rules.ts` (`BUYER_RULE_MESSAGES`, `amountAbovePriceMessage`). **Viven también en SQL**, en `buyer_name_problem`, `buyer_phone_problem` y `buyer_payment_problem` de la `0085`, y una prueba de base las compara (BY-01, BY-02) |
+| Lo que dice «Correo o celular» cuando no lo entiende | `LOGIN_IDENTIFIER_MESSAGES`, en ese mismo archivo (BR-Y03) |
+| Los textos de «Carritos» del vendedor: lista, detalle, la elección del cliente, cada boleta, el resumen antes de guardar, el aviso de «Mis boletas» y el del detalle de una boleta reservada | `src/features/buyer-requests/copy.ts` (`SELLER_REQUEST_COPY`), **todos juntos** (D-263) |
+| La tarjeta de la reserva en la ficha de una rifa y su diálogo | `RESERVATION_SETTINGS_COPY`, en ese mismo archivo (BR-Y11) |
+| Los estados de una solicitud y de cada una de sus boletas | `src/lib/constants.ts` (`BUYER_REQUEST_STATE_LABELS`, `BUYER_LINE_STATUS_LABELS` y `SELLER_LINE_STATUS_LABELS`) |
+| El aviso de la campana de una solicitud nueva | `src/features/notifications/text.ts` (`buyerRequestMessage`), con los demás avisos; el del teléfono, en `src/features/push/messages.ts`, sin nombres ni importes (BR-V05) |
+| El correo que confirma la cuenta de un comprador —«Confirma tu correo de Rifas», «Confirmar mi correo»— | `supabase/templates/confirmation.html`; el asunto, en `supabase/config.toml`. **En producción vive en el panel de Supabase** y no está puesto: el portal no se habilita allí (I-219) |
+| Los mensajes de «Eliminar» cuando una boleta tiene historia del catálogo | `src/lib/errors.ts` (`CONSTRAINT_MESSAGES`, por `buyer_request_lines_ticket_org_fk` y `buyer_purchases_ticket_org_fk`) |
 
 Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extrae.
 
@@ -2137,6 +2178,10 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | «Devolver» estaba en lo que no se dice para **liberar**, y desde D-257 nombra terminar un apartado | No se cruzan: **liberar** deshace una venta —la boleta se queda con su vendedor, salvo que esa venta saliera de un apartado: entonces **vuelve** al inventario común (D-258)—; **devolver** termina un apartado y la boleta vuelve al inventario común. Ninguna pantalla ofrece las dos sobre la misma boleta |
 | «No disponible» está prohibido para la boleta tomada del catálogo **público**, y el encargo de D-257 pide que el vendedor vea lo ajeno «como libre o no disponible» | Manda el encargo en el catálogo **interno** (`CLAUDE.md` §35.2.4): dice que no la puede tomar sin decir por qué, que es justo lo que pide la privacidad (BR-I21). El catálogo público no cambia |
 | El encargo de D-261 habla de «grupos de números», y la pantalla dice «número» | Manda la comprensión (`CLAUDE.md` §35.2.4): para quien vende, cada boleta tiene **números**, no grupos. El formulario dice «Primer número» y «Segundo número», y «grupo» se queda en el código y la documentación |
+| El Anexo A prohíbe «comprador» para la persona que compra, y el encargo de D-263 pide una **cuenta de comprador** | Son dos cosas: **cliente** sigue siendo la ficha que un vendedor tiene en su cartera, y así se llama en todas las pantallas del personal y del vendedor; **cuenta de comprador** es la cuenta con la que esa persona entra, y solo aparece en **sus** pantallas —«Tu cuenta de comprador», «Activa tu cuenta de comprador»—. En «Carritos» el vendedor lee **«Quien la envió»**, nunca «comprador» |
+| «Apartar» es del vendedor (D-257) y la solicitud del catálogo también deja boletas apartadas | Para quien compra se dice **reserva** —«Reservadas hasta las …»— y para el vendedor también, porque es otra cosa que sus apartados: dura lo que fija la rifa, no tiene cupo y no se pide más tiempo. Y el catálogo lo dice antes: «Agregar al carrito no aparta ningún número. La reserva empieza cuando envías tu solicitud.» |
+| «Devolver» termina un apartado (D-257) y el vendedor también «devuelve» una boleta de una solicitud | Se escribe entero, **«Devolver al catálogo»**: dice a dónde va. No se cruza con **liberar**, que deshace una venta |
+| El Anexo A reserva **vigente** para un premio, y el filtro de «Mis boletas» del comprador decía «Vigentes» | Se dice **«Las que tienes»** y **«Las que ya no son tuyas»**, la familia de la insignia **«Ya no es tuya»** |
 
 ## Anexo D — Estado de aplicación
 

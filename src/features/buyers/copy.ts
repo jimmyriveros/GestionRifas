@@ -1,0 +1,362 @@
+import { formatCOP } from '@/lib/money'
+
+/**
+ * Todos los textos del portal del comprador y de los carritos del catalogo
+ * (D-263), juntos, como pide `UX_COPY_GUIDELINES` (Anexo B).
+ *
+ * Le hablan a alguien que NO usa la aplicacion por dentro: llego por un enlace
+ * de WhatsApp, quiere unas boletas y no sabe que es una cartera ni un vendedor
+ * a cargo. Tres reglas propias, ademas de las de la guia:
+ *
+ *   · Añadir al carrito no reserva nada, y se dice. La reserva empieza cuando
+ *     se envia la solicitud y dura lo que diga la base (15 minutos si nadie lo
+ *     cambio).
+ *   · Nada de lo que hay aqui es un texto juridico aprobado. Los terminos y el
+ *     aviso de datos son BORRADORES y lo dicen en pantalla (BR-Y04).
+ *   · Nunca se dice que el vendedor recibio el mensaje de WhatsApp ni que el
+ *     pago llego: lo confirma el vendedor (BR-W08, BR-Y23).
+ */
+
+export function plural(count: number, one: string, many: string): string {
+  return `${count.toLocaleString('es-CO')} ${count === 1 ? one : many}`
+}
+
+export const BUYER_COPY = {
+  brand: 'Rifas',
+
+  nav: {
+    tickets: 'Mis boletas',
+    requests: 'Mis solicitudes',
+    carts: 'Carritos',
+    account: 'Mi cuenta',
+    logout: 'Cerrar sesión',
+    internalPanel: 'Ir a mi panel de Rifas',
+    greeting: (firstName: string) => `Hola, ${firstName}`,
+    accountKind: 'Tu cuenta de comprador',
+  },
+
+  login: {
+    title: 'Ingresa a tu cuenta',
+    description: 'Con tu cuenta ves tus boletas y tus solicitudes a cualquier vendedor.',
+    identifierLabel: 'Correo o celular',
+    identifierPlaceholder: 'ana@correo.com o 300 123 4567',
+    identifierHint: 'Si escribes el celular sin indicativo, entendemos que es de Colombia.',
+    passwordLabel: 'Contraseña',
+    submit: 'Ingresar',
+    submitting: 'Ingresando…',
+    forgot: '¿Olvidaste tu contraseña?',
+    noAccount: '¿Todavía no tienes cuenta?',
+    register: 'Crear cuenta',
+    invalid: 'El correo, el celular o la contraseña no coinciden. Revísalos e inténtalo de nuevo.',
+    notConfirmed:
+      'Todavía no confirmaste tu correo. Abre el enlace que te enviamos para terminar de crear tu cuenta.',
+    resend: 'Enviar el correo otra vez',
+    resent:
+      'Si la cuenta está pendiente de confirmar, te enviamos otro correo. Revisa también la carpeta de spam.',
+    noBuyerAccount:
+      'Esta cuenta no tiene compras desde el catálogo. Si eres comprador, crea tu cuenta con otro correo.',
+    linkExpired: 'El enlace no es válido o ya expiró. Pide otro desde aquí.',
+    passwordUpdated: 'Tu contraseña se actualizó. Ingresa con ella.',
+    keepCart: 'Tus boletas elegidas siguen guardadas en este teléfono.',
+  },
+
+  register: {
+    title: 'Crea tu cuenta',
+    description: 'Una sola cuenta para tus solicitudes y compras con cualquier vendedor.',
+    nameLabel: 'Nombres',
+    namePlaceholder: 'Ejemplo: María González',
+    emailLabel: 'Correo',
+    emailPlaceholder: 'ana@correo.com',
+    emailHint: 'Te enviaremos un enlace para confirmarlo.',
+    countryLabel: 'País del celular',
+    phoneLabel: 'Celular',
+    phoneHint: 'El vendedor lo usará para escribirte por WhatsApp. Por ahora no lo verificamos.',
+    passwordLabel: 'Contraseña',
+    passwordHint: 'Al menos 8 caracteres.',
+    confirmLabel: 'Confirma la contraseña',
+    termsLabel: 'Acepto los términos de las compras por catálogo',
+    privacyLabel: 'Autorizo el tratamiento de mis datos para gestionar mis solicitudes y compras',
+    marketingLabel: 'Quiero recibir novedades y promociones (opcional)',
+    readTerms: 'Leer los términos',
+    readPrivacy: 'Leer cómo se usan tus datos',
+    draftNotice: 'Textos provisionales: todavía no tienen revisión legal.',
+    submit: 'Crear cuenta',
+    submitting: 'Creando tu cuenta…',
+    haveAccount: '¿Ya tienes cuenta?',
+    login: 'Ingresar',
+    notIdentification:
+      'Estos datos sirven para contactarte y para entrar a tu cuenta. No son una verificación de identidad.',
+    doneTitle: 'Revisa tu correo',
+    doneBody: (email: string) =>
+      `Te enviamos un enlace a ${email} para confirmar tu cuenta. Ábrelo para seguir con tu solicitud.`,
+    doneExisting: 'Si ya tenías una cuenta con ese correo, ingresa o recupera tu contraseña.',
+    doneCart: 'Lo que elegiste quedó guardado en tu cuenta.',
+    passwordsDontMatch: 'Las contraseñas no coinciden.',
+    acceptRequired:
+      'Para crear la cuenta tienes que aceptar los términos y el tratamiento de tus datos.',
+  },
+
+  recovery: {
+    title: 'Recupera tu contraseña',
+    description: 'Escribe tu correo o tu celular y te enviaremos un enlace a tu correo.',
+    submit: 'Enviar enlace',
+    submitting: 'Enviando…',
+    sent: 'Si existe una cuenta con ese dato, te enviamos un enlace para elegir una contraseña nueva. Revisa tu correo.',
+    back: 'Volver a ingresar',
+    newTitle: 'Elige tu contraseña nueva',
+    newDescription: 'Desde ahora ingresarás con ella.',
+    newLabel: 'Contraseña nueva',
+    confirmLabel: 'Confirma la contraseña nueva',
+    save: 'Guardar contraseña',
+    saving: 'Guardando…',
+    noSession: 'El enlace ya no sirve. Pide otro desde «¿Olvidaste tu contraseña?».',
+  },
+
+  welcome: {
+    title: 'Tu correo quedó confirmado',
+    description: 'Te llevamos a lo que estabas haciendo.',
+    goCarts: 'Ver mis carritos',
+    // Despues de elegir una contraseña nueva: no confirmo ningun correo.
+    passwordTitle: 'Tu contraseña quedó guardada',
+    goTickets: 'Ver mis boletas',
+  },
+
+  activate: {
+    title: 'Activa tu cuenta de comprador',
+    description:
+      'Ya tienes acceso a Rifas. Con los mismos datos de ingreso puedes comprar desde los catálogos y ver tus compras.',
+    note: 'Activarla no cambia tu acceso a tu panel ni le da a nadie acceso a tu organización.',
+    submit: 'Activar mi cuenta de comprador',
+    submitting: 'Activando…',
+    // Quien llego aqui con su usuario interno puede no querer activarla: vuelve a
+    // su panel, o sale para entrar con la cuenta de comprador de otra persona.
+    otherAccount: 'Ingresar con otra cuenta',
+  },
+
+  account: {
+    title: 'Mi cuenta',
+    description: 'Tus datos de contacto y tu contraseña.',
+    dataTitle: 'Tus datos',
+    dataHint:
+      'Si los cambias, los vendedores conservan los datos con los que les compraste. Escríbeles si necesitas que los actualicen.',
+    emailHint: 'Para cambiar el correo, escríbele al vendedor que te atiende.',
+    phoneLogin: 'Puedes ingresar con este celular.',
+    phoneNotLogin: 'Este celular todavía no sirve para ingresar: confirma tu correo primero.',
+    phoneConflict:
+      'Otra cuenta ya ingresa con este celular, así que tú ingresas con tu correo. El celular sigue sirviendo para que te escriban.',
+    phoneUnverified: 'No verificamos el celular: solo lo guardamos.',
+    save: 'Guardar cambios',
+    saving: 'Guardando…',
+    saved: 'Los cambios fueron guardados.',
+    securityTitle: 'Seguridad',
+    securityDescription: 'Cambia la contraseña con la que ingresas.',
+    privacyTitle: 'Tus autorizaciones',
+    termsAccepted: (version: string) => `Aceptaste los términos (versión ${version}).`,
+    privacyAccepted: (version: string) =>
+      `Autorizaste el tratamiento de tus datos (versión ${version}).`,
+    marketingLabel: 'Quiero recibir novedades y promociones',
+    marketingHint: 'Es opcional y puedes cambiarlo cuando quieras.',
+    marketingSaved: 'Guardamos tu preferencia.',
+  },
+
+  catalog: {
+    add: 'Agregar al carrito',
+    added: 'En tu carrito',
+    remove: 'Quitar del carrito',
+    adding: 'Agregando…',
+    cartBar: (count: number) => plural(count, 'boleta en tu carrito', 'boletas en tu carrito'),
+    viewCart: 'Ver carrito',
+    notReserved:
+      'Agregar al carrito no aparta ningún número. La reserva empieza cuando envías tu solicitud.',
+    unavailable: 'Esta boleta ya no está disponible.',
+    addFailed: 'No pudimos agregar la boleta. Revisa la conexión e inténtalo de nuevo.',
+  },
+
+  cart: {
+    title: 'Tu carrito',
+    catalogLine: (raffle: string, seller: string, price: string) =>
+      raffle + ' · ' + seller + ' · ' + price + ' cada boleta',
+    listTitle: 'Carritos',
+    listDescription: 'Lo que elegiste en cada catálogo. Cada carrito es de un vendedor y una rifa.',
+    emptyTitle: 'Tu carrito está vacío',
+    emptyDescription: 'Vuelve al catálogo y elige los números que te gusten.',
+    emptyListTitle: 'No tienes carritos abiertos',
+    emptyListDescription:
+      'Cuando agregues boletas desde el catálogo de un vendedor, aparecerán aquí. Lo que ya enviaste está en «Mis solicitudes».',
+    seller: 'Vendedor',
+    raffle: 'Rifa',
+    ticketsLabel: 'Boletas',
+    price: 'Precio de cada boleta',
+    total: 'Total',
+    count: (count: number) => plural(count, 'boleta', 'boletas'),
+    available: 'Disponible',
+    unavailable: 'No disponible',
+    remove: 'Quitar',
+    removeUnavailable: 'Quitar las no disponibles',
+    removedUnavailable: (count: number) =>
+      count === 0
+        ? 'Todas siguen disponibles.'
+        : `Quitamos ${plural(count, 'boleta', 'boletas')} no disponibles.`,
+    backToCatalog: 'Volver al catálogo',
+    catalogClosed:
+      'Este catálogo ya no recibe solicitudes. Escríbele al vendedor para saber si sigue vendiendo.',
+    send: 'Enviar solicitud',
+    sending: 'Enviando tu solicitud…',
+    reservationNotice: (minutes: number) =>
+      `Al enviarla, reservamos estas boletas por ${minutes} minutos para que el vendedor te confirme.`,
+    reservationNoticeLater:
+      'Antes de enviarla verás cuánto tiempo quedan reservadas tus boletas para que el vendedor te confirme.',
+    loginToSend:
+      'Para enviar tu solicitud, ingresa o crea tu cuenta. Lo que elegiste no se pierde.',
+    localTitle: 'Lo que elegiste',
+    localNote: 'Está guardado en este teléfono hasta que ingreses.',
+    unavailableTitle: 'Algunas boletas ya no están disponibles',
+    unavailableBody:
+      'Alguien las pidió o el vendedor ya las vendió. Revisa tu carrito: quítalas y vuelve a enviar la solicitud. No cambiamos ningún número por otro.',
+    blockNotice: (count: number) =>
+      `Se envían hasta ${count.toLocaleString('es-CO')} boletas por solicitud. Las demás siguen en tu carrito para la siguiente.`,
+    syncing: 'Guardando en tu cuenta lo que elegiste…',
+    synced: (count: number) => `Guardamos en tu cuenta ${plural(count, 'boleta', 'boletas')}.`,
+    syncSkipped: (count: number) =>
+      `${plural(count, 'boleta ya no estaba disponible', 'boletas ya no estaban disponibles')} y no se guardaron.`,
+    syncFailed:
+      'No pudimos guardar lo que elegiste. Sigue en este teléfono: vuelve a intentarlo en unos segundos.',
+  },
+
+  submitted: {
+    title: '¡Solicitud enviada!',
+    reference: 'Referencia',
+    body: (seller: string) => `${seller} ya puede verla.`,
+    reserved: 'Reservadas hasta las',
+    countdown: 'Tiempo de la reserva',
+    expired:
+      'La reserva terminó. Si el vendedor no te asignó las boletas, vuelven a estar disponibles.',
+    whatsapp: 'Avisarle por WhatsApp',
+    whatsappHint: 'La solicitud ya está guardada, aunque no envíes el mensaje.',
+    viewRequest: 'Ver mi solicitud',
+    remaining: (count: number) => `Quedan ${plural(count, 'boleta', 'boletas')} en tu carrito.`,
+    sendNext: 'Enviar las que quedan',
+  },
+
+  requests: {
+    openAria: (reference: string) => `Ver la solicitud ${reference}`,
+    openTicketAria: (ticket: string) => `Ver la boleta ${ticket}`,
+    title: 'Mis solicitudes',
+    description: 'Lo que pediste a cada vendedor y cómo va.',
+    openFilter: 'En curso',
+    emptyTitle: 'Todavía no tienes solicitudes',
+    emptyDescription: 'Cuando envíes un carrito, la solicitud aparecerá aquí.',
+    detailTitle: 'Detalle de la solicitud',
+    submittedAt: 'Enviada',
+    reservedUntil: 'Reservada hasta',
+    reservationEnded: 'La reserva terminó',
+    lines: 'Boletas de la solicitud',
+    contact: 'Escribirle al vendedor',
+    linesSummary: (assigned: number, pending: number, returned: number) =>
+      [
+        assigned > 0 ? plural(assigned, 'asignada', 'asignadas') : null,
+        pending > 0 ? plural(pending, 'pendiente', 'pendientes') : null,
+        returned > 0 ? plural(returned, 'no asignada', 'no asignadas') : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    whatsappMessage: (input: {
+      sellerShortName: string
+      reference: string
+      raffleName: string
+      count: number
+      numbers: string[]
+      more: number
+    }) =>
+      [
+        `Hola, ${input.sellerShortName}. Te envié la solicitud ${input.reference} de «${input.raffleName}»`,
+        `con ${plural(input.count, 'boleta', 'boletas')}: ${input.numbers.join(', ')}${
+          input.more > 0 ? ` y ${input.more.toLocaleString('es-CO')} más` : ''
+        }.`,
+        '¿Me confirmas cómo pagarte?',
+      ].join(' '),
+  },
+
+  tickets: {
+    openAria: (ticket: string, raffle: string) => `Ver la boleta ${ticket} de ${raffle}`,
+    // El mensaje con el que el comprador le escribe al vendedor por una boleta.
+    contactMessage: (sellerFirstName: string, ticket: string, raffle: string) =>
+      `Hola, ${sellerFirstName}. Te escribo por mi boleta ${ticket} de la rifa ${raffle}.`,
+    title: 'Mis boletas',
+    description: 'Tus boletas de todos los vendedores, con lo que llevas abonado.',
+    emptyTitle: 'Todavía no tienes boletas',
+    emptyDescription:
+      'Aparecen cuando un vendedor te asigna una boleta de tu solicitud, o cuando aceptas tus compras anteriores.',
+    detailTitle: 'Detalle boleta',
+    seller: 'Vendedor',
+    raffle: 'Rifa',
+    saleDate: 'Fecha de compra',
+    price: 'Precio',
+    paid: 'Abonado',
+    pending: 'Saldo pendiente',
+    payments: 'Abonos de esta boleta',
+    paymentsEmpty:
+      'Todavía no hay abonos registrados. Los registra el vendedor cuando recibe el dinero.',
+    voided: 'Anulado',
+    correctedToZero: 'Corregido a $0',
+    ended: 'Ya no es tuya',
+    endedReason: {
+      released: 'El vendedor deshizo esta venta. Se conserva aquí como historia.',
+      client_changed: 'El vendedor corrigió a quién se le vendió esta boleta.',
+      cancelled: 'Esta boleta se anuló.',
+    } as Record<string, string>,
+    matches: 'Coincidencias con resultados',
+    matchesEmpty: 'Esta boleta todavía no coincide con ningún resultado.',
+    matchNote:
+      'Una coincidencia no es un premio confirmado. El vendedor te confirmará lo que corresponda.',
+    matchPrize: 'Premio relacionado',
+    matchConflict: 'La fuente oficial publicó otro número. Requiere verificación.',
+    contact: 'Escribirle al vendedor',
+    // No «Vigentes»: «vigente» es la palabra de un premio que aplica a los
+    // próximos sorteos (Anexo A). Lo mismo que dice la insignia «Ya no es tuya».
+    current: 'Las que tienes',
+    ended_: 'Las que ya no son tuyas',
+  },
+
+  filters: {
+    seller: 'Vendedor',
+    raffle: 'Rifa',
+    paymentStatus: 'Estado de pago',
+    state: 'Estado',
+    current: 'Mostrar',
+    all: 'Todos',
+    allFem: 'Todas',
+    clear: 'Limpiar filtros',
+  },
+
+  links: {
+    title: 'Compras anteriores',
+    description: (seller: string, organization: string) =>
+      `${seller}, de ${organization}, dice que ya le compraste antes. Si aceptas, verás aquí esas compras.`,
+    count: (count: number) =>
+      'Según sus registros, le compraste ' + plural(count, 'boleta', 'boletas') + '.',
+    phoneMatches: 'El celular que tiene registrado coincide con el tuyo.',
+    phoneDiffers: 'El celular que tiene registrado no coincide con el tuyo.',
+    accept: 'Sí, son mis compras',
+    confirmTitle: (seller: string) => '¿Le compraste a ' + seller + '?',
+    reject: 'No son mías',
+    accepted: 'Ya ves esas compras en «Mis boletas».',
+    rejected: 'Rechazamos la propuesta. No verás esas compras.',
+    note: 'Acepta solo si de verdad le compraste a este vendedor.',
+  },
+
+  legal: {
+    draftTitle: 'Texto provisional',
+    draftBody:
+      'Este texto es un borrador para probar la aplicación. Todavía no tiene revisión legal y no es el texto definitivo.',
+  },
+
+  errors: {
+    generic: 'Algo no salió bien. Revisa la conexión e inténtalo de nuevo.',
+    session: 'Tu sesión terminó. Vuelve a ingresar.',
+  },
+} as const
+
+export function cartTotalText(count: number, price: number): string {
+  return formatCOP(count * price)
+}

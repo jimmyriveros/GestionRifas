@@ -100,7 +100,7 @@ export function NotificationMenu({ items, unreadCount, icon }: NotificationMenuP
         ) : (
           <ul className="max-h-80 overflow-y-auto">
             {items.map((item) => {
-              const href = notificationHref(item.kind)
+              const href = notificationHref(item.kind, item.entityId)
               const content = (
                 <>
                   <p className="text-sm">{notificationMessage(item.kind, item.data)}</p>
