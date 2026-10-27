@@ -1591,6 +1591,8 @@ el actor, que sale de `auth.uid()`.
 **Revertir** es una migración nueva, exacta mientras no exista ninguna boleta sin vendedor ni ningún apartado (la
 nota del final de la `0081`). Con boletas generadas, primero hay que decidir qué pasa con ellas.
 
+**El catálogo interno en una rifa de un número (`0086`, I-218; solo en local).** `seller_inventory_tickets` exige el segundo número solo cuando la rifa lo tiene (`number_group_count = 2`). Hasta la `0086` lo exigía siempre y, en una rifa de un número, no devolvía ninguna boleta.
+
 **De dónde salió la venta (`0082`, BR-I32, D-258; también solo en local).** `tickets.sold_from_hold` dice que la venta
 vigente salió de un apartado. `sell_ticket_hold` la pone **después** de `assign_ticket_row`, en la misma transacción
 —el CHECK `tickets_sold_from_hold_is_a_sale` no la admite en una boleta todavía disponible—, y `release_ticket_client`

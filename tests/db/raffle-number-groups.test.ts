@@ -989,6 +989,74 @@ describe('G6 — vender, apartar y liberar una boleta de un solo número', () =>
       weekly_number: null,
     })
   })
+
+  it('G6-02: el catálogo interno de los apartados enseña las boletas de una rifa de un número (I-218)', async () => {
+    // Hasta la `0086`, `seller_inventory_tickets` exigía un segundo número y en
+    // una rifa de uno no devolvía ninguna boleta: ni libres, ni las suyas, ni
+    // las que tenía apartadas. Apartar solo se podía sabiendo el id.
+    const rifa = await nuevaRifa('catalogo interno', UNO_3)
+    await generar(rifa, ['200', '204'])
+
+    const suya = await idDe(rifa, '201', null)
+    expect(
+      (await owner.rpc('admin_assign_inventory_tickets', { p_ticket_ids: [suya], p_seller_id: ctx.ids.seller1 }))
+        .error,
+    ).toBeNull()
+    const deOtro = await seller2.rpc('take_ticket_hold', {
+      p_ticket_id: await idDe(rifa, '202', null),
+      p_request_id: crypto.randomUUID(),
+    })
+    expect(deOtro.error).toBeNull()
+    const propia = await seller1.rpc('take_ticket_hold', {
+      p_ticket_id: await idDe(rifa, '203', null),
+      p_request_id: crypto.randomUUID(),
+    })
+    expect(propia.error).toBeNull()
+
+    const todas = await seller1.rpc('seller_inventory_tickets', {
+      p_raffle_id: rifa,
+      p_only_free: false,
+      p_limit: 100,
+      p_offset: 0,
+    })
+    expect(todas.error).toBeNull()
+    expect(todas.data!.map((r) => [r.daily_number, r.weekly_number, r.availability])).toEqual([
+      ['200', null, 'free'],
+      ['201', null, 'mine'],
+      ['202', null, 'unavailable'],
+      ['203', null, 'held_by_me'],
+      ['204', null, 'free'],
+    ])
+    expect(todas.data!.every((r) => Number(r.total_count) === 5)).toBe(true)
+    // Lo ajeno sigue sin id: no se puede apartar ni decir de quién es (BR-I21).
+    expect(todas.data!.find((r) => r.daily_number === '202')!.ticket_id).toBeNull()
+    expect(todas.data!.find((r) => r.daily_number === '203')!.hold_id).toBe(propia.data![0]!.hold_id)
+
+    const libres = await seller1.rpc('seller_inventory_tickets', { p_raffle_id: rifa })
+    expect(libres.data!.map((r) => r.daily_number)).toEqual(['200', '204'])
+
+    const buscada = await seller1.rpc('seller_inventory_tickets', { p_raffle_id: rifa, p_daily: '04' })
+    expect(buscada.data!.map((r) => r.daily_number)).toEqual(['204'])
+
+    // Sin segundo número, buscar por él no encuentra nada en esta rifa.
+    const porSegundo = await seller1.rpc('seller_inventory_tickets', { p_raffle_id: rifa, p_weekly: '2' })
+    expect(porSegundo.data).toEqual([])
+
+    // Y en una rifa de dos números, una boleta sin el segundo sigue sin salir:
+    // es un borrador incompleto, no una boleta para apartar. Es del vendedor 1:
+    // si el filtro faltara, saldría como «mine».
+    const dos = await nuevaRifa('catalogo interno dos', MAYOR_SECO)
+    await db.query(
+      `insert into tickets (organization_id, raffle_id, seller_id, daily_number, inventory_status, created_by)
+       values ($1, $2, $3, '7777', 'draft', $4)`,
+      [ctx.demoOrg.id, dos, ctx.ids.seller1, ctx.ids.owner],
+    )
+    const incompleta = await seller1.rpc('seller_inventory_tickets', {
+      p_raffle_id: dos,
+      p_only_free: false,
+    })
+    expect(incompleta.data).toEqual([])
+  })
 })
 
 // =============================================================================

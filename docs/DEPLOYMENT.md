@@ -1965,6 +1965,7 @@ de lo que haría falta, para no descubrirla el día que se autorice.
 |---|---|---|
 | 0 | La decisión del dueño sobre I-219 y los **textos legales aprobados** en lugar de los borradores (BR-Y04) | Sin eso no se pasa del paso 1 |
 | 1 | Publicar la `0085` **con la bandera apagada** | Posible por separado: apagada no cambia nada para nadie (BR-Y30). Antes, su **delta esperado** y el **ensayo de cerrojos** con escrituras en curso sobre una copia de producción, como en D-259 y D-262: toca `tickets`, `ticket_holds`, `notifications` y `auth.users` en su bloque final, y **no se ha ensayado** |
+| 1.b | La `0086` (I-218), justo después | Solo reemplaza el cuerpo de `seller_inventory_tickets`; sin datos ni cerrojos sobre tablas vivas. Lee `ticket_holds.kind`, así que **no va sin la `0085`**: si se quisiera corregir I-218 en producción sin el portal, haría falta otra versión sin `kind`, numerada antes de la `0085` |
 | 2 | `verify:remote` | Ya conoce las 33 RPC del portal (`scripts/verify-remote.ts`) |
 | 3 | La plantilla y el asunto de **confirmación** en el panel de Supabase | `supabase/templates/confirmation.html` y «Confirma tu correo de Rifas», con el SMTP propio activo (como en §3.3.h) |
 | 4 | `RIFAS_BUYER_PORTAL=on` en Vercel | Solo cuando se quiera encender; sin ella las rutas no existen |

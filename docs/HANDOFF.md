@@ -29,6 +29,7 @@ No conviertas este archivo en otro historial: el detalle cronológico vive en `T
 
 | | |
 |---|---|
+| **I-218, SOLO EN LOCAL: el catálogo interno de los apartados en las rifas de un número (2026-10-26; migración `0086`; sin push ni despliegue)** | Encargo del dueño. `seller_inventory_tickets` deja de exigir un segundo número que la rifa no tiene. Va después de la `0085`. Detalle en §1.a |
 | **D-263 y D-264, SOLO EN LOCAL y apagado por omisión: el portal del comprador (2026-10-26; migración `0085`; sin push, despliegue ni cambios en producción)** | Encargo del dueño. Una cuenta de comprador —sin perfil ni membresía— para elegir boletas en los catálogos de cualquier vendedor, enviarlas como solicitud con reserva de 15 minutos y ver sus compras; el vendedor las atiende en «Carritos» con la venta y el abono de siempre, en operaciones atómicas. Doble interruptor: `RIFAS_BUYER_PORTAL=on` y la bandera `buyer_portal`. **No se habilita en producción** mientras siga pendiente validar la reserva y el registro (I-219). Detalle en §1.a |
 | **D-257 a D-262 EN PRODUCCIÓN (2026-10-21, 21:16–21:24 UTC; `1c7cfc4`, con la `0081`–`0084`)** | Con la autorización del dueño para I0–I7 por la forma B: la rama `publicar/inventario-comun-d261` empujada sin `force`, PR #16 con CI 2/2; respaldo **COMPLETO y verificado** en local; las cuatro migraciones de 21:16:09 a 21:16:44 UTC; `verify:remote` 61/61; puerta **CONTINUAR** con 0 filas tocadas y 0 boletas fuera de formato; `main` por avance rápido `b1f8dc1..1c7cfc4` y `dpl_J7bcAc1…` READY a las 21:22. En vivo, todo en verde. **La revisión del dueño con su sesión: conforme**, con los registros limpios y 0 filas escritas; `NEXT_PUBLIC_SITE_URL`, confirmada. Detalle en §1.a |
 | **La publicación de D-257 a D-261, PREPARADA Y ENSAYADA EN LOCAL, con D-262 (2026-10-20, por la noche; nada publicado ni empujado)** | Encargo del dueño: preparar otra vez la publicación con la `0081`, la `0082`, la `0083` y la `0084`, en local sobre una copia de producción. Al ensayar con escrituras en curso, la `0084` de D-261 **acababa en un interbloqueo** con una boleta nueva y tiraba creaciones de boleta: corregido en **D-262** —lo que toca `tickets` y `raffles`, en un solo bloque final; el esquema, el mismo—. Con eso, **0 caídas** en siete pasadas —en directo, con 94 y con 200 ms de ida y vuelta—; `55P03` sin aplicar nada si una tabla está ocupada; la `0083` y la `0084` juntas fallan, como deben; la puerta comprueba la auditoría y da **CONTINUAR** con 0 filas tocadas, también con boletas fuera de formato; el código servido funciona con la base nueva (**1.059/1.063**) y con rifas nuevas (**3/3**). `RUNBOOK` §13 y `DEPLOYMENT` §3.3.j, **vigentes y sin autorizar**; I-216, resuelta en local. Detalle en §1.a |
@@ -217,7 +218,19 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — D-263 y D-264: el portal del comprador, SOLO EN LOCAL y apagado por omisión (2026-10-26)
+## 1.a Último relevo significativo — I-218 corregida SOLO EN LOCAL: el catálogo interno de los apartados en las rifas de un número (2026-10-26, migración `0086`)
+
+| Campo | Estado |
+|---|---|
+| Resultado | Encargo del dueño, **solo en local**. `seller_inventory_tickets` exige el segundo número solo cuando la rifa lo tiene: en una rifa de un número el vendedor ya ve sus boletas libres, las suyas y las que tiene apartadas, y las aparta desde la pantalla. En producción I-218 **sigue abierta** |
+| Archivos | `supabase/migrations/0086_inventory_catalog_single_number.sql` (nueva); `tests/db/raffle-number-groups.test.ts` (G6-02); `KNOWN_ISSUES` (I-218), `DATA_MODEL` §4.27, `TESTING` §4.20, `DEPLOYMENT` §3.3.k, `TEST_RESULTS`, `PHASE_STATUS` y este |
+| Reutilización | La función de la `0085` tal cual, salvo una condición; los ayudantes de la suite de D-261 (`nuevaRifa`, `generar`, `idDe`) |
+| Decisiones | Ninguna nueva. **Advertencia:** la `0086` lee `ticket_holds.kind`, así que va después de la `0085`; corregir I-218 en producción sin el portal exige otra versión sin `kind`, numerada antes de la `0085` |
+| Verificación | `TEST_RESULTS`, «I-218»: G6-02 falla sin la `0086` y pasa con ella; la suite 36/36; `test:db` **1.698 + 1 omitida**; E2E del inventario y de la rifa de un número **13/13**; en el navegador, apartar en la rifa de un número de Mateo |
+| Pendiente | Lo de §1.a.0 (D-263): I-219 e I-220. I-218, en producción, hasta publicar la `0085` y la `0086` o una variante |
+| Git | `feature/portal-comprador`, un commit local encima de `c6a2599`, sin push. Los tres archivos del usuario, intactos y fuera. La base local, con los datos de revisión del dueño devueltos otra vez (ahora con la `0086`) |
+
+## 1.a.0 Relevo anterior — D-263 y D-264: el portal del comprador, SOLO EN LOCAL y apagado por omisión (2026-10-26)
 
 | Campo | Estado |
 |---|---|

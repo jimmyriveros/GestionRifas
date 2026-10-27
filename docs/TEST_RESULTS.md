@@ -19659,3 +19659,25 @@ corregido aquí: **I-218**, el catálogo interno de los apartados no enseña nin
 un cliente **del seed** (Fabio Nieto), así que `reports-sales-by-date` le vendió boletas que entraron en
 `buyer_purchases` y su limpieza no pudo borrarlas. Sobre una base recién sembrada pasa. Lo que sí deja ver: una boleta
 con historia del catálogo **no se puede eliminar** (BR-B05); la pantalla lo dice ahora con su frase (`errors.ts`).
+
+---
+
+## I-218 — el catálogo interno de los apartados en las rifas de un número, solo en local (2026-10-26)
+
+Encargo del dueño: corregir I-218 en una migración nueva, con su prueba, solo en local. Migración **`0086`**: solo
+reemplaza el cuerpo de `seller_inventory_tickets` —el segundo número se exige cuando la rifa lo tiene—; el resto de la
+función es el de la `0085`, comparado línea a línea.
+
+| Verificación | Resultado |
+|---|---|
+| G6-02 (`raffle-number-groups.test.ts`), **antes** de aplicar la `0086` | ❌ como debía: el catálogo interno devolvía `[]` en una rifa de un número de tres cifras |
+| `supabase migration up --local` (sin restablecer la base) | ✅ la `0086` aplicada |
+| G6-02 después | Primero ❌ **por la prueba**: un borrador sin vendedor viola `tickets_without_seller_is_inventory`; se le puso el vendedor 1, que además hace el caso más exigente. Después ✅ |
+| `raffle-number-groups.test.ts` completa | ✅ **36/36** |
+| `npm run test:db` | ✅ **68/68 archivos, 1.698 + 1 omitida** |
+| `tsc` y lint de la prueba | ✅ |
+| E2E `inventario-comun`, su gemela móvil y `rifa-un-numero`, sobre `db:reset` + `seed:local` | ✅ **13/13** |
+| En el navegador, como Mateo, con tres boletas de su rifa de un número en el inventario común | «Hay 3 boletas libres», 101, 102 y 103 «Libre» con «Apartar» y un solo campo «Número»; apartar la 102: «Apartaste la boleta 102 hasta las 09:01 p. m.» y aparece en «Tus apartados» |
+| Devolver los datos de revisión del dueño sobre las 86 migraciones | ✅ **0 diferencias** con el volcado (61 tablas restauradas más `auth.schema_migrations`, que no se toca); 45 boletas, 2 rifas, 6 usuarios; la bandera del portal, encendida |
+
+**Lo que no se comprobó:** producción, donde I-218 sigue abierta —la `0086` va después de la `0085`—.

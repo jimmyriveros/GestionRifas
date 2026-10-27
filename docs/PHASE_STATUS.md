@@ -3,7 +3,20 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-10-26 — **D-263 y D-264, SOLO EN LOCAL y apagado por omisión: el portal del comprador**
+- **Actualizado:** 2026-10-26, más tarde — **I-218 corregida SOLO EN LOCAL** (migración `0086`; encargo del dueño; sin
+  push ni despliegue, y sin fase ni etiqueta nuevas). Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** en una rifa de un solo número, el catálogo interno de los apartados enseña las boletas libres,
+  las del vendedor y las que tiene apartadas, y se pueden apartar desde la pantalla.
+  **(2) Pruebas:** G6-02 falla sin la `0086` y pasa con ella; `raffle-number-groups` 36/36; `test:db` **1.698 + 1
+  omitida**; E2E del inventario común y de la rifa de un número **13/13**; comprobado en el navegador. Detalle en
+  `TEST_RESULTS`, «I-218».
+  **(3) Migraciones:** `0086_inventory_catalog_single_number.sql` —reemplaza el cuerpo de `seller_inventory_tickets`—,
+  solo en local. Local, `0001`–`0086`; producción, `0001`–`0084`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** I-218 sigue abierta en producción; la `0086` va después de la `0085`. Siguen I-219 e
+  I-220, del portal.
+  **(6) Antes de empezar:** leer `HANDOFF` §1.a.
+- **Antes:** 2026-10-26 — **D-263 y D-264, SOLO EN LOCAL y apagado por omisión: el portal del comprador**
   (migración `0085`; encargo del dueño; sin push, despliegue ni cambios en producción, y sin fase ni etiqueta nuevas).
   Los seis puntos de `CLAUDE.md` §34.3:
   **(1) Funcionalidades:** la cuenta de comprador —registro, ingreso con «Correo o celular», confirmación del correo,
