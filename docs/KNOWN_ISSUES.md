@@ -1,5 +1,12 @@
 # PROBLEMAS CONOCIDOS Y RIESGOS
 
+**Nota posterior, 2026-10-30 — I-219 continúa abierta:** investigación y propuestas en
+[BUYER_LEGAL_REVIEW.md](BUYER_LEGAL_REVIEW.md), con fuentes oficiales, vacíos de privacidad,
+condiciones por rifa y requisitos separados de tiendas/pagos. No aprueba textos ni licencias,
+no valida todavía el plazo de reserva y no habilita el portal. El recorrido revisado no incluye
+eliminación de cuenta ni verificación de edad; requieren evaluación e implementación antes del
+lanzamiento que corresponda. Los requisitos de operación real no se sustituyen por un aviso de borrador.
+
 **Actualizado:** 2026-10-26, más tarde — **I-218 resuelta solo en local** (migración `0086`, prueba G6-02); en producción sigue abierta. Antes, ese mismo día — el **portal del comprador** (D-263, D-264, migración `0085`, **solo en local y apagado por omisión**): **I-218**, nueva y **anterior a este encargo** —el catálogo interno de los apartados no enseña las boletas de una rifa de un solo número; en producción desde la `0084`, sin corregir aquí—; **I-219**, nueva —el portal no se habilita en producción hasta validar la reserva de 15 minutos y el registro—, e **I-220**, nueva —lo que el portal deja para después—. Antes, 2026-10-21, 21:30 UTC — **D-257 a D-262 EN PRODUCCIÓN** (`DEPLOYMENT` §3.2.ab): **I-216**, publicada; **I-210**, el margen con el tamaño leído en I0 —47 MB en total—. Antes, 2026-10-20, por la noche — la publicación de D-257 a D-261, **preparada otra vez y ensayada en local** sobre una copia de producción (D-262): **I-216 resuelta en local** —las cuatro migraciones, con el delta nuevo, sus cerrojos ensayados con escrituras en curso y la latencia de producción, la auditoría comprobada por la puerta y el código servido contra la base nueva; al ensayar, la `0084` de D-261 acababa en un interbloqueo con una boleta nueva, corregido en D-262—; **I-210**, medida otra vez: con números de cuatro cifras, generar 100.000 ocupa **74 MB** con o sin D-261, más que los 65,9 MB de antes. Antes, ese mismo día, más tarde — los **números de cada boleta los define su rifa** (D-261, migraciones `0083`
 y `0084`, **solo en local**): **I-215**, nueva —14 boletas de la base local de revisión no tienen el formato de su
 rifa; en producción, ninguna—; **I-216**, nueva —la preparación de la publicación de D-257 y D-258 **deja de estar

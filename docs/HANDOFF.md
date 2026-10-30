@@ -218,7 +218,19 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — I-218 corregida SOLO EN LOCAL: el catálogo interno de los apartados en las rifas de un número (2026-10-26, migración `0086`)
+## 1.a Último relevo significativo — investigación legal del comprador (2026-10-30)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Fuentes oficiales y propuestas de casillas, política y términos en [BUYER_LEGAL_REVIEW.md](BUYER_LEGAL_REVIEW.md). Investigación, no aprobación legal ni implementación. |
+| Archivos | `docs/BUYER_LEGAL_REVIEW.md`, este relevo y nota en `KNOWN_ISSUES.md`. |
+| Reutilización y decisiones | Continúan BR-Y04, D-263/D-264 e I-219. Se contrastaron páginas, registro, perfil, acciones y consentimiento de `0085`. Sin cambio funcional ni fase nueva. |
+| Verificación | Lectura del código y fuentes oficiales; `git diff --check`. Sin suites funcionales ni cambios de base. Fuentes alternativas oficiales ante errores 502; límites de investigación en el informe. |
+| Pendiente | Completar responsable/contactos y roles; revisar licencias/canal, edad, reserva, reglamentos, conservación y eliminación con asesoría colombiana. Después implementar textos versionados y procedimientos reales. |
+| Advertencias | Propuestas con corchetes pendientes de completar; I-219 abierta, portal apagado en producción. Tiendas y Google Pay tienen requisitos distintos. |
+| Git | Base `48d8901`, rama `feature/portal-comprador`; entrega documental en commit local, sin push. Se preservan los tres archivos sin seguimiento del usuario indicados en el informe. |
+
+## 1.a.0 Relevo anterior — I-218 corregida SOLO EN LOCAL: el catálogo interno de los apartados en las rifas de un número (2026-10-26, migración `0086`)
 
 | Campo | Estado |
 |---|---|
