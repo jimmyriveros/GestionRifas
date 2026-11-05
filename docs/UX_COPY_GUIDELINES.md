@@ -373,7 +373,8 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Los cuatro estados de una solicitud | **Nueva · Atendida en parte · Reserva vencida · Atendida** (`BUYER_REQUEST_STATE_LABELS`) | Pendiente, procesada, cerrada, cancelada |
 | Lo que el vendedor decide con cada boleta de una solicitud | **Asignar**, **Devolver al catálogo** y **Dejar pendiente** | Rechazar, cancelar, **liberar** —que deshace una venta (Anexo A)— |
 | Las ventas de un cliente de la cartera que el vendedor propone mostrarle a una cuenta de comprador | **Compras anteriores**; aceptar, **«Sí, son mis compras»**; rechazar, **«No son mías»** | Vincular, fusionar, unir cuentas, sincronizar |
-| Una boleta que el comprador tuvo y ya no tiene —se liberó, cambió de cliente o se anuló— | **Ya no es tuya**; el filtro, **«Las que tienes»** y **«Las que ya no son tuyas»** | Vigente / no vigente —**vigente** es la palabra de un premio—, cancelada, perdida |
+| Una boleta que el comprador tuvo y ya no tiene —se liberó, cambió de cliente o se anuló— | **Ya no es tuya**; el filtro **«Mostrar»**, **«Mis boletas actuales»**, **«Historial de boletas»** y **«Todas»**, en ese orden (D-265; antes, «Las que tienes» y «Las que ya no son tuyas») | Vigente / no vigente —**vigente** es la palabra de un premio—, cancelada, perdida; y «historial» para las pagadas o las de una rifa terminada, que siguen siendo actuales |
+| Los dos grupos del filtro «Estado» de «Mis solicitudes» | **Pendientes** —Nueva, Atendida en parte y Reserva vencida— y **Finalizadas** —Atendida—, con **«Todas»** delante (D-265). Cada tarjeta sigue diciendo su estado de los cuatro | «En curso», que dejaba fuera las vencidas; «Completadas», «Compradas» o «Pagadas»: finalizada es que cada boleta quedó asignada o devuelta, no que se compró |
 | Persona que vende | **Vendedor** | Colaborador, usuario, asesor |
 | Persona dueña de la organización | **Dueño** | Owner, propietario, titular |
 | Persona con permisos administrativos | **Administrador** | Admin, gestor, supervisor |
@@ -1955,6 +1956,15 @@ existe en local y con el portal encendido (BR-Y30); estas son sus reglas propias
   coincide, y confirma con una pregunta concreta: «¿Le compraste a {vendedor}?».
 * **Los errores no dicen si una cuenta existe** (BR-Y03): la recuperación responde lo mismo siempre —«Si existe una
   cuenta con ese dato, te enviamos un enlace…»— y el ingreso, el error de siempre.
+* **El registro pide el correo siempre, y lo dice cuando hay otra sesión** (D-265). Con una sesión del personal abierta
+  en el navegador, encima del formulario: «En este navegador está abierta la sesión de {correo}. La cuenta que crees
+  aquí será otra, con el correo que escribas abajo.», y la salida como elección: «Si ese es tu correo, activa tu cuenta
+  de comprador». «Activar» enseña el correo que va a usar —«Tu cuenta de comprador usará este correo, el mismo con el
+  que ingresas a Rifas. Si no es el tuyo, ingresa con otra cuenta.»—: tomarlo sin enseñarlo hizo que el dueño
+  activara su propia cuenta creyendo que registraba a un cliente. Tras «Crear cuenta», la frase de siempre —«…no
+  creamos otra: ingresa o recupera tu contraseña.»— va con sus dos enlaces, para todo el mundo.
+* **Con un filtro puesto, el vacío habla del filtro**: «No hay boletas con estos filtros» y «No hay solicitudes con
+  estos filtros», con «Cambia o limpia los filtros para ver las demás.» (D-265).
 
 ## Anexo B — Dónde vive cada texto
 
@@ -2181,7 +2191,8 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | El Anexo A prohíbe «comprador» para la persona que compra, y el encargo de D-263 pide una **cuenta de comprador** | Son dos cosas: **cliente** sigue siendo la ficha que un vendedor tiene en su cartera, y así se llama en todas las pantallas del personal y del vendedor; **cuenta de comprador** es la cuenta con la que esa persona entra, y solo aparece en **sus** pantallas —«Tu cuenta de comprador», «Activa tu cuenta de comprador»—. En «Carritos» el vendedor lee **«Quien la envió»**, nunca «comprador» |
 | «Apartar» es del vendedor (D-257) y la solicitud del catálogo también deja boletas apartadas | Para quien compra se dice **reserva** —«Reservadas hasta las …»— y para el vendedor también, porque es otra cosa que sus apartados: dura lo que fija la rifa, no tiene cupo y no se pide más tiempo. Y el catálogo lo dice antes: «Agregar al carrito no aparta ningún número. La reserva empieza cuando envías tu solicitud.» |
 | «Devolver» termina un apartado (D-257) y el vendedor también «devuelve» una boleta de una solicitud | Se escribe entero, **«Devolver al catálogo»**: dice a dónde va. No se cruza con **liberar**, que deshace una venta |
-| El Anexo A reserva **vigente** para un premio, y el filtro de «Mis boletas» del comprador decía «Vigentes» | Se dice **«Las que tienes»** y **«Las que ya no son tuyas»**, la familia de la insignia **«Ya no es tuya»** |
+| El Anexo A reserva **vigente** para un premio, y el filtro de «Mis boletas» del comprador decía «Vigentes» | Se dijo **«Las que tienes»** y **«Las que ya no son tuyas»**; desde D-265, por encargo del dueño, **«Mis boletas actuales»** e **«Historial de boletas»**. «Vigente» sigue fuera, y la insignia sigue siendo **«Ya no es tuya»** |
+| El filtro de «Mis solicitudes» dice **«Finalizadas»** y la insignia de esas solicitudes, **«Atendida»** (D-265) | Las dos se quedan: «Finalizadas» nombra el **grupo** del filtro y «Atendida» el **estado** de cada solicitud, que no cambia. Si algún día se unifican, se cambian las dos a la vez |
 
 ## Anexo D — Estado de aplicación
 

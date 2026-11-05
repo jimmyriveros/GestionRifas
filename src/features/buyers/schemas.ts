@@ -41,7 +41,15 @@ export const localCartItemsSchema = z.array(localCartItemSchema).max(BUYER_CART_
 export const buyerRegisterSchema = z
   .object({
     fullName: z.string().transform(normalizeBuyerName),
-    email: z.email('Ingresa un correo válido.').transform((value) => value.trim().toLowerCase()),
+    // Obligatorio, y se limpia ANTES de validar, como en `users/schemas.ts`: sin
+    // espacios por fuera y en minusculas, que es como la base guarda la copia
+    // (`buyer_accounts_email`). Sin equivalencias de alias, puntos ni proveedores
+    // (D-265). Escrito al reves, un correo con un espacio al final se rechazaba.
+    email: z
+      .string({ message: 'Ingresa un correo válido.' })
+      .trim()
+      .toLowerCase()
+      .pipe(z.email('Ingresa un correo válido.')),
     country: countryField,
     phone: z.string(),
     password: passwordField,

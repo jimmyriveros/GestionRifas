@@ -363,7 +363,8 @@ bandera (BR-Y30).
 `features/buyer-requests` (lo del vendedor y la ficha de la rifa). Reutilizan `ClientOptionsPicker`, `useRemoteSearch`,
 `MoneyInput`, `DataTablePagination`, `EmptyState`, `Notice`, `ConfirmDialog`, `ReservationCountdown` sobre `use-now` de
 D-257 y el tema del catálogo (`CatalogBackdrop`, extraído del layout del catálogo). Nuevo y compartido:
-`components/data/UrlSelectFilters.tsx`, filtros de desplegable en la URL.
+`components/data/UrlSelectFilters.tsx`, filtros de desplegable en la URL; «Todos» va arriba o, con `allPosition:
+'last'`, al final («Mostrar» de «Mis boletas», D-265).
 
 ---
 

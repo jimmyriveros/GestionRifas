@@ -3,7 +3,23 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-10-26, más tarde — **I-218 corregida SOLO EN LOCAL** (migración `0086`; encargo del dueño; sin
+- **Actualizado:** 2026-11-05 — **D-265, SOLO EN LOCAL: el correo del registro del comprador y los filtros de «Mis
+  boletas» y «Mis solicitudes»** (migración `0087`; encargo del dueño; sin push ni despliegue, y sin fase ni etiqueta
+  nuevas). Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** el registro pide siempre el correo —con una sesión del personal abierta ya no salta a
+  «Activar», la nombra— y «Activar» enseña el correo que usará; un correo es una sola cuenta de comprador, también con
+  dos registros a la vez; «Mostrar» dice Mis boletas actuales · Historial de boletas · Todas, y «Estado» de las
+  solicitudes, Todas · Pendientes · Finalizadas, agrupado en la base antes de paginar (I-221).
+  **(2) Pruebas:** reproducido con el código anterior (E2E); BY-39 falla sin la `0087`; `verify` ✅ (**2.328**
+  unitarias); `test:db` **1.702 + 1 omitida**; E2E pertinentes **73/74**, el fallo es I-106 —medido en A/B, 15/20 con
+  `HEAD` y 14/20 con el cambio—. Detalle en `TEST_RESULTS`, «D-265».
+  **(3) Migraciones:** `0087_buyer_requests_pending_group.sql` —reemplaza el cuerpo de `buyer_requests_list` con el
+  grupo `pending`—, solo en local. Local, `0001`–`0087`; producción, `0001`–`0084`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** I-219 e I-220, del portal; I-106, la prueba frágil del catálogo; la cuenta de
+  comprador de `owner@demo.test` que dejó la revisión del 2026-11-01 sigue en la base local de revisión, sin tocar.
+  **(6) Antes de empezar:** leer `HANDOFF` §1.a.
+- **Antes:** 2026-10-26, más tarde — **I-218 corregida SOLO EN LOCAL** (migración `0086`; encargo del dueño; sin
   push ni despliegue, y sin fase ni etiqueta nuevas). Los seis puntos de `CLAUDE.md` §34.3:
   **(1) Funcionalidades:** en una rifa de un solo número, el catálogo interno de los apartados enseña las boletas libres,
   las del vendedor y las que tiene apartadas, y se pueden apartar desde la pantalla.

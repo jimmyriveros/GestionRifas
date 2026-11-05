@@ -41,16 +41,20 @@ export default async function BuyerTicketsPage({ searchParams }: Props) {
   const current = single(params.vigencia)
   const page = Math.max(1, Number.parseInt(single(params.page) ?? '1', 10) || 1)
 
+  const filters = {
+    sellerId: sellerId && UUID.test(sellerId) ? sellerId : undefined,
+    raffleId: raffleId && UUID.test(raffleId) ? raffleId : undefined,
+    paymentStatus: TICKET_PAYMENT_STATUS_VALUES.includes(paymentStatus as never)
+      ? paymentStatus
+      : undefined,
+    // «Mostrar» (D-265): `current` son las que siguen siendo suyas, `ended` el
+    // historial —se liberó, se corrigió el cliente o se anuló— y sin valor, todas.
+    current: current === 'current' || current === 'ended' ? current : undefined,
+  }
+  const filtered = Object.values(filters).some(Boolean)
+
   const [{ tickets, total }, options, proposals] = await Promise.all([
-    listBuyerTickets({
-      sellerId: sellerId && UUID.test(sellerId) ? sellerId : undefined,
-      raffleId: raffleId && UUID.test(raffleId) ? raffleId : undefined,
-      paymentStatus: TICKET_PAYMENT_STATUS_VALUES.includes(paymentStatus as never)
-        ? paymentStatus
-        : undefined,
-      current: current === 'current' || current === 'ended' ? current : undefined,
-      page,
-    }),
+    listBuyerTickets({ ...filters, page }),
     buyerFilterOptions(),
     listBuyerLinkProposals(),
   ])
@@ -95,9 +99,10 @@ export default async function BuyerTicketsPage({ searchParams }: Props) {
             param: 'vigencia',
             label: F.current,
             allLabel: F.allFem,
+            allPosition: 'last',
             options: [
-              { value: 'current', label: C.current },
-              { value: 'ended', label: C.ended_ },
+              { value: 'current', label: C.showCurrent },
+              { value: 'ended', label: C.showHistory },
             ],
           },
         ]}
@@ -106,8 +111,8 @@ export default async function BuyerTicketsPage({ searchParams }: Props) {
       {tickets.length === 0 ? (
         <EmptyState
           icon={<TicketIcon className="size-6" aria-hidden />}
-          title={C.emptyTitle}
-          description={C.emptyDescription}
+          title={filtered ? C.emptyFilteredTitle : C.emptyTitle}
+          description={filtered ? F.emptyFilteredDescription : C.emptyDescription}
         />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">

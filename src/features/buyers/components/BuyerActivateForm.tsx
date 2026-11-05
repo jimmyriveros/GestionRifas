@@ -16,6 +16,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { AuthSubmitButton } from '@/features/auth/components/AuthSubmitButton'
 
 import { activateBuyerAccount } from '../auth-actions'
@@ -29,13 +30,16 @@ const R = BUYER_COPY.register
 /**
  * Una persona con acceso interno activa su cuenta de comprador con la misma
  * identidad (BR-Y01): mismo correo y misma contraseña, sin otro usuario. No toca
- * su perfil ni su membresia.
+ * su perfil ni su membresia. El correo se ve y no se escribe (D-265): es el de la
+ * sesion, como en «Mi cuenta».
  */
 export function BuyerActivateForm({
   next,
+  email,
   defaults,
 }: {
   next?: string
+  email: string
   defaults: { fullName: string; phone: string }
 }) {
   const [error, setError] = useState<string | null>(null)
@@ -74,6 +78,11 @@ export function BuyerActivateForm({
         <Notice tone="info" density="compact">
           {C.note}
         </Notice>
+        <div className="space-y-1.5">
+          <Label htmlFor="correo-activar">{R.emailLabel}</Label>
+          <Input id="correo-activar" size="touch" value={email} readOnly disabled />
+          <p className="text-muted-foreground text-xs">{C.emailNote}</p>
+        </div>
         <FormField
           control={form.control}
           name="fullName"

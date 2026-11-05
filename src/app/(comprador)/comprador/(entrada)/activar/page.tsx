@@ -19,6 +19,10 @@ type Props = { searchParams: Promise<{ next?: string | string[] }> }
  * Quien ya tiene acceso interno activa su cuenta de comprador con la misma
  * identidad (BR-Y01). Los datos se proponen desde su perfil, y se pueden cambiar:
  * la cuenta de comprador es otra ficha y no reescribe su perfil.
+ *
+ * El correo de esa identidad se ENSEÑA, sin poder cambiarlo (D-265): es el que
+ * va a llevar la cuenta de comprador, y quien llego aqui con una sesion ajena
+ * abierta tiene que poder verlo antes de activar nada.
  */
 export default async function BuyerActivatePage({ searchParams }: Props) {
   const params = await searchParams
@@ -57,6 +61,7 @@ export default async function BuyerActivatePage({ searchParams }: Props) {
     >
       <BuyerActivateForm
         next={next}
+        email={user.user?.email ?? ''}
         defaults={{ fullName: profile?.full_name ?? '', phone: profile?.phone ?? '' }}
       />
     </BuyerAuthCard>

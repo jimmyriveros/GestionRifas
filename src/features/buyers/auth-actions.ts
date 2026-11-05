@@ -61,14 +61,23 @@ export async function registerBuyer(input: unknown): Promise<ActionResultWith<{ 
   }
 
   const admin = createAdminClient()
-  const created = await admin.auth.admin.createUser({
-    email: data.email,
-    password: data.password,
-    email_confirm: false,
-    // Solo `handle_new_auth_user` lee esta marca, al insertar: un comprador no
-    // nace con perfil interno (0085, seccion 5.1). No decide ningun permiso.
-    user_metadata: { rifas_account: 'buyer', full_name: data.fullName },
-  })
+  const createAuthUser = () =>
+    admin.auth.admin.createUser({
+      email: data.email,
+      password: data.password,
+      email_confirm: false,
+      // Solo `handle_new_auth_user` lee esta marca, al insertar: un comprador no
+      // nace con perfil interno (0085, seccion 5.1). No decide ningun permiso.
+      user_metadata: { rifas_account: 'buyer', full_name: data.fullName },
+    })
+  let created = await createAuthUser()
+  // Dos registros A LA VEZ con el mismo correo (D-265): el indice unico de Auth
+  // deja entrar a uno solo, pero al otro Auth le responde 500, no `email_exists`.
+  // Un segundo intento ya ve la cuenta del primero y recibe la respuesta de
+  // siempre; si el 500 era otra cosa pasajera, crea la cuenta. Nunca dos.
+  if (created.error && (created.error.status ?? 0) >= 500) {
+    created = await createAuthUser()
+  }
 
   if (created.error || !created.data.user) {
     // El correo ya existe: la misma respuesta que si no existiera. Si su cuenta

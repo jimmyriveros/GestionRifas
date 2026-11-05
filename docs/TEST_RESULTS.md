@@ -19681,3 +19681,58 @@ función es el de la `0085`, comparado línea a línea.
 | Devolver los datos de revisión del dueño sobre las 86 migraciones | ✅ **0 diferencias** con el volcado (61 tablas restauradas más `auth.schema_migrations`, que no se toca); 45 boletas, 2 rifas, 6 usuarios; la bandera del portal, encendida |
 
 **Lo que no se comprobó:** producción, donde I-218 sigue abierta —la `0086` va después de la `0085`—.
+
+---
+
+## D-265 — el correo del registro del comprador y los filtros de «Mis boletas» y «Mis solicitudes», solo en local (2026-11-05)
+
+Encargo del dueño, mantenimiento sin fase: tres ajustes del portal del comprador. Migración **`0087`**. **Producción,
+sin tocar ni leer**; sin push ni despliegue. Antes de tocar la base local: ningún `next dev` escuchando; los datos de
+revisión del dueño, respaldados con `pg_dump -Fc --data-only -n public -n auth` (sin `auth.schema_migrations`) como
+`supabase_admin` en `build/correo-comprador/respaldo-revision-local/` (fuera de Git), con el recuento exacto de cada
+tabla: 38 tablas con filas, 125 boletas, 4 rifas, 8 perfiles, 2 cuentas de comprador, 2 solicitudes y 7 clientes.
+
+### a. El correo que apareció como `owner@demo.test`: investigado en la base local de revisión, en solo lectura
+
+| Qué se leyó | Qué dice |
+|---|---|
+| `buyer_accounts` con su usuario de Auth | Dos cuentas, **las dos `existing_identity`** (activación, no registro): `vendedor1@demo.test` (2026-10-30 14:32 UTC) y `owner@demo.test`, nombre **«John Cliente»** (2026-11-01 15:13:02 UTC) |
+| `buyer_account_events` | `buyer.activate` a las 15:13:02 y `buyer.request_submit` a las 15:14:31 para la del dueño; **ningún `buyer.register`** |
+| `auth.audit_log_entries` y `auth.sessions` | Ningún ingreso del dueño el 2026-11-01. Su sesión `097c4ce5…` existe **desde el 2026-10-20 13:27 UTC** y se refrescó por primera vez en 12 días a las 15:09:29, seis segundos después de que vendedor1 ingresara (15:09:23) en otra sesión |
+| `clients` | «John Cliente», `owner@demo.test`, de vendedor1, creado a las 15:19:24: el cliente nuevo que vendedor1 hizo con los datos de la solicitud |
+
+**Causa:** con la sesión del dueño abierta en el navegador, «Crear cuenta» del carrito llevaba a `/comprador/registro`,
+que redirigía a «Activar» a toda sesión con acceso interno; «Activar» no enseñaba el correo y proponía el nombre del
+perfil. La solicitud copió el correo de esa identidad y el vendedor lo recibió (BR-Y06). Lo que **no se puede afirmar
+desde la base** es en qué ventana ocurrió; incógnito no comparte las cookies de la ventana normal, así que lo más
+probable es que la activación se hiciera en la ventana que tenía la sesión del dueño. Lo recorrido corresponde al
+código actual: la base estaba en la `0086`, el comportamiento coincide con `48d8901` y `a649da4` solo cambió documentos.
+
+### b. Reproducción y corrección
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npm run db:reset && npm run seed:local` | ✅ hasta la `0086` | — |
+| `npx playwright test tests/e2e/portal-comprador-registro.spec.ts --project=escritorio`, **con el código anterior** | ❌ **reproducido**: tras «Crear cuenta», «Activa tu cuenta de comprador» con «Camila Restrepo» escrito y ningún campo «Correo» | Primero, Playwright no levantó el servidor en sus 180 s (sistema de archivos lento): se arrancó `dev:local` desde el panel |
+| `npx supabase migration up --local` | ✅ la `0087` | — |
+| La misma E2E, con la corrección | ❌ 3/4: **dos registros a la vez** con el mismo correo dejaban una cuenta, pero la segunda ventana decía «Ocurrió un error» | **Real:** Auth responde **500** (`AuthRetryableFetchError`) al que pierde la carrera, no `email_exists` → `registerBuyer` reintenta una vez ante un 5xx. Después ✅ **4/4** |
+| `npx vitest run tests/unit/buyer-register.test.ts` | ❌ 5/6 primero | **Real:** `buyerRegisterSchema` validaba antes de quitar los espacios: «  Ana@… » se rechazaba en el servidor → el patrón de `users/schemas.ts`. Después ✅ **6/6** |
+| Sonda local de Auth (`build/correo-comprador/probe-auth-email.mjs`) | Auth guarda `Sonda.x@Sonda-Auth.test` en minúsculas, responde `email_exists` (422) a la variante y `validation_failed` (400) con espacios por fuera | — |
+| `npx vitest run --config vitest.db.config.mts tests/db/buyer-portal.test.ts` | ✅ **42/42** (BY-39..BY-42 nuevas) | — |
+| BY-39 con `buyer_requests_list` de la `0085` puesta a mano, y otra vez con la de la `0087` | ❌ `expected [] to deeply equal [ 4 ]` → ✅ | La función quedó con la versión de la `0087` |
+| `npx playwright test tests/e2e/portal-comprador-filtros.spec.ts --project=escritorio` | ✅ **2/2** | — |
+| En el navegador integrado, 375 × 812, con la sesión del dueño | `/comprador/registro`: el aviso «En este navegador está abierta la sesión de owner@demo.test…» y el campo «Correo» vacío; `/comprador/activar`: «Correo» con `owner@demo.test`, de solo lectura, y su nota. Sin desbordes | — |
+
+### c. Verificaciones del repositorio
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; **115 archivos, 2.328 unitarias**; `next build` compilado | — |
+| `npx prettier --check` de lo tocado | ✅ tras `--write` | Cinco archivos nuevos o editados sin formato (las versiones de `HEAD` estaban limpias) |
+| `npm run test:db` sobre `db:reset` + `seed:local` | ✅ **68/68 archivos, 1.702 + 1 omitida** | — |
+| E2E pertinentes sobre `db:reset` + `seed:local`: `portal-comprador-registro`, `portal-comprador-filtros`, `portal-comprador-movil`, `catalogo-publico`, `catalogo-publico-movil` y `liberar-boleta` | ⚠️ **73/74** | `catalogo-publico-movil:103` (I-106), ver abajo |
+| `catalogo-publico-movil:103`, aislada y medida en A/B: servidor `dev:local` **nuevo** y calentado por lado, `--repeat-each 10`, `HEAD` (con `git stash` de `src/`) frente al cambio, en los dos órdenes | `HEAD` **8/10** y **7/10**; con el cambio **6/10** y **8/10**: **15/20 frente a 14/20**. El que corre primero en cada par es el más lento | **I-106, anterior y ajena:** el «0» llega al campo antes de hidratar y la dirección no cambia. Las primeras mediciones, con el servidor de una hora de recargas, daban 4/6 frente a 6/6 y no servían para comparar |
+
+**Lo que no se comprobó:** producción —el portal sigue apagado allí (I-219)—; la E2E completa, que no era pertinente
+para tres pantallas del portal y una función de lectura; y `pausa-publicacion`, que exige la `0087` en un commit (se
+corre después del commit).

@@ -17392,3 +17392,49 @@ quiere y la hora de la base basta.
   (D-261). La `0085` reescribe esa función solo para acotarla a `kind = 'seller'` y conserva ese filtro tal cual.
 
 ---
+
+## D-265 — El portal del comprador: el registro pide siempre el correo y un correo es una sola cuenta; «Mis boletas» y «Mis solicitudes» filtran por grupos
+
+**Fecha:** 2026-11-05 · **Estado:** aceptada — mantenimiento **encargado por el dueño** (los tres ajustes y sus
+nombres); las piezas técnicas de abajo son **mías** · **Solo en local**, sin push ni despliegue · Migración `0087`
+
+**Contexto.** El dueño, con su sesión de dueño abierta, recorrió el registro del comprador y no vio que se le pidiera
+el correo; después, en «Carritos», el cliente le apareció al vendedor con `owner@demo.test`. **Causa, confirmada en su
+base local de revisión y reproducida:** la cuenta de comprador de `owner@demo.test` no nació de un registro sino de una
+**activación** (`origin = 'existing_identity'`, `buyer.activate`, 2026-11-01 15:13 UTC), con la sesión del dueño
+`097c4ce5…` abierta desde el 2026-10-20 13:27 UTC —dormida hasta las 15:09:29, cuando se refrescó— y sin ningún ingreso
+nuevo del dueño ese día. `/comprador/registro` redirigía a «Activar» a toda sesión con acceso interno, y «Activar» no
+enseñaba el correo: proponía el nombre del perfil, la persona lo cambió por «John Cliente» y la solicitud copió el
+correo de esa identidad, que el vendedor recibió como dato del cliente (BR-Y06). La activación se hizo en el navegador
+que tenía la sesión del dueño; una ventana de incógnito no comparte las cookies de la normal, así que **lo más
+probable** es que ese paso no se diera en incógnito —eso no se puede probar desde la base—. La prueba
+`portal-comprador-registro.spec.ts` lo reproduce con el código anterior: tras «Crear cuenta», «Activa tu cuenta de
+comprador» con «Camila Restrepo» escrito y ningún campo de correo.
+
+| Qué | Cómo, y por qué |
+|---|---|
+| El registro con una sesión interna abierta | `/comprador/registro` **ya no redirige** a «Activar»: pide el correo como siempre y un aviso nombra la sesión abierta —«En este navegador está abierta la sesión de …»— con el enlace a «Activar» como **elección explícita**. Quien no tiene sesión no ve nada nuevo |
+| «Activar» | Enseña el correo de la identidad en un campo de solo lectura, como «Mi cuenta», con la consecuencia: la cuenta de comprador usará ese correo. Sigue exigiendo la sesión de esa identidad (`require_auth`); el ingreso por `/comprador/ingresar` y las pantallas del portal siguen llevando ahí a quien tiene acceso interno, ahora sin silencio |
+| El correo en el servidor | `buyerRegisterSchema` limpia **antes** de validar —sin espacios por fuera y en minúsculas—, el patrón de `users/schemas.ts`. Validaba antes de limpiar: un correo con un espacio exterior se rechazaba en el servidor (el navegador ya los quita, por eso no se veía). Sin equivalencias de alias, puntos ni proveedores. Auth también guarda en minúsculas y rechaza los espacios: medido en local |
+| Dos registros a la vez | **Encontrado al probar:** con el mismo correo, Auth deja entrar a uno y al otro le responde **500**, no `email_exists`; la pantalla decía «Ocurrió un error». `registerBuyer` reintenta **una vez** ante un 5xx: el segundo intento ya ve la cuenta y recibe la respuesta de siempre; si el 500 era otra cosa pasajera, crea la cuenta. Nunca dos |
+| La garantía de un correo, una cuenta | **Sin migración**: ya la dan el índice único de Auth, `buyer_accounts_auth_user_key` y `buyer_identifiers_login_value` —el correo de toda cuenta es un identificador con `login_enabled` desde que nace, normalizado por `CHECK`, y nada lo apaga—. BY-41 y BY-42 lo prueban **saltándose Auth**, a la vez y con un cambio de correo en Auth. Si el correo dejara de ser un identificador con `login_enabled`, habría que añadir un índice único en `buyer_accounts (email)` (`DATA_MODEL` §4.29) |
+| Correo ya registrado | La respuesta de siempre (BR-Y03), ahora con los enlaces «Ingresar» y «Recuperar mi contraseña» en la pantalla de «Revisa tu correo», para todo el mundo. No crea cuenta, no se vincula y Auth no envía nada a una cuenta ya confirmada |
+| «Mostrar» de «Mis boletas» | **Mis boletas actuales · Historial de boletas · Todas**, con el parámetro `vigencia` de siempre (`current`, `ended`, sin valor). «Todas» va al final: `UrlSelectFilters` admite `allPosition: 'last'`, y quien no lo pasa no cambia |
+| «Estado» de «Mis solicitudes» | **Todas · Pendientes · Finalizadas** (`estado=pending` y `estado=done`). La `0087` añade `pending` a `buyer_requests_list` —`new`, `partial` y `expired`— **antes** de `limit`/`offset` y del total, y deja `open` y los estados sueltos como estaban: `seller_buyer_requests` y el `open` del vendedor no cambian. Los valores de antes en la dirección del comprador (`open`, `new`…) se ignoran: el portal nunca se publicó |
+| Estados vacíos con filtros | «No hay boletas con estos filtros» y «No hay solicitudes con estos filtros», con «Cambia o limpia los filtros para ver las demás.»: con un filtro puesto, «Todavía no tienes boletas» era falso |
+
+**Alternativas descartadas.** Pedir otra vez la contraseña al activar: la activación ya exige la sesión de esa
+identidad, y lo que faltaba era **verla**. Un índice único nuevo en `buyer_accounts (email)`: la garantía ya existe y
+está probada; añadirlo duplicaría una restricción sin cerrar ningún caso de hoy. Filtrar los grupos en la página:
+contaría y paginaría otra cosa. Cambiar el `open` compartido: es el del portal del vendedor. Renombrar «Atendida» a
+«Finalizada»: los estados de cada solicitud se conservan, y «Finalizadas» es el nombre del **grupo**.
+
+**Consecuencias.**
+
+- **No se borró ni se fusionó nada.** La cuenta de comprador de `owner@demo.test` que dejó la revisión del 2026-11-01
+  sigue en la base local de revisión, con su solicitud y el cliente «John Cliente» de vendedor1, tal como estaban.
+- La prueba E2E `catalogo-publico-movil:103` falló en la batería de esta entrega; medida con servidores nuevos y en los
+  dos órdenes, **15/20 con `HEAD` y 14/20 con el cambio**: es I-106, anterior y ajena.
+- El enlace «Ir a mi panel de Rifas» y los permisos internos, **fuera del encargo y sin tocar**.
+
+---

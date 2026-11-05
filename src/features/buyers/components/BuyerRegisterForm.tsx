@@ -33,6 +33,10 @@ const C = BUYER_COPY.register
 /**
  * Crear la cuenta de comprador (BR-Y02..BR-Y04, BR-Y08).
  *
+ * El correo es obligatorio y siempre se escribe aqui, tambien con una sesion del
+ * personal abierta (D-265): una cuenta de comprador por correo, y escribir uno
+ * que ya existe no lo usa ni se vincula con el.
+ *
  * Lo que eligio en el catalogo viaja con el registro y queda en la cuenta antes
  * de confirmar el correo: asi sigue ahi aunque abra el correo en otro telefono.
  * Lo aceptado se guarda con su version; la autorizacion comercial es aparte y
@@ -81,7 +85,24 @@ export function BuyerRegisterForm({ next }: { next?: string }) {
         </p>
         <p className="text-sm">{C.doneBody(done.email)}</p>
         {done.carried ? <p className="text-muted-foreground text-sm">{C.doneCart}</p> : null}
+        {/* Igual para todos: no dice si el correo ya tenia cuenta (BR-Y03, D-265). */}
         <p className="text-muted-foreground text-sm">{C.doneExisting}</p>
+        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <Link
+            href={
+              next ? `/comprador/ingresar?next=${encodeURIComponent(next)}` : '/comprador/ingresar'
+            }
+            className="text-foreground font-medium underline underline-offset-2"
+          >
+            {C.login}
+          </Link>
+          <Link
+            href="/comprador/recuperar"
+            className="text-foreground font-medium underline underline-offset-2"
+          >
+            {C.doneRecover}
+          </Link>
+        </p>
       </div>
     )
   }

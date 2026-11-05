@@ -1,6 +1,8 @@
 # MODELO DE DATOS
 
-- **Versión:** 2.39 · **Estado:** implementado · **Actualizado:** 2026-10-26 (**§4.29 nueva**: el portal del
+- **Versión:** 2.40 · **Estado:** implementado · **Actualizado:** 2026-11-05 (§4.29: un correo, una cuenta de
+  comprador, con las restricciones que ya existían, y el grupo `pending` de `buyer_requests_list`, D-265, migración
+  `0087`, **solo en local**). Antes, 2026-10-26 (**§4.29 nueva**: el portal del
   comprador —doce tablas, `ticket_holds.kind`, dos disparadores en `tickets` y uno en `auth.users`—, D-263 y D-264,
   migración `0085`, **solo en local y apagado por omisión**). Antes, 2026-10-20 (§4.4, §4.6, §4.27, §4.28 nueva, §5 y §7:
   **los números de cada boleta los define su rifa** —cinco columnas en `raffles`, `tickets.number_group_count`, el
@@ -1667,6 +1669,21 @@ BR-Z17). La service role puede leerlas.
 compra del catálogo **no se puede eliminar** (BR-B05) y la pantalla lo dice (`src/lib/errors.ts`); se anula.
 
 **Revertir** es una migración nueva, con los pasos de la nota final de la `0085`.
+
+**Un correo, una cuenta de comprador (D-265; sin migración).** Lo garantizan tres restricciones que ya existían, y
+ninguna depende de la pantalla: el índice único de Auth sobre el correo (`users_email_partial_key`; Auth lo guarda en
+minúsculas y rechaza los espacios exteriores), `buyer_accounts_auth_user_key` —una cuenta por identidad— y
+`buyer_identifiers_login_value` —el correo de **toda** cuenta se guarda en minúsculas y sin espacios, con
+`login_enabled` desde que nace y nada lo apaga, así que es único entre cuentas—. Con dos registros a la vez, o con dos
+identidades cuyo correo solo cambia en mayúsculas o espacios (puesto a mano, sin pasar por Auth), la segunda falla
+entera con `23505`; y un comprador no puede pasar su correo de Auth al de otro, porque `buyer_sync_auth_user` choca
+con el mismo índice (BY-41, BY-42). **Si algún día el correo deja de ser un identificador con `login_enabled`, esa
+garantía desaparece** y hay que poner un índice único en `buyer_accounts (email)`.
+
+**«Mis solicitudes» agrupa en la base (`0087`, D-265; solo en local).** `buyer_requests_list` acepta `p_state =
+'pending'` —`new`, `partial` y `expired`— además de los valores de siempre (`open` sigue siendo `new` y `partial`, y
+cada estado suelto, él mismo); el filtro se aplica antes de `limit`/`offset` y de `count(*) over ()`. Misma firma y
+privilegios; `seller_buyer_requests` no cambia.
 
 ---
 

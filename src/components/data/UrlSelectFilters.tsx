@@ -23,6 +23,12 @@ export type UrlSelectFilter = {
   label: string
   /** «Todos» o «Todas», segun el nombre del filtro. */
   allLabel: string
+  /**
+   * Donde va «Todos» en la lista: arriba, como siempre, o al final cuando el
+   * filtro se lee mejor empezando por sus grupos (D-265, «Mostrar» de «Mis
+   * boletas»). Sigue siendo lo que se elige sin parametro en la direccion.
+   */
+  allPosition?: 'first' | 'last'
   options: { value: string; label: string }[]
 }
 
@@ -74,6 +80,7 @@ export function UrlSelectFilters({
     <div className="flex flex-wrap items-end gap-3" aria-busy={isPending || undefined}>
       {filters.map((filter) => {
         const id = `filtro-${filter.param}`
+        const all = <SelectItem value={ALL}>{filter.allLabel}</SelectItem>
         return (
           <div key={filter.param} className="grid min-w-40 flex-1 gap-1.5 sm:flex-none">
             <Label htmlFor={id}>{filter.label}</Label>
@@ -85,12 +92,13 @@ export function UrlSelectFilters({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>{filter.allLabel}</SelectItem>
+                {filter.allPosition === 'last' ? null : all}
                 {filter.options.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
                   </SelectItem>
                 ))}
+                {filter.allPosition === 'last' ? all : null}
               </SelectContent>
             </Select>
           </div>

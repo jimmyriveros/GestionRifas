@@ -89,8 +89,16 @@ export const BUYER_COPY = {
     doneTitle: 'Revisa tu correo',
     doneBody: (email: string) =>
       `Te enviamos un enlace a ${email} para confirmar tu cuenta. Ábrelo para seguir con tu solicitud.`,
-    doneExisting: 'Si ya tenías una cuenta con ese correo, ingresa o recupera tu contraseña.',
+    // La misma frase para todo el mundo: no dice si el correo ya tenía cuenta (BR-Y03).
+    doneExisting:
+      'Si ya tenías una cuenta con ese correo, no creamos otra: ingresa o recupera tu contraseña.',
+    doneRecover: 'Recuperar mi contraseña',
     doneCart: 'Lo que elegiste quedó guardado en tu cuenta.',
+    // Hay una sesión del personal abierta en este navegador (D-265): el registro
+    // sigue pidiendo el correo y lo dice, para que nadie crea que está usando esa.
+    internalSession: (email: string) =>
+      `En este navegador está abierta la sesión de ${email}. La cuenta que crees aquí será otra, con el correo que escribas abajo.`,
+    activateInstead: 'Si ese es tu correo, activa tu cuenta de comprador',
     passwordsDontMatch: 'Las contraseñas no coinciden.',
     acceptRequired:
       'Para crear la cuenta tienes que aceptar los términos y el tratamiento de tus datos.',
@@ -126,6 +134,9 @@ export const BUYER_COPY = {
     description:
       'Ya tienes acceso a Rifas. Con los mismos datos de ingreso puedes comprar desde los catálogos y ver tus compras.',
     note: 'Activarla no cambia tu acceso a tu panel ni le da a nadie acceso a tu organización.',
+    // El correo se ENSEÑA: es el de la sesión abierta y no se cambia aquí (D-265).
+    emailNote:
+      'Tu cuenta de comprador usará este correo, el mismo con el que ingresas a Rifas. Si no es el tuyo, ingresa con otra cuenta.',
     submit: 'Activar mi cuenta de comprador',
     submitting: 'Activando…',
     // Quien llego aqui con su usuario interno puede no querer activarla: vuelve a
@@ -243,9 +254,14 @@ export const BUYER_COPY = {
     openTicketAria: (ticket: string) => `Ver la boleta ${ticket}`,
     title: 'Mis solicitudes',
     description: 'Lo que pediste a cada vendedor y cómo va.',
-    openFilter: 'En curso',
+    // Los dos grupos del filtro «Estado» (D-265). Pendientes: Nueva, Atendida en
+    // parte y Reserva vencida —el vendedor todavía puede asignarlas—; Finalizadas:
+    // Atendida —cada boleta, asignada o devuelta—. No dice que se compraron ni pagaron.
+    pendingFilter: 'Pendientes',
+    doneFilter: 'Finalizadas',
     emptyTitle: 'Todavía no tienes solicitudes',
     emptyDescription: 'Cuando envíes un carrito, la solicitud aparecerá aquí.',
+    emptyFilteredTitle: 'No hay solicitudes con estos filtros',
     detailTitle: 'Detalle de la solicitud',
     submittedAt: 'Enviada',
     reservedUntil: 'Reservada hasta',
@@ -312,10 +328,13 @@ export const BUYER_COPY = {
     matchPrize: 'Premio relacionado',
     matchConflict: 'La fuente oficial publicó otro número. Requiere verificación.',
     contact: 'Escribirle al vendedor',
-    // No «Vigentes»: «vigente» es la palabra de un premio que aplica a los
-    // próximos sorteos (Anexo A). Lo mismo que dice la insignia «Ya no es tuya».
-    current: 'Las que tienes',
-    ended_: 'Las que ya no son tuyas',
+    // Las opciones de «Mostrar» (D-265), con «Todas» al final. No «Vigentes»:
+    // «vigente» es la palabra de un premio (Anexo A). El historial son las que
+    // dejaron de ser suyas —la insignia sigue diciendo «Ya no es tuya»—, no las
+    // pagadas ni las de una rifa terminada.
+    showCurrent: 'Mis boletas actuales',
+    showHistory: 'Historial de boletas',
+    emptyFilteredTitle: 'No hay boletas con estos filtros',
   },
 
   filters: {
@@ -327,6 +346,7 @@ export const BUYER_COPY = {
     all: 'Todos',
     allFem: 'Todas',
     clear: 'Limpiar filtros',
+    emptyFilteredDescription: 'Cambia o limpia los filtros para ver las demás.',
   },
 
   links: {

@@ -19,6 +19,16 @@ export async function mailIds(): Promise<Set<string>> {
   return new Set((await summaries()).map((m) => m.ID))
 }
 
+/**
+ * Cuántos correos NUEVOS llegaron para `to` después de esperar `waitMs`: sirve para comprobar que
+ * algo NO envió ningún correo (D-265).
+ */
+export async function newMailsTo(to: string, before: Set<string>, waitMs: number): Promise<number> {
+  await new Promise((resolve) => setTimeout(resolve, waitMs))
+  return (await summaries()).filter((m) => !before.has(m.ID) && m.To.some((t) => t.Address === to))
+    .length
+}
+
 export type Mail = { subject: string; links: string[] }
 
 /** El primer correo NUEVO para `to`, con sus enlaces; espera hasta 15 s. */

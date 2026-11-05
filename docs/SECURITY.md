@@ -1,6 +1,7 @@
 # SEGURIDAD
 
-- **Versión:** 2.44 · **Estado:** implementado · **Actualizado:** 2026-10-26 (**§4.30 nueva**: el **portal del
+- **Versión:** 2.45 · **Estado:** implementado · **Actualizado:** 2026-11-05 (§4.30: el correo de otra persona y un
+  correo, una cuenta de comprador, D-265, **solo en local**). Antes, 2026-10-26 (**§4.30 nueva**: el **portal del
   comprador** —doble interruptor, cuentas sin membresía, tablas sin políticas, 33 RPC en la lista blanca de I-078 y sus
   auxiliares cerradas, guarda propia de sus acciones, errores genéricos y vínculos con dos voluntades—, D-263 y D-264,
   migración `0085`, **solo en local y apagado por omisión**). Antes, 2026-10-20, más tarde (§4.29 nueva: los **números
@@ -1683,6 +1684,7 @@ pasa por funciones que la autorizan dentro; las tablas no tienen ni una polític
 | Doble venta, doble cobro, doble aviso | La reserva es un apartado de `ticket_holds` (índice único de un abierto por boleta); `tickets_guard_public_reservation` bloquea otra escritura; `request_key` y `operation_id` con huella hacen idempotentes el envío y cada operación; el aviso es único por solicitud (BR-Y13..BR-Y15, BR-Y20) |
 | El aviso del teléfono expone datos | Solo título, texto fijo y la dirección con el id de la solicitud, validado como UUID (BR-V05; `push-dispatch.test.ts`) |
 | Un enlace del correo manipulado | `/auth/confirm` acepta `signup` solo con el portal encendido, y cada tipo tiene destino fijo (D-253) |
+| Usar el correo de otra persona, o tener dos cuentas con el mismo (D-265) | El registro pide **siempre** el correo y ya no salta a «Activar» con una sesión interna abierta: la nombra, y activar es una elección que exige esa sesión y **enseña** el correo. Escribir un correo que existe no crea, no vincula ni envía nada distinto (BR-Y03). Un correo, una cuenta: índice único de Auth, `buyer_accounts_auth_user_key` y `buyer_identifiers_login_value` (correo normalizado, siempre `login_enabled`), probado saltándose Auth y a la vez (BY-41, BY-42); dos registros simultáneos dejan una cuenta y responden igual |
 
 ## 5. Protección de Server Actions y Route Handlers
 

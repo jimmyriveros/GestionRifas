@@ -1705,3 +1705,367 @@ describe('Lo que ve el comprador', () => {
     expect(texto).not.toContain('Ana Compradora')
   })
 })
+
+// ---------------------------------------------------------------------------
+// D-265: los filtros del comprador y un correo, una cuenta (0087)
+// ---------------------------------------------------------------------------
+
+describe('D-265: filtros de «Mis solicitudes» y «Mis boletas»', () => {
+  // Una compradora propia, con boletas propias (3000..3009 / 0009): las cuentas
+  // de las demás pruebas no cambian lo que se cuenta aquí.
+  let gina: Buyer
+  let clienteGina: string
+  const req: Record<string, string> = {}
+
+  async function solicitar(numeros: string[]): Promise<string> {
+    let cart = ''
+    for (const n of numeros) cart = (await agregar(gina, SLUG_V1, n, '0009')).cart_id!
+    const sent = await enviar(gina, cart)
+    expect(sent.outcome).toBe('submitted')
+    return sent.request_id!
+  }
+
+  async function vencer(requestId: string) {
+    await db.query(
+      `update ticket_holds set started_at = now() - interval '20 minutes', expires_at = now() - interval '1 minute'
+        where id in (select hold_id from buyer_request_lines where request_id = $1)`,
+      [requestId],
+    )
+    await db.query(
+      `update buyer_requests set submitted_at = now() - interval '20 minutes', expires_at = now() - interval '1 minute'
+        where id = $1`,
+      [requestId],
+    )
+  }
+
+  async function lineaDe(requestId: string, numero: string): Promise<string> {
+    return (await lineas(requestId)).find((l) => l.daily_number === numero)!.id
+  }
+
+  /** Todas las páginas de un filtro, de `porPagina` en `porPagina`, con el total de cada una. */
+  async function paginas(
+    params: { p_state?: string; p_current?: string },
+    porPagina: number,
+    funcion: 'buyer_requests_list' | 'buyer_tickets',
+  ) {
+    const filas: Array<Record<string, unknown>> = []
+    const totales = new Set<number>()
+    for (let offset = 0; offset < 20; offset += porPagina) {
+      const { data, error } = await gina.client.rpc(funcion, {
+        ...params,
+        p_limit: porPagina,
+        p_offset: offset,
+      } as never)
+      expect(error).toBeNull()
+      const rows = (data ?? []) as Array<Record<string, unknown>>
+      if (rows.length === 0) break
+      for (const row of rows) totales.add(Number(row.total_count))
+      filas.push(...rows)
+    }
+    return { filas, totales: [...totales] }
+  }
+
+  beforeAll(async () => {
+    gina = await crearComprador(`${CLIENT_PREFIX} Gina`, '+573105550909')
+    await boletas(raffleId, ctx.demoOrg.id, ctx.ids.seller1, ctx.ids.owner, 3000, 10, 2, '0009')
+
+    // Nueva: nadie la ha tocado y la reserva sigue.
+    req.nueva = await solicitar(['3000'])
+    // Atendida en parte: una asignada —pagada entera—, otra pendiente.
+    req.parcial = await solicitar(['3001', '3002'])
+    const primera = await atender(
+      seller1,
+      req.parcial,
+      [{ line_id: await lineaDe(req.parcial, '3001'), action: 'assign', amount: 120000 }],
+      { clientMode: 'new' },
+    )
+    expect(primera.error).toBeNull()
+    clienteGina = (primera.data![0] as ProcessRow).client_id!
+    // Reserva vencida, sin nada atendido.
+    req.vencida = await solicitar(['3003'])
+    await vencer(req.vencida)
+    // Atendida en parte y DESPUÉS vencida: sigue pendiente.
+    req.parcialVencida = await solicitar(['3004', '3005'])
+    expect(
+      (
+        await atender(
+          seller1,
+          req.parcialVencida,
+          [{ line_id: await lineaDe(req.parcialVencida, '3004'), action: 'assign', amount: 0 }],
+          { clientMode: 'linked', clientId: clienteGina },
+        )
+      ).error,
+    ).toBeNull()
+    await vencer(req.parcialVencida)
+    // Atendida devolviendo todas sus boletas: finalizada sin ninguna compra.
+    req.devuelta = await solicitar(['3006'])
+    expect(
+      (
+        await atender(seller1, req.devuelta, [
+          { line_id: await lineaDe(req.devuelta, '3006'), action: 'return' },
+        ])
+      ).error,
+    ).toBeNull()
+    // Atendida con una asignada y otra devuelta.
+    req.mixta = await solicitar(['3007', '3008'])
+    expect(
+      (
+        await atender(
+          seller1,
+          req.mixta,
+          [
+            { line_id: await lineaDe(req.mixta, '3007'), action: 'assign', amount: 0 },
+            { line_id: await lineaDe(req.mixta, '3008'), action: 'return' },
+          ],
+          { clientMode: 'linked', clientId: clienteGina },
+        )
+      ).error,
+    ).toBeNull()
+  }, 60_000)
+
+  it('BY-39: «Pendientes» junta nueva, en parte y vencida; «Finalizadas», las atendidas aunque se devolvieran; se agrupa antes de paginar y contar', async () => {
+    const pendientes = await paginas({ p_state: 'pending' }, 2, 'buyer_requests_list')
+    expect(pendientes.totales).toEqual([4])
+    expect(pendientes.filas).toHaveLength(4)
+    expect(new Set(pendientes.filas.map((r) => r.request_id))).toEqual(
+      new Set([req.nueva, req.parcial, req.vencida, req.parcialVencida]),
+    )
+    const estados = Object.fromEntries(pendientes.filas.map((r) => [r.request_id, r.state]))
+    expect(estados).toEqual({
+      [req.nueva!]: 'new',
+      [req.parcial!]: 'partial',
+      [req.vencida!]: 'expired',
+      [req.parcialVencida!]: 'expired',
+    })
+
+    const finalizadas = await paginas({ p_state: 'done' }, 1, 'buyer_requests_list')
+    expect(finalizadas.totales).toEqual([2])
+    expect(
+      Object.fromEntries(
+        finalizadas.filas.map((r) => [r.request_id, [r.assigned_count, r.returned_count]]),
+      ),
+    ).toEqual({ [req.devuelta!]: [0, 1], [req.mixta!]: [1, 1] })
+
+    const todas = await paginas({}, 4, 'buyer_requests_list')
+    expect(todas.totales).toEqual([6])
+    expect(todas.filas).toHaveLength(6)
+
+    // Los valores de antes significan lo mismo: `open` no incluye las vencidas.
+    const abiertas = await gina.client.rpc('buyer_requests_list', { p_state: 'open' })
+    expect(new Set(abiertas.data!.map((r) => r.request_id))).toEqual(
+      new Set([req.nueva, req.parcial]),
+    )
+    const vencidas = await gina.client.rpc('buyer_requests_list', { p_state: 'expired' })
+    expect(new Set(vencidas.data!.map((r) => r.request_id))).toEqual(
+      new Set([req.vencida, req.parcialVencida]),
+    )
+    // Y el `open` del vendedor no cambió: sus solicitudes en curso, sin las vencidas.
+    const vendedor = await seller1.rpc('seller_buyer_requests', {
+      p_state: 'open',
+      p_search: `${CLIENT_PREFIX} Gina`,
+      p_limit: 100,
+    })
+    expect(new Set(vendedor.data!.map((r) => r.request_id))).toEqual(
+      new Set([req.nueva, req.parcial]),
+    )
+
+    // Vencida no es finalizada: lo pendiente de una vencida se puede asignar si sigue libre.
+    const asignarVencida = await atender(
+      seller1,
+      req.vencida!,
+      [{ line_id: await lineaDe(req.vencida!, '3003'), action: 'assign', amount: 0 }],
+      { clientMode: 'linked', clientId: clienteGina },
+    )
+    expect(asignarVencida.error).toBeNull()
+    const despues = await paginas({ p_state: 'done' }, 10, 'buyer_requests_list')
+    expect(despues.totales).toEqual([3])
+    expect(despues.filas.map((r) => r.request_id)).toContain(req.vencida)
+  })
+
+  it('BY-40: «Mostrar» separa las actuales del historial —liberada o con otro cliente—, una pagada sigue siendo actual, y el total es el del filtro', async () => {
+    const liberar = await seller1.rpc('release_ticket_client', {
+      p_ticket_id: await ticketId(raffleId, '3007', '0009'),
+      p_expected_client_id: clienteGina,
+      p_reason: 'El cliente desistió (prueba D-265)',
+    })
+    expect(liberar.error).toBeNull()
+    const corregir = await seller1.rpc('reassign_ticket_client', {
+      p_ticket_id: await ticketId(raffleId, '3004', '0009'),
+      p_expected_client_id: clienteGina,
+      p_new_client_id: ctx.clients.ana.id,
+      p_reason: 'Era de otra persona (prueba D-265)',
+    })
+    expect(corregir.error).toBeNull()
+
+    const actuales = await paginas({ p_current: 'current' }, 1, 'buyer_tickets')
+    expect(actuales.totales).toEqual([2])
+    expect(
+      Object.fromEntries(actuales.filas.map((t) => [t.daily_number, t.payment_status])),
+    ).toEqual({ '3001': 'paid', '3003': 'unpaid' })
+
+    const historial = await paginas({ p_current: 'ended' }, 1, 'buyer_tickets')
+    expect(historial.totales).toEqual([2])
+    expect(
+      Object.fromEntries(
+        historial.filas.map((t) => [t.daily_number, [t.is_current, t.end_reason]]),
+      ),
+    ).toEqual({ '3004': [false, 'client_changed'], '3007': [false, 'released'] })
+    // El detalle conserva el motivo.
+    const motivo = await gina.client.rpc('buyer_ticket_detail', {
+      p_purchase_id: historial.filas.find((t) => t.daily_number === '3007')!.purchase_id as string,
+    })
+    expect(motivo.data![0]).toMatchObject({ is_current: false, end_reason: 'released' })
+
+    const todas = await paginas({}, 3, 'buyer_tickets')
+    expect(todas.totales).toEqual([4])
+    expect(todas.filas.map((t) => t.daily_number).sort()).toEqual(['3001', '3003', '3004', '3007'])
+  })
+})
+
+describe('D-265: un correo, una sola cuenta de comprador', () => {
+  // Usuarios de Auth de esta prueba: el dominio en minúsculas, para que la
+  // limpieza de siempre los encuentre aunque la parte local cambie de forma.
+  async function usuario(etiqueta: string): Promise<string> {
+    numberSeq += 1
+    const created = await svc.auth.admin.createUser({
+      email: `${etiqueta}-${Date.now()}-${numberSeq}${EMAIL_DOMAIN}`,
+      password: PASSWORD,
+      email_confirm: false,
+      user_metadata: { rifas_account: 'buyer', full_name: etiqueta },
+    })
+    if (created.error || !created.data.user) throw new Error(created.error?.message)
+    return created.data.user.id
+  }
+
+  /** El correo de Auth puesto a mano, SIN pasar por Auth: lo que la base tiene que aguantar sola. */
+  async function correoAMano(authId: string, email: string) {
+    await db.query('update auth.users set email = $2 where id = $1', [authId, email])
+  }
+
+  function registrar(conexion: PgClient, authId: string, nombre: string, celular: string) {
+    return conexion.query(`select buyer_register_account($1, $2, $3, 'CO', $4, $5, false) as id`, [
+      authId,
+      nombre,
+      celular,
+      BUYER_CONSENT_VERSIONS.terms,
+      BUYER_CONSENT_VERSIONS.privacy,
+    ])
+  }
+
+  async function cuentasCon(email: string): Promise<number> {
+    const { rows } = await db.query(
+      'select count(*)::int as n from buyer_accounts where email = lower(btrim($1))',
+      [email],
+    )
+    return rows[0].n
+  }
+
+  /** Lanza la consulta de `b` mientras `a` tiene su fila sin confirmar, y comprueba que `b` espera. */
+  async function aLaVez(
+    primero: (c: PgClient) => Promise<unknown>,
+    segundo: (c: PgClient) => Promise<unknown>,
+  ): Promise<{ segundo: 'ok' | string }> {
+    const a = new PgClient({ connectionString: DB_URL })
+    const b = new PgClient({ connectionString: DB_URL })
+    await Promise.all([a.connect(), b.connect()])
+    try {
+      await a.query('begin')
+      await b.query('begin')
+      await primero(a)
+      let terminado = false
+      const pendiente = segundo(b).then(
+        () => {
+          terminado = true
+          return 'ok' as const
+        },
+        (error: { code?: string; constraint?: string }) => {
+          terminado = true
+          return `${error.code}:${error.constraint ?? ''}`
+        },
+      )
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      // De verdad a la vez: el segundo está esperando a que el primero confirme.
+      expect(terminado).toBe(false)
+      await a.query('commit')
+      const resultado = await pendiente
+      await b.query(resultado === 'ok' ? 'commit' : 'rollback')
+      return { segundo: resultado }
+    } finally {
+      await Promise.all([a.end(), b.end()])
+    }
+  }
+
+  it('BY-41: dos identidades con el mismo correo escrito distinto no tienen dos cuentas, tampoco a la vez y aunque Auth no lo impidiera', async () => {
+    const correo = `doble-${Date.now()}${EMAIL_DOMAIN}`
+
+    // Una tras otra: la segunda falla entera, sin dejar media cuenta.
+    const [x, y] = await Promise.all([usuario('doble-x'), usuario('doble-y')])
+    await correoAMano(x, correo)
+    await correoAMano(y, ` ${correo.replace('doble', 'DOBLE')}`)
+    await registrar(db, x, 'Equis Primera', '+573105551001')
+    await expect(registrar(db, y, 'Ye Segunda', '+573105551002')).rejects.toMatchObject({
+      code: '23505',
+      constraint: 'buyer_identifiers_login_value',
+    })
+    expect(await cuentasCon(correo)).toBe(1)
+    const { rows: huerfanas } = await db.query(
+      'select count(*)::int as n from buyer_accounts where auth_user_id = $1',
+      [y],
+    )
+    expect(huerfanas[0].n).toBe(0)
+
+    // A la vez, con otro correo: una sola cuenta.
+    const otro = `carrera-${Date.now()}${EMAIL_DOMAIN}`
+    const [p, q] = await Promise.all([usuario('carrera-p'), usuario('carrera-q')])
+    await correoAMano(p, otro)
+    await correoAMano(q, otro.toUpperCase().replace(EMAIL_DOMAIN.toUpperCase(), EMAIL_DOMAIN))
+    const carrera = await aLaVez(
+      (c) => registrar(c, p, 'Pe Carrera', '+573105551003'),
+      (c) => registrar(c, q, 'Cu Carrera', '+573105551004'),
+    )
+    expect(carrera.segundo).toBe('23505:buyer_identifiers_login_value')
+    expect(await cuentasCon(otro)).toBe(1)
+
+    // Y un comprador no puede pasarse al correo de otro cambiando el de Auth: la
+    // copia de su cuenta (`buyer_sync_auth_user`) choca y el cambio no se guarda.
+    const z = await crearComprador(`${CLIENT_PREFIX} Zeta`, '+573105551005')
+    const mayusculas = correo.toUpperCase().replace(EMAIL_DOMAIN.toUpperCase(), EMAIL_DOMAIN)
+    await expect(correoAMano(z.authId, mayusculas)).rejects.toMatchObject({
+      code: '23505',
+      constraint: 'buyer_identifiers_login_value',
+    })
+    expect(await cuentasCon(correo)).toBe(1)
+    const { rows: deZeta } = await db.query('select email from auth.users where id = $1', [
+      z.authId,
+    ])
+    expect(deZeta[0].email).toBe(z.email)
+  })
+
+  it('BY-42: la misma identidad, a la vez o repitiendo con otro nombre y otro celular, sigue con una sola cuenta', async () => {
+    const id = await usuario('misma')
+    const carrera = await aLaVez(
+      (c) => registrar(c, id, 'Misma Persona', '+573105551006'),
+      (c) => registrar(c, id, 'Otro Nombre', '+573105551007'),
+    )
+    expect(carrera.segundo).toBe('23505:buyer_accounts_auth_user_key')
+    const { rows } = await db.query(
+      `select count(*)::int as n, min(full_name) as nombre, min(phone_e164) as celular
+         from buyer_accounts where auth_user_id = $1`,
+      [id],
+    )
+    expect(rows[0]).toEqual({ n: 1, nombre: 'Misma Persona', celular: '+573105551006' })
+
+    // Repetirla después devuelve la misma cuenta, sin cambiar sus datos.
+    const { rows: antes } = await db.query(
+      'select id from buyer_accounts where auth_user_id = $1',
+      [id],
+    )
+    const otra = await registrar(db, id, 'Tercer Nombre', '+573105551008')
+    expect(otra.rows[0].id).toBe(antes[0].id)
+    const { rows: despues } = await db.query(
+      'select full_name, phone_e164 from buyer_accounts where auth_user_id = $1',
+      [id],
+    )
+    expect(despues[0]).toEqual({ full_name: 'Misma Persona', phone_e164: '+573105551006' })
+  })
+})

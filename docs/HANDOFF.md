@@ -29,6 +29,7 @@ No conviertas este archivo en otro historial: el detalle cronológico vive en `T
 
 | | |
 |---|---|
+| **D-265, SOLO EN LOCAL: el correo del registro del comprador y los filtros de «Mis boletas» y «Mis solicitudes» (2026-11-05; migración `0087`; sin push ni despliegue)** | Encargo del dueño, mantenimiento. **Causa del correo `owner@demo.test`, confirmada en su base de revisión y reproducida:** con la sesión del dueño abierta, «Crear cuenta» saltaba a «Activar», que no enseñaba el correo; el dueño activó su propia cuenta de comprador creyendo registrar a «John Cliente» (I-221). Ahora el registro pide siempre el correo y nombra la sesión abierta, «Activar» enseña el correo, un correo es una sola cuenta —también con dos registros a la vez— y los filtros agrupan en la base. Detalle en §1.a |
 | **I-218, SOLO EN LOCAL: el catálogo interno de los apartados en las rifas de un número (2026-10-26; migración `0086`; sin push ni despliegue)** | Encargo del dueño. `seller_inventory_tickets` deja de exigir un segundo número que la rifa no tiene. Va después de la `0085`. Detalle en §1.a |
 | **D-263 y D-264, SOLO EN LOCAL y apagado por omisión: el portal del comprador (2026-10-26; migración `0085`; sin push, despliegue ni cambios en producción)** | Encargo del dueño. Una cuenta de comprador —sin perfil ni membresía— para elegir boletas en los catálogos de cualquier vendedor, enviarlas como solicitud con reserva de 15 minutos y ver sus compras; el vendedor las atiende en «Carritos» con la venta y el abono de siempre, en operaciones atómicas. Doble interruptor: `RIFAS_BUYER_PORTAL=on` y la bandera `buyer_portal`. **No se habilita en producción** mientras siga pendiente validar la reserva y el registro (I-219). Detalle en §1.a |
 | **D-257 a D-262 EN PRODUCCIÓN (2026-10-21, 21:16–21:24 UTC; `1c7cfc4`, con la `0081`–`0084`)** | Con la autorización del dueño para I0–I7 por la forma B: la rama `publicar/inventario-comun-d261` empujada sin `force`, PR #16 con CI 2/2; respaldo **COMPLETO y verificado** en local; las cuatro migraciones de 21:16:09 a 21:16:44 UTC; `verify:remote` 61/61; puerta **CONTINUAR** con 0 filas tocadas y 0 boletas fuera de formato; `main` por avance rápido `b1f8dc1..1c7cfc4` y `dpl_J7bcAc1…` READY a las 21:22. En vivo, todo en verde. **La revisión del dueño con su sesión: conforme**, con los registros limpios y 0 filas escritas; `NEXT_PUBLIC_SITE_URL`, confirmada. Detalle en §1.a |
@@ -218,7 +219,21 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — investigación legal del comprador (2026-10-30)
+## 1.a Último relevo significativo — D-265: el correo del registro del comprador y sus dos filtros, SOLO EN LOCAL (2026-11-05, migración `0087`)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo del dueño, mantenimiento sin fase. **(1)** «Mostrar» de «Mis boletas»: Mis boletas actuales · Historial de boletas · Todas, con el parámetro `vigencia` de siempre. **(2)** «Estado» de «Mis solicitudes»: Todas · Pendientes (`new`, `partial`, `expired`) · Finalizadas (`done`), agrupado en `buyer_requests_list` antes de paginar y contar (`0087`); `open` y el portal del vendedor, sin cambios. **(3)** El registro pide siempre el correo y ya no salta a «Activar» con una sesión interna abierta —la nombra—; «Activar» enseña el correo; un correo, una cuenta, con las restricciones que ya existían; dos registros a la vez responden igual (reintento ante el 500 de Auth); el correo se limpia antes de validar. **Fuera, por encargo:** el enlace «Ir a mi panel de Rifas» y los permisos internos |
+| Causa del correo | `TEST_RESULTS`, «D-265» §a: la cuenta de `owner@demo.test` es una **activación** (2026-11-01 15:13 UTC) con su sesión del 2026-10-20; ningún registro. Lo que no se puede afirmar es en qué ventana; incógnito no comparte cookies con la normal (I-221) |
+| Archivos | `supabase/migrations/0087_buyer_requests_pending_group.sql` (nueva); `src/app/(comprador)/comprador/(entrada)/registro/page.tsx` y `activar/page.tsx`, `(portal)/boletas/page.tsx` y `solicitudes/page.tsx`; `src/components/data/UrlSelectFilters.tsx`; `src/features/buyers/` (`auth-actions.ts`, `schemas.ts`, `copy.ts`, `BuyerRegisterForm.tsx`, `BuyerActivateForm.tsx`). Pruebas: `tests/db/buyer-portal.test.ts` (BY-39..BY-42), `tests/unit/buyer-register.test.ts`, `tests/e2e/portal-comprador-registro.spec.ts` y `portal-comprador-filtros.spec.ts` (nuevas), `tests/e2e/mailpit.ts` (`newMailsTo`). Documentos: `DECISIONS` (D-265), `BUSINESS_RULES` (BR-Y01, BR-Y03, BR-Y16, BR-Y27), `DATA_MODEL` §4.29, `SECURITY` §4.30, `UX_COPY_GUIDELINES`, `TESTING` §4.21, `TEST_RESULTS`, `KNOWN_ISSUES` (I-221), `DEPLOYMENT` §3.3.k, `ARCHITECTURE`, `PHASE_STATUS` y este |
+| Reutilización | `UrlSelectFilters` (ampliado con `allPosition`), el patrón de correo de `users/schemas.ts`, el campo de correo de solo lectura de «Mi cuenta», `Notice` con `action`, `EmptyState`; las restricciones `users_email_partial_key`, `buyer_accounts_auth_user_key` y `buyer_identifiers_login_value`; los ayudantes de `buyer-portal.test.ts` y de `portal-comprador-movil.spec.ts` |
+| Decisiones | **D-265**. Sin índice nuevo en `buyer_accounts (email)`: la garantía ya existe y BY-41/BY-42 la prueban saltándose Auth; **si el correo deja de ser un identificador con `login_enabled`, hay que añadirlo**. Los valores de antes de `estado` en la dirección del comprador se ignoran (el portal nunca se publicó) |
+| Verificación | `TEST_RESULTS`, «D-265»: reproducido con el código anterior; BY-39 roja sin la `0087`; `verify` ✅ (2.328 unitarias); `test:db` **1.702 + 1 omitida**; E2E pertinentes **73/74**, el fallo es I-106 (A/B 15/20 `HEAD`, 14/20 el cambio); visto en el navegador a 375 px |
+| Advertencias | **0)** Playwright no levanta `dev:local` en 180 s en este equipo: arrancarlo desde el panel (`rifas-dev-local`). **1)** `portal-comprador-registro` y `-filtros` usan el catálogo de vendedor2 como `portal-comprador-movil`, y lo restituyen; la de registro activa y después **borra** la cuenta de comprador de `admin@demo.test`. **2)** Medir I-106 con un servidor que lleva horas de recargas engaña: reiniciarlo y calentarlo por lado |
+| Pendiente | Lo de antes: I-219 e I-220 del portal; la revisión legal (`BUYER_LEGAL_REVIEW.md`). Publicar el portal, `DEPLOYMENT` §3.3.k, **no autorizado**, ahora con la `0087`. La cuenta de comprador de `owner@demo.test` en la base de revisión: si el dueño quiere quitarla, es una decisión suya (no se borra nada automáticamente) |
+| Git | `feature/portal-comprador`, encima de `a649da4`, sin push. Los tres archivos del usuario (`DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`), intactos y fuera del commit. Después del commit: `pausa-publicacion` con la `0087` en `HEAD` y devolver los datos de revisión del dueño (respaldo en `build/correo-comprador/respaldo-revision-local/`) |
+
+## 1.a.0 Relevo anterior — investigación legal del comprador (2026-10-30)
 
 | Campo | Entrega |
 |---|---|
@@ -3350,7 +3365,8 @@ RLS de quien consulta (D-057). Úsalas para cualquier agregado de pagos que nece
 ```
 components/data/    DataTable · DataTablePagination · EmptyState
                     UrlSelectFilters (D-263): desplegables de filtro que viven en la URL,
-                    con «Limpiar»; lo usan «Mis boletas» del comprador y «Carritos»
+                    con «Limpiar»; lo usan «Mis boletas» del comprador y «Carritos».
+                    `allPosition: 'last'` pone «Todos» al final (D-265)
                     StatusBadge: badges de boleta, rifa y AccountStatusBadge, que es
                     el estado de una PERSONA (pendiente/activa/inactivo, BR-E14);
                     SettlementStatusBadge, el de una CUENTA del cierre (D-241)

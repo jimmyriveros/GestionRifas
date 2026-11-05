@@ -1,6 +1,7 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.50 · **Actualizado:** 2026-10-26 (**§4.21 nueva**, D-263 y D-264, **solo en local**: el portal del
+- **Versión:** 2.51 · **Actualizado:** 2026-11-05 (§4.21, D-265, **solo en local**: el correo del registro y los dos
+  filtros del comprador —4 pruebas de base, 6 unitarias y 6 E2E nuevas—). Antes, 2026-10-26 (**§4.21 nueva**, D-263 y D-264, **solo en local**: el portal del
   comprador —38 pruebas de base, 39 + 5 unitarias y 3 E2E nuevas, y tres suites ajustadas—). Antes, 2026-10-20, más
   tarde (**§4.20 nueva**, D-261, **solo en local**: los números
   de cada rifa —34 pruebas de base, 28 unitarias y 5 E2E nuevas— y las suites que escribían números cortos en rifas de
@@ -1651,6 +1652,15 @@ de revisar la publicación (I-216).
 | `tests/unit/push-dispatch.test.ts` | ajustada | `pushMessageFor` acepta el id de la solicitud y no cambia por él el título ni el texto |
 | `tests/db/catalog.test.ts` | ajustada | Las 33 RPC del portal en la lista blanca de I-078; las auxiliares puras, fuera |
 | `tests/e2e/portal-comprador-movil.spec.ts` | **3** (teléfono, en serie) | Sin cuenta elige dos boletas, crea su cuenta, confirma el correo con el enlace de Mailpit y envía la solicitud —lo elegido sobrevive—; el vendedor la atiende en «Carritos» con una pagada y otra devuelta, y la devuelta vuelve al catálogo; el comprador ingresa con su **celular** y ve su boleta pagada. Sin desborde horizontal en ninguna pantalla. Usa el catálogo del **vendedor 2** y devuelve su membresía como estaba |
+
+**D-265 (2026-11-05, `0087`, solo en local): el correo del registro y los dos filtros.**
+
+| Suite | Pruebas | Qué comprueba |
+|---|---|---|
+| `tests/db/buyer-portal.test.ts` | **+4** (BY-39..BY-42; 42 en total) | BY-39: «Pendientes» junta nueva, en parte y vencida —también una en parte que venció— y «Finalizadas», las atendidas aunque devolvieran todo; páginas de 1 y 2 con el **mismo total** en cada una; `open` y los estados sueltos, como antes, y el `open` del vendedor sin cambios; asignar lo pendiente de una vencida la finaliza. **Falla sin la `0087`** (`[]` en vez de `[4]`). BY-40: «Mostrar» separa actuales —una pagada sigue siendo actual— del historial —liberada y con otro cliente, con su motivo— y el total es el del filtro. BY-41 y BY-42: un correo, una cuenta, **saltándose Auth** —dos identidades con el mismo correo en otras mayúsculas y con un espacio, una tras otra y **a la vez** (la segunda espera el índice y falla con `23505`)—, un comprador que intenta pasar su correo de Auth al de otro, y la misma identidad a la vez o repitiendo con otro nombre y otro celular |
+| `tests/unit/buyer-register.test.ts` | **6**, nueva | `registerBuyer` con Auth y la base simulados: sin correo no se llama a nada; el correo se limpia antes de validar, sin tocar puntos ni «+»; un correo existente no crea ni vincula; la carrera —500 y después `email_exists`— responde lo de siempre; un 500 pasajero crea una sola cuenta; si Auth sigue fallando, se dice |
+| `tests/e2e/portal-comprador-registro.spec.ts` | **4**, escritorio, en serie | **Reproduce el caso del dueño**: con su sesión abierta, catálogo → carrito → «Crear cuenta» pide el correo, nombra la sesión y crea **otra** cuenta, que tras confirmar no entra a `/owner` ni a `/seller` (con el código anterior acababa en «Activar» sin correo); sin correo no hay registro; **dos registros a la vez** con el mismo correo escrito distinto dejan una cuenta, y repetirlo tampoco; el correo del administrador escrito por otra persona no crea nada ni envía correo, y él activa **una** cuenta después de ingresar, viendo su correo |
+| `tests/e2e/portal-comprador-filtros.spec.ts` | **2**, escritorio, en serie | Con cinco solicitudes reales —nueva, en parte, vencida, devuelta y mixta— y una venta deshecha: las opciones de «Mostrar» y de «Estado» en su orden, lo que deja cada una, el total de la paginación, el motivo en el detalle y el vacío con filtros |
 
 **Para ejecutarlas** hace falta el portal encendido en el servidor: `npm run dev:local` pone `RIFAS_BUYER_PORTAL=on`.
 Con un servidor arrancado de otra forma, las rutas del comprador no existen y la E2E falla en el catálogo.

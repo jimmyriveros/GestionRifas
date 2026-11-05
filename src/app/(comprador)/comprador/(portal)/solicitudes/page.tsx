@@ -6,7 +6,6 @@ import { UrlSelectFilters } from '@/components/data/UrlSelectFilters'
 import { BUYER_COPY } from '@/features/buyers/copy'
 import { BuyerRequestCard } from '@/features/buyers/components/BuyerRequestCard'
 import { BUYER_PAGE_SIZE, buyerFilterOptions, listBuyerRequests } from '@/features/buyers/queries'
-import { BUYER_REQUEST_STATE_LABELS } from '@/lib/constants'
 
 const C = BUYER_COPY.requests
 const F = BUYER_COPY.filters
@@ -21,7 +20,12 @@ function single(value: string | string[] | undefined): string | undefined {
 }
 
 const UUID = /^[0-9a-f-]{36}$/i
-const STATES = ['open', 'new', 'partial', 'expired', 'done'] as const
+/**
+ * Los dos grupos del filtro «Estado» (D-265, 0087). La base agrupa ANTES de
+ * paginar y de contar: `pending` son Nueva, Atendida en parte y Reserva vencida;
+ * `done`, Atendida. Los estados de cada solicitud no cambian.
+ */
+const STATE_GROUPS = ['pending', 'done'] as const
 
 /** «Mis solicitudes»: lo que pidio a cada vendedor y como va, derivado de sus boletas (BR-Y16). */
 export default async function BuyerRequestsPage({ searchParams }: Props) {
@@ -31,13 +35,15 @@ export default async function BuyerRequestsPage({ searchParams }: Props) {
   const raffleId = single(params.rifa)
   const page = Math.max(1, Number.parseInt(single(params.page) ?? '1', 10) || 1)
 
+  const filters = {
+    state: STATE_GROUPS.includes(state as never) ? state : undefined,
+    sellerId: sellerId && UUID.test(sellerId) ? sellerId : undefined,
+    raffleId: raffleId && UUID.test(raffleId) ? raffleId : undefined,
+  }
+  const filtered = Object.values(filters).some(Boolean)
+
   const [{ requests, total }, options] = await Promise.all([
-    listBuyerRequests({
-      state: STATES.includes(state as never) ? state : undefined,
-      sellerId: sellerId && UUID.test(sellerId) ? sellerId : undefined,
-      raffleId: raffleId && UUID.test(raffleId) ? raffleId : undefined,
-      page,
-    }),
+    listBuyerRequests({ ...filters, page }),
     buyerFilterOptions(),
   ])
 
@@ -54,13 +60,10 @@ export default async function BuyerRequestsPage({ searchParams }: Props) {
           {
             param: 'estado',
             label: F.state,
-            allLabel: F.all,
+            allLabel: F.allFem,
             options: [
-              { value: 'open', label: C.openFilter },
-              ...(['new', 'partial', 'expired', 'done'] as const).map((value) => ({
-                value,
-                label: BUYER_REQUEST_STATE_LABELS[value],
-              })),
+              { value: 'pending', label: C.pendingFilter },
+              { value: 'done', label: C.doneFilter },
             ],
           },
           {
@@ -84,8 +87,8 @@ export default async function BuyerRequestsPage({ searchParams }: Props) {
       {requests.length === 0 ? (
         <EmptyState
           icon={<ClipboardListIcon className="size-6" aria-hidden />}
-          title={C.emptyTitle}
-          description={C.emptyDescription}
+          title={filtered ? C.emptyFilteredTitle : C.emptyTitle}
+          description={filtered ? F.emptyFilteredDescription : C.emptyDescription}
         />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
