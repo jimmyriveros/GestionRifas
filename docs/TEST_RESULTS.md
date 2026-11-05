@@ -19742,3 +19742,32 @@ código actual: la base estaba en la `0086`, el comportamiento coincide con `48d
 
 **Lo que no se comprobó:** producción —el portal sigue apagado allí (I-219)— y la E2E completa, que no era pertinente
 para tres pantallas del portal y una función de lectura.
+
+---
+
+## D-266 — el carrito de quien todavía no ingresó, rediseñado, solo en local (2026-11-05)
+
+Encargo del dueño, mantenimiento sin fase, con una propuesta visual. **Producción, sin tocar ni leer**; sin push,
+despliegue ni migración. Antes de reiniciar la base local: los datos de revisión del dueño, respaldados con `pg_dump
+-Fc --data-only -n public -n auth` (sin `auth.schema_migrations`) como `supabase_admin` en
+`build/carrito-anonimo/respaldo-revision-local/` (fuera de Git), con el recuento de las 38 tablas con filas. Frente al
+respaldo de D-265 solo había cambiado un ingreso del dueño (una sesión más).
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| Recorrido en el navegador integrado con el catálogo real de Julián (1280 × 900) | Dos boletas: la composición de la referencia; los controles miden 44 px; con Enter, «Quitar» → «Deshacer» enfocado, «1 boleta», $120.000 y el anuncio; «Deshacer» → la misma boleta en su sitio y el foco en su «Quitar»; quitar las dos → vacío sin camino a enviar | El encabezado del catálogo (`max-w-7xl`) no se alineaba con la página → `CatalogHeader` con `narrow` y la página en `max-w-5xl` |
+| Lo mismo a 320 × 640 con 20 boletas | Sin desborde; la barra inferior con «Total · 20 boletas» y el botón en dos líneas entero; se va al ver el resumen; con Tab hasta la séptima boleta, el foco queda en 528 px y la barra empieza en 564 | — |
+| La rifa de un número (`revision-comprador-b`, tres cifras, $50.000) | «Número» como rótulo, `101`, «2 boletas × $50.000», $100.000 | — |
+| A 914 × 905, la medida de la referencia | Ya en dos columnas, misma jerarquía; la única diferencia buscada es el encabezado, el del catálogo | Con `lg` salía en una columna → el corte pasa a `md` |
+| `npx vitest run tests/unit/anonymous-cart.test.ts` | ✅ **12/12** | Primero, dos errores de tipos de la prueba (un `flatMap` y un mensaje `null`), corregidos |
+| `npm run db:reset && npm run seed:local` | ✅ | — |
+| `npx playwright test tests/e2e/carrito-anonimo.spec.ts tests/e2e/carrito-anonimo-movil.spec.ts` | ❌ 8/10 → ✅ **10/10** | **De la prueba:** los diez recorridos pasaron; fallaba la limpieza final, porque `raffles_sync_commission` abre una fila en `seller_commissions` al crear la rifa de un número. Corregida y base sembrada otra vez; después, nada queda (0 rifas, 0 membresías con el `slug`, 0 cuentas del dominio) |
+| Las suites relacionadas: las dos nuevas, `portal-comprador-movil`, `-registro`, `-filtros`, `catalogo-publico` y su gemela, `catalogo-busqueda-en-camino`, `catalogo-panel` y su gemela | ⚠️ **98/101** → ✅ | `portal-comprador-movil:204` buscaba el texto «8956 / 9301» y el enlace «Crear cuenta» del carrito viejo (y 2 no corrieron, en serie) → ajustada a la pantalla nueva: **3/3** |
+| `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; **116 archivos, 2.340 unitarias**; `next build` compilado | — |
+| `npm run test:db` sobre `db:reset` + `seed:local` | ✅ **68/68 archivos, 1.702 + 1 omitida** | — |
+| Devolver los datos de revisión: `supabase db reset --no-seed`, vaciar las 74 tablas del volcado y `pg_restore --data-only --disable-triggers` como `supabase_admin` | ✅ **0 diferencias** en las 38 tablas con filas; base en la `0087`; la bandera del portal, encendida | — |
+
+**Lo que no se comprobó:** producción —el portal sigue apagado allí (I-219)—; un teléfono físico con área segura real
+(se comprobó con el relleno `env(safe-area-inset-bottom)` en el código, no en un iPhone); un lector de pantalla real
+(se comprobaron los nombres accesibles, el foco y el texto de la región `status`); y la E2E completa, que no era
+pertinente para una pantalla.

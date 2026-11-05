@@ -1,6 +1,6 @@
 'use client'
 
-import { useCatalogSticky } from '../sticky'
+import { useOptionalCatalogSticky } from '../sticky'
 import { CatalogSearch } from './CatalogSearch'
 
 /**
@@ -30,6 +30,9 @@ import { CatalogSearch } from './CatalogSearch'
  * campo mide 40 px dentro de una fila de 56.
  *
  * ES EL UNICO `<header>` DE LA PAGINA. El hero es un `<section>`.
+ *
+ * TAMBIEN ES EL DEL CARRITO de quien no ingreso (D-266), sin proveedor: ahi solo
+ * dice de quien es el catalogo.
  */
 
 /**
@@ -49,15 +52,22 @@ function initialsFor(name: string): string {
 export function CatalogHeader({
   sellerName,
   raffleName,
+  narrow = false,
 }: {
   sellerName: string
   raffleName: string
+  /** El carrito es mas estrecho que la reja del catalogo: el encabezado se alinea con el. */
+  narrow?: boolean
 }) {
-  const { titleDocked, searchDocked } = useCatalogSticky()
+  // Fuera del catalogo —el carrito de quien no ingreso, D-266— no hay hero ni
+  // buscador que recoger: se queda en «Vendedor oficial» y sin campo.
+  const { titleDocked, searchDocked } = useOptionalCatalogSticky()
 
   return (
     <header className="border-border-glass bg-background/94 sticky top-0 z-40 border-b pt-[env(safe-area-inset-top,0px)] backdrop-blur-md">
-      <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 sm:gap-3">
+      <div
+        className={`mx-auto flex h-14 w-full ${narrow ? 'max-w-5xl' : 'max-w-7xl'} items-center gap-2 px-4 sm:gap-3`}
+      >
         <span
           className="ring-primary/40 text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(140deg,var(--ds-brand-default),var(--ds-brand-hover))] text-xs font-semibold ring-1"
           aria-hidden

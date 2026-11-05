@@ -219,10 +219,16 @@ test('sin cuenta: elige dos boletas, crea su cuenta, confirma el correo y envía
 
   await page.getByRole('link', { name: 'Ver carrito' }).tap()
   await page.waitForURL(`**/catalogo/${SLUG}/carrito`)
-  await expect(page.getByText(etiqueta(BOLETAS[0]), { exact: true })).toBeVisible()
+  // D-266: cada número va con su nombre; la boleta se nombra entera en su «Quitar».
+  await expect(
+    page.getByRole('button', { name: `Quitar la boleta ${etiqueta(BOLETAS[0])}`, exact: true }),
+  ).toBeVisible()
   expect(await desborde(page)).toBeLessThanOrEqual(0)
 
-  await page.getByRole('link', { name: 'Crear cuenta' }).first().tap()
+  await page
+    .getByRole('region', { name: 'Resumen de tu selección' })
+    .getByRole('link', { name: 'Crear cuenta y continuar' })
+    .tap()
   await page.waitForURL('**/comprador/registro**')
   await page.getByLabel('Nombres').fill(NOMBRE)
   await page.getByLabel('Correo', { exact: true }).fill(EMAIL)

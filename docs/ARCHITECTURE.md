@@ -364,7 +364,9 @@ bandera (BR-Y30).
 `MoneyInput`, `DataTablePagination`, `EmptyState`, `Notice`, `ConfirmDialog`, `ReservationCountdown` sobre `use-now` de
 D-257 y el tema del catálogo (`CatalogBackdrop`, extraído del layout del catálogo). Nuevo y compartido:
 `components/data/UrlSelectFilters.tsx`, filtros de desplegable en la URL; «Todos» va arriba o, con `allPosition:
-'last'`, al final («Mostrar» de «Mis boletas», D-265).
+'last'`, al final («Mostrar» de «Mis boletas», D-265). El carrito de quien no ingresó (D-266) reutiliza
+`CatalogHeader` sin su proveedor (`useOptionalCatalogSticky`, `narrow`), añade `CartSteps` y guarda el orden de sus filas y
+el «Deshacer» en `features/buyers/anonymous-cart.ts`, puro.
 
 ---
 

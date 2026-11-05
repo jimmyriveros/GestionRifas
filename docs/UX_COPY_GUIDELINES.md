@@ -368,6 +368,11 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Esa persona, vista por el vendedor en «Carritos» | **Quien la envió**, con su nombre | Comprador, usuario, solicitante |
 | Lo elegido en un catálogo antes de enviarlo (D-263) | **Carrito**; la sección del vendedor que los recibe, **Carritos** | Cesta, bolsa, pedido, orden |
 | Poner una boleta en el carrito | **Agregar al carrito**; ya puesta, **En tu carrito**; sacarla, **Quitar** | Reservar, apartar, comprar, seleccionar |
+| Lo elegido, dentro del carrito de quien todavía no ingresó (D-266) | **Tu selección**: «Resumen de tu selección», «Tu selección está guardada en este navegador.» | Pedido, orden, compra, reserva |
+| Los tres pasos de quien compra desde un catálogo | **Carrito · Tu cuenta · Enviar solicitud** (D-266). Orientan y no navegan | Checkout, proceso de pago, finalizar compra |
+| Seguir desde ese carrito | **Crear cuenta y continuar** y **Ya tengo cuenta · Ingresar** (D-266) | Pagar, comprar, finalizar, «Registrarse» a secas |
+| Volver a poner una boleta recién quitada | **Deshacer**, junto a «Quitaste la boleta 0102 / 2002.» (D-266) | Restaurar, recuperar, revertir |
+| Volver al catálogo desde el carrito para agregar | **Elegir más boletas**; con el carrito vacío, **Elegir boletas** (D-266) | Seguir comprando, añadir más |
 | El carrito ya enviado al vendedor | **Solicitud**, y su **referencia** —«SUE8ZBP»— para nombrarla por WhatsApp | Pedido, orden, compra, «reserva» como nombre del envío |
 | El tiempo que quedan apartadas las boletas de una solicitud | **Reserva**: «Reservadas hasta las 5:25 p. m.», «Reserva vencida» | **Apartado**, que es lo que hace un vendedor en el inventario común (D-257); bloqueo, retención |
 | Los cuatro estados de una solicitud | **Nueva · Atendida en parte · Reserva vencida · Atendida** (`BUYER_REQUEST_STATE_LABELS`) | Pendiente, procesada, cerrada, cancelada |
@@ -1965,6 +1970,11 @@ existe en local y con el portal encendido (BR-Y30); estas son sus reglas propias
   creamos otra: ingresa o recupera tu contraseña.»— va con sus dos enlaces, para todo el mundo.
 * **Con un filtro puesto, el vacío habla del filtro**: «No hay boletas con estos filtros» y «No hay solicitudes con
   estos filtros», con «Cambia o limpia los filtros para ver las demás.» (D-265).
+* **El carrito de quien no ingresó dice lo que de verdad pasa con lo elegido** (D-266): **«Aún no están reservadas»**
+  y «La reserva empieza al enviar tu solicitud.», nunca «disponible» ni «reservada», porque ahí nada se comprueba ni
+  se aparta. Quitar se dice con lo que se quitó —«Quitaste la boleta 0102 / 2002.»— y su **Deshacer** al lado, y el
+  anuncio dice cuántas quedan y el total: «Quitaste la boleta 0102 / 2002. Queda 1 boleta, $120.000 en total.». Con
+  el carrito vacío no hay «Crear cuenta y continuar»: no se ofrece seguir con nada.
 
 ## Anexo B — Dónde vive cada texto
 

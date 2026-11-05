@@ -185,8 +185,6 @@ export const BUYER_COPY = {
 
   cart: {
     title: 'Tu carrito',
-    catalogLine: (raffle: string, seller: string, price: string) =>
-      raffle + ' · ' + seller + ' · ' + price + ' cada boleta',
     listTitle: 'Carritos',
     listDescription: 'Lo que elegiste en cada catálogo. Cada carrito es de un vendedor y una rifa.',
     emptyTitle: 'Tu carrito está vacío',
@@ -215,12 +213,7 @@ export const BUYER_COPY = {
     sending: 'Enviando tu solicitud…',
     reservationNotice: (minutes: number) =>
       `Al enviarla, reservamos estas boletas por ${minutes} minutos para que el vendedor te confirme.`,
-    reservationNoticeLater:
-      'Antes de enviarla verás cuánto tiempo quedan reservadas tus boletas para que el vendedor te confirme.',
-    loginToSend:
-      'Para enviar tu solicitud, ingresa o crea tu cuenta. Lo que elegiste no se pierde.',
     localTitle: 'Lo que elegiste',
-    localNote: 'Está guardado en este teléfono hasta que ingreses.',
     unavailableTitle: 'Algunas boletas ya no están disponibles',
     unavailableBody:
       'Alguien las pidió o el vendedor ya las vendió. Revisa tu carrito: quítalas y vuelve a enviar la solicitud. No cambiamos ningún número por otro.',
@@ -232,6 +225,56 @@ export const BUYER_COPY = {
       `${plural(count, 'boleta ya no estaba disponible', 'boletas ya no estaban disponibles')} y no se guardaron.`,
     syncFailed:
       'No pudimos guardar lo que elegiste. Sigue en este teléfono: vuelve a intentarlo en unos segundos.',
+  },
+
+  // El carrito de quien todavía no ingresó (D-266). Le habla a alguien que acaba de
+  // elegir en un catálogo: qué eligió, cuánto cuesta, cómo seguir y cuándo empieza
+  // la reserva. NO promete nada que no ocurrió: lo elegido no está reservado ni
+  // se dice disponible, y crear la cuenta no envía la solicitud.
+  anonymous: {
+    subtitle: 'Revisa tus números antes de continuar.',
+    steps: {
+      label: 'Pasos para enviar tu solicitud',
+      // Solo lo oye un lector de pantalla, delante de cada paso.
+      number: (step: number, total: number) => `Paso ${step} de ${total}: `,
+      cart: 'Carrito',
+      account: 'Tu cuenta',
+      send: 'Enviar solicitud',
+    },
+    raffleKicker: 'Rifa',
+    sellerLine: (seller: string) => `Vendedor · ${seller}`,
+    ticketKicker: (position: number) => `Boleta ${String(position).padStart(2, '0')}`,
+    // «Quitar» ya existe (`cart.remove`); esto es lo que oye quien no la ve.
+    removeSubject: (ticket: string) => ` la boleta ${ticket}`,
+    priceSubject: 'Precio de esta boleta: ',
+    chooseMore: 'Elegir más boletas',
+    summaryTitle: 'Resumen de tu selección',
+    summaryLine: (count: number, price: string) =>
+      `${plural(count, 'boleta', 'boletas')} × ${price}`,
+    currency: 'COP',
+    continueTitle: 'Continúa con tu cuenta',
+    continueBody: 'Para enviar tu solicitud, crea una cuenta o ingresa.',
+    createAndContinue: 'Crear cuenta y continuar',
+    haveAccount: 'Ya tengo cuenta',
+    accountBenefit: 'Podrás ver tus boletas y seguir tus solicitudes.',
+    notReservedTitle: 'Aún no están reservadas',
+    notReservedBody:
+      'La reserva empieza al enviar tu solicitud. Después de ingresar podrás revisarla y ver el plazo antes de enviarla.',
+    savedHere: 'Tu selección está guardada en este navegador.',
+    // Quitar se puede deshacer en el mismo sitio de la lista.
+    removed: 'Quitaste la boleta',
+    undo: 'Deshacer',
+    undoSubject: (ticket: string) => ` (agregar otra vez la boleta ${ticket})`,
+    emptyAction: 'Elegir boletas',
+    barTotal: (count: number) => `Total · ${plural(count, 'boleta', 'boletas')}`,
+    loading: 'Abriendo tu carrito…',
+    // Lo que se anuncia al quitar o al deshacer (región `polite`).
+    announceRemoved: (ticket: string, count: number, total: string) =>
+      count === 0
+        ? `Quitaste la boleta ${ticket}. Tu carrito quedó vacío.`
+        : `Quitaste la boleta ${ticket}. ${count === 1 ? 'Queda' : 'Quedan'} ${plural(count, 'boleta', 'boletas')}, ${total} en total.`,
+    announceRestored: (ticket: string, count: number, total: string) =>
+      `Volviste a agregar la boleta ${ticket}. Tienes ${plural(count, 'boleta', 'boletas')}, ${total} en total.`,
   },
 
   submitted: {

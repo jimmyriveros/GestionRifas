@@ -186,6 +186,20 @@ export function CatalogStickyProvider({ children }: { children: React.ReactNode 
  * su estado no seria un buscador roto a medias, seria uno que no busca, y es
  * mejor que eso salte en desarrollo que servirlo asi.
  */
+const NOT_DOCKED = { titleDocked: false, searchDocked: false } as const
+
+/**
+ * Lo que necesita el encabezado, tambien fuera del catalogo: el carrito de quien
+ * no ingreso usa el MISMO encabezado sin hero ni buscador (D-266), y ahi no hay
+ * nada que recoger.
+ */
+export function useOptionalCatalogSticky(): Pick<
+  CatalogStickyValue,
+  'titleDocked' | 'searchDocked'
+> {
+  return useContext(CatalogStickyContext) ?? NOT_DOCKED
+}
+
 export function useCatalogSticky(): CatalogStickyValue {
   const value = useContext(CatalogStickyContext)
   if (!value) {

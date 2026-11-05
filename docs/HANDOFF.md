@@ -29,6 +29,7 @@ No conviertas este archivo en otro historial: el detalle cronológico vive en `T
 
 | | |
 |---|---|
+| **D-266, SOLO EN LOCAL: el carrito de quien todavía no ingresó, rediseñado (2026-11-05; sin migración, push ni despliegue)** | Encargo del dueño con una propuesta visual. Qué eligió, cuánto cuesta, cómo sigue y cuándo empieza la reserva: dos columnas, pasos que no navegan, «Quitar» con «Deshacer» en su sitio, el vacío sin camino a enviar y, en el teléfono, una barra inferior solo mientras el resumen no se ve. Los recorridos de registro e ingreso, sin cambios. Detalle en §1.a |
 | **D-265, SOLO EN LOCAL: el correo del registro del comprador y los filtros de «Mis boletas» y «Mis solicitudes» (2026-11-05; migración `0087`; sin push ni despliegue)** | Encargo del dueño, mantenimiento. **Causa del correo `owner@demo.test`, confirmada en su base de revisión y reproducida:** con la sesión del dueño abierta, «Crear cuenta» saltaba a «Activar», que no enseñaba el correo; el dueño activó su propia cuenta de comprador creyendo registrar a «John Cliente» (I-221). Ahora el registro pide siempre el correo y nombra la sesión abierta, «Activar» enseña el correo, un correo es una sola cuenta —también con dos registros a la vez— y los filtros agrupan en la base. Detalle en §1.a |
 | **I-218, SOLO EN LOCAL: el catálogo interno de los apartados en las rifas de un número (2026-10-26; migración `0086`; sin push ni despliegue)** | Encargo del dueño. `seller_inventory_tickets` deja de exigir un segundo número que la rifa no tiene. Va después de la `0085`. Detalle en §1.a |
 | **D-263 y D-264, SOLO EN LOCAL y apagado por omisión: el portal del comprador (2026-10-26; migración `0085`; sin push, despliegue ni cambios en producción)** | Encargo del dueño. Una cuenta de comprador —sin perfil ni membresía— para elegir boletas en los catálogos de cualquier vendedor, enviarlas como solicitud con reserva de 15 minutos y ver sus compras; el vendedor las atiende en «Carritos» con la venta y el abono de siempre, en operaciones atómicas. Doble interruptor: `RIFAS_BUYER_PORTAL=on` y la bandera `buyer_portal`. **No se habilita en producción** mientras siga pendiente validar la reserva y el registro (I-219). Detalle en §1.a |
@@ -219,7 +220,20 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — D-265: el correo del registro del comprador y sus dos filtros, SOLO EN LOCAL (2026-11-05, migración `0087`)
+## 1.a Último relevo significativo — D-266: el carrito de quien todavía no ingresó, rediseñado, SOLO EN LOCAL (2026-11-05)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo del dueño, mantenimiento sin fase, con una propuesta visual. `/catalogo/{slug}/carrito` sin sesión: el encabezado del catálogo, un solo «Volver al catálogo», los pasos Carrito → Tu cuenta → Enviar solicitud (no navegan), dos columnas desde 768 px —la selección con los números de cada rifa y el resumen fijo con «Crear cuenta y continuar» y «Ya tengo cuenta · Ingresar»—, «Quitar» con «Deshacer» en su sitio, el vacío sin camino a enviar y, en el teléfono, una barra inferior que solo está mientras el resumen no se ve. **Sin cambios** en registro, ingreso, confirmación, recuperación, `LocalCartSync`, la base ni otras pantallas. **Fuera, por encargo:** «Ir a mi panel de Rifas» y los permisos internos |
+| Archivos | `src/app/(catalogo)/catalogo/[slug]/carrito/page.tsx`; `src/features/buyers/components/AnonymousCartView.tsx` (reescrito) y `CartSteps.tsx` (nuevo); `src/features/buyers/anonymous-cart.ts` (nuevo) y `local-cart.ts` (`insertLocalCartItem`); `src/features/buyers/copy.ts` (`BUYER_COPY.anonymous`); `src/features/catalog/components/CatalogHeader.tsx` y `sticky.tsx` (`useOptionalCatalogSticky`). Pruebas: `tests/unit/anonymous-cart.test.ts`, `tests/e2e/carrito-anonimo.spec.ts`, `carrito-anonimo-movil.spec.ts` y `carrito-anonimo-helpers.ts` (nuevas); `portal-comprador-movil.spec.ts` (ajustada). Documentos: `DECISIONS` (D-266), `BUSINESS_RULES` (BR-Y08), `UX_COPY_GUIDELINES`, `ARCHITECTURE`, `TESTING` §4.21, `TEST_RESULTS`, `PHASE_STATUS` y este |
+| Reutilización | `CatalogHeader` (ampliado), `EmptyState`, `Button` en tamaño `touch`, `formatCOP` y `cartTotalText`, `ticketLabel`, `local-cart.ts` (ampliado), el estilo de la barra de `CatalogCartBar`, los recorridos de registro e ingreso con `?next=` y `rememberReturnPath` |
+| Decisiones | **D-266**. Deshacer en la fila y no en un aviso flotante; dos columnas desde `md` porque la referencia ya las tiene a ~914 px; la barra del teléfono depende de si el resumen está a la vista |
+| Verificación | `TEST_RESULTS`, «D-266»: recorrido en el navegador a 1280, 914 y 320 px con dos y un número; unitarias **12/12**; E2E nuevas **10/10**; relacionadas **101/101** tras ajustar `portal-comprador-movil`; `verify` ✅ (**2.340**); `test:db` **1.702 + 1 omitida** |
+| Advertencias | **0)** `carrito-anonimo*` usan el catálogo de vendedor2 y crean una rifa de un número en «Rifas Control» con el de su vendedor; todo se restituye. **1)** Las suites del carrito escriben lo elegido directo en el navegador para no hacer 14 clics (`seedLocalCart`) |
+| Pendiente | Lo de antes: I-219 e I-220. Sin probar en un iPhone ni con un lector de pantalla real |
+| Git | `feature/portal-comprador`, encima de `c392d65`, sin push. Los tres archivos del usuario, intactos y fuera del commit. La base local, con los datos de revisión del dueño devueltos (0 diferencias; respaldo en `build/carrito-anonimo/respaldo-revision-local/`) |
+
+## 1.a.0 Relevo anterior — D-265: el correo del registro del comprador y sus dos filtros, SOLO EN LOCAL (2026-11-05, migración `0087`)
 
 | Campo | Entrega |
 |---|---|

@@ -87,6 +87,24 @@ export function removeLocalCartItems(slug: string, keys: string[]): void {
   )
 }
 
+/**
+ * Vuelve a poner una boleta que se quito, en el sitio que tenia (D-266, «Deshacer»).
+ * Son los MISMOS numeros que habia: nunca otra boleta. Si ya estaba —se volvio a
+ * agregar desde el catalogo en otra pestaña— no hace nada y devuelve `false`.
+ */
+export function insertLocalCartItem(slug: string, item: StoredItem, index: number): boolean {
+  const items = readLocalCart(slug)
+  const target = itemKey(item)
+  if (items.some((current) => itemKey(current) === target)) return false
+  const at = Math.min(Math.max(index, 0), items.length)
+  writeLocalCart(slug, [
+    ...items.slice(0, at),
+    { daily: item.daily, weekly: item.weekly },
+    ...items.slice(at),
+  ])
+  return true
+}
+
 /** Todo lo elegido sin sesion, de todos los catalogos, para pasarlo a la cuenta. */
 export function allLocalCartItems(): LocalCartItem[] {
   const store = storage()

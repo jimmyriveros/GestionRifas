@@ -1,6 +1,7 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.51 · **Actualizado:** 2026-11-05 (§4.21, D-265, **solo en local**: el correo del registro y los dos
+- **Versión:** 2.52 · **Actualizado:** 2026-11-05, más tarde (§4.21, D-266, **solo en local**: el carrito de quien
+  todavía no ingresó —12 unitarias y 10 E2E nuevas—). Antes, ese mismo día (§4.21, D-265, **solo en local**: el correo del registro y los dos
   filtros del comprador —4 pruebas de base, 6 unitarias y 6 E2E nuevas—). Antes, 2026-10-26 (**§4.21 nueva**, D-263 y D-264, **solo en local**: el portal del
   comprador —38 pruebas de base, 39 + 5 unitarias y 3 E2E nuevas, y tres suites ajustadas—). Antes, 2026-10-20, más
   tarde (**§4.20 nueva**, D-261, **solo en local**: los números
@@ -1661,6 +1662,16 @@ de revisar la publicación (I-216).
 | `tests/unit/buyer-register.test.ts` | **6**, nueva | `registerBuyer` con Auth y la base simulados: sin correo no se llama a nada; el correo se limpia antes de validar, sin tocar puntos ni «+»; un correo existente no crea ni vincula; la carrera —500 y después `email_exists`— responde lo de siempre; un 500 pasajero crea una sola cuenta; si Auth sigue fallando, se dice |
 | `tests/e2e/portal-comprador-registro.spec.ts` | **4**, escritorio, en serie | **Reproduce el caso del dueño**: con su sesión abierta, catálogo → carrito → «Crear cuenta» pide el correo, nombra la sesión y crea **otra** cuenta, que tras confirmar no entra a `/owner` ni a `/seller` (con el código anterior acababa en «Activar» sin correo); sin correo no hay registro; **dos registros a la vez** con el mismo correo escrito distinto dejan una cuenta, y repetirlo tampoco; el correo del administrador escrito por otra persona no crea nada ni envía correo, y él activa **una** cuenta después de ingresar, viendo su correo |
 | `tests/e2e/portal-comprador-filtros.spec.ts` | **2**, escritorio, en serie | Con cinco solicitudes reales —nueva, en parte, vencida, devuelta y mixta— y una venta deshecha: las opciones de «Mostrar» y de «Estado» en su orden, lo que deja cada una, el total de la paginación, el motivo en el detalle y el vacío con filtros |
+
+**D-266 (2026-11-05, solo en local): el carrito de quien todavía no ingresó.**
+
+| Suite | Pruebas | Qué comprueba |
+|---|---|---|
+| `tests/unit/anonymous-cart.test.ts` | **12**, nueva | El orden de las filas con lo quitado en su sitio —arriba, seguidas, re-agregada en otra pestaña, huérfana—, una rifa de un número, la vuelta de «Deshacer» a su posición sin repetirse, y los textos y anuncios, escritos a mano; ninguno promete reserva, disponibilidad ni envío |
+| `tests/e2e/carrito-anonimo.spec.ts` | **6**, escritorio, en serie | Contenido y pasos que no navegan; quitar, deshacer y el vacío con el teclado, el foco y la región `status`; una rifa de un número; el resumen a la vista con 14 boletas; «Crear cuenta y continuar» con el correo de Mailpit e «Ingresar» con una cuenta existente, que vuelven al carrito de la cuenta **sin** solicitudes ni reservas |
+| `tests/e2e/carrito-anonimo-movil.spec.ts` | **4**, teléfono, en serie | La barra inferior con el total, que se va al ver el resumen y vuelve; 320 px sin desborde ni texto recortado; el foco por encima de la barra; 44 × 44 px en cada control |
+| `tests/e2e/carrito-anonimo-helpers.ts` | — | Monta el catálogo de vendedor2 y una rifa de un número en «Rifas Control», escribe lo elegido en el navegador y lo deja todo como estaba |
+| `tests/e2e/portal-comprador-movil.spec.ts` | ajustada | La boleta se nombra en su «Quitar» y el botón es «Crear cuenta y continuar» |
 
 **Para ejecutarlas** hace falta el portal encendido en el servidor: `npm run dev:local` pone `RIFAS_BUYER_PORTAL=on`.
 Con un servidor arrancado de otra forma, las rutas del comprador no existen y la E2E falla en el catálogo.

@@ -3,7 +3,19 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-05 — **D-265, SOLO EN LOCAL: el correo del registro del comprador y los filtros de «Mis
+- **Actualizado:** 2026-11-05, más tarde — **D-266, SOLO EN LOCAL: el carrito de quien todavía no ingresó,
+  rediseñado** (encargo del dueño con una propuesta visual; sin migración, push ni despliegue, y sin fase ni etiqueta
+  nuevas). Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** `/catalogo/{slug}/carrito` sin sesión enseña qué se eligió —con los números de cada rifa—,
+  cuánto cuesta, cómo seguir —crear la cuenta o ingresar, por los recorridos de siempre— y que la reserva empieza al
+  enviar; «Quitar» con «Deshacer» en su sitio y anunciado; el vacío sin camino a enviar; barra inferior en el teléfono.
+  **(2) Pruebas:** unitarias **12/12**; E2E nuevas **10/10** y relacionadas **101/101**; `verify` ✅ (**2.340**);
+  `test:db` **1.702 + 1 omitida**; recorrido en el navegador a 1280, 914 y 320 px. Detalle en `TEST_RESULTS`, «D-266».
+  **(3) Migraciones:** ninguna nueva. Local, `0001`–`0087`; producción, `0001`–`0084`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** I-219 e I-220, del portal. Sin probar en un iPhone ni con un lector de pantalla real.
+  **(6) Antes de empezar:** leer `HANDOFF` §1.a.
+- **Antes:** 2026-11-05 — **D-265, SOLO EN LOCAL: el correo del registro del comprador y los filtros de «Mis
   boletas» y «Mis solicitudes»** (migración `0087`; encargo del dueño; sin push ni despliegue, y sin fase ni etiqueta
   nuevas). Los seis puntos de `CLAUDE.md` §34.3:
   **(1) Funcionalidades:** el registro pide siempre el correo —con una sesión del personal abierta ya no salta a

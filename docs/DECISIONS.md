@@ -17438,3 +17438,38 @@ contaría y paginaría otra cosa. Cambiar el `open` compartido: es el del portal
 - El enlace «Ir a mi panel de Rifas» y los permisos internos, **fuera del encargo y sin tocar**.
 
 ---
+
+## D-266 — El carrito de quien todavía no ingresó, rediseñado: qué eligió, cuánto cuesta, cómo sigue y cuándo empieza la reserva
+
+**Fecha:** 2026-11-05 · **Estado:** aceptada — mantenimiento **encargado por el dueño** con una propuesta visual (la
+composición y los textos); las piezas técnicas de abajo son **mías** · **Solo en local**, sin push, despliegue ni
+migración
+
+**Contexto.** `/catalogo/{slug}/carrito`, sin sesión de comprador, era una tarjeta estrecha con un bloque largo de
+avisos, «Crear cuenta» e «Ingresar» al mismo nivel y dos «Volver al catálogo». El encargo pide que se entienda de un
+vistazo qué se eligió, cuánto cuesta, cómo seguir y cuándo empieza la reserva, conservando el comportamiento
+autoritativo: el carrito de la cuenta valida la disponibilidad y envía la solicitud; este no reserva ni envía nada.
+
+| Qué | Cómo, y por qué |
+|---|---|
+| La composición | El **encabezado del catálogo** (`CatalogHeader`, ahora usable sin su proveedor con `useOptionalCatalogSticky` y con `narrow` para alinearse con el carrito), **un solo** «Volver al catálogo», los pasos **Carrito → Tu cuenta → Enviar solicitud**, el título y, desde `md` (768 px), dos columnas: la selección y el resumen. La referencia está a ~914 px y ya en dos columnas; con `lg` habría salido en una |
+| Los pasos | `CartSteps`, nuevo: orientan y no navegan —ningún paso es un enlace— y el de hoy lleva `aria-current="step"`. No se reutiliza `RaffleWizardSteps`, que es del portal del personal con su copia y su color de acento |
+| La selección | La rifa, su vendedor y la cantidad; cada boleta numerada («Boleta 01»), con **los números que define su rifa** —uno o dos, con su nombre y sus ceros— en un `<dl>`, su precio y «Quitar»; «Elegir más boletas» vuelve al catálogo sin tocar lo elegido. Sin controles de cantidad |
+| El resumen | «N boletas × precio», el total y COP, con `cartTotalText` y `formatCOP` de siempre; debajo, «Continúa con tu cuenta», «Crear cuenta y continuar» y «Ya tengo cuenta · Ingresar» —el enlace mide 44 × 44 px aunque se vea como texto—, que abren **los recorridos de siempre** con `?next=` y `rememberReturnPath`. Desde `md` el resumen se queda fijo al desplazarse, debajo del encabezado y con su propio desplazamiento si no cabe |
+| Quitar y deshacer | Quitar escribe en el navegador **al instante** (cantidad y total cambian ya) y la fila **se queda en su sitio** diciendo «Quitaste la boleta …» con «Deshacer», que devuelve **los mismos números a la misma posición** (`insertLocalCartItem`, nueva en `local-cart.ts`). El foco pasa de «Quitar» a «Deshacer» y vuelta, sin saltar por la página, y una región `status` lo anuncia con la cantidad y el total. El orden de las filas es una función pura (`anonymous-cart.ts`). Un aviso flotante que se va solo se descartó: deshacer tiene que poder hacerse sin prisa y con el teclado |
+| El vacío | Al quitar la última: «Tu carrito está vacío», «Elegir boletas» (al catálogo) y las filas para deshacer; **sin** resumen ni camino a una solicitud vacía. Mientras se lee el navegador se pinta un hueco con «Abriendo tu carrito…», no un «vacío» falso |
+| El teléfono | Una columna. Con una lista larga, una **barra inferior** con el total y «Crear cuenta y continuar» aparece solo mientras el resumen está por debajo de la pantalla (`IntersectionObserver`) y se va al llegar a él: las dos versiones nunca están a la vez. Mientras está, `scroll-padding-bottom` evita que tape lo que recibe el foco; respeta el área segura y, a 320 px, el texto baja a dos líneas entero |
+| Lo que no cambió | `LocalCartSync`, el registro, el ingreso, la confirmación del correo y la recuperación, tal cual: lo elegido sigue viajando con el registro (BR-Y08) y vuelve al carrito de la cuenta, donde nada se envía ni se reserva sin «Enviar solicitud». Ni base de datos ni otras pantallas |
+
+**Alternativas descartadas.** Un «Deshacer» en un aviso flotante (sonner): se va solo y obliga a buscarlo. La barra
+inferior siempre visible en el teléfono: competiría con el resumen. Formularios de cuenta dentro del carrito: el
+encargo pide los recorridos de siempre.
+
+**Consecuencias.**
+
+- `portal-comprador-movil.spec.ts` se ajustó a la pantalla nueva: la boleta se nombra en su «Quitar» y el botón es
+  «Crear cuenta y continuar».
+- Los textos del carrito anónimo viven en `BUYER_COPY.anonymous`; `cart.catalogLine`, `cart.loginToSend`,
+  `cart.reservationNoticeLater` y `cart.localNote` se retiraron porque ya no los usa nadie.
+
+---

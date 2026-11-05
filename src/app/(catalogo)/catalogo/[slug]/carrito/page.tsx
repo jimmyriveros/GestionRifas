@@ -4,27 +4,29 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BUYER_COPY } from '@/features/buyers/copy'
 import { AnonymousCartView } from '@/features/buyers/components/AnonymousCartView'
+import { CartSteps } from '@/features/buyers/components/CartSteps'
 import { LocalCartSync } from '@/features/buyers/components/LocalCartSync'
+import { CatalogHeader } from '@/features/catalog/components/CatalogHeader'
 import { getPublicCatalog } from '@/features/catalog/queries'
 import { isActiveBuyer } from '@/lib/auth/buyer-session'
 import { catalogCartEnabled } from '@/lib/buyer-portal-flag'
-import { formatCOP } from '@/lib/money'
-import { numberFormatLegend } from '@/lib/ticket-number-format'
 
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = { title: 'Tu carrito' }
 
 /**
- * El carrito de un catalogo, antes de ingresar (D-263, BR-Y08).
+ * El carrito de un catalogo, antes de ingresar (D-263, BR-Y08; rediseñado en D-266).
  *
- * Sin sesion de comprador, ensena lo elegido en este navegador y lleva a crear
- * la cuenta o a ingresar, con la vuelta guardada. Con sesion —vuelve de
+ * Sin sesion de comprador, ensena lo elegido en este navegador con el MISMO
+ * encabezado del catalogo, un unico «Volver al catalogo», los pasos del recorrido
+ * y dos columnas en pantallas anchas: la seleccion y el resumen con el camino a
+ * crear la cuenta o a ingresar, con la vuelta guardada. Con sesion —vuelve de
  * ingresar, de confirmar el correo o ya la tenia—, NO repite nada: pasa lo
- * elegido a su cuenta y abre su carrito de este catalogo.
+ * elegido a su cuenta y abre su carrito de este catalogo, donde se revisa la
+ * disponibilidad y se envia la solicitud. Nada de esto envia ni reserva.
  */
 export default async function CatalogCartPage({ params }: { params: Promise<{ slug: string }> }) {
   if (!(await catalogCartEnabled())) notFound()
@@ -41,35 +43,33 @@ export default async function CatalogCartPage({ params }: { params: Promise<{ sl
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-4 px-4 py-8">
-      <Button asChild variant="ghost" size="touch" className="gap-1.5 px-2">
-        <Link href={`/catalogo/${slug}`}>
-          <ArrowLeftIcon className="size-4" aria-hidden />
-          {BUYER_COPY.cart.backToCatalog}
-        </Link>
-      </Button>
-      <Card className="border-border-glass bg-surface-glass-subtle backdrop-blur-md">
-        <CardHeader>
-          <CardTitle>
-            <h1 className="text-xl font-semibold">{BUYER_COPY.cart.title}</h1>
-          </CardTitle>
-          <p className="text-muted-foreground text-sm">
-            {BUYER_COPY.cart.catalogLine(
-              catalog.raffleName,
-              catalog.sellerName,
-              formatCOP(catalog.ticketPrice),
-            )}
-          </p>
-        </CardHeader>
-        <CardContent>
-          <AnonymousCartView
-            slug={slug}
-            ticketPrice={catalog.ticketPrice}
-            groupCount={catalog.numberFormat.groups.length}
-            legend={numberFormatLegend(catalog.numberFormat)}
-          />
-        </CardContent>
-      </Card>
-    </main>
+    <>
+      <CatalogHeader sellerName={catalog.sellerName} raffleName={catalog.raffleName} narrow />
+      <main className="mx-auto w-full max-w-5xl px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:pt-6 md:pb-12">
+        <Button asChild variant="ghost" size="touch" className="-ms-2 gap-1.5 px-2 sm:h-11">
+          <Link href={`/catalogo/${slug}`}>
+            <ArrowLeftIcon className="size-4" aria-hidden />
+            {BUYER_COPY.cart.backToCatalog}
+          </Link>
+        </Button>
+
+        <div className="mt-4">
+          <CartSteps current={1} />
+        </div>
+
+        <div className="mt-6 mb-6 space-y-1">
+          <h1 className="text-3xl font-semibold tracking-tight">{BUYER_COPY.cart.title}</h1>
+          <p className="text-muted-foreground">{BUYER_COPY.anonymous.subtitle}</p>
+        </div>
+
+        <AnonymousCartView
+          slug={slug}
+          ticketPrice={catalog.ticketPrice}
+          raffleName={catalog.raffleName}
+          sellerName={catalog.sellerName}
+          groups={catalog.numberFormat.groups}
+        />
+      </main>
+    </>
   )
 }
