@@ -19733,6 +19733,12 @@ código actual: la base estaba en la `0086`, el comportamiento coincide con `48d
 | E2E pertinentes sobre `db:reset` + `seed:local`: `portal-comprador-registro`, `portal-comprador-filtros`, `portal-comprador-movil`, `catalogo-publico`, `catalogo-publico-movil` y `liberar-boleta` | ⚠️ **73/74** | `catalogo-publico-movil:103` (I-106), ver abajo |
 | `catalogo-publico-movil:103`, aislada y medida en A/B: servidor `dev:local` **nuevo** y calentado por lado, `--repeat-each 10`, `HEAD` (con `git stash` de `src/`) frente al cambio, en los dos órdenes | `HEAD` **8/10** y **7/10**; con el cambio **6/10** y **8/10**: **15/20 frente a 14/20**. El que corre primero en cada par es el más lento | **I-106, anterior y ajena:** el «0» llega al campo antes de hidratar y la dirección no cambia. Las primeras mediciones, con el servidor de una hora de recargas, daban 4/6 frente a 6/6 y no servían para comparar |
 
-**Lo que no se comprobó:** producción —el portal sigue apagado allí (I-219)—; la E2E completa, que no era pertinente
-para tres pantallas del portal y una función de lectura; y `pausa-publicacion`, que exige la `0087` en un commit (se
-corre después del commit).
+### d. Después del commit `3b2921a`
+
+| Paso | Resultado |
+|---|---|
+| `pausa-publicacion.spec.ts`, con la `0087` en `HEAD` y `dev:local` reiniciado después del commit | ✅ **4/4** |
+| Devolver los datos de revisión del dueño: `supabase db reset --no-seed` con las 87 migraciones, vaciar las 74 tablas del volcado (que ya no traía `auth.schema_migrations`) y `pg_restore --data-only --disable-triggers -n public -n auth` como `supabase_admin` | ✅ **0 diferencias** en el recuento de las 38 tablas con filas; 125 boletas, 4 rifas, 8 perfiles; las dos cuentas de comprador **como estaban** —también la de `owner@demo.test`, «John Cliente»—; la bandera del portal, encendida; Auth responde |
+
+**Lo que no se comprobó:** producción —el portal sigue apagado allí (I-219)— y la E2E completa, que no era pertinente
+para tres pantallas del portal y una función de lectura.

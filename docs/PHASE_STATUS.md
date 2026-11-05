@@ -12,7 +12,8 @@ las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican 
   solicitudes, Todas · Pendientes · Finalizadas, agrupado en la base antes de paginar (I-221).
   **(2) Pruebas:** reproducido con el código anterior (E2E); BY-39 falla sin la `0087`; `verify` ✅ (**2.328**
   unitarias); `test:db` **1.702 + 1 omitida**; E2E pertinentes **73/74**, el fallo es I-106 —medido en A/B, 15/20 con
-  `HEAD` y 14/20 con el cambio—. Detalle en `TEST_RESULTS`, «D-265».
+  `HEAD` y 14/20 con el cambio—; `pausa-publicacion` **4/4** con la `0087` en un commit; los datos de revisión del
+  dueño, devueltos con 0 diferencias. Detalle en `TEST_RESULTS`, «D-265».
   **(3) Migraciones:** `0087_buyer_requests_pending_group.sql` —reemplaza el cuerpo de `buyer_requests_list` con el
   grupo `pending`—, solo en local. Local, `0001`–`0087`; producción, `0001`–`0084`.
   **(4) Variables de entorno:** ninguna nueva.
