@@ -1,6 +1,6 @@
 # MODELO DE DATOS
 
-- **Versión:** 2.41 · **Estado:** implementado · **Actualizado:** 2026-11-23 (§4.29: `buyer_request_payment_accounts`,
+- **Versión:** 2.42 · **Estado:** implementado · **Actualizado:** 2026-11-23, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
   las cuentas del vendedor de una solicitud del comprador, D-267, migración `0088`, **solo en local**). Antes, 2026-11-05 (§4.29: un correo, una cuenta de
   comprador, con las restricciones que ya existían, y el grupo `pending` de `buyer_requests_list`, D-265, migración
   `0087`, **solo en local**). Antes, 2026-10-26 (**§4.29 nueva**: el portal del
@@ -1694,6 +1694,42 @@ solicitud tiene que ser del comprador, y el vendedor y la organización salen **
 solicitud está en `new` (`buyer_request_state`) y `buyer_catalog_open` es cierto; en otro caso, cero filas, igual
 que una ajena. Sin tablas, columnas, índices ni datos nuevos: `seller_payment_accounts` conserva su única política.
 Ejecutable por `authenticated`, no por `anon`. Revertir: una migración nueva con `drop function`.
+
+---
+
+### 4.30 La boleta promocional (`0089`, BR-Y33..BR-Y40, D-268; **solo en local y detrás del portal del comprador**)
+
+Tres tablas con **RLS forzada, sin políticas y sin privilegios** para `authenticated` ni `anon` (la service role solo
+lee): todo pasa por funciones `security definer`, el patrón de la `0085`.
+
+| Tabla | Qué guarda | Claves y reglas |
+|---|---|---|
+| `promo_assets` | Las imágenes del Dueño: `organization_id`, `mime_type` (`image/png` o `image/jpeg`), `byte_size`, `sha256` y `data` (`bytea`), `created_by`, `created_at` | `byte_size = octet_length(data)` y de 1 a 3 MB; única por `(organization_id, sha256)`; `(id, organization_id)` única para las llaves compuestas. **Inmutable**: `promo_assets_immutable` rechaza todo `UPDATE` y `DELETE` |
+| `raffle_promo_versions` | Cada versión de la boleta de una rifa: `layout` (`boleta_v1`), `version_number`, `based_on_version_id`, los tres textos (`kicker`, `daily_label`, `weekly_label`), las tres imágenes (`main_asset_id`, `daily_asset_id`, `weekly_asset_id`), `request_key`, `locked_at` y quién y cuándo | Llaves compuestas a `raffles (id, organization_id)`, a la versión de origen **de la misma rifa** y a `promo_assets (id, organization_id)`; únicas `(raffle_id, version_number)`, `(raffle_id, request_key)` e `(id, raffle_id)`. `raffle_promo_versions_guard`: ninguna se borra, la identidad no cambia y, con `locked_at` puesto, nada cambia |
+| `raffle_promo_selections` | La versión en uso de cada rifa: `raffle_id` (clave primaria), `organization_id`, `version_id`, `activated_by`, `activated_at` | Una fila por rifa; `(version_id, raffle_id)` apunta a `raffle_promo_versions (id, raffle_id)`: no puede apuntar a la versión de otra rifa |
+
+**Funciones.** Del personal, con `raffles.promo.manage` (`has_org_capability`): `staff_promo_raffle` y
+`staff_promo_versions` (lectura; cero filas sin la capacidad o con una rifa ajena), `staff_promo_preview_input`
+(lo que dibuja la vista previa, en `jsonb`), `staff_promo_create_version` (idempotente por `p_request_key`, con cerrojo
+consultivo por rifa), `staff_promo_update_texts`, `staff_promo_store_asset` (decodifica el base64, comprueba firma y
+tamaño, calcula la huella, guarda y pone la imagen en un hueco), `staff_promo_clear_asset` y
+`staff_promo_activate_version` (cerrojo por rifa, `changed = false` en un reintento y rechazo si la versión en uso no
+es `p_expected_active_id`; pone `locked_at` la primera vez). Del vendedor, si el cliente es suyo:
+`seller_promo_client_raffles` y `seller_promo_poster_input` (`jsonb` con `status` `ready`, `no_template`,
+`no_tickets` o `raffle_inactive`, y `null` si es ajeno). Internas, sin `EXECUTE` para nadie: `promo_text_problem`
+(las frases de los textos, iguales a `PROMO_TEXT_MESSAGES`), `promo_raffle_categories` (premio principal y recuentos
+diario y semanal de los premios **configurables vigentes**), `promo_client_tickets` (el conjunto y su orden:
+`assigned_at desc nulls last, daily_number, weekly_number nulls first, id`, con `count(*) over ()`),
+`promo_render_payload`, `promo_managed_version`, `promo_managed_raffle` y `promo_require_editable_raffle`. Todas
+piden el portal encendido (`buyer_portal_require_enabled`); las de lectura son `stable`. La capacidad nueva entra en
+`app_capability_catalog()` y solo en la del Dueño de `app_role_default_capabilities`.
+
+**Bitácora.** `write_audit_log` con `entity_type = 'raffle'` y las acciones `raffle.promo_version_created`,
+`raffle.promo_version_updated`, `raffle.promo_asset_set` y `raffle.promo_version_activated`: números de versión,
+textos e identificadores de imagen; nunca los bytes.
+
+Revertir: una migración nueva que retire las funciones y las tablas (selecciones, versiones, imágenes) y devuelva el
+catálogo de capacidades al de la `0081`.
 
 ---
 

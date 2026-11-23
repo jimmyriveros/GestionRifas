@@ -1,6 +1,6 @@
 # ARQUITECTURA
 
-- **Versión:** 1.58 · **Estado:** implementado · **Actualizado:** 2026-11-23 (§6.1: «Cómo pagar» en el detalle de la
+- **Versión:** 1.59 · **Estado:** implementado · **Actualizado:** 2026-11-23, más tarde (§6.1: la boleta promocional —rutas del Dueño y del vendedor, `features/promo-posters` y el motor de imágenes reutilizado—, D-268, **solo en local**). Antes, ese mismo día (§6.1: «Cómo pagar» en el detalle de la
   solicitud del comprador y `useNowSyncedWith`, D-267, **solo en local**). Antes, 2026-10-26 (**§6.1 nueva**: las rutas y módulos del
   portal del comprador y de «Carritos», D-263 y D-264, **solo en local y apagado por omisión**). Antes, 2026-10-20
   (**§8.34 nueva**: los números de cada
@@ -355,6 +355,9 @@ bandera (BR-Y30).
 | `/comprador/carritos` y `/[cartId]` | comprador | Sus carritos y el envío; `?catalogo=` redirige al de ese catálogo |
 | `/comprador/cuenta` | comprador | «Mi cuenta»: datos, autorización comercial y contraseña |
 | `/seller/carritos` y `/[requestId]` | seller | «Carritos»: las solicitudes de su catálogo, filtradas por estado y rifa, y la atención por boleta (`RequestLinesProcessor`) |
+| `/owner/raffles/[raffleId]/promo` y `/[versionId]` | owner (`raffles.promo.manage`) | **Boleta promocional** (D-268): la plantilla, las versiones, cuál está en uso, y el editor de una versión con su vista previa de ejemplo. Se llega desde la tarjeta «Boleta promocional» de la ficha de la rifa |
+| `/seller/clients/[clientId]` | seller | La ficha del cliente gana la sección **«Boleta promocional»** (D-268): por cada rifa activa con boletas asignadas, «Ver boleta promocional» y «Descargar imagen» |
+| `/api/promo-poster/preview` y `/client` | owner / seller | Los dos PNG de 1080 × 1620, protegidos a mano, `private, no-store` (`SECURITY` §5.3.b) |
 
 `proxy.ts` deja públicas las de entrada y los textos, y manda a `/comprador/ingresar?next=` cualquier otra de
 `/comprador` sin sesión. Una persona sin membresía que es compradora activa va a `/comprador/boletas` desde `/`,
@@ -371,6 +374,15 @@ el «Deshacer» en `features/buyers/anonymous-cart.ts`, puro. «Cómo pagar» (D
 `features/buyers/request-payment.ts`, puro; lo pinta `RequestPaymentPanel` con una `PaymentAccountCard` por cuenta,
 que reutiliza `useClipboard` del catálogo y `accountDestination` de `features/payment-accounts/accounts.ts`; vuelve a
 leer con `CatalogRefreshOnFocus` y `RetryButton`, y juzga el vencimiento con `useNowSyncedWith` de `use-now`.
+
+**La boleta promocional (D-268)** vive en `features/promo-posters`: `rules.ts`, `copy.ts`, `schemas.ts` y `payload.ts`
+son puros —las reglas, TODOS los textos, el contrato de las acciones y la lectura de lo que devuelve la base—;
+`queries.ts` y `actions.ts`, el patrón de siempre; `upload.ts` re-codifica las imágenes con `sharp`. La composición,
+`image/PromoPosterImage.tsx`, es pura como la semanal y **reutiliza su motor**: las fuentes (`loadImageFonts` de
+`weekly-results/image/assets.ts`), las medidas (`readFontMetrics`, `textWidth`, `raffleNameForImage`), el ajuste de
+texto (`fitRaffleName`, ampliado con `FitTextOptions`), `svgIcon`, `gradientText` y el `sharp` de `lib/og-renderer`. La
+vista previa (`PromoPosterPreview`) pide el PNG una vez y descarga ese `Blob` con `saveFile` de `weekly-results/share.ts`,
+como `WeeklyResultsShare`.
 
 ---
 

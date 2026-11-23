@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ReservationSettingsCard } from '@/features/buyer-requests/components/ReservationSettingsCard'
 import { RaffleInventorySection } from '@/features/inventory/components/RaffleInventorySection'
 import { buyerPortalEnabled } from '@/lib/buyer-portal'
+import { PromoPosterCard } from '@/features/promo-posters/components/PromoPosterCard'
 import { PrizeList } from '@/features/raffle-prizes/components/PrizeList'
 import { PRIZE_PANEL_COPY } from '@/features/raffle-prizes/copy'
 import { listRafflePrizes } from '@/features/raffle-prizes/queries'
@@ -47,6 +48,9 @@ export default async function RaffleDetailPage({
   // gasta ni una consulta en algo que no tiene (BR-J13, D-202). La capacidad
   // la decide el resolvedor central con la membresia completa, no el rol.
   const canManagePrizes = await hasCapability(membership, 'raffles.prizes.manage')
+  // D-268: la boleta promocional, solo para quien la gestiona y con el portal encendido.
+  const showPromo =
+    buyerPortalEnabled() && (await hasCapability(membership, 'raffles.promo.manage'))
   const showPrizes = raffle.prizeMode === 'configurable' && canManagePrizes
   const [prizes, nonconforming] = await Promise.all([
     showPrizes ? listRafflePrizes(raffle.id) : Promise.resolve([]),
@@ -162,6 +166,8 @@ export default async function RaffleDetailPage({
       {buyerPortalEnabled() ? (
         <ReservationSettingsCard raffleId={raffle.id} editable={editable} />
       ) : null}
+
+      {showPromo ? <PromoPosterCard raffleId={raffle.id} /> : null}
 
       {showPrizes ? (
         <section className="space-y-3">

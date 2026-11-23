@@ -63,6 +63,22 @@ const nextConfig: NextConfig = {
       './public/images/weekly-results/**/*',
       './src/features/weekly-results/image/fonts/**/*',
     ],
+    // La boleta promocional (D-268) usa las mismas fuentes y dibuja su propio fondo.
+    '/api/promo-poster/preview': ['./src/features/weekly-results/image/fonts/**/*'],
+    '/api/promo-poster/client': ['./src/features/weekly-results/image/fonts/**/*'],
+  },
+
+  experimental: {
+    serverActions: {
+      /**
+       * La imagen que sube el Dueño para su boleta promocional (D-268): hasta 4 MB
+       * de archivo más el resto del formulario. Por omisión el límite es 1 MB, que
+       * deja fuera casi cualquier foto de teléfono. Lo comprueba otra vez la acción
+       * (`PROMO_UPLOAD_MAX_BYTES`) y la base guarda la imagen ya re-codificada, de
+       * 3 MB como máximo. Cabe en los 4,5 MB que admite una función de Vercel.
+       */
+      bodySizeLimit: '4.5mb',
+    },
   },
 
   /**

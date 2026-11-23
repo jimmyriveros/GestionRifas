@@ -2214,6 +2214,54 @@ export type Database = {
         }
         Relationships: []
       }
+      promo_assets: {
+        Row: {
+          byte_size: number
+          created_at: string
+          created_by: string | null
+          data: string
+          id: string
+          mime_type: string
+          organization_id: string
+          sha256: string
+        }
+        Insert: {
+          byte_size: number
+          created_at?: string
+          created_by?: string | null
+          data: string
+          id?: string
+          mime_type: string
+          organization_id: string
+          sha256: string
+        }
+        Update: {
+          byte_size?: number
+          created_at?: string
+          created_by?: string | null
+          data?: string
+          id?: string
+          mime_type?: string
+          organization_id?: string
+          sha256?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promo_assets_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "promo_assets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_outbox: {
         Row: {
           attempts: number
@@ -2723,6 +2771,179 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_raffle_summary"
             referencedColumns: ["raffle_id", "organization_id"]
+          },
+        ]
+      }
+      raffle_promo_selections: {
+        Row: {
+          activated_at: string
+          activated_by: string | null
+          organization_id: string
+          raffle_id: string
+          version_id: string
+        }
+        Insert: {
+          activated_at?: string
+          activated_by?: string | null
+          organization_id: string
+          raffle_id: string
+          version_id: string
+        }
+        Update: {
+          activated_at?: string
+          activated_by?: string | null
+          organization_id?: string
+          raffle_id?: string
+          version_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "raffle_promo_selections_activated_by_fkey"
+            columns: ["activated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "raffle_promo_selections_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "raffles"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "raffle_promo_selections_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_raffle_summary"
+            referencedColumns: ["raffle_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "raffle_promo_selections_version_fk"
+            columns: ["version_id", "raffle_id"]
+            isOneToOne: false
+            referencedRelation: "raffle_promo_versions"
+            referencedColumns: ["id", "raffle_id"]
+          },
+        ]
+      }
+      raffle_promo_versions: {
+        Row: {
+          based_on_version_id: string | null
+          created_at: string
+          created_by: string | null
+          daily_asset_id: string | null
+          daily_label: string
+          id: string
+          kicker: string
+          layout: string
+          locked_at: string | null
+          main_asset_id: string | null
+          organization_id: string
+          raffle_id: string
+          request_key: string
+          updated_at: string
+          updated_by: string | null
+          version_number: number
+          weekly_asset_id: string | null
+          weekly_label: string
+        }
+        Insert: {
+          based_on_version_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          daily_asset_id?: string | null
+          daily_label: string
+          id?: string
+          kicker: string
+          layout?: string
+          locked_at?: string | null
+          main_asset_id?: string | null
+          organization_id: string
+          raffle_id: string
+          request_key: string
+          updated_at?: string
+          updated_by?: string | null
+          version_number: number
+          weekly_asset_id?: string | null
+          weekly_label: string
+        }
+        Update: {
+          based_on_version_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          daily_asset_id?: string | null
+          daily_label?: string
+          id?: string
+          kicker?: string
+          layout?: string
+          locked_at?: string | null
+          main_asset_id?: string | null
+          organization_id?: string
+          raffle_id?: string
+          request_key?: string
+          updated_at?: string
+          updated_by?: string | null
+          version_number?: number
+          weekly_asset_id?: string | null
+          weekly_label?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "raffle_promo_versions_based_on_fk"
+            columns: ["based_on_version_id", "raffle_id"]
+            isOneToOne: false
+            referencedRelation: "raffle_promo_versions"
+            referencedColumns: ["id", "raffle_id"]
+          },
+          {
+            foreignKeyName: "raffle_promo_versions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "raffle_promo_versions_daily_asset_fk"
+            columns: ["daily_asset_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "promo_assets"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "raffle_promo_versions_main_asset_fk"
+            columns: ["main_asset_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "promo_assets"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "raffle_promo_versions_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "raffles"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "raffle_promo_versions_raffle_org_fk"
+            columns: ["raffle_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "v_raffle_summary"
+            referencedColumns: ["raffle_id", "organization_id"]
+          },
+          {
+            foreignKeyName: "raffle_promo_versions_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "raffle_promo_versions_weekly_asset_fk"
+            columns: ["weekly_asset_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "promo_assets"
+            referencedColumns: ["id", "organization_id"]
           },
         ]
       }
@@ -5652,6 +5873,100 @@ export type Database = {
         Args: { p_limit?: number }
         Returns: number
       }
+      promo_client_tickets: {
+        Args: {
+          p_client: string
+          p_org: string
+          p_raffle: string
+          p_seller: string
+        }
+        Returns: {
+          daily_number: string
+          ordinal: number
+          ticket_id: string
+          total_count: number
+          weekly_number: string
+        }[]
+      }
+      promo_managed_raffle: {
+        Args: { p_raffle_id: string }
+        Returns: {
+          allow_seller_ticket_creation: boolean
+          closed_at: string | null
+          created_at: string
+          created_by: string
+          currency: string
+          description: string | null
+          end_date: string
+          first_group_digits: number
+          first_group_name: string
+          id: string
+          name: string
+          number_group_count: number
+          organization_id: string
+          prize_mode: Database["public"]["Enums"]["raffle_prize_mode"]
+          second_group_digits: number | null
+          second_group_name: string | null
+          short_code: string
+          start_date: string
+          status: Database["public"]["Enums"]["raffle_status"]
+          ticket_counter: number
+          ticket_price: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "raffles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      promo_managed_version: {
+        Args: { p_version_id: string }
+        Returns: {
+          based_on_version_id: string | null
+          created_at: string
+          created_by: string | null
+          daily_asset_id: string | null
+          daily_label: string
+          id: string
+          kicker: string
+          layout: string
+          locked_at: string | null
+          main_asset_id: string | null
+          organization_id: string
+          raffle_id: string
+          request_key: string
+          updated_at: string
+          updated_by: string | null
+          version_number: number
+          weekly_asset_id: string | null
+          weekly_label: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "raffle_promo_versions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      promo_raffle_categories: {
+        Args: { p_raffle_id: string }
+        Returns: {
+          daily_count: number
+          has_main: boolean
+          weekly_count: number
+        }[]
+      }
+      promo_render_payload: { Args: { p_version_id: string }; Returns: Json }
+      promo_require_editable_raffle: {
+        Args: { p_raffle: Database["public"]["Tables"]["raffles"]["Row"] }
+        Returns: undefined
+      }
+      promo_text_problem: {
+        Args: { p_field: string; p_value: string }
+        Returns: string
+      }
       public_catalog_membership: {
         Args: { p_slug: string }
         Returns: {
@@ -6515,6 +6830,20 @@ export type Database = {
           returned_count: number
         }[]
       }
+      seller_promo_client_raffles: {
+        Args: { p_client_id: string }
+        Returns: {
+          has_template: boolean
+          raffle_id: string
+          raffle_name: string
+          short_code: string
+          ticket_count: number
+        }[]
+      }
+      seller_promo_poster_input: {
+        Args: { p_client_id: string; p_raffle_id: string }
+        Returns: Json
+      }
       seller_settlement_account: {
         Args: { p_member_id?: string; p_raffle_id: string }
         Returns: {
@@ -6951,6 +7280,91 @@ export type Database = {
           p_tiers?: Json
         }
         Returns: string
+      }
+      staff_promo_activate_version: {
+        Args: { p_expected_active_id: string | null; p_version_id: string }
+        Returns: {
+          changed: boolean
+          version_id: string
+          version_number: number
+        }[]
+      }
+      staff_promo_clear_asset: {
+        Args: { p_slot: string; p_version_id: string }
+        Returns: undefined
+      }
+      staff_promo_create_version: {
+        Args: {
+          p_raffle_id: string
+          p_request_key: string
+          p_source_version_id: string | null
+        }
+        Returns: {
+          created: boolean
+          version_id: string
+          version_number: number
+        }[]
+      }
+      staff_promo_preview_input: {
+        Args: { p_version_id: string }
+        Returns: Json
+      }
+      staff_promo_raffle: {
+        Args: { p_raffle_id: string }
+        Returns: {
+          active_version_id: string | null
+          daily_prize_count: number
+          first_group_digits: number
+          first_group_name: string
+          has_main_prize: boolean
+          number_group_count: number
+          prize_mode: Database["public"]["Enums"]["raffle_prize_mode"]
+          raffle_id: string
+          raffle_name: string
+          second_group_digits: number | null
+          second_group_name: string | null
+          short_code: string
+          status: Database["public"]["Enums"]["raffle_status"]
+          weekly_prize_count: number
+        }[]
+      }
+      staff_promo_store_asset: {
+        Args: {
+          p_data_base64: string
+          p_mime_type: string
+          p_slot: string
+          p_version_id: string
+        }
+        Returns: string
+      }
+      staff_promo_update_texts: {
+        Args: {
+          p_daily_label: string
+          p_kicker: string
+          p_version_id: string
+          p_weekly_label: string
+        }
+        Returns: undefined
+      }
+      staff_promo_versions: {
+        Args: { p_raffle_id: string }
+        Returns: {
+          activated_at: string | null
+          based_on_version_number: number | null
+          created_at: string
+          daily_label: string
+          has_daily_asset: boolean
+          has_main_asset: boolean
+          has_weekly_asset: boolean
+          is_active: boolean
+          kicker: string
+          layout: string
+          locked_at: string | null
+          updated_at: string
+          version_id: string
+          version_number: number
+          weekly_label: string
+        }[]
       }
       staff_set_seller_agreement: {
         Args: {

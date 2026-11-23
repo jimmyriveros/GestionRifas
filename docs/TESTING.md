@@ -1704,6 +1704,23 @@ sembrada no pasa.
 **Lo que no se automatiza.** El ensayo de la `0085` con tráfico y sobre una copia de producción, y la medición del
 tiempo de respuesta del ingreso por celular (I-220).
 
+### 4.22 La boleta promocional (BR-Y33..BR-Y40; D-268, `0089`)
+
+| Archivo | Pruebas | Qué demuestra |
+|---|---|---|
+| `tests/db/promo-posters.test.ts` | **20**, PP-01..PP-20 | La capacidad solo del Dueño; Administrador, vendedores y el Dueño de otra organización no leen ni tocan nada; las tablas cerradas y ninguna función para `anon`; las frases de los textos iguales a las de la pantalla; crear idempotente, duplicar solo dentro de la rifa; las imágenes validadas, una por huella e inmutables; activar bloquea, deja una en uso, no toca otra rifa y rechaza a la segunda de dos activaciones simultáneas; las versiones anteriores conservan sus imágenes; las categorías de premios; el conjunto de un cliente, su orden, su total y lo que lo cambia; una rifa de un número con sus ceros; lo ajeno como inexistente; sin plantilla, sin boletas o con la rifa cerrada; ni dinero ni datos del cliente, y ninguna fila de negocio cambia; el portal apagado. **Comprobación inversa:** con el conjunto sin filtro de cliente y estado, sin la capacidad y sin la versión esperada, fallan **7** |
+| `tests/unit/promo-poster-image.test.tsx` | **22** | La matriz 1, 2, 3, 4, 5, 10 y 50 boletas con sus textos; dos y un número, con sus ceros; sin premios, una o dos categorías; sin imágenes; el título de la maqueta y ningún nombre admitido fuera del lienzo, con el peor caso de alto; ejemplo frente a real; la entrada sin dinero; dos PNG reales de 1080 × 1620 con `fetch` bloqueado |
+| `tests/unit/promo-poster-rules.test.ts` | **17** | Las reglas de los textos (con `btrim` de PostgreSQL), el resumen del conjunto, la lectura de lo que devuelve la base —una forma inesperada no se dibuja, un campo de más se descarta—, los UUID, las cantidades de ejemplo y el nombre del archivo |
+| `tests/unit/promo-poster-preview.test.tsx` | **3** | La vista previa pide la imagen una vez y descarga ese mismo archivo; un rechazo dice su motivo sin pintar nada; «Reintentar» vuelve a pedirla |
+| `tests/e2e/boleta-promocional.spec.ts` | **3**, escritorio, en serie | El Dueño: plantilla, texto inválido y válido, ilustración, archivo que no es imagen, vista previa con otra cantidad, descarga del ejemplo (`…-ejemplo-v1.png`, 1080 × 1620), activar con su confirmación, la versión bloqueada y duplicar. El vendedor: el afiche real de su cliente, su descarga **idéntica byte a byte** a la ruta, `private, no-store`, el cliente sin boletas y la huella del negocio sin cambios. Las rutas: sin sesión, vendedor ajeno, ids que no lo son, 409 con su frase, Dueño y Administrador rechazados, el Dueño de otra organización |
+| `tests/e2e/boleta-promocional-movil.spec.ts` | **3**, teléfono, en serie | La gestión del Dueño a 320 y 412 px y la ficha del vendedor a 320 px: sin desborde horizontal, la imagen dentro del ancho y dianas de 44 px |
+| `tests/e2e/boleta-promocional-helpers.ts` | — | Rifas, clientes y boletas propias con `pg`; los premios y la versión de la rifa de un número con la sesión del Dueño; la limpieza en una transacción con los disparadores apagados |
+
+**Para ejecutarlas** hace falta `npm run dev:local` (portal encendido) y la base sembrada. La evidencia visual se
+repite con `npx tsx build/boleta-promocional/evidencia.ts` (fuera de Git) sobre ese mismo servidor.
+
+**Lo que no se automatiza.** Un teléfono físico y un lector de pantalla real (I-223).
+
 ## 5. Pruebas unitarias clave
 
 | Módulo | Casos |

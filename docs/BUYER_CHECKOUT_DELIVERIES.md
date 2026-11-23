@@ -2,8 +2,8 @@
 
 Fecha: 2026-11-23, America/Bogota.
 
-Estado: **plan acordado. Entrega 1 implementada y probada SOLO EN LOCAL (2026-11-23, D-267, `0088`); las
-entregas 2 y 3, pendientes**.
+Estado: **plan acordado. Entregas 1 y 2 implementadas y probadas SOLO EN LOCAL (2026-11-23: D-267 con la `0088` y
+D-268 con la `0089`); la Entrega 3, pendiente**.
 Este documento conserva el alcance entre sesiones de Claude Code y ChatGPT/Codex.
 No sustituye MASTER_SPEC, BUSINESS_RULES, DECISIONS ni HANDOFF. Al implementar,
 las reglas y decisiones definitivas se registran en sus documentos propietarios.
@@ -209,7 +209,13 @@ producción y cierre automático de I-219/I-220.
 
 ## 5. Entrega 2 — plantilla promocional funcional y editable
 
-Estado: pendiente; necesita una sesión e instrucción propias después de revisar Entrega 1.
+> **Implementada el 2026-11-23, solo en local** (D-268, migración `0089`, BR-Y33..BR-Y40). Resultado, decisiones y
+> pruebas: [DECISIONS D-268](DECISIONS.md), [TEST_RESULTS «D-268»](TEST_RESULTS.md) y [HANDOFF §1.a](HANDOFF.md).
+> **La imagen real la prepara el vendedor del cliente**, no el Dueño: el personal no ve la cartera (D-198, Decisión 1
+> de D-268). El Dueño gestiona la plantilla y la previsualiza con datos de ejemplo. Lo que queda fuera, en I-223. Sin
+> push, despliegue ni producción.
+
+Estado original: pendiente; necesitaba una sesión e instrucción propias después de revisar Entrega 1.
 
 - Convertir la maqueta aprobada en composición reutilizable, separando arte, contenido de rifa
   y datos variables. Conservar el motor existente de imágenes donde sea viable.
@@ -255,7 +261,7 @@ Estado: pendiente; necesita una sesión e instrucción propias después de revis
 | Entrega | Estado actual | Evidencia de cierre |
 |---|---|---|
 | 1. Cuentas de pago | **Implementada y probada solo en local** (2026-11-23, D-267, `0088`); sin publicar | [TEST_RESULTS «D-267»](TEST_RESULTS.md): `verify`, `test:db`, BP-01..BP-16, unitarias y E2E; pendientes en HANDOFF §1.a |
-| 2. Plantilla | Maqueta aprobada, pendiente de implementación | Pendiente |
+| 2. Plantilla | **Implementada y probada solo en local** (2026-11-23, D-268, `0089`); sin publicar | [TEST_RESULTS «D-268»](TEST_RESULTS.md): `verify`, `test:db`, PP-01..PP-20, unitarias, E2E y la comparación con la maqueta; pendientes en HANDOFF §1.a e I-223 |
 | 3. Compartir | Recorrido definido, pendiente de implementación | Pendiente |
 
 Cada sesión empieza leyendo este plan, HANDOFF, PHASE_STATUS, Git y el informe anterior.
@@ -288,3 +294,6 @@ procedimiento del repositorio y resolver los pendientes aplicables, incluido I-2
 - 2026-11-23, más tarde: **Entrega 1 implementada solo en local** por Claude (D-267, `0088`, BR-Y31, BR-Y32),
   con sus pruebas y documentos; commit local sin push. Las entregas 2 y 3 siguen pendientes y necesitan su sesión.
   No se verificó en un teléfono físico ni con un lector de pantalla real.
+- 2026-11-23, después: **Entrega 2 implementada solo en local** por Claude (D-268, `0089`, BR-Y33..BR-Y40): plantilla
+  versionada por rifa, gestión del Dueño con vista previa de ejemplo y afiche real preparado por el vendedor del
+  cliente. Commit local sin push. La Entrega 3 sigue pendiente y necesita su sesión.

@@ -652,6 +652,12 @@ solicitud enseña **«Cómo pagar»**: las cuentas activas del vendedor, con un 
 mientras la solicitud invita a pagar. El pago se sigue haciendo **fuera de Rifas** y lo sigue confirmando el vendedor;
 copiar un dato o escribirle no registra nada.
 
+Desde el 2026-11-23, más tarde (D-268, migración `0089`, BR-Y33..BR-Y40, también solo en local), cada rifa tiene su
+**boleta promocional**: la imagen con los números de un cliente. El Dueño elige la plantilla, la duplica, cambia sus
+textos e imágenes, la previsualiza con datos de ejemplo y activa una versión; el vendedor prepara y descarga la imagen
+real de cada cliente suyo desde su ficha. Sin precios ni pagos, y sin enviar nada: compartirla con el cliente es la
+Entrega 3 de `BUYER_CHECKOUT_DELIVERIES.md`.
+
 ---
 
 ## 11. Verificación lógica obligatoria (Fase 0)

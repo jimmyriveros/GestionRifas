@@ -19863,3 +19863,94 @@ fallido selecciona el dato. Sin cambios de base.
 **Lo que no se comprobó:** producción —el portal sigue apagado allí (I-219)—; un teléfono físico (se comprobó en un
 navegador emulado a 320 px y en un Pixel 7 emulado); un lector de pantalla real (se comprobaron los nombres accesibles
 de los botones, el foco visible con el teclado y el texto de cada región `status`).
+`
+`
+`---
+`
+`## D-268 — La boleta promocional (Entrega 2), solo en local (2026-11-23)
+`
+`Encargo del dueño: la Entrega 2 de `BUYER_CHECKOUT_DELIVERIES.md` §5. Migración **`0089`**. **Producción, sin tocar
+`ni leer**; sin push ni despliegue. Antes de tocar la base local: Docker arrancado, ningún `next dev` escuchando; los
+`datos de revisión del dueño —en la `0088`, con 125 boletas, 4 rifas, 3 cuentas de comprador, 3 solicitudes y 9
+`usuarios de Auth— respaldados con `pg_dump -Fc --data-only -n public -n auth --exclude-table=auth.schema_migrations`
+`como `supabase_admin` en `build/boleta-promocional/respaldo-revision-local/` (fuera de Git; SHA-256 `7321f62b…`), con
+`el recuento exacto de las **38 tablas con filas** y el índice del volcado (74 tablas).
+`
+`### a. Restaurabilidad del respaldo, comprobada antes de reiniciar nada
+`
+`| Paso | Resultado |
+`|---|---|
+`| Base aparte `revcheck` (`template0`) con el esquema de `postgres` (`pg_dump --schema-only`) | 15 errores, **todos de `pg_cron`** (14 al programar y «can only create extension in database postgres»), como en D-267 |
+`| `pg_restore --data-only --disable-triggers` del respaldo en `revcheck` | ✅ sin errores |
+`| Recuento de las tablas con filas en `revcheck` frente a la base de revisión | ✅ **0 diferencias** (38 tablas); `revcheck` borrada |
+`
+`### b. Línea base, antes de escribir código
+`
+`| Comando | Resultado |
+`|---|---|
+`| `npm run db:reset && npm run seed:local` | ✅ hasta la `0088` |
+`| `npm run test:db` | ✅ **69/69 archivos, 1.718 + 1 omitida** (251 s) |
+`| `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre (`DataTable.tsx`, `BulkTicketCreator.tsx`); **119 archivos, 2.372 unitarias**; `next build` compilado |
+`
+`### c. Desarrollo: errores encontrados y corregidos
+`
+`| Comando o paso | Resultado | Errores y corrección |
+`|---|---|---|
+`| `npx supabase migration up --local` y prueba de humo en SQL con las identidades del Dueño y del Administrador | ✅ | Idempotencia, una sola activación y cero filas para el Administrador |
+`| Primera revisión del contrato | — | **Mío:** `staff_promo_update_version` recibía los ids de las imágenes, que la pantalla no conoce. Se partió en `staff_promo_update_texts` y `staff_promo_clear_asset` (aún sin commit: `db:reset` y otra vez la `0089` desde cero) |
+`| `mapPgError` y los códigos de error | — | **Mío:** «no encontrado» con `no_data_found` y la versión esperada con `serialization_failure` acababan en el mensaje genérico. Pasaron a `P0001`, que sí llega tal cual |
+`| `npx tsc --noEmit` | ❌ → ✅ | **Mío, tres:** el estrechamiento del resultado del vendedor en la ruta, un tamaño de reserva `undefined` en el título y el tipo del `sharp` importado dinámicamente |
+`| Composición contra la maqueta (`build/boleta-promocional/render-samples.tsx`, sin base) | ⚠️ → ✅ | **Real, tres:** el resplandor de una caja que se salía del lienzo dejaba **un borde rectangular** —Satori dibuja mal ese degradado—; el confeti tocaba la primera letra de un título largo; el arco de luz salía como un círculo entero. Resplandores elípticos y dentro del lienzo, confeti solo en los bordes del escenario y el arco centrado al 85 % del escenario, que lo recorta. Una sola categoría, centrada |
+`| `/owner/raffles/[id]/promo` en el navegador | ❌ 500 → ✅ | **Real:** un Server Component le pasaba un componente de icono a uno de cliente. Ahora recibe su nombre |
+`| `tests/db/promo-posters.test.ts` | ❌ 16/20 → ✅ **20/20** | **De la prueba, tres:** el tipo del estado en el ayudante de boletas (`inconsistent types deduced for parameter $7`); una rifa de una ejecución anterior se quedó porque una rifa activa crea filas de `seller_commissions` que la limpieza no borraba (y en modo réplica dejaba dos huérfanas, borradas a mano); la limpieza de los premios, copiada de `raffle-prizes.test.ts` |
+`| **Comprobación inversa de la base** (`build/boleta-promocional/inversa.mjs`): el conjunto sin filtro de cliente ni de estado, la activación sin la versión esperada y la gestión sin la capacidad; luego las tres funciones de la migración de vuelta | ❌ **7 fallan** —PP-03, PP-10, PP-12, PP-14, PP-15, PP-16 y PP-18— → ✅ **20/20** con las de verdad | — |
+`| `tests/db/catalog.test.ts`, `raffle-prizes.test.ts` y `prize-function-privileges.test.ts` con las listas ampliadas | ✅ **132/132** | — |
+`| `tests/unit/promo-poster-image.test.tsx` | ❌ 21/22 → ✅ **22/22** | **De la prueba:** «CADA SÁBADO» se parte en dos líneas en una tarjeta de media fila, como debe |
+`| `tests/unit/promo-poster-rules.test.ts` y `promo-poster-preview.test.tsx` | ✅ **17/17** y **3/3** | — |
+`| `tests/e2e/boleta-promocional.spec.ts` | ❌ → ✅ **3/3** | **De la prueba, tres:** una rifa configurable **nace en borrador** (0058) y se activa con sus premios; «En uso» aparecía en la insignia y en «En uso desde…»; sin sesión, el proxy **redirige al login (307)** antes de llegar a la ruta —igual que la imagen semanal—, y la petición lo seguía hasta un 200 del login: ahora no sigue redirecciones |
+`| Una dirección con un id que no es UUID | ⚠️ → ✅ | **Real:** daba un error de la consulta. `isUuid` antes de preguntar a la base: 404, comprobado en la E2E |
+`| `tests/e2e/boleta-promocional-movil.spec.ts` | ✅ **3/3** | — |
+`| Textos con la lista de `UX_COPY_GUIDELINES` §14 | ⚠️ → ✅ | **Real:** la descripción decía «tus clientes» al Dueño, que no tiene clientes: «los clientes» |
+`| Prettier sobre lo tocado | ✅ con `--end-of-line auto` | Formateados los archivos nuevos y las líneas cambiadas de `WeeklyResultsImage.tsx` (en `HEAD` ya cumplía) |
+`
+`### d. Evidencia visual (`build/boleta-promocional/evidencia/`, fuera de Git)
+`
+``npx tsx build/boleta-promocional/evidencia.ts`, con `dev:local`, recorre la aplicación de verdad: el Dueño crea la
+`versión, sube la ilustración y las imágenes de las tarjetas —**recortes de la maqueta, solo para comparar; no quedan
+`en el producto**—, la activa y descarga el ejemplo; el vendedor descarga el afiche real de dos clientes. Datos propios,
+`borrados al terminar.
+`
+`| Archivo | Qué enseña |
+`|---|---|
+`| `comparacion-maqueta-vs-real-5-boletas-dos-numeros.png` | La maqueta y el PNG descargado por el vendedor, a 390 px de ancho cada uno: la misma jerarquía; **tres filas completas, los seis números**, «3 de tus 5 boletas», «Tienes 2 boletas más.» y el aviso del portal; sin «Maqueta · Datos de ejemplo» |
+`| `comparacion-maqueta-vs-real-1-boleta-un-numero.png` | Una boleta de una rifa de **un** número (`007`), una sola columna a todo el ancho, sin aviso; sin premios configurados, sin «Premio mayor» ni tarjetas, con el emblema neutro |
+`| `descarga-ejemplo-5.png` | La descarga del Dueño: «DATOS DE EJEMPLO» arriba y abajo |
+`| `editor-320.png`, `editor-412.png`, `editor-1280.png` | El editor a 320 y 412 px —una columna— y en escritorio —la vista previa al lado— |
+`| `gestion-320-vacia.png`, `gestion-320.png`, `gestion-1280.png` | La gestión vacía y con la versión en uso |
+`| `vendedor-ficha-320.png` | La ficha del cliente a 320 px con la boleta abierta |
+`| `muestra-5-dos-numeros.png`, `real-*.png` | Composiciones sin base: con y sin imágenes, una categoría, un nombre de 106 caracteres con 50 boletas |
+`
+`Navegador **emulado** (Chromium de Playwright), no un teléfono físico. A la vista: el título «KIA 2027» de la
+`aplicación es algo más pequeño que el de la maqueta —se mide para no salirse—, y la ilustración de prueba, recortada
+`con fondo, se ve como un rectángulo; con un PNG de fondo transparente no pasa (I-223).
+`
+`### e. Verificaciones del repositorio
+`
+`| Comando | Resultado | Errores y corrección |
+`|---|---|---|
+`| `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; **122 archivos, 2.414 unitarias**; `next build` compilado con `/api/promo-poster/client` y `/preview` | — |
+`| `npm run test:db` sobre `db:reset` + `seed:local` | ✅ **70/70 archivos, 1.738 + 1 omitida** (268 s) | — |
+| `npm run verify` sobre el árbol final, antes del commit | ❌ → ✅ **2.414**, `next build` compilado | **Mío:** una copia de `next.config.ts` guardada en `build/` para comparar entraba en el chequeo de tipos (`tsconfig` incluye `**/*.ts`); borrada |
+| `npx playwright test` —E2E completa sobre `db:reset` + `seed:local`, con `dev:local` recién arrancado; 1,1 h— | ⚠️ **1.113/1.117** | Cuatro fallos, cada uno investigado en la tabla siguiente. Las **6** de la boleta promocional, en verde |
+
+| Fallo de la E2E completa | Qué es | Evidencia |
+|---|---|---|
+| `back-navigation.spec.ts:25` | **I-075**: agota los 60 s del `waitForURL` a `/owner/tickets/[id]` | Aislada, con el servidor caliente: **3/4** dos veces; tras reiniciar el servidor, en el archivo entero cayó `:127` con la misma firma (1,0 min). Ninguna de esas pantallas carga nada de esta entrega |
+| `pausa-publicacion.spec.ts:185` | **Esperado**: comprueba que la última migración de `HEAD` es la de la base, y la `0089` todavía no estaba en un commit (como en D-267) | Se repite después del commit (ver el informe de entrega) |
+| `ventas-por-fecha.spec.ts:163` | **I-090**: depende de las ventas de hoy que acumula la suite | Aislada **después** de la completa: 0/3, su firma; su archivo entero tras `db:reset` + `seed:local`: ✅ **18/18** |
+| `catalogo-publico-movil.spec.ts:103` | **I-106**: el buscador público no llega a `?q=0` en 15 s | **Anterior y ajena:** la ruta del catálogo no importa ningún módulo que cambie esta entrega, y con el `next.config.ts` de `HEAD` —el único cambio global— y el servidor reiniciado la prueba sola, `--repeat-each 8`, falló **3/8** (con el de esta entrega, **5/8**). El archivo entero, como lo mide I-106: con el de `HEAD` **30/30**, con el de esta entrega **29/30** con la misma firma |
+
+**Lo que no se comprobó:** producción —el portal sigue apagado allí (I-219)—; un teléfono físico (navegador emulado a
+320, 412 y 1280 px); un lector de pantalla real (se comprobaron los nombres accesibles, `aria-pressed`, `aria-busy` y el
+`status` de la carga). Después del commit quedan dos pasos que este documento no puede citar: `pausa-publicacion` con la
+`0089` en `HEAD` y la devolución de los datos de revisión del dueño; sus resultados van en el informe de entrega.

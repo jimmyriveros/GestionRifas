@@ -575,6 +575,18 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Guardar la foto de una cuenta que quedó en $0 | **Cerrar cuenta**; hecha, **Cerrada**; a punto de hacerse, **Por cerrar** (D-241) | Liquidar, saldar, finalizar. **No es cerrar la rifa**, y se dice: «Cerrar una cuenta no cierra la rifa.» |
 | Que una cuenta cerrada ya no tiene las mismas cifras | **Cambió después del cierre**; el aviso, «Esta cuenta cambió después del cierre del …», con **Al cerrar** y **Ahora** (D-241) | Descuadrada, alterada, reabierta |
 
+| La imagen con los números de un cliente que el vendedor le manda (D-268) | **Boleta promocional** | Afiche, póster, flyer, banner, tarjeta, «boleta» a secas —la boleta es la que se vende— |
+| El diseño fijo del que nace (D-268) | **Plantilla**; la primera, **«Boleta morada»** | Tema, molde, formato, layout |
+| Cada guardado de la boleta promocional de una rifa (D-268) | **Versión**: «Versión 3», siempre junto a «Boleta promocional», como la lista general (D-237) | Revisión, edición, copia |
+| La versión que se usa para preparar las imágenes | **En uso** (insignia) y «La versión 3 quedó en uso.» | **Activa**, que es lo que dice una cuenta de persona (BR-E14); vigente, publicada, actual |
+| Una versión que se usó y ya no está en uso | **Usada antes** | Archivada, vieja, inactiva |
+| Ponerla en uso | **Activar**; el diálogo, «Activar la versión 3» y su botón «Activar versión» | Publicar, aplicar, usar |
+| Crear otra copiando una | **Duplicar**; la nueva dice «Copia de la versión 2» | Clonar, copiar, guardar como |
+| Los números inventados de la vista previa del Dueño | **Datos de ejemplo**, también dentro de la imagen: «DATOS DE EJEMPLO» | Maqueta, demo, prueba, ficticio |
+| Guardar la imagen en el dispositivo | **Descargar imagen**; la del Dueño, **Descargar ejemplo** | Exportar, bajar, enviar, compartir —compartir es la Entrega 3— |
+| Las tres imágenes que sube el Dueño | **Ilustración del premio mayor**, **Imagen de los premios diarios** e **Imagen de los premios semanales** | Recurso, asset, arte, foto del premio |
+| Dentro de la imagen, las boletas del cliente | **«Tus números»**; con más de tres, «3 de tus 5 boletas» y «Tienes 2 boletas más.» | Tus boletas compradas, tus jugadas |
+
 **«Rebaja», no «descuento» (D-099).** Un vendedor puede vender una boleta más barata, y en pantalla
 eso se llama **rebajar**: «Puedes rebajarlo hasta $60.000», «rebaja de $20.000». *Descuento* se evita
 porque en una rifa suena a promoción del negocio —algo que la empresa ofrece a todo el mundo— y esto
@@ -1988,6 +2000,27 @@ existe en local y con el portal encendido (BR-Y30); estas son sus reglas propias
   anuncio dice cuántas quedan y el total: «Quitaste la boleta 0102 / 2002. Queda 1 boleta, $120.000 en total.». Con
   el carrito vacío no hay «Crear cuenta y continuar»: no se ofrece seguir con nada.
 
+**La boleta promocional dice lo que tiene la rifa y lo que tiene el cliente, nada más** (D-268, BR-Y35..BR-Y39). Es una
+imagen que lee el cliente, así que valen sus reglas:
+
+* **Nada de dinero ni de estado de pago.** Ni precio, ni abonos, ni saldo, ni «pagada». El cliente lo ve en su portal, y
+  la imagen se lo dice con la frase aprobada: «Consulta todas tus boletas en tu portal. El enlace está en el mensaje.».
+* **Lo que la rifa no tiene, no se anuncia.** «PREMIO MAYOR» y las tarjetas de premios diarios y semanales solo salen si
+  la rifa tiene esos premios configurados; sin imagen, un dibujo neutro. Ningún texto ni dibujo promete un premio.
+* **«Tienes 1 boleta más.»** en singular, y con tres boletas o menos ningún aviso: contar lo que falta solo cuando falta.
+* **«Datos de ejemplo» se dice en la pantalla Y dentro de la imagen**, arriba y abajo, también en lo que se descarga.
+  Una imagen de ejemplo que saliera sin marca podría reenviarse como si fuera de un cliente.
+* **El Dueño lee qué se verá antes de escribir.** Bajo cada texto, «Se muestra: la rifa tiene 1 premio diario.» o «No se
+  muestra: la rifa no tiene premios semanales.»: es lo único que la pantalla no enseña, y evita escribir un título que
+  nadie verá.
+* **Dónde está la imagen real se dice una vez, arriba**: «La imagen con las boletas de cada cliente la prepara su
+  vendedor desde la ficha del cliente, con la versión en uso.» El personal no ve clientes (D-198), y sin esa frase
+  buscaría la imagen real en su pantalla.
+* **Activar dice lo que pasa y lo que no.** «Las próximas imágenes se prepararán con esta versión. Las que ya se
+  descargaron no cambian, y esta versión ya no se podrá editar: para cambiarla, la duplicas.»
+* **Descargar no es enviar.** Bajo el botón del vendedor: «Descargar no envía nada: guarda la imagen en este
+  dispositivo.» (la familia de BR-S14).
+
 ## Anexo B — Dónde vive cada texto
 
 | Tipo de texto | Dónde se escribe |
@@ -2186,6 +2219,10 @@ existe en local y con el portal encendido (BR-Y30); estas son sus reglas propias
 | El correo que confirma la cuenta de un comprador —«Confirma tu correo de Rifas», «Confirmar mi correo»— | `supabase/templates/confirmation.html`; el asunto, en `supabase/config.toml`. **En producción vive en el panel de Supabase** y no está puesto: el portal no se habilita allí (I-219) |
 | Los mensajes de «Eliminar» cuando una boleta tiene historia del catálogo | `src/lib/errors.ts` (`CONSTRAINT_MESSAGES`, por `buyer_request_lines_ticket_org_fk` y `buyer_purchases_ticket_org_fk`) |
 
+| Todos los textos de la boleta promocional: la gestión del Dueño, el editor, la vista previa, la sección del vendedor, las respuestas de las dos rutas y lo que se escribe dentro de la imagen | `src/features/promo-posters/copy.ts` (`PROMO_STAFF_COPY`, `PROMO_SELLER_COPY`, `PROMO_PREVIEW_COPY`, `PROMO_API_COPY` y `PROMO_IMAGE_COPY`), **todos juntos** (D-268) |
+| Las frases que rechazan un texto de la boleta promocional | `src/features/promo-posters/rules.ts` (`PROMO_TEXT_MESSAGES`). **Viven también en SQL**, en `promo_text_problem` de la `0089`, y una prueba de base las compara (PP-05) |
+| Lo que responde la base al crear, editar, subir o activar una versión | Los `raise` de la `0089`: «No encontramos esta rifa.», «Esta versión ya se usó y no se cambia. Duplícala para hacer cambios.», «La boleta promocional de esta rifa cambió mientras la revisabas. Vuelve a cargar la página.», «No pudimos leer la imagen. Elige un archivo PNG o JPG.» |
+
 Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extrae.
 
 ## Anexo C — Contradicciones detectadas y cómo se resuelven
@@ -2216,6 +2253,8 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | «Devolver» termina un apartado (D-257) y el vendedor también «devuelve» una boleta de una solicitud | Se escribe entero, **«Devolver al catálogo»**: dice a dónde va. No se cruza con **liberar**, que deshace una venta |
 | El Anexo A reserva **vigente** para un premio, y el filtro de «Mis boletas» del comprador decía «Vigentes» | Se dijo **«Las que tienes»** y **«Las que ya no son tuyas»**; desde D-265, por encargo del dueño, **«Mis boletas actuales»** e **«Historial de boletas»**. «Vigente» sigue fuera, y la insignia sigue siendo **«Ya no es tuya»** |
 | El filtro de «Mis solicitudes» dice **«Finalizadas»** y la insignia de esas solicitudes, **«Atendida»** (D-265) | Las dos se quedan: «Finalizadas» nombra el **grupo** del filtro y «Atendida» el **estado** de cada solicitud, que no cambia. Si algún día se unifican, se cambian las dos a la vez |
+| La versión en uso de la boleta promocional podría llamarse «activa», y «Activo» es el estado de una cuenta de persona (BR-E14) | Se dice **«En uso»** en la insignia y en los avisos; el verbo sigue siendo **Activar**, que no se confunde porque va con su objeto: «Activar la versión 3» (D-268) |
+| «Versión» es, a secas, el código nuevo de un despliegue (Anexo A) | Como la lista general (D-237), se escribe **siempre junto a «Boleta promocional»** o con su número dentro de esa pantalla; el aviso de actualización de la aplicación sigue siendo el único que dice «versión» a secas |
 | El Anexo A llama **«Teléfono»** al campo del número de Nequi o Daviplata, y el encargo de D-267 pide **«Copiar celular»** | En el portal del comprador la palabra es **Celular** —la de su registro y su ingreso (BR-Y03)— y así se dice en «Cómo pagar»; el formulario del vendedor sigue diciendo «Teléfono». Si algún día se unifican, se cambian las dos a la vez |
 
 ## Anexo D — Estado de aplicación

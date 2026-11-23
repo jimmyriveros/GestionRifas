@@ -165,13 +165,30 @@ export function raffleNameForImage(name: string, metrics: FontMetrics): string {
 
 export type RaffleNameLayout = { fontSize: number; lines: string[][] }
 
+/**
+ * Cómo se reparte un texto: el ancho de una línea, los tamaños a probar (de
+ * mayor a menor) y cuántas líneas admite cada uno. Sin opciones son los del
+ * nombre de la rifa en «Resultados de la semana»; la boleta promocional
+ * (D-268) pasa los suyos y mide con las MISMAS funciones.
+ */
+export type FitTextOptions = {
+  maxWidth?: number
+  sizes?: readonly number[]
+  maxLines?: (fontSize: number) => number
+}
+
 /** Parte una palabra que no cabe ni sola en una línea. Solo pasa con nombres absurdos, pero no se corta nada. */
-function splitWord(word: string, fontSize: number, metrics: FontMetrics): string[] {
-  if (textWidth(word, fontSize, metrics) <= RAFFLE_NAME_MAX_WIDTH) return [word]
+function splitWord(
+  word: string,
+  fontSize: number,
+  metrics: FontMetrics,
+  maxWidth: number = RAFFLE_NAME_MAX_WIDTH,
+): string[] {
+  if (textWidth(word, fontSize, metrics) <= maxWidth) return [word]
   const pieces: string[] = []
   let piece = ''
   for (const char of word) {
-    if (piece !== '' && textWidth(piece + char, fontSize, metrics) > RAFFLE_NAME_MAX_WIDTH) {
+    if (piece !== '' && textWidth(piece + char, fontSize, metrics) > maxWidth) {
       pieces.push(piece)
       piece = char
     } else {
@@ -187,15 +204,16 @@ function wrapRaffleName(
   words: readonly string[],
   fontSize: number,
   metrics: FontMetrics,
+  maxWidth: number = RAFFLE_NAME_MAX_WIDTH,
 ): string[][] {
   const space = metrics.advance(' ') * fontSize
   const lines: string[][] = []
   let line: string[] = []
   let lineWidth = 0
-  for (const word of words.flatMap((item) => splitWord(item, fontSize, metrics))) {
+  for (const word of words.flatMap((item) => splitWord(item, fontSize, metrics, maxWidth))) {
     const wordWidth = textWidth(word, fontSize, metrics)
     const widthWithWord = line.length === 0 ? wordWidth : lineWidth + space + wordWidth
-    if (line.length > 0 && widthWithWord > RAFFLE_NAME_MAX_WIDTH) {
+    if (line.length > 0 && widthWithWord > maxWidth) {
       lines.push(line)
       line = [word]
       lineWidth = wordWidth
@@ -215,12 +233,19 @@ function wrapRaffleName(
  * Satori partir el texto: así lo que se mide es exactamente lo que se dibuja, y
  * una prueba puede demostrar que ningún nombre admitido se sale del lienzo.
  */
-export function fitRaffleName(name: string, metrics: FontMetrics): RaffleNameLayout {
+export function fitRaffleName(
+  name: string,
+  metrics: FontMetrics,
+  options: FitTextOptions = {},
+): RaffleNameLayout {
+  const maxWidth = options.maxWidth ?? RAFFLE_NAME_MAX_WIDTH
+  const sizes = options.sizes ?? RAFFLE_NAME_SIZES
+  const maxLines = options.maxLines ?? raffleNameMaxLines
   const words = name.split(' ').filter((word) => word !== '')
-  let layout: RaffleNameLayout = { fontSize: RAFFLE_NAME_SIZES[0], lines: [words] }
-  for (const fontSize of RAFFLE_NAME_SIZES) {
-    layout = { fontSize, lines: wrapRaffleName(words, fontSize, metrics) }
-    if (layout.lines.length <= raffleNameMaxLines(fontSize)) return layout
+  let layout: RaffleNameLayout = { fontSize: sizes[0] ?? RAFFLE_NAME_SIZES[0], lines: [words] }
+  for (const fontSize of sizes) {
+    layout = { fontSize, lines: wrapRaffleName(words, fontSize, metrics, maxWidth) }
+    if (layout.lines.length <= maxLines(fontSize)) return layout
   }
   return layout
 }
@@ -230,7 +255,12 @@ export function fitRaffleName(name: string, metrics: FontMetrics): RaffleNameLay
  * Satori recorre el árbol y no ejecuta React.
  * ------------------------------------------------------------------------- */
 
-function svgIcon(node: LucideIconNode, size: number, color: string, strokeWidth = 2): ReactElement {
+export function svgIcon(
+  node: LucideIconNode,
+  size: number,
+  color: string,
+  strokeWidth = 2,
+): ReactElement {
   return createElement(
     'svg',
     {
@@ -249,8 +279,8 @@ function svgIcon(node: LucideIconNode, size: number, color: string, strokeWidth 
   )
 }
 
-/** Texto rellenado con un degradado vertical. */
-function gradientText(top: string, bottom: string): CSSProperties {
+/** Texto rellenado con un degradado vertical. La boleta promocional (D-268) lo reutiliza. */
+export function gradientText(top: string, bottom: string): CSSProperties {
   return {
     backgroundImage: `linear-gradient(180deg, ${top} 0%, ${bottom} 100%)`,
     backgroundClip: 'text',

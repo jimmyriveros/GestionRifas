@@ -36,12 +36,17 @@ import type { AppRole } from '@/lib/constants'
  *   * `raffles.holds.manage`    — la duracion y el cupo de los apartados de una
  *     rifa (D-257, BR-I27). SOLO el Dueño por defecto: el encargo pidio no
  *     ampliarla a otros roles por conveniencia.
+ *   * `raffles.promo.manage`    — la boleta promocional de una rifa: crear,
+ *     duplicar, editar y activar sus versiones (D-268, BR-Y33). SOLO el Dueño
+ *     por defecto, como la anterior: el encargo la pide para el y delimita los
+ *     permisos antes de abrirla a otros roles.
  */
 export const APP_CAPABILITIES = [
   'raffles.prizes.manage',
   'sellers.earnings.manage',
   'settlements.manage',
   'raffles.holds.manage',
+  'raffles.promo.manage',
 ] as const
 
 export type AppCapability = (typeof APP_CAPABILITIES)[number]
@@ -52,8 +57,8 @@ export type AppCapability = (typeof APP_CAPABILITIES)[number]
  *   * el Dueno tiene TODAS las capacidades del catalogo;
  *   * el Administrador recibe las tres primeras, mientras no exista el modulo
  *     de permisos: ya configuraba premios y ya daba de alta vendedores, y el
- *     dueño pidio que tambien reciba el dinero de los vendedores (D-241). La de
- *     los apartados NO (D-257);
+ *     dueño pidio que tambien reciba el dinero de los vendedores (D-241). Ni la
+ *     de los apartados (D-257) ni la de la boleta promocional (D-268);
  *   * el Vendedor no tiene ninguna.
  */
 export const ROLE_DEFAULT_CAPABILITIES: Record<AppRole, readonly AppCapability[]> = {

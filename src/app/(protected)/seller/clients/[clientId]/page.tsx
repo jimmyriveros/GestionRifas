@@ -15,9 +15,11 @@ import { ClientPaymentsHistory } from '@/features/payments/components/ClientPaym
 import { CLIENT_PAYMENT_SORT_COLUMNS, listClientPayments } from '@/features/payments/queries'
 import { paymentNewHref } from '@/features/payments/return-to'
 import { ClientPrizeSummary } from '@/features/prize-awards/components/ClientPrizeSummary'
+import { ClientPromoPosterSection } from '@/features/promo-posters/components/ClientPromoPosterSection'
 import { readClientPrizeTotals } from '@/features/prize-awards/queries'
 import { ClientTicketsList } from '@/features/tickets/components/ClientTicketsList'
 import { listTickets } from '@/features/tickets/queries'
+import { buyerPortalEnabled } from '@/lib/buyer-portal'
 import { parseListSort } from '@/lib/list-sort'
 
 /** La seccion del historial: ahi trae la vista su paginacion (I-156). */
@@ -168,6 +170,12 @@ export default async function SellerClientDetailPage({
           />
         )}
       </TableSection>
+
+      {/* D-268: la imagen con sus boletas de cada rifa. Solo con el portal del
+          comprador encendido, porque la imagen remite a el. */}
+      {buyerPortalEnabled() ? (
+        <ClientPromoPosterSection clientId={client.id} clientName={client.name} />
+      ) : null}
 
       <TableSection
         id={PAYMENTS_SECTION_ID}

@@ -1,6 +1,6 @@
 # SEGURIDAD
 
-- **Versión:** 2.46 · **Estado:** implementado · **Actualizado:** 2026-11-23 (§4.30: «Cómo pagar» lee las cuentas
+- **Versión:** 2.47 · **Estado:** implementado · **Actualizado:** 2026-11-23, más tarde (**§4.31 y §5.3.b nuevas**: la boleta promocional —capacidad `raffles.promo.manage`, tres tablas solo por funciones, imágenes re-codificadas, afiche real solo del vendedor del cliente y dos rutas con caché privada—, D-268, `0089`, **solo en local**). Antes, ese mismo día (§4.30: «Cómo pagar» lee las cuentas
   del vendedor por la solicitud del comprador, sin abrir la tabla y sin la etiqueta privada, D-267, `0088`, **solo en
   local**). Antes, 2026-11-05 (§4.30: el correo de otra persona y un
   correo, una cuenta de comprador, D-265, **solo en local**). Antes, 2026-10-26 (**§4.30 nueva**: el **portal del
@@ -1690,6 +1690,21 @@ pasa por funciones que la autorizan dentro; las tablas no tienen ni una polític
 | Leer las cuentas de cobro de un vendedor ajeno, o su etiqueta privada (D-267) | `seller_payment_accounts` **sigue con su única política** (`seller_id = current_profile_id()`): un comprador no lee ni una fila. «Cómo pagar» usa `buyer_request_payment_accounts(p_request_id)` (`0088`), que **no recibe vendedor, organización ni cuenta**: los saca de una solicitud que tiene que ser del comprador de la sesión, y una ajena o inexistente responde con cero filas, como una sin cuentas. Devuelve solo las activas y sin `id`, `label` ni fechas —no basta con no pintarlas: no viajan—. Sin clave de servicio ni caché compartida: la lee el Server Component del detalle con la sesión del comprador. Probado con dos compradores, dos vendedores de dos organizaciones, ids manipulados, sin sesión, sin correo confirmado, con una identidad interna y con el portal apagado (`buyer-payment-accounts.test.ts`, BP-01..BP-16) |
 | Repartir las cuentas cuando ya no hay nada que pagar (D-267) | La función solo da cuentas con la solicitud **Nueva** —reserva vigente, nada atendido— y el catálogo abierto (`buyer_catalog_open`: vendedor y organización activos, rifa activa). Vencida, atendida, devuelta o de un vendedor que ya no vende: cero filas (BR-Y31). Copiar y escribir por WhatsApp no escriben nada en la base (BR-Y32; BP-05 y la E2E comparan los recuentos antes y después) |
 
+### 4.31 La boleta promocional (`0089`; BR-Y33..BR-Y40; D-268; **solo en local y detrás del portal del comprador**)
+
+| Amenaza | Cómo se cierra |
+|---|---|
+| Que alguien sin la capacidad cambie la boleta de una rifa | Capacidad **`raffles.promo.manage`**, solo del Dueño por omisión, en el catálogo de la base y en su espejo (`capabilities.ts`, comparados por J1-06 y J1-08). Las siete funciones del personal la exigen con `has_org_capability`; sin ella, las lecturas dan cero filas y las escrituras «No encontramos esta rifa.» o «…esta versión…», lo mismo que con un id ajeno (PP-03). Las Server Actions entran por `authorizeCapability` |
+| Leer o tocar la boleta, las imágenes o la versión en uso de otra organización | RLS forzada **sin políticas ni privilegios** en las tres tablas (PP-04): solo las funciones, que resuelven la organización desde la versión o la rifa y la capacidad en ella. Llaves compuestas con la organización en versiones e imágenes |
+| Activar en una rifa una versión de otra | `raffle_promo_selections (version_id, raffle_id)` apunta a `raffle_promo_versions (id, raffle_id)`: la base lo rechaza (PP-11) |
+| Dos activaciones a la vez, o una que pisa a otra | Cerrojo consultivo por rifa; la clave primaria deja una fila por rifa; la segunda se rechaza si la versión en uso ya no es la que vio su pantalla (PP-12) |
+| Cambiar lo que ya se usó | `raffle_promo_versions_guard` y `promo_assets_immutable` rechazan los cambios y borrados también a la service role; solo una transacción con `session_replication_role = replica` —la limpieza de las pruebas— los salta |
+| Subir un archivo malicioso o enorme | La acción acepta PNG, JPG o WebP de hasta 4 MB (límite de las Server Actions en **4,5 MB**, D-268 Decisión 3), lo **decodifica y re-codifica** con `sharp` sin metadatos y con `limitInputPixels`; la base comprueba la firma PNG o JPEG y los 3 MB y calcula la huella ella misma |
+| Que el personal vea la cartera a través del afiche | El afiche real solo lo genera el **vendedor del cliente** (`seller_promo_poster_input` exige `clients.seller_id = auth.uid()`); la ruta responde 403 a un Dueño o un Administrador. Un cliente o una rifa ajenos responden como inexistentes (PP-17) |
+| Que el afiche filtre dinero o datos personales | La base devuelve rifa, textos, imágenes, categorías, los números de hasta tres boletas y el total: ni precio, ni abonos, ni saldo, ni estado de pago, ni nombre o teléfono del cliente (PP-19). La entrada de la composición no tiene esos campos |
+| Una caché compartida | `private, no-store, max-age=0` en todas las respuestas de las dos rutas, errores incluidos |
+| Efectos sobre el negocio | Las funciones de lectura son `stable` y una huella de boletas, pagos, asignaciones, apartados, compras y líneas de solicitud no cambia al generar (PP-19 y la E2E) |
+
 ## 5. Protección de Server Actions y Route Handlers
 
 Toda Server Action parametrizada de negocio debe seguir esta secuencia. Las acciones públicas de
@@ -1872,6 +1887,27 @@ ninguno.
 vendedor autenticado y activo, que ya puede gastar lo mismo recargando cualquier pantalla. Un
 limitador en memoria por instancia (§10.2) no lo impediría en Vercel y sí haría fallar a quien
 reintenta. **Riesgo aceptado**; si algún día se abusa, la salida es un contador compartido, no este.
+
+### 5.3.b Los PNG de la boleta promocional (`/api/promo-poster/preview` y `/api/promo-poster/client`, D-268)
+
+Dos Route Handlers **con sesión** que solo leen, protegidos a mano como el de §5.3 y con la misma rasterización
+(`ImageResponse` + `sharp` de `lib/og-renderer`).
+
+| Capa | Comprobación | Respuesta |
+|---|---|---|
+| 0 | `buyerPortalEnabled()` en el servidor | 404 |
+| Proxy | Sin sesión, redirige al login | 307 |
+| 1 | `getAuthUser` | 401 |
+| 2 | Membresía activa; la pausa o una lectura fallida (D-239, D-248) | 403 / 503 |
+| 3 | **Vista previa**: capacidad `raffles.promo.manage`. **Cliente**: rol `seller` | 403 |
+| 4 | Parámetros con forma de UUID —`versionId`, o `clientId` y `raffleId`—; `sample`, solo 1, 3 o 5 | 400 |
+| 5 | La base: versión de su organización con la capacidad, o cliente **suyo** y rifa de su organización | 404 |
+| 6 | Cliente sin boletas asignadas, rifa sin versión en uso o rifa no activa | 409, con su frase |
+| — | Fallo de lectura o de composición | 500 genérico; el detalle, solo al registro |
+
+**Lo que entra en el SVG.** El nombre de la rifa y los tres textos del Dueño, como texto y solo con los caracteres que
+la fuente trae; los números, de 1 a 4 cifras; y las imágenes del Dueño como `data:` URI, ya re-codificadas. Sin
+salida a internet: una prueba genera dos PNG reales con `fetch` bloqueado.
 
 ---
 

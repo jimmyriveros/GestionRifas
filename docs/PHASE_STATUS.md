@@ -3,7 +3,25 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-23 — **D-267, SOLO EN LOCAL: «Cómo pagar», la Entrega 1 de
+- **Actualizado:** 2026-11-23, después — **D-268, SOLO EN LOCAL: la boleta promocional, la Entrega 2 de
+  `BUYER_CHECKOUT_DELIVERIES.md`** (encargo del dueño; migración `0089`; sin push ni despliegue, y sin fase ni
+  etiqueta nuevas). Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** cada rifa tiene su boleta promocional en versiones: el Dueño, desde la ficha de la rifa,
+  crea la primera desde la plantilla «Boleta morada», cambia tres textos y tres imágenes, la previsualiza con datos de
+  ejemplo (1, 3 o 5 boletas), descarga el ejemplo, la activa —queda bloqueada— y la duplica para cambiarla. El vendedor
+  prepara y descarga la imagen **real** de cada cliente suyo desde su ficha: hasta tres boletas asignadas, con todos sus
+  números, y «Tienes K boletas más» con el aviso del portal. Sin dinero, sin datos del cliente y sin tocar ventas ni
+  pagos (BR-Y33..BR-Y40). La real no la genera el personal, que no ve la cartera (D-198, D-268 Decisión 1).
+  **(2) Pruebas:** base nueva **20/20** (comprobación inversa: 7 fallan sin las reglas); unitarias nuevas **42**;
+  `verify` ✅ (**2.414**); `test:db` ✅ **70/70 archivos, 1.738 + 1 omitida**; E2E nuevas **6/6**; E2E completa **1.113/1.117**; evidencia visual con
+  la maqueta y a 320, 412 y 1280 px. Detalle en `TEST_RESULTS`, «D-268».
+  **(3) Migraciones:** `0089_raffle_promo_posters` (nueva): tres tablas solo por funciones, diez RPC, siete internas y
+  la capacidad `raffles.promo.manage`. Local, `0001`–`0089`; producción, `0001`–`0084`.
+  **(4) Variables de entorno:** ninguna nueva; `next.config.ts` sube el límite de las Server Actions a 4,5 MB.
+  **(5) Problemas que permanecen:** I-223 (lo que la entrega deja fuera, incluida la imagen real para el personal);
+  I-219 e I-220. Sin probar en un teléfono físico ni con un lector de pantalla real. La Entrega 3, pendiente.
+  **(6) Antes de empezar:** leer `HANDOFF` §1.a y `BUYER_CHECKOUT_DELIVERIES.md`.
+- **Antes:** 2026-11-23 — **D-267, SOLO EN LOCAL: «Cómo pagar», la Entrega 1 de
   `BUYER_CHECKOUT_DELIVERIES.md`** (encargo del dueño; migración `0088`; sin push ni despliegue, y sin fase ni etiqueta
   nuevas). Los seis puntos de `CLAUDE.md` §34.3:
   **(1) Funcionalidades:** el detalle de la solicitud del comprador enseña las cuentas activas del vendedor, en su

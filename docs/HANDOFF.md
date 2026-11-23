@@ -7,8 +7,8 @@ continuidad.
 
 **Plan de tres entregas, 2026-11-23:** el recorrido de cuentas de pago, plantilla promocional y
 compartir al cliente vive en [`BUYER_CHECKOUT_DELIVERIES.md`](BUYER_CHECKOUT_DELIVERIES.md), con la
-maqueta aprobada. **La Entrega 1 está implementada solo en local (D-267, `0088`; §1.a)**; las entregas 2 y 3
-siguen pendientes y requieren su sesión e instrucción. Nada de esto autoriza publicación.
+maqueta aprobada. **Las entregas 1 y 2 están implementadas solo en local (D-267 con la `0088`, D-268 con la `0089`;
+§1.a)**; la Entrega 3 sigue pendiente y requiere su sesión e instrucción. Nada de esto autoriza publicación.
 
 ## 0. Cómo entregar el relevo
 
@@ -34,6 +34,7 @@ No conviertas este archivo en otro historial: el detalle cronológico vive en `T
 
 | | |
 |---|---|
+| **D-268, SOLO EN LOCAL: la boleta promocional, la Entrega 2 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0089`; sin push ni despliegue)** | Encargo del dueño. Cada rifa tiene su boleta promocional en versiones: el Dueño elige la plantilla, la duplica, cambia tres textos y tres imágenes, la previsualiza con datos de ejemplo y activa una versión; el vendedor prepara y descarga la imagen real de cada cliente suyo. La real no la genera el personal (D-198). Detalle en §1.a |
 | **D-267, SOLO EN LOCAL: «Cómo pagar», la Entrega 1 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0088`; sin push ni despliegue)** | Encargo del dueño. El detalle de la solicitud del comprador enseña las cuentas activas del vendedor con un botón de copiar por cuenta, mientras la solicitud está Nueva y el catálogo abierto; en los demás estados, confirmar antes de pagar, revisar sus boletas o nada que pagar. La base da las cuentas por la solicitud, sin abrir la tabla y sin la etiqueta privada. Detalle en §1.a |
 | **D-266, SOLO EN LOCAL: el carrito de quien todavía no ingresó, rediseñado (2026-11-05; sin migración, push ni despliegue)** | Encargo del dueño con una propuesta visual. Qué eligió, cuánto cuesta, cómo sigue y cuándo empieza la reserva: dos columnas, pasos que no navegan, «Quitar» con «Deshacer» en su sitio, el vacío sin camino a enviar y, en el teléfono, una barra inferior solo mientras el resumen no se ve. Los recorridos de registro e ingreso, sin cambios. Detalle en §1.a |
 | **D-265, SOLO EN LOCAL: el correo del registro del comprador y los filtros de «Mis boletas» y «Mis solicitudes» (2026-11-05; migración `0087`; sin push ni despliegue)** | Encargo del dueño, mantenimiento. **Causa del correo `owner@demo.test`, confirmada en su base de revisión y reproducida:** con la sesión del dueño abierta, «Crear cuenta» saltaba a «Activar», que no enseñaba el correo; el dueño activó su propia cuenta de comprador creyendo registrar a «John Cliente» (I-221). Ahora el registro pide siempre el correo y nombra la sesión abierta, «Activar» enseña el correo, un correo es una sola cuenta —también con dos registros a la vez— y los filtros agrupan en la base. Detalle en §1.a |
@@ -226,7 +227,20 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — D-267: «Cómo pagar» en el detalle de la solicitud del comprador, SOLO EN LOCAL (2026-11-23, migración `0088`)
+## 1.a Último relevo significativo — D-268: la boleta promocional, SOLO EN LOCAL (2026-11-23, migración `0089`)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo del dueño: **la Entrega 2** de [`BUYER_CHECKOUT_DELIVERIES.md`](BUYER_CHECKOUT_DELIVERIES.md) §5, mantenimiento sin fase. **Dueño** (`raffles.promo.manage`): ficha de la rifa → tarjeta «Boleta promocional» → `/owner/raffles/[raffleId]/promo` → «Usar esta plantilla» → `/promo/[versionId]`: tres textos, tres imágenes (re-codificadas), vista previa «Datos de ejemplo» con 1, 3 o 5 boletas, «Descargar ejemplo», «Activar» (bloquea la versión) y «Duplicar». **Vendedor**: ficha del cliente → «Boleta promocional» → «Ver boleta promocional» → «Descargar imagen», la real, con hasta tres boletas asignadas hoy, en orden fijo, y el total del mismo conjunto. Composición `boleta_v1` en código, 1080 × 1620, separada en arte, contenido y datos. **Fuera, por encargo:** la Entrega 3 (mensaje, enlace, WhatsApp, Web Share), PDF, paginación, campañas y producción. **Fuera por D-198:** la imagen real para el personal (I-223) |
+| Archivos | `supabase/migrations/0089_raffle_promo_posters.sql`; `src/features/promo-posters/` (rules, copy, schemas, payload, queries, actions, upload, route-helpers, `image/PromoPosterImage.tsx` y `render.ts`, componentes `PromoPosterPreview`, `PromoVersionEditor`, `PromoVersionButtons`, `PromoPosterCard`, `SellerPromoPoster`, `ClientPromoPosterSection`); `app/(protected)/owner/raffles/[raffleId]/promo/page.tsx` y `[versionId]/page.tsx`; `app/api/promo-poster/preview` y `client`; la ficha de la rifa y la del cliente; `weekly-results/image/WeeklyResultsImage.tsx` (`FitTextOptions`, exporta `svgIcon` y `gradientText`) y `assets.ts` (`loadImageFonts`); `lib/auth/capabilities.ts`; `next.config.ts`; `types/database.types.ts`; `scripts/verify-remote.ts`. Pruebas: `tests/db/promo-posters.test.ts`, `tests/unit/promo-poster-{image,rules,preview}`, `tests/e2e/boleta-promocional{,-movil}.spec.ts` y `-helpers.ts` (nuevas); `tests/db/catalog.test.ts` y `raffle-prizes.test.ts` (listas). Documentos: `DECISIONS` (D-268), `BUSINESS_RULES` (BR-Y33..BR-Y40), `DATA_MODEL` §4.30, `SECURITY` §4.31 y §5.3.b, `ARCHITECTURE` §6.1, `UX_COPY_GUIDELINES`, `MASTER_SPEC` §10, `TESTING` §4.22, `TEST_RESULTS`, `KNOWN_ISSUES` (I-223), `DEPLOYMENT` §3.3.k, `BUYER_CHECKOUT_DELIVERIES`, `PHASE_STATUS` y este |
+| Reutilización | El motor de la imagen semanal entero —fuentes, medidas, `fitRaffleName` ampliado, `svgIcon`, `gradientText`, `ImageResponse` con el `sharp` de `og-renderer`—, `saveFile` y el patrón de pedir el PNG una vez de `WeeklyResultsShare`; `authorizeCapability` y `has_org_capability` como los apartados (D-257); `buyer_portal_require_enabled`, `write_audit_log`, `ConfirmDialog`, `Notice`, `TableSection`, `PageHeader`, `Button` en `touch` con `sm:h-11`; los ayudantes de `buyer-payment-accounts.test.ts` y la limpieza de `raffle-prizes.test.ts` |
+| Decisiones | **D-268**, con la columna «de quién». Mías: la imagen real solo del vendedor (D-198), las imágenes en la base re-codificadas, el límite de 4,5 MB, detrás del portal, bloquear al activar, la versión esperada, el orden (asignación más reciente y números), los dibujos neutros y que una rifa heredada no anuncie categorías |
+| Verificación | `TEST_RESULTS`, «D-268». Línea base `test:db` **1.718 + 1** y `verify` **2.372** antes de tocar nada; base nueva **20/20** y comprobación inversa (**7** fallan); unitarias nuevas **42**; `verify` ✅ **2.414**; `test:db` ✅ **70/70 archivos, 1.738 + 1 omitida**; E2E nuevas **6/6**; E2E completa **1.113/1.117** —los cuatro explicados: I-075, I-090, I-106 (anterior, reproducida con la configuración de `HEAD`) y `pausa-publicacion` antes del commit—; evidencia en `build/boleta-promocional/evidencia/` (fuera de Git) |
+| Advertencias | **0)** El encargo pedía que el Dueño descargara una imagen real: **la prepara el vendedor**, porque D-198 cierra la cartera al personal; el Dueño la revisa con su cuenta de vendedor. **1)** Versiones e imágenes son inmutables también para la service role: limpiar en pruebas exige `session_replication_role = replica` dentro de una transacción. **2)** Una rifa activa crea filas de `seller_commissions`: una limpieza que borre rifas tiene que borrarlas. **3)** `npx supabase gen types` sigue perdiendo `| null`: los bloques nuevos se añadieron a mano. **4)** Un Server Component no puede pasar un componente de icono a uno de cliente |
+| Pendiente | I-223, I-219 e I-220; la **Entrega 3**, con su sesión. Sin probar en un teléfono físico ni con un lector de pantalla. Publicar el portal (`DEPLOYMENT` §3.3.k, ahora con la `0089`), **no autorizado** |
+| Git | `feature/portal-comprador`, encima de `5eb2857`, sin push. Los tres archivos del usuario, intactos y fuera del commit. Datos de revisión del dueño respaldados antes del primer reinicio en `build/boleta-promocional/respaldo-revision-local/` (restauración probada en una base aparte, 0 diferencias); se devuelven después del commit, con `pausa-publicacion`, y el resultado de los dos pasos va en el informe de entrega. El hash del commit, también ahí (§0) |
+
+## 1.a.0 Relevo anterior — D-267: «Cómo pagar» en el detalle de la solicitud del comprador, SOLO EN LOCAL (2026-11-23, migración `0088`)
 
 | Campo | Entrega |
 |---|---|
@@ -3817,6 +3831,26 @@ features/weekly-results/  «Resultados de la semana» (D-194, D-195). week.ts,
                     (0056), que no recibe vendedor; NO la mezcles con
                     set_seller_whatsapp_settings. Con la lectura en `error` no
                     hay editor: guardaria encima de lo que no se ha visto
+features/promo-posters/  la boleta promocional (D-268). rules.ts, copy.ts, schemas.ts
+                    y payload.ts son PUROS: las reglas, TODOS los textos, el
+                    contrato de las acciones y la lectura del jsonb de la base.
+                    La composicion (image/PromoPosterImage.tsx) es PURA y usa el
+                    motor semanal: loadImageFonts, readFontMetrics, textWidth,
+                    raffleNameForImage, fitRaffleName (con FitTextOptions),
+                    svgIcon y gradientText. NO le pases dinero ni datos del
+                    cliente: su entrada no los tiene y una prueba lo vigila. El
+                    CONJUNTO y su ORDEN los decide la base (promo_client_tickets,
+                    0089); no los recalcules en TypeScript ni aceptes un total
+                    del navegador. PromoPosterPreview pide el PNG una vez y
+                    descarga ese Blob (saveFile): reutilizalo en la Entrega 3.
+                    La imagen REAL la genera el vendedor del cliente
+                    (/api/promo-poster/client); el personal solo ve DATOS DE
+                    EJEMPLO (D-198). Las imagenes subidas se re-codifican en
+                    upload.ts antes de guardarse, y versiones e imagenes son
+                    inmutables: limpiar en pruebas exige session_replication_role
+                    = replica. Un icono no se le pasa a un componente cliente
+                    desde un Server Component: CreatePromoVersionButton recibe
+                    su nombre ('template' | 'duplicate')
 features/pwa/components/OfflineRetry  «Reintentar» como enlace de verdad, que
                     sirve sin JavaScript. `href` (por defecto «/») y
                     `className` (D-194): size="touch" baja a 36 px desde sm,

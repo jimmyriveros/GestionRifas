@@ -53,7 +53,24 @@ export type WeeklyResultsImageAssets = {
   metrics: FontMetrics
 }
 
+/** Solo las fuentes y sus medidas: lo que necesita una imagen que no usa el fondo semanal. */
+export type ImageFontAssets = Pick<WeeklyResultsImageAssets, 'fonts' | 'metrics'>
+
 let assets: Promise<WeeklyResultsImageAssets> | null = null
+let fontAssets: Promise<ImageFontAssets> | null = null
+
+/**
+ * Las tres Geist y sus medidas, sin el fondo (D-268): las usa la boleta
+ * promocional, que dibuja su propio fondo. Se leen una vez por proceso, con la
+ * misma regla de reintento que `loadWeeklyResultsImageAssets`.
+ */
+export function loadImageFonts(): Promise<ImageFontAssets> {
+  fontAssets ??= readFonts().catch((error: unknown) => {
+    fontAssets = null
+    throw error
+  })
+  return fontAssets
+}
 
 export function loadWeeklyResultsImageAssets(): Promise<WeeklyResultsImageAssets> {
   assets ??= readAssets().catch((error: unknown) => {
@@ -67,23 +84,19 @@ function toArrayBuffer(data: Buffer): ArrayBuffer {
   return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
 }
 
-async function readAssets(): Promise<WeeklyResultsImageAssets> {
+async function readFonts(): Promise<ImageFontAssets> {
   const root = process.cwd()
-  const [background, fonts] = await Promise.all([
-    readFile(join(root, WEEKLY_RESULTS_BACKGROUND_FILE)),
-    Promise.all(
-      FONT_FILES.map(async ({ file, weight }) => ({
-        weight,
-        data: await readFile(join(root, WEEKLY_RESULTS_FONTS_DIR, file)),
-      })),
-    ),
-  ])
+  const fonts = await Promise.all(
+    FONT_FILES.map(async ({ file, weight }) => ({
+      weight,
+      data: await readFile(join(root, WEEKLY_RESULTS_FONTS_DIR, file)),
+    })),
+  )
 
   const black = fonts.find((font) => font.weight === 900)
   if (black === undefined) throw new Error('Falta el peso 900 de Geist')
 
   return {
-    backgroundSrc: `data:image/jpeg;base64,${background.toString('base64')}`,
     fonts: fonts.map(({ weight, data }) => ({
       name: WEEKLY_RESULTS_FONT_FAMILY,
       data: toArrayBuffer(data),
@@ -91,5 +104,18 @@ async function readAssets(): Promise<WeeklyResultsImageAssets> {
       style: 'normal' as const,
     })),
     metrics: readFontMetrics(black.data),
+  }
+}
+
+async function readAssets(): Promise<WeeklyResultsImageAssets> {
+  const root = process.cwd()
+  const [background, fonts] = await Promise.all([
+    readFile(join(root, WEEKLY_RESULTS_BACKGROUND_FILE)),
+    readFonts(),
+  ])
+
+  return {
+    backgroundSrc: `data:image/jpeg;base64,${background.toString('base64')}`,
+    ...fonts,
   }
 }

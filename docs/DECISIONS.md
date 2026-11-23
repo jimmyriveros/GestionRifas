@@ -17518,3 +17518,93 @@ vencimiento: sería otra definición. Consultar periódicamente: el encargo lo e
   dos segundos del éxito anterior. En los otros tres consumidores, el icono deja de decir «copiado» tras un fallo.
 
 ---
+
+## D-268 — La boleta promocional: plantilla versionada por rifa, gestión del Dueño y afiche real del vendedor (Entrega 2)
+
+**Fecha:** 2026-11-23 · **Estado:** aceptada — **encargada por el dueño** como Entrega 2 de
+[`BUYER_CHECKOUT_DELIVERIES.md`](BUYER_CHECKOUT_DELIVERIES.md) §3 y §5 (la composición de la maqueta, separar arte,
+contenido y datos, las cantidades y sus textos, la versión y su activación, ejemplo frente a real, los límites); las
+piezas marcadas «mía» son mías y se pueden cambiar con su motivo · **Solo en local**, detrás del doble interruptor del
+portal del comprador (BR-Y30), sin push ni despliegue · Migración `0089` · Reglas **BR-Y33..BR-Y40**
+
+**Contexto.** El recorrido de compra termina en una imagen que el vendedor le manda al cliente con sus números
+(Entrega 3). Había una maqueta aprobada (`docs/design/boleta-promocional-v1-maqueta.png`) con datos de ejemplo y un
+motor de imágenes probado —el de «Resultados de la semana» (D-194, D-223)—, pero ninguna plantilla, ningún sitio para
+las imágenes del Dueño y ninguna lectura del conjunto de boletas de un cliente.
+
+### Qué se encargó y cómo quedó
+
+| Qué | Cómo quedó | De quién |
+|---|---|---|
+| La composición | `boleta_v1`, en código (`features/promo-posters/image/PromoPosterImage.tsx`): premio mayor arriba, tarjetas de premios en el centro y «Tus números» abajo, 1080 × 1620 como la maqueta. Arte neutro dibujado con degradados —fondo morado, luz violeta, arco, suelo, monedas y confeti—; **ningún texto, premio ni número viene en un fondo** | encargo; mía (las medidas y el arte en código) |
+| Separar arte, contenido y datos | Tres capas: el arte (código), el contenido de la rifa (nombre, premios vigentes, y los textos e imágenes de la versión) y los datos (las boletas). La entrada de la composición no tiene ningún campo de dinero ni de cliente | encargo |
+| El título | El nombre de la rifa, con sus **últimas palabras grandes en lima** y lo de delante en blanco —la maqueta dice «SORTEO CAMIONETA» y «KIA 2027»—, medido con la fuente para que nada se salga (`fitPosterTitle`, que reutiliza `fitRaffleName`) | encargo (la jerarquía); mía (la regla de corte) |
+| Premios | «Premio mayor» solo si la rifa tiene un **premio principal** configurable vigente; las tarjetas «Premios diarios» y «Premios semanales» solo si tiene premios de esa categoría; una sola ocupa la fila; ninguna, se recompone. **Una rifa heredada no anuncia ninguna**: no tiene premios configurados, y el comparador de siempre (BR-L06) detecta coincidencias, no promete premios | encargo; mía (la rifa heredada) |
+| Imágenes que faltan | Sin ilustración, un aro con un **boleto** dibujado; sin imagen en una tarjeta, un **regalo** dibujado. Ninguno nombra ni enseña un premio concreto | encargo; mía (los dibujos) |
+| El conjunto de un cliente | Las boletas `assigned` **hoy** a ese cliente, de su vendedor, en esa rifa (`promo_client_tickets`). Fuera: solicitudes pendientes, devueltas, liberadas, cambiadas de cliente, anuladas y ajenas | encargo |
+| Su orden | La **asignación más reciente primero** —el orden de «Mis boletas» del comprador—, y dentro de la misma asignación **por sus números de menor a mayor**; el id desempata. Las filas y el total salen de **la misma consulta** | mía |
+| Cantidades | 1–3: esas filas, sin casillas vacías ni aviso. Más de 3: tres filas, «3 de tus N boletas», «Tienes K boletas más.» (singular con una) y «Consulta todas tus boletas en tu portal. El enlace está en el mensaje.». Una sola imagen siempre; sin URL ni QR | encargo |
+| Números | Cada fila, una boleta entera: todos los números de su rifa, con sus nombres, en su orden y con sus ceros; una rifa de un número usa el ancho entero | encargo |
+| Lo editable | Tres textos —sobre el nombre de la rifa, título de los premios diarios, título de los semanales— con sus límites y las mismas frases en la pantalla y en la base; tres imágenes —ilustración del premio mayor y una por tarjeta—. **No** se editan el nombre de la rifa, los premios, los números ni las cantidades | encargo (qué); mía (cuáles y sus límites) |
+| Versiones | `raffle_promo_versions`: crear desde la plantilla o **duplicar** otra de la misma rifa; un **borrador** se edita; la **primera activación lo bloquea** para siempre (disparador); ninguna se borra | encargo; mía (bloquear al activar) |
+| Activar | `raffle_promo_selections`, una fila por rifa (clave primaria) con llave compuesta `(version_id, raffle_id)`: activar en una rifa no puede tocar otra. Cerrojo por rifa, reintento idempotente (`changed = false`) y rechazo si la versión en uso no es la que vio la pantalla | encargo; mía (cerrojo y versión esperada) |
+| Imágenes guardadas | `promo_assets`, en la base (`bytea`), **inmutables** y una por huella dentro de la organización. Reemplazar es subir otra; la versión anterior sigue apuntando a la suya | mía |
+| Quién gestiona | Capacidad nueva **`raffles.promo.manage`**, solo del **Dueño** por omisión, como la de los apartados (D-257). El Administrador ve «Solo el dueño configura la boleta promocional.» | encargo (el Dueño); mía (la capacidad) |
+| Ejemplo frente a real | La vista previa del Dueño usa **números de ejemplo** con las cifras de la rifa y lleva «DATOS DE EJEMPLO» arriba y abajo, también al descargarla. La real no lleva marcas ni valores de respaldo. Vista previa y descarga son **el mismo archivo** | encargo |
+| Independencia | Generar, previsualizar, descargar y reintentar **solo leen** (funciones `stable`, comprobadas). Nada conecta con «Carritos», `RequestLinesProcessor`, la confirmación, los pagos, las reservas ni el paz y salvo | encargo |
+
+### Decisión 1 — la imagen REAL la genera el vendedor, no el Dueño (frontera de D-198)
+
+El encargo pide que el Dueño pueda «descargar una imagen generada con boletas reales autorizadas». **D-198** —una
+decisión del propio dueño, en producción— dice que el personal no ve la cartera: ni el cliente ni ningún identificador
+suyo. Agrupar las boletas de un cliente para dibujarlas sería exactamente ese identificador. Por eso:
+
+- el **personal** gestiona la plantilla y la previsualiza con **datos de ejemplo**;
+- el **vendedor del cliente** genera y descarga la imagen **real** desde la ficha de su cliente
+  (`/seller/clients/[clientId]`, sección «Boleta promocional»), con la versión en uso; las dos rutas lo comprueban
+  (`/api/promo-poster/client` responde 403 a un Dueño) y la base también (`seller_promo_poster_input` exige que el
+  cliente sea del vendedor de la sesión).
+
+El dueño revisa el recorrido real con su cuenta de vendedor, como ya revisa otras entregas. **Abrir la imagen real
+al personal es una decisión del dueño** que esta entrega no toma: exigiría cambiar D-198. **Mía.**
+
+### Decisión 2 — las imágenes en la base y no en Storage
+
+El proyecto no usa Supabase Storage. Guardarlas en una tabla con RLS forzada, sin políticas y solo por funciones,
+mantiene una sola frontera —la de siempre—, las pruebas de aislamiento de siempre y la restauración de siempre
+(`take-backup` ya cubre `public`). El servidor las **re-codifica** con `sharp` antes de guardarlas —sin metadatos, a
+PNG si tienen transparencia y a JPEG si no, con 1400 px de lado como máximo y 200 como mínimo— y la base vuelve a
+comprobar la firma y el tamaño (3 MB) y calcula la huella. **Mía.** Si el volumen crece, moverlas a Storage es una
+migración aparte.
+
+### Decisión 3 — el límite de las Server Actions sube a 4,5 MB
+
+`experimental.serverActions.bodySizeLimit: '4.5mb'` en `next.config.ts`: con el 1 MB de omisión no cabe casi ninguna
+foto de teléfono. Son los 4,5 MB que admite una función de Vercel. La acción vuelve a comprobar los 4 MB del archivo
+y su tipo, y toda acción sigue autorizándose primero (`server-actions-guard.test.ts`). **Mía.**
+
+### Decisión 4 — detrás del portal del comprador
+
+Las funciones piden `buyer_portal_require_enabled()` y las pantallas y rutas `buyerPortalEnabled()`: la imagen remite
+al portal del cliente («Consulta todas tus boletas en tu portal»), que no existe en producción. **Mía.**
+
+### Alternativas descartadas
+
+| Alternativa | Por qué no |
+|---|---|
+| Usar la maqueta como fondo y escribir encima | La maqueta trae la camioneta, «KIA 2027», regalos y números de ejemplo: el encargo lo prohíbe |
+| Que el Dueño genere la real eligiendo una boleta y agrupando por su cliente | Revela la cartera, que D-198 cierra |
+| Un editor libre de arrastrar | El encargo lo excluye: los cambios estructurales son variantes nuevas en código |
+| Guardar el PNG generado | Dejaría imágenes con datos de un cliente guardadas, y una versión nueva no se reflejaría; se compone al pedirlo |
+| Supabase Storage | Una segunda frontera de permisos y de copias que el proyecto no tiene; ver Decisión 2 |
+| Editar una versión ya usada | Lo generado con ella no se podría volver a generar igual |
+
+### Consecuencias
+
+- `0089` se suma a la `0085`–`0088` en la publicación del portal (`DEPLOYMENT` §3.3.k), que **sigue sin autorizar**.
+- `fitRaffleName` acepta opciones (`FitTextOptions`) y exporta `svgIcon` y `gradientText`; `assets.ts` gana
+  `loadImageFonts()`. La imagen semanal no cambia: sus pruebas (`weekly-results-image*.test.ts*`) pasan sin tocarlas.
+- **Pendiente (I-223):** las limitaciones que el encargo deja fuera o que no se probaron —teléfono físico, lector de
+  pantalla, abrir la gestión al Administrador, la imagen real al personal, PDF y paginación— y la Entrega 3.
+
+---

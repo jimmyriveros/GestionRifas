@@ -377,6 +377,19 @@ describe('funciones privilegiadas', () => {
       'seller_process_buyer_request',
       'seller_ticket_reservations',
       'set_raffle_public_reservation_settings',
+      // 0089 (D-268): la boleta promocional. Las del personal piden la capacidad
+      // `raffles.promo.manage`; las del vendedor, que el cliente sea suyo. Las
+      // auxiliares `promo_*` NO estan aqui (I-078).
+      'seller_promo_client_raffles',
+      'seller_promo_poster_input',
+      'staff_promo_activate_version',
+      'staff_promo_clear_asset',
+      'staff_promo_create_version',
+      'staff_promo_preview_input',
+      'staff_promo_raffle',
+      'staff_promo_store_asset',
+      'staff_promo_update_texts',
+      'staff_promo_versions',
       'extend_ticket_hold',
       'raffle_hold_settings_for',
       'return_ticket_hold',
