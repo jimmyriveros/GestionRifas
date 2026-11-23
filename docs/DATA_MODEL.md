@@ -1,6 +1,7 @@
 # MODELO DE DATOS
 
-- **Versión:** 2.40 · **Estado:** implementado · **Actualizado:** 2026-11-05 (§4.29: un correo, una cuenta de
+- **Versión:** 2.41 · **Estado:** implementado · **Actualizado:** 2026-11-23 (§4.29: `buyer_request_payment_accounts`,
+  las cuentas del vendedor de una solicitud del comprador, D-267, migración `0088`, **solo en local**). Antes, 2026-11-05 (§4.29: un correo, una cuenta de
   comprador, con las restricciones que ya existían, y el grupo `pending` de `buyer_requests_list`, D-265, migración
   `0087`, **solo en local**). Antes, 2026-10-26 (**§4.29 nueva**: el portal del
   comprador —doce tablas, `ticket_holds.kind`, dos disparadores en `tickets` y uno en `auth.users`—, D-263 y D-264,
@@ -1684,6 +1685,15 @@ garantía desaparece** y hay que poner un índice único en `buyer_accounts (ema
 'pending'` —`new`, `partial` y `expired`— además de los valores de siempre (`open` sigue siendo `new` y `partial`, y
 cada estado suelto, él mismo); el filtro se aplica antes de `limit`/`offset` y de `count(*) over ()`. Misma firma y
 privilegios; `seller_buyer_requests` no cambia.
+
+**«Cómo pagar»: las cuentas del vendedor de una solicitud (`0088`, D-267, BR-Y31; solo en local).** Una función de
+lectura, `buyer_request_payment_accounts(p_request_id)`, `stable` y `security definer`: `require_buyer()`, la
+solicitud tiene que ser del comprador, y el vendedor y la organización salen **de ella**. Devuelve las cuentas
+**activas** de `seller_payment_accounts` en su `sort_order`, con `sort_order`, `kind`, `holder_name`, `phone`,
+`bank_name`, `account_type`, `account_number` e `identifier` —**sin `id`, `label` ni fechas**—, y solo si la
+solicitud está en `new` (`buyer_request_state`) y `buyer_catalog_open` es cierto; en otro caso, cero filas, igual
+que una ajena. Sin tablas, columnas, índices ni datos nuevos: `seller_payment_accounts` conserva su única política.
+Ejecutable por `authenticated`, no por `anon`. Revertir: una migración nueva con `drop function`.
 
 ---
 

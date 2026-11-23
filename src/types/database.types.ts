@@ -4976,6 +4976,19 @@ export type Database = {
       }
       buyer_request_max_lines: { Args: never; Returns: number }
       buyer_request_new_reference: { Args: never; Returns: string }
+      buyer_request_payment_accounts: {
+        Args: { p_request_id: string }
+        Returns: {
+          account_number: string
+          account_type: Database["public"]["Enums"]["bank_account_type"]
+          bank_name: string
+          holder_name: string
+          identifier: string
+          kind: Database["public"]["Enums"]["payment_account_kind"]
+          phone: string
+          sort_order: number
+        }[]
+      }
       buyer_request_state: {
         Args: {
           p_assigned_count: number

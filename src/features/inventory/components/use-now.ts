@@ -33,6 +33,8 @@ let timer: ReturnType<typeof setInterval> | null = null
 /** Hora de la base menos hora del telefono, la ultima vez que se midio. */
 let offset = 0
 let current = typeof window === 'undefined' ? 0 : Date.now()
+/** La hora de la base con la que se midio `offset`, tal como llego. */
+let syncedWith: string | null = null
 
 function tick() {
   current = Date.now() + offset
@@ -71,5 +73,32 @@ export function syncNowWithServer(serverNow: string): void {
   const server = Date.parse(serverNow)
   if (Number.isNaN(server)) return
   offset = server - Date.now()
+  syncedWith = serverNow
   tick()
+}
+
+function getSyncedSnapshot(): string | null {
+  return syncedWith
+}
+
+function getServerSyncedSnapshot(): string | null {
+  return null
+}
+
+/**
+ * La misma hora que `useNow`, pero SOLO despues de ajustar el reloj con ESTA
+ * hora de la base (`serverNow`); 0 mientras tanto (D-267).
+ *
+ * Para quien CAMBIA algo visible con la hora —«Cómo pagar» deja de ofrecer las
+ * cuentas cuando vence la reserva—. Al llegar a una pantalla por una navegacion
+ * del cliente, el primer pintado lee el reloj tal como estaba, quiza el del
+ * telefono sin ajustar: un telefono adelantado daria por vencida una reserva
+ * vigente durante ese pintado. Con 0, quien llama se queda con lo que dijo la
+ * base hasta que el reloj esta ajustado. Quien llama sigue siendo quien ajusta,
+ * con `syncNowWithServer(serverNow)` en un efecto, como la cuenta atras.
+ */
+export function useNowSyncedWith(serverNow: string): number {
+  const now = useNow()
+  const synced = useSyncExternalStore(subscribe, getSyncedSnapshot, getServerSyncedSnapshot)
+  return synced === serverNow ? now : 0
 }

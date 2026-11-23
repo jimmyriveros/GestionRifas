@@ -219,6 +219,9 @@ const CHECKS: Check[] = [
               'buyer_cart_remove_numbers', 'buyer_cart_remove_unavailable',
               'buyer_filter_options', 'buyer_link_proposals', 'buyer_profile',
               'buyer_request_detail', 'buyer_request_line_list', 'buyer_requests_list',
+              -- 0088 (D-267): las cuentas del vendedor de UNA solicitud suya,
+              -- mientras invita a pagar; sin id ni etiqueta
+              'buyer_request_payment_accounts',
               'buyer_respond_link', 'buyer_session_state', 'buyer_set_marketing_consent',
               'buyer_submit_cart', 'buyer_ticket_detail', 'buyer_ticket_matches',
               'buyer_ticket_payments', 'buyer_tickets', 'buyer_update_profile',

@@ -5,11 +5,10 @@ Memoria operativa compartida entre Claude Code y Codex. Lee primero las instrucc
 producto; este archivo responde qué necesita saber el siguiente agente para trabajar sin romper la
 continuidad.
 
-**Plan solicitado, 2026-11-23 (sin implementación):** el recorrido de cuentas de pago,
-plantilla promocional y compartir al cliente se organiza en tres entregas en
-[`BUYER_CHECKOUT_DELIVERIES.md`](BUYER_CHECKOUT_DELIVERIES.md), con la maqueta aprobada.
-La Entrega 1 está especificada y pendiente; las otras dos requieren su sesión e instrucción.
-Este plan no cambia el estado del producto de §1 ni autoriza publicación.
+**Plan de tres entregas, 2026-11-23:** el recorrido de cuentas de pago, plantilla promocional y
+compartir al cliente vive en [`BUYER_CHECKOUT_DELIVERIES.md`](BUYER_CHECKOUT_DELIVERIES.md), con la
+maqueta aprobada. **La Entrega 1 está implementada solo en local (D-267, `0088`; §1.a)**; las entregas 2 y 3
+siguen pendientes y requieren su sesión e instrucción. Nada de esto autoriza publicación.
 
 ## 0. Cómo entregar el relevo
 
@@ -35,6 +34,7 @@ No conviertas este archivo en otro historial: el detalle cronológico vive en `T
 
 | | |
 |---|---|
+| **D-267, SOLO EN LOCAL: «Cómo pagar», la Entrega 1 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0088`; sin push ni despliegue)** | Encargo del dueño. El detalle de la solicitud del comprador enseña las cuentas activas del vendedor con un botón de copiar por cuenta, mientras la solicitud está Nueva y el catálogo abierto; en los demás estados, confirmar antes de pagar, revisar sus boletas o nada que pagar. La base da las cuentas por la solicitud, sin abrir la tabla y sin la etiqueta privada. Detalle en §1.a |
 | **D-266, SOLO EN LOCAL: el carrito de quien todavía no ingresó, rediseñado (2026-11-05; sin migración, push ni despliegue)** | Encargo del dueño con una propuesta visual. Qué eligió, cuánto cuesta, cómo sigue y cuándo empieza la reserva: dos columnas, pasos que no navegan, «Quitar» con «Deshacer» en su sitio, el vacío sin camino a enviar y, en el teléfono, una barra inferior solo mientras el resumen no se ve. Los recorridos de registro e ingreso, sin cambios. Detalle en §1.a |
 | **D-265, SOLO EN LOCAL: el correo del registro del comprador y los filtros de «Mis boletas» y «Mis solicitudes» (2026-11-05; migración `0087`; sin push ni despliegue)** | Encargo del dueño, mantenimiento. **Causa del correo `owner@demo.test`, confirmada en su base de revisión y reproducida:** con la sesión del dueño abierta, «Crear cuenta» saltaba a «Activar», que no enseñaba el correo; el dueño activó su propia cuenta de comprador creyendo registrar a «John Cliente» (I-221). Ahora el registro pide siempre el correo y nombra la sesión abierta, «Activar» enseña el correo, un correo es una sola cuenta —también con dos registros a la vez— y los filtros agrupan en la base. Detalle en §1.a |
 | **I-218, SOLO EN LOCAL: el catálogo interno de los apartados en las rifas de un número (2026-10-26; migración `0086`; sin push ni despliegue)** | Encargo del dueño. `seller_inventory_tickets` deja de exigir un segundo número que la rifa no tiene. Va después de la `0085`. Detalle en §1.a |
@@ -226,7 +226,20 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — D-266: el carrito de quien todavía no ingresó, rediseñado, SOLO EN LOCAL (2026-11-05)
+## 1.a Último relevo significativo — D-267: «Cómo pagar» en el detalle de la solicitud del comprador, SOLO EN LOCAL (2026-11-23, migración `0088`)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo del dueño: **la Entrega 1** de [`BUYER_CHECKOUT_DELIVERIES.md`](BUYER_CHECKOUT_DELIVERIES.md) §4, mantenimiento sin fase. En `/comprador/solicitudes/[requestId]` —también por la dirección directa, sin `?enviada=1`— el bloque **«Cómo pagar»**: vendedor y referencia, las cuentas activas del vendedor en su orden (Nequi y Daviplata con celular, banco con tipo y número, Bre-B con llave, «Otros» con identificador, y el titular) y un botón por cuenta que copia **solo** el dato; «{vendedor} confirmará cuando reciba el dinero» y el único WhatsApp de la pantalla. **Estados:** sin cuentas y lectura fallida (con «Reintentar», que solo vuelve a leer) se dicen distinto; reserva vencida —al abrir o **con la pantalla abierta**, sin recargar— «Confirma la disponibilidad con {vendedor} antes de pagar»; atendida en parte, revisar sus boletas y escribirle, sin importes; atendida, «Atendida no quiere decir pagada»; todas devueltas, nada que pagar; catálogo cerrado o vendedor inactivo, confirmar antes de pagar; sin WhatsApp, se explica. Al volver de otra pestaña, una lectura. **Fuera, por encargo:** entregas 2 y 3, plantillas, imágenes, envío, PDF, pasarela, comprobantes, permisos internos y producción |
+| Archivos | `supabase/migrations/0088_buyer_request_payment_accounts.sql` (nueva); `src/features/buyers/request-payment.ts`, `components/RequestPaymentPanel.tsx` y `PaymentAccountCard.tsx` (nuevos); `buyers/queries.ts` (`listBuyerRequestPaymentAccounts`), `copy.ts` (`BUYER_COPY.payment`, `WHATSAPP_CLOSING`), `components/RequestWhatsappButton.tsx` (`intent`, `className`); `payment-accounts/accounts.ts` (`PaymentAccountDetails`, `accountDestination`); `inventory/components/use-now.ts` (`useNowSyncedWith`); `app/(comprador)/comprador/(portal)/solicitudes/[requestId]/page.tsx`; `types/database.types.ts`; `scripts/verify-remote.ts`. Pruebas: `tests/db/buyer-payment-accounts.test.ts`, `tests/unit/buyer-request-payment.test.ts`, `request-payment-panel.test.tsx`, `tests/e2e/portal-comprador-pago.spec.ts`, `-movil.spec.ts` y `-helpers.ts` (nuevas); `tests/db/catalog.test.ts` (lista blanca). Documentos: `DECISIONS` (D-267), `BUSINESS_RULES` (BR-Y31, BR-Y32), `DATA_MODEL` §4.29, `SECURITY` §4.30, `ARCHITECTURE` §6.1, `UX_COPY_GUIDELINES`, `MASTER_SPEC` §10, `TESTING` §4.21, `TEST_RESULTS`, `KNOWN_ISSUES` (I-220), `DEPLOYMENT` §3.3.k, `BUYER_CHECKOUT_DELIVERIES`, `PHASE_STATUS` y este |
+| Reutilización | `require_buyer`, `buyer_request_state` y `buyer_catalog_open` (0085) dentro de la función nueva; `useClipboard` del catálogo, `accountShape`/`accountParts` de las cuentas, `RequestWhatsappButton` (ampliado), `ReservationCountdown` y `use-now` (ampliado), `CatalogRefreshOnFocus`, `RetryButton`, `Notice`, `Card`, `Button` en `touch` con `sm:h-11` como D-266; los ayudantes de `buyer-portal.test.ts` y de `portal-comprador-movil.spec.ts` como modelo |
+| Decisiones | **D-267**, con la columna «de quién». Mías: la base da cuentas **solo** en `new` con el catálogo abierto (cero filas en lo demás, como una ajena); «canal cerrado» = `buyer_catalog_open`; atendida en parte sin cuentas en esta entrega; «Celular» en el portal del comprador; las cuatro frases del WhatsApp; `useNowSyncedWith` y una sola lectura al vencer; `unstable_rethrow` en la lectura |
+| Verificación | `TEST_RESULTS`, «D-267». Línea base `test:db` sobre la base sembrada antes de tocar nada; DB nueva **16/16** y comprobación inversa (7 fallan sin las reglas); unitarias nuevas **23/23** (2 fallan sin `useNowSyncedWith`); `verify` ✅ **2.363**; `test:db` **1.718 + 1 omitida**; E2E nuevas **13/13** y **2/2**; recorrido en el navegador a 1280 y 320 px; E2E completa **1.105/1.111**, con los seis explicados —I-075, I-090, I-148 (que alcanza también a `premios-ganados:164`, **anterior**: 14/24 fallos en `HEAD` frente a 15/24), I-222 nueva y `pausa-publicacion` antes del commit— |
+| Advertencias | **0)** Las E2E nuevas usan el catálogo de vendedor2 y **exigen que no tenga cuentas activas**: sobre una base con datos de revisión, se niegan. Quitan y devuelven el permiso de la función para provocar el error: si una ejecución se corta, `grant execute on function buyer_request_payment_accounts(uuid) to authenticated`. **1)** `npx supabase gen types` sigue perdiendo `| null` y reordenando relaciones: el bloque de la función se añadió a mano. **2)** `prettier --check` marca todo archivo con CRLF en este árbol (`autocrlf`): usar `--end-of-line auto`; `PaymentAccountDialog.tsx` ya fallaba en `HEAD` |
+| Pendiente | I-219 e I-220 —con sus puntos (8) y (9) nuevos—; I-148 (ahora también `:164`) e I-222, de las pruebas; publicar el portal (`DEPLOYMENT` §3.3.k, ahora con la `0088`), **no autorizado**. Sin probar en un teléfono físico ni con un lector de pantalla. Las entregas 2 y 3, con su sesión |
+| Git | `feature/portal-comprador`, encima de `d159f7b`, sin push. Los tres archivos del usuario, intactos y fuera del commit. Datos de revisión del dueño respaldados antes del primer reinicio en `build/pago-comprador/respaldo-revision-local/` (restauración probada en una base aparte, 0 diferencias); su devolución, en `TEST_RESULTS` |
+
+## 1.a.0 Relevo anterior — D-266: el carrito de quien todavía no ingresó, rediseñado, SOLO EN LOCAL (2026-11-05)
 
 | Campo | Entrega |
 |---|---|

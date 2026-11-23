@@ -57,6 +57,19 @@ export type PaymentAccount = {
   archivedAt: string | null
 }
 
+/**
+ * Lo que una cuenta necesita para que alguien le pague: la forma, el titular y
+ * el dato de destino. Sin `id`, sin la etiqueta privada y sin fechas.
+ *
+ * Es lo que recibe el comprador en «Cómo pagar» (D-267, BR-Y31): la base se lo
+ * da sin esas columnas, no se las quita la pantalla. `PaymentAccount` lo cumple,
+ * así que las funciones de abajo sirven igual para el vendedor.
+ */
+export type PaymentAccountDetails = Pick<
+  PaymentAccount,
+  'kind' | 'holderName' | 'phone' | 'bankName' | 'accountType' | 'accountNumber' | 'identifier'
+>
+
 /** Las cinco formas, en el orden en que se ofrecen (D-209: las dos nuevas, al final). */
 export const PAYMENT_ACCOUNT_KINDS: readonly PaymentAccountKind[] = [
   'nequi',
@@ -198,7 +211,7 @@ export function identifierProblem(kind: PaymentAccountKind, value: string): stri
  * Devuelve las partes sueltas para que la pantalla pueda separarlas y el
  * mensaje pueda unirlas; asi no hay dos formas de escribir lo mismo.
  */
-export function accountParts(account: PaymentAccount): string[] {
+export function accountParts(account: PaymentAccountDetails): string[] {
   const shape = accountShape(account.kind)
   if (shape === 'bank') {
     return [
@@ -216,8 +229,39 @@ export function accountParts(account: PaymentAccount): string[] {
 }
 
 /** La cuenta en una linea, para el mensaje y para una tarjeta estrecha. */
-export function accountLine(account: PaymentAccount): string {
+export function accountLine(account: PaymentAccountDetails): string {
   return accountParts(account).join(' · ')
+}
+
+/** Cual de los datos de una cuenta es el que se teclea en el banco para pagarle. */
+export type PaymentDestinationField = 'phone' | 'accountNumber' | 'identifier'
+
+/**
+ * El dato de destino de una cuenta: el que se copia para pagar (D-267).
+ *
+ *   Nequi y Daviplata   el telefono
+ *   cuenta bancaria     el numero de cuenta
+ *   Bre-B y «Otros»     la llave o el identificador
+ *
+ * SALE TAL COMO SE GUARDO: espacios, guiones, ceros iniciales, simbolos y
+ * mayusculas incluidos (BR-M10). No se le quita ni se le añade nada —ni un «@»,
+ * ni el titular, ni el banco—: copiar algo distinto de lo que se ve haria que
+ * el cliente pegara en su banco un dato que nadie reviso.
+ *
+ * `null` solo si la fila no trae su dato, que el CHECK de forma por tipo de la
+ * `0074` impide: quien llama no ofrece copiar nada en ese caso.
+ */
+export function accountDestination(
+  account: PaymentAccountDetails,
+): { field: PaymentDestinationField; value: string } | null {
+  switch (accountShape(account.kind)) {
+    case 'phone':
+      return account.phone ? { field: 'phone', value: account.phone } : null
+    case 'bank':
+      return account.accountNumber ? { field: 'accountNumber', value: account.accountNumber } : null
+    case 'identifier':
+      return account.identifier ? { field: 'identifier', value: account.identifier } : null
+  }
 }
 
 /** Solo las activas, en su orden. Es lo que ve el cliente y lo que se cuenta. */

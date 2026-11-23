@@ -1,6 +1,7 @@
 # ARQUITECTURA
 
-- **Versión:** 1.57 · **Estado:** implementado · **Actualizado:** 2026-10-26 (**§6.1 nueva**: las rutas y módulos del
+- **Versión:** 1.58 · **Estado:** implementado · **Actualizado:** 2026-11-23 (§6.1: «Cómo pagar» en el detalle de la
+  solicitud del comprador y `useNowSyncedWith`, D-267, **solo en local**). Antes, 2026-10-26 (**§6.1 nueva**: las rutas y módulos del
   portal del comprador y de «Carritos», D-263 y D-264, **solo en local y apagado por omisión**). Antes, 2026-10-20
   (**§8.34 nueva**: los números de cada
   rifa —`lib/ticket-number-format.ts`, el mapa de formatos que cada página carga una vez y lo que cambia en las
@@ -350,7 +351,7 @@ bandera (BR-Y30).
 | `/comprador/ingresar`, `/registro`, `/recuperar`, `/nueva-contrasena`, `/bienvenida`, `/activar` | público (las cuatro primeras) o con sesión | Grupo `(entrada)`, con `BuyerAuthCard`. La bienvenida pasa lo elegido a la cuenta (`LocalCartSync`); activar es para quien ya tiene acceso interno |
 | `/comprador/terminos`, `/datos-personales` | público | Grupo `(textos)`: los dos borradores legales (BR-Y04) |
 | `/comprador/boletas` y `/[purchaseId]` | comprador | «Mis boletas» y su detalle, con filtros en la URL y las propuestas de compras anteriores |
-| `/comprador/solicitudes` y `/[requestId]` | comprador | «Mis solicitudes»; `?enviada=1` pinta el aviso de envío con su WhatsApp |
+| `/comprador/solicitudes` y `/[requestId]` | comprador | «Mis solicitudes»; `?enviada=1` pinta solo el aviso de envío. El detalle lleva **«Cómo pagar»** (D-267): las cuentas del vendedor, leídas en cada visita con `buyer_request_payment_accounts` mientras la solicitud invita a pagar, y el único contacto por WhatsApp de la pantalla |
 | `/comprador/carritos` y `/[cartId]` | comprador | Sus carritos y el envío; `?catalogo=` redirige al de ese catálogo |
 | `/comprador/cuenta` | comprador | «Mi cuenta»: datos, autorización comercial y contraseña |
 | `/seller/carritos` y `/[requestId]` | seller | «Carritos»: las solicitudes de su catálogo, filtradas por estado y rifa, y la atención por boleta (`RequestLinesProcessor`) |
@@ -366,7 +367,10 @@ D-257 y el tema del catálogo (`CatalogBackdrop`, extraído del layout del catá
 `components/data/UrlSelectFilters.tsx`, filtros de desplegable en la URL; «Todos» va arriba o, con `allPosition:
 'last'`, al final («Mostrar» de «Mis boletas», D-265). El carrito de quien no ingresó (D-266) reutiliza
 `CatalogHeader` sin su proveedor (`useOptionalCatalogSticky`, `narrow`), añade `CartSteps` y guarda el orden de sus filas y
-el «Deshacer» en `features/buyers/anonymous-cart.ts`, puro.
+el «Deshacer» en `features/buyers/anonymous-cart.ts`, puro. «Cómo pagar» (D-267) decide qué enseñar en
+`features/buyers/request-payment.ts`, puro; lo pinta `RequestPaymentPanel` con una `PaymentAccountCard` por cuenta,
+que reutiliza `useClipboard` del catálogo y `accountDestination` de `features/payment-accounts/accounts.ts`; vuelve a
+leer con `CatalogRefreshOnFocus` y `RetryButton`, y juzga el vencimiento con `useNowSyncedWith` de `use-now`.
 
 ---
 
@@ -2561,7 +2565,7 @@ custodia: `admin-queries.ts`, `selection/` (dos acciones de lote más, `BulkAssi
 | `SellerHoldsPanel` | «Tus apartados»: vender con el mismo `AssignTicketsForm` de siempre y un `holdId`, pedir los 30 minutos y devolver |
 | `TakeHoldButton` | Apartar, con la confirmación que nombra los dos números. Su `requestId` solo se renueva cuando la base respondió |
 | `InventorySearchForm` + `InventoryResults` | El buscador va por la URL (un formulario `GET`): atrás, adelante y un enlace guardado funcionan |
-| `use-now` | Un solo temporizador de 15 s para todas las cuentas atrás, ajustado a la hora de la base con `server_now`. Solo informa |
+| `use-now` | Un solo temporizador de 15 s para todas las cuentas atrás, ajustado a la hora de la base con `server_now`. Solo informa. `useNowSyncedWith(serverNow)` (D-267) da 0 hasta ajustarse con ESA hora: para quien cambia algo visible con ella |
 
 **El refresco.** La página del vendedor monta `CatalogRefreshOnFocus` —el del catálogo, ampliado con un intervalo y una
 lista de horas—: se refresca al volver a la pestaña, cada 30 s y en el vencimiento de cada apartado. Eso es solo para

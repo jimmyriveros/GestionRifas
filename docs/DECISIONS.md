@@ -17473,3 +17473,44 @@ encargo pide los recorridos de siempre.
   `cart.reservationNoticeLater` y `cart.localNote` se retiraron porque ya no los usa nadie.
 
 ---
+
+## D-267 — «Cómo pagar»: las cuentas del vendedor en el detalle de la solicitud del comprador (Entrega 1)
+
+**Fecha:** 2026-11-23 · **Estado:** aceptada — **encargada por el dueño** como Entrega 1 de
+[`BUYER_CHECKOUT_DELIVERIES.md`](BUYER_CHECKOUT_DELIVERIES.md) §4 (el resultado, la ubicación, los cinco tipos de
+cuenta, los cuatro nombres de los botones, la matriz de estados y los límites); las piezas técnicas marcadas «mía» son
+mías · **Solo en local**, apagado por omisión como todo el portal (BR-Y30), sin push ni despliegue · Migración `0088`
+
+**Contexto.** El comprador enviaba su carrito y llegaba al detalle de la solicitud sin saber dónde pagar: las cuentas
+del vendedor existían (BR-M01..BR-M10) pero eran solo suyas —`seller_payment_accounts` tiene una sola política,
+`seller_id = current_profile_id()`, y `listPaymentAccounts` lee las de la sesión—. El pago sigue ocurriendo fuera de
+Rifas y lo sigue confirmando el vendedor con la asignación y el abono de siempre (BR-Y23, BR-Y24).
+
+| Qué | Cómo, y por qué | De quién |
+|---|---|---|
+| Dónde | Un bloque, **«Cómo pagar»**, en `/comprador/solicitudes/[requestId]`, el destino de «Enviar solicitud». Se lee en cada visita; `?enviada=1` solo pinta el aviso de recién enviada. Ni en el carrito anónimo ni antes de guardar la solicitud, y sin otra confirmación después de enviar | encargo |
+| La lectura | `buyer_request_payment_accounts(p_request_id)` (0088): `require_buyer()` —sesión, correo confirmado, portal encendido—, la solicitud tiene que ser del comprador, y el vendedor y la organización salen **de la solicitud**. No recibe vendedor, organización ni cuenta. Sin `id`, sin `label`, sin fechas; el dato tal como se guardó. La tabla sigue cerrada al comprador; no se usa la clave de servicio | encargo (el patrón); mía (la firma y las columnas) |
+| Cuándo da cuentas | Solo con la solicitud en estado `new` —nada atendido y la reserva vigente— **y** el catálogo abierto según `buyer_catalog_open` (BR-Y31). En cualquier otro caso, cero filas, igual que una solicitud ajena: así las cuentas no viajan en una solicitud vencida, atendida o de un vendedor que ya no vende | mía (la condición en la base; el encargo pedía no ofrecerlas en esos estados) |
+| «Canal cerrado» | Es `buyer_catalog_open` falso: vendedor u organización inactivos, catálogo apagado o sin dirección, otra rifa publicada o la rifa no activa. Es la regla que ya decide si se aceptan solicitudes; no se inventa otra | mía |
+| Atendida en parte | Explica que el vendedor ya atendió una parte, enlaza a «Mis boletas» y pide escribirle **antes** de pagar el resto: sin cuentas y sin ningún importe de la solicitud. Ofrecer las cuentas aquí queda para una entrega posterior | encargo (priorizar consulta y contacto); mía (no mostrarlas en esta entrega) |
+| Copiar | Un botón por cuenta —«Copiar celular», «Copiar número de cuenta», «Copiar llave», «Copiar identificador»— que copia **solo el destino** (`accountDestination`), sin normalizar. `useClipboard` de siempre; el aviso dice «Celular copiado.» solo si el portapapeles respondió, y si falla deja el dato seleccionado y explica copiarlo a mano. El dato es `select-all` | encargo; mía (la selección automática) |
+| El vencimiento con la pantalla abierta | El mismo reloj ajustado a la base que la cuenta atrás (`use-now`) y la misma regla (`minutesLeft` en 0). **Ampliado** con `useNowSyncedWith(serverNow)`: da 0 hasta que el reloj se ajustó con la hora de ESTA lectura, porque al llegar por una navegación del cliente el primer pintado leía el reloj compartido tal como estaba y un teléfono adelantado daba por vencida una reserva vigente (lo prueba la unitaria, que falla sin la guarda). Al vencer, el bloque cambia y la página se lee **una vez** | encargo (sin recargar, mismo reloj); mía (la guarda y la lectura única) |
+| Volver del banco | `CatalogRefreshOnFocus`, el de siempre: una lectura al volver a ser visible, sin consultas periódicas, salvo en una solicitud atendida | encargo; mía (la reutilización) |
+| Error de lectura | Un fallo de la lectura de cuentas no tumba la página ni se convierte en «sin cuentas»: «No pudimos cargar las cuentas…» con `RetryButton`, que solo vuelve a pedir la página. `unstable_rethrow` deja pasar lo que Next lanza a propósito | encargo; mía (la forma) |
+| Contacto | El único botón de WhatsApp de la pantalla vive en el bloque (`RequestWhatsappButton`, ampliado con `intent`). La última frase cambia con lo que se ve —«Te escribo por el pago.», «¿Me confirmas cómo pagarte?», «¿Me confirmas si siguen disponibles antes de pagarte?», «Quiero hacerte una consulta sobre ella.»— y **ninguna** dice que se pagó. Sin WhatsApp, se explica y no se fabrica un enlace | encargo; mía (las frases) |
+| «Celular» | En el portal del comprador el número de Nequi y Daviplata se llama **Celular**, la palabra de ese portal (BR-Y03); el vendedor lo sigue escribiendo en «Teléfono». Se añadió al glosario | mía |
+
+**Alternativas descartadas.** Una política de lectura nueva sobre `seller_payment_accounts`: daría las cuentas de
+cualquier vendedor y la etiqueta privada. La clave de servicio en el servidor: saltaría la autorización del comprador.
+Devolver las cuentas en todos los estados y esconderlas en la pantalla: viajarían igual. Un temporizador propio para el
+vencimiento: sería otra definición. Consultar periódicamente: el encargo lo excluye y la lectura al volver basta.
+
+**Consecuencias.**
+
+- La `0088` se suma a la `0085`–`0087` en la publicación del portal (`DEPLOYMENT` §3.3.k), que **sigue sin autorizar**;
+  I-219 e I-220 siguen abiertas.
+- `accountParts` y `accountLine` aceptan ahora `PaymentAccountDetails` —la cuenta sin `id` ni etiqueta—; `PaymentAccount`
+  lo cumple y el vendedor no cambia.
+- `ReservationCountdown` sigue con `useNow`: el texto de la cuenta atrás no decide nada y quedó fuera de esta entrega.
+
+---

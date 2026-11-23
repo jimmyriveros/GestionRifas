@@ -355,6 +355,9 @@ describe('funciones privilegiadas', () => {
       'buyer_profile',
       'buyer_request_detail',
       'buyer_request_line_list',
+      // 0088 (D-267): las cuentas del vendedor de UNA solicitud del comprador,
+      // solo si es suya y mientras invita a pagar; sin `id` ni etiqueta.
+      'buyer_request_payment_accounts',
       'buyer_requests_list',
       'buyer_respond_link',
       'buyer_session_state',

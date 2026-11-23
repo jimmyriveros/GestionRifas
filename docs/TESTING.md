@@ -1,6 +1,7 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.52 · **Actualizado:** 2026-11-05, más tarde (§4.21, D-266, **solo en local**: el carrito de quien
+- **Versión:** 2.53 · **Actualizado:** 2026-11-23 (§4.21, D-267, **solo en local**: «Cómo pagar» —16 pruebas de
+  base, 23 unitarias y 15 E2E nuevas—). Antes, 2026-11-05, más tarde (§4.21, D-266, **solo en local**: el carrito de quien
   todavía no ingresó —12 unitarias y 10 E2E nuevas—). Antes, ese mismo día (§4.21, D-265, **solo en local**: el correo del registro y los dos
   filtros del comprador —4 pruebas de base, 6 unitarias y 6 E2E nuevas—). Antes, 2026-10-26 (**§4.21 nueva**, D-263 y D-264, **solo en local**: el portal del
   comprador —38 pruebas de base, 39 + 5 unitarias y 3 E2E nuevas, y tres suites ajustadas—). Antes, 2026-10-20, más
@@ -1672,6 +1673,17 @@ de revisar la publicación (I-216).
 | `tests/e2e/carrito-anonimo-movil.spec.ts` | **4**, teléfono, en serie | La barra inferior con el total, que se va al ver el resumen y vuelve; 320 px sin desborde ni texto recortado; el foco por encima de la barra; 44 × 44 px en cada control |
 | `tests/e2e/carrito-anonimo-helpers.ts` | — | Monta el catálogo de vendedor2 y una rifa de un número en «Rifas Control», escribe lo elegido en el navegador y lo deja todo como estaba |
 | `tests/e2e/portal-comprador-movil.spec.ts` | ajustada | La boleta se nombra en su «Quitar» y el botón es «Crear cuenta y continuar» |
+
+**D-267 (2026-11-23, `0088`, solo en local): «Cómo pagar» en el detalle de la solicitud del comprador (Entrega 1).**
+
+| Suite | Pruebas | Qué comprueba |
+|---|---|---|
+| `tests/db/buyer-payment-accounts.test.ts` | **16**, nueva | BP-01..BP-05: las cinco formas en el orden del vendedor con el dato tal como se guardó —ceros, símbolos, mayúsculas, «Ñ»—, sin `id` ni etiqueta privada en la respuesta, la tabla cerrada al comprador, una cuenta archivada, editada o movida en la siguiente lectura, y leer sin pagar, reservar, alargar, auditar ni avisar. BP-06..BP-12: solicitud ajena, inexistente o un id de vendedor o de cuenta en su lugar, dos organizaciones, vendedor sin cuentas, sin sesión, identidad interna, correo sin confirmar, portal apagado y los privilegios y el `search_path`. BP-13..BP-16: vencida, atendida en parte, atendida —asignada o devuelta—, catálogo cerrado y vendedor inactivo, sin cuentas. **Comprobación inversa:** con una función sin la regla de estado ni de catálogo y con la etiqueta colada, fallan 7 |
+| `tests/unit/buyer-request-payment.test.ts` | **15**, nueva | La matriz de `requestPaymentView` —también el vencimiento con la pantalla abierta, que manda sobre las cuentas ya cargadas—, cuándo se piden las cuentas, el dato de destino de las cinco formas sin añadidos, el cierre del mensaje de WhatsApp en cada estado y una barrida de los textos sin «pagado», «enviado» ni «recibido» |
+| `tests/unit/request-payment-panel.test.tsx` | **8**, nueva | La tarjeta: copia exacta, nombre accesible con el dato, aviso solo tras el éxito, fallo con el dato seleccionado y sin portapapeles. El bloque: pasa a «Confirma antes de pagar» al vencer sin recargar y lee la página **una** vez; un reloj sin ajustar a esta lectura no da por vencida una reserva vigente (falla sin `useNowSyncedWith`); el error ofrece «Reintentar»; sin WhatsApp no hay enlace |
+| `tests/e2e/portal-comprador-pago.spec.ts` | **13**, escritorio, en serie | La dirección directa sin `?enviada=1` y la vuelta tras ingresar; sin cuentas, con cuentas —sin la etiqueta en el HTML ni en la lectura RSC— y con la lectura fallida y «Reintentar»; copiar las cinco con el ratón y con el teclado (foco visible) y el portapapeles real; el fallo del portapapeles; las cuentas al día al volver de otra pestaña; vencida al abrir y **vencida con la pantalla abierta**; atendida en parte, atendida y devuelta; catálogo cerrado sin WhatsApp; un solo contacto recién enviada; otra compradora y el portal apagado. Compara los recuentos de la base antes y después de copiar, abrir WhatsApp y reintentar |
+| `tests/e2e/portal-comprador-pago-movil.spec.ts` | **2**, teléfono, en serie | Un teléfono habitual y 320 px: sin desborde, los datos enteros —una llave de 64 caracteres incluida— y cada botón de al menos 44 × 44 px; copiar con un toque |
+| `tests/e2e/portal-comprador-pago-helpers.ts` | — | Usa el catálogo de vendedor2 con boletas propias; las cuentas, las solicitudes y su atención van por las RPC de cada sesión; lo deja todo como estaba, también el permiso de la función |
 
 **Para ejecutarlas** hace falta el portal encendido en el servidor: `npm run dev:local` pone `RIFAS_BUYER_PORTAL=on`.
 Con un servidor arrancado de otra forma, las rutas del comprador no existen y la E2E falla en el catálogo.

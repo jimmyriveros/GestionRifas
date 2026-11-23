@@ -1,20 +1,26 @@
 import { ArrowLeftIcon } from 'lucide-react'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, unstable_rethrow } from 'next/navigation'
 
 import { DataTablePagination } from '@/components/data/DataTablePagination'
 import { StatusBadge } from '@/components/data/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BUYER_COPY } from '@/features/buyers/copy'
-import { RequestWhatsappButton } from '@/features/buyers/components/RequestWhatsappButton'
+import { RequestPaymentPanel } from '@/features/buyers/components/RequestPaymentPanel'
 import { ReservationCountdown } from '@/features/buyers/components/ReservationCountdown'
 import {
   CART_PAGE_SIZE,
   getBuyerRequest,
   listBuyerRequestLines,
+  listBuyerRequestPaymentAccounts,
   requestNumbersPreview,
 } from '@/features/buyers/queries'
+import {
+  shouldLoadPaymentAccounts,
+  type PaymentAccountsResult,
+} from '@/features/buyers/request-payment'
+import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefreshOnFocus'
 import { ticketLabel } from '@/lib/tickets'
 import {
   BUYER_LINE_STATUS_LABELS,
@@ -38,8 +44,14 @@ type Props = {
 
 /**
  * Una solicitud del comprador (BR-Y13, BR-Y16): su referencia, el plazo de la
- * reserva con la hora de la base, y cada boleta con lo que paso. Contactar al
- * vendedor es opcional: la solicitud ya existe aunque no se envie el mensaje.
+ * reserva con la hora de la base, «Cómo pagar» y cada boleta con lo que paso.
+ * Contactar al vendedor es opcional: la solicitud ya existe aunque no se envie
+ * el mensaje.
+ *
+ * «Cómo pagar» (D-267) NO depende de `?enviada=1`: ese parametro solo pinta el
+ * aviso de recien enviada. Las cuentas se leen en cada visita, y solo si la
+ * solicitud invita a pagar; un fallo de esa lectura no tumba la pagina, se
+ * dice en el bloque con su «Reintentar».
  */
 export default async function BuyerRequestDetailPage({ params, searchParams }: Props) {
   const [{ requestId }, query] = await Promise.all([params, searchParams])
@@ -49,9 +61,11 @@ export default async function BuyerRequestDetailPage({ params, searchParams }: P
   const request = await getBuyerRequest(requestId)
   if (!request) notFound()
 
-  const [{ lines, total }, preview] = await Promise.all([
+  const catalogOpen = request.catalogSlug !== null
+  const [{ lines, total }, preview, accounts] = await Promise.all([
     listBuyerRequestLines(requestId, page),
     requestNumbersPreview(requestId),
+    loadPaymentAccounts(requestId, shouldLoadPaymentAccounts(request.state, catalogOpen)),
   ])
   const groups = request.numberFormat.groups.length
   const pending = request.lineCount - request.assignedCount - request.returnedCount
@@ -119,20 +133,36 @@ export default async function BuyerRequestDetailPage({ params, searchParams }: P
               endedLabel={C.reservationEnded}
             />
           ) : null}
-          {request.sellerWhatsapp ? (
-            <RequestWhatsappButton
-              whatsappNumber={request.sellerWhatsapp}
-              sellerName={request.sellerName}
-              sellerAlias={request.sellerAlias}
-              reference={request.reference}
-              raffleName={request.raffleName}
-              count={request.lineCount}
-              numbers={preview.numbers.map((n) => ticketLabel(n, groups))}
-              label={justSent ? S.whatsapp : C.contact}
-            />
-          ) : null}
         </CardContent>
       </Card>
+
+      {/* El unico contacto con el vendedor de la pantalla vive aqui dentro. */}
+      <RequestPaymentPanel
+        state={request.state}
+        expiresAt={request.expiresAt}
+        serverNow={request.serverNow}
+        catalogOpen={catalogOpen}
+        assignedCount={request.assignedCount}
+        sellerName={request.sellerName}
+        reference={request.reference}
+        accounts={accounts}
+        contact={
+          request.sellerWhatsapp
+            ? {
+                whatsappNumber: request.sellerWhatsapp,
+                sellerAlias: request.sellerAlias,
+                raffleName: request.raffleName,
+                count: request.lineCount,
+                numbers: preview.numbers.map((n) => ticketLabel(n, groups)),
+                label: justSent ? S.whatsapp : C.contact,
+              }
+            : null
+        }
+      />
+
+      {/* Al volver del banco o de otra pestaña, la pagina se vuelve a leer una vez:
+          estado, reserva y cuentas al dia, sin consultas periodicas. */}
+      {request.state === 'done' ? null : <CatalogRefreshOnFocus />}
 
       <Card className="border-border-glass bg-surface-glass-subtle">
         <CardHeader>
@@ -180,4 +210,23 @@ export default async function BuyerRequestDetailPage({ params, searchParams }: P
       </Card>
     </>
   )
+}
+
+/**
+ * Las cuentas del vendedor para «Cómo pagar». Un fallo NO se convierte en una
+ * lista vacia: «no pudimos cargarlas» y «no tiene cuentas» son dos cosas.
+ */
+async function loadPaymentAccounts(
+  requestId: string,
+  wanted: boolean,
+): Promise<PaymentAccountsResult> {
+  if (!wanted) return { status: 'skipped' }
+  try {
+    return { status: 'loaded', accounts: await listBuyerRequestPaymentAccounts(requestId) }
+  } catch (error) {
+    // Lo que Next lanza a proposito —una redireccion, la lectura de cookies al
+    // prerenderizar— no es un fallo de la lectura y tiene que seguir su camino.
+    unstable_rethrow(error)
+    return { status: 'error' }
+  }
 }

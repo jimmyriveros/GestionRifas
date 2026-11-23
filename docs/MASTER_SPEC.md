@@ -647,6 +647,11 @@ dentro del portal, **la pasarela de pago, los códigos por SMS o WhatsApp, las c
 certificación legal**. **No está habilitado en producción** mientras siga pendiente la validación de la reserva de 15
 minutos y del registro (I-219).
 
+Desde el 2026-11-23 (D-267, migración `0088`, BR-Y31 y BR-Y32, también solo en local), el detalle de cada
+solicitud enseña **«Cómo pagar»**: las cuentas activas del vendedor, con un botón para copiar el dato de cada una,
+mientras la solicitud invita a pagar. El pago se sigue haciendo **fuera de Rifas** y lo sigue confirmando el vendedor;
+copiar un dato o escribirle no registra nada.
+
 ---
 
 ## 11. Verificación lógica obligatoria (Fase 0)

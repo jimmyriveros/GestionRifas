@@ -377,6 +377,9 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | El tiempo que quedan apartadas las boletas de una solicitud | **Reserva**: «Reservadas hasta las 5:25 p. m.», «Reserva vencida» | **Apartado**, que es lo que hace un vendedor en el inventario común (D-257); bloqueo, retención |
 | Los cuatro estados de una solicitud | **Nueva · Atendida en parte · Reserva vencida · Atendida** (`BUYER_REQUEST_STATE_LABELS`) | Pendiente, procesada, cerrada, cancelada |
 | Lo que el vendedor decide con cada boleta de una solicitud | **Asignar**, **Devolver al catálogo** y **Dejar pendiente** | Rechazar, cancelar, **liberar** —que deshace una venta (Anexo A)— |
+| El bloque del detalle de una solicitud con las cuentas del vendedor (D-267) | **Cómo pagar**; cuando no invita a pagar, **Confirma antes de pagar**, **Parte de tu solicitud ya fue atendida** o **Tu solicitud ya fue atendida** | Checkout, pasarela, métodos de pago, «Pagar ahora», «Finalizar compra» |
+| El número de Nequi o Daviplata, **en el portal del comprador** (D-267) | **Celular**, la palabra de ese portal (BR-Y03). El vendedor lo sigue escribiendo en su campo **«Teléfono»** | Móvil, contacto, «Teléfono» en las pantallas del comprador |
+| Copiar el dato de destino de una cuenta (D-267) | **Copiar celular · Copiar número de cuenta · Copiar llave · Copiar identificador**; hecho, **«Celular copiado.»**, «Número de cuenta copiado.», «Llave copiada.», «Identificador copiado.» | Copiar cuenta, copiar datos, copiar al portapapeles, «Copiado» sin decir qué |
 | Las ventas de un cliente de la cartera que el vendedor propone mostrarle a una cuenta de comprador | **Compras anteriores**; aceptar, **«Sí, son mis compras»**; rechazar, **«No son mías»** | Vincular, fusionar, unir cuentas, sincronizar |
 | Una boleta que el comprador tuvo y ya no tiene —se liberó, cambió de cliente o se anuló— | **Ya no es tuya**; el filtro **«Mostrar»**, **«Mis boletas actuales»**, **«Historial de boletas»** y **«Todas»**, en ese orden (D-265; antes, «Las que tienes» y «Las que ya no son tuyas») | Vigente / no vigente —**vigente** es la palabra de un premio—, cancelada, perdida; y «historial» para las pagadas o las de una rifa terminada, que siguen siendo actuales |
 | Los dos grupos del filtro «Estado» de «Mis solicitudes» | **Pendientes** —Nueva, Atendida en parte y Reserva vencida— y **Finalizadas** —Atendida—, con **«Todas»** delante (D-265). Cada tarjeta sigue diciendo su estado de los cuatro | «En curso», que dejaba fuera las vencidas; «Completadas», «Compradas» o «Pagadas»: finalizada es que cada boleta quedó asignada o devuelta, no que se compró |
@@ -1953,6 +1956,15 @@ existe en local y con el portal encendido (BR-Y30); estas son sus reglas propias
 * **Los textos legales son borradores y lo dicen** en cada sitio donde se aceptan: «Textos provisionales: todavía no
   tienen revisión legal.» Ningún texto se presenta como aprobado (BR-Y04).
 * **El dinero lo confirma el vendedor.** Su resumen antes de guardar dice «Confirma que este dinero ya está en tu
+* **«Cómo pagar» dice dónde pagar y no registra nada** (D-267, BR-Y31, BR-Y32). Con la solicitud recién guardada y la
+  reserva vigente: «Copia el dato de la cuenta que prefieras. El pago se hace por fuera de Rifas.», las cuentas y
+  «{vendedor} confirmará cuando reciba el dinero.». Cada botón dice **qué** copia y el aviso solo sale si el
+  portapapeles respondió; si falla: «No pudimos copiarlo. Selecciona el dato y cópialo a mano.». Nunca «pagado»,
+  «enviado» ni «recibido» por copiar un dato o abrir WhatsApp, y el mensaje de WhatsApp tampoco lo dice.
+* **Fuera de ese caso no se invita a transferir.** Reserva vencida: **«Confirma la disponibilidad con {vendedor} antes
+  de pagar.»**; atendida en parte: revisar sus boletas y escribirle, **sin el importe de la solicitud**; atendida:
+  «Atendida no quiere decir pagada»; todas devueltas: «no tienes que pagar por ellas». **«No tiene cuentas»** y
+  **«No pudimos cargar las cuentas»** son dos frases distintas, y la segunda lleva «Reintentar».
   cuenta. Un comprobante que te envíen no registra el pago.», y «Se guarda todo junto: si algo falla, no se guarda
   nada.» El resumen cuenta solo los grupos que tienen boletas: «0 pagadas» no dice nada.
 * **Una coincidencia no es un premio**: «Una coincidencia no es un premio confirmado. El vendedor te confirmará lo que
@@ -2164,6 +2176,7 @@ existe en local y con el portal encendido (BR-Y30); estas son sus reglas propias
 | Las columnas que espera el importador y su pregunta en el mapeo | `importColumns`, en `src/features/tickets/import/sample.ts` (D-261) |
 | Lo que un premio no puede comparar —un número que la rifa no tiene, o más cifras de las suyas— | `prizeGroupProblem` y `PRIZE_FORM_COPY.digitsLimited`, en `src/features/raffle-prizes/copy.ts`, con las **mismas** frases que `raffle_prize_version_problem` de la `0084` |
 | Todos los textos del portal del comprador: registro, ingreso, recuperación, activación, el carrito del catálogo y el suyo, el envío, «Mis boletas», «Mis solicitudes», «Mi cuenta», las compras anteriores y los dos textos legales provisionales | `src/features/buyers/copy.ts` (`BUYER_COPY`), **todos juntos** (D-263). Los nombres accesibles de sus tarjetas y el mensaje de WhatsApp de una boleta, también ahí |
+| Todos los textos de «Cómo pagar»: los cuatro títulos, «Vendedor» y «Referencia», los datos de cada cuenta, los cuatro botones de copiar, sus avisos y lo que dice cada estado | `src/features/buyers/copy.ts` (`BUYER_COPY.payment`), **todos juntos** (D-267). Las frases con que termina el mensaje de WhatsApp de una solicitud, en `WHATSAPP_CLOSING`, ahí mismo; los nombres de cada forma y del tipo de cuenta, los de siempre de `constants.ts` |
 | Las frases que rechazan un nombre, un celular, la forma de cobro o un valor recibido | `src/features/buyers/rules.ts` (`BUYER_RULE_MESSAGES`, `amountAbovePriceMessage`). **Viven también en SQL**, en `buyer_name_problem`, `buyer_phone_problem` y `buyer_payment_problem` de la `0085`, y una prueba de base las compara (BY-01, BY-02) |
 | Lo que dice «Correo o celular» cuando no lo entiende | `LOGIN_IDENTIFIER_MESSAGES`, en ese mismo archivo (BR-Y03) |
 | Los textos de «Carritos» del vendedor: lista, detalle, la elección del cliente, cada boleta, el resumen antes de guardar, el aviso de «Mis boletas» y el del detalle de una boleta reservada | `src/features/buyer-requests/copy.ts` (`SELLER_REQUEST_COPY`), **todos juntos** (D-263) |
@@ -2203,6 +2216,7 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | «Devolver» termina un apartado (D-257) y el vendedor también «devuelve» una boleta de una solicitud | Se escribe entero, **«Devolver al catálogo»**: dice a dónde va. No se cruza con **liberar**, que deshace una venta |
 | El Anexo A reserva **vigente** para un premio, y el filtro de «Mis boletas» del comprador decía «Vigentes» | Se dijo **«Las que tienes»** y **«Las que ya no son tuyas»**; desde D-265, por encargo del dueño, **«Mis boletas actuales»** e **«Historial de boletas»**. «Vigente» sigue fuera, y la insignia sigue siendo **«Ya no es tuya»** |
 | El filtro de «Mis solicitudes» dice **«Finalizadas»** y la insignia de esas solicitudes, **«Atendida»** (D-265) | Las dos se quedan: «Finalizadas» nombra el **grupo** del filtro y «Atendida» el **estado** de cada solicitud, que no cambia. Si algún día se unifican, se cambian las dos a la vez |
+| El Anexo A llama **«Teléfono»** al campo del número de Nequi o Daviplata, y el encargo de D-267 pide **«Copiar celular»** | En el portal del comprador la palabra es **Celular** —la de su registro y su ingreso (BR-Y03)— y así se dice en «Cómo pagar»; el formulario del vendedor sigue diciendo «Teléfono». Si algún día se unifican, se cambian las dos a la vez |
 
 ## Anexo D — Estado de aplicación
 

@@ -9,6 +9,8 @@ import type {
 import { createClient } from '@/lib/supabase/server'
 import { numberFormatFromRow, type RaffleNumberFormat } from '@/lib/ticket-number-format'
 
+import type { RequestPaymentAccount } from './request-payment'
+
 /**
  * Lecturas del portal del comprador (D-263). Todas por funciones de la 0085: las
  * tablas no conceden nada a una sesion, y lo que el comprador ve lo decide el
@@ -270,6 +272,36 @@ export async function listBuyerRequestLines(
     })),
     total: Number(rows[0]?.total_count ?? 0),
   }
+}
+
+/**
+ * Las cuentas activas del vendedor de UNA solicitud del comprador, en su orden
+ * (D-267, BR-Y31). Recibe la solicitud y nada mas: el vendedor y la
+ * organizacion los resuelve la base desde ella, y solo si es del comprador de
+ * la sesion (`buyer_request_payment_accounts`, 0088). La fila no trae `id` ni
+ * la etiqueta privada del vendedor.
+ *
+ * LANZA ante un error en vez de devolver una lista vacia: «no pudimos cargar
+ * las cuentas» y «no tiene cuentas» son dos cosas distintas en la pantalla.
+ */
+export async function listBuyerRequestPaymentAccounts(
+  requestId: string,
+): Promise<RequestPaymentAccount[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('buyer_request_payment_accounts', {
+    p_request_id: requestId,
+  })
+  if (error) throw error
+  return (data ?? []).map((row) => ({
+    sortOrder: row.sort_order,
+    kind: row.kind,
+    holderName: row.holder_name,
+    phone: row.phone,
+    bankName: row.bank_name,
+    accountType: row.account_type,
+    accountNumber: row.account_number,
+    identifier: row.identifier,
+  }))
 }
 
 /** Los primeros numeros de una solicitud, para el mensaje de WhatsApp. */

@@ -19771,3 +19771,71 @@ respaldo de D-265 solo había cambiado un ingreso del dueño (una sesión más).
 (se comprobó con el relleno `env(safe-area-inset-bottom)` en el código, no en un iPhone); un lector de pantalla real
 (se comprobaron los nombres accesibles, el foco y el texto de la región `status`); y la E2E completa, que no era
 pertinente para una pantalla.
+
+---
+
+## D-267 — «Cómo pagar» en el detalle de la solicitud del comprador (Entrega 1), solo en local (2026-11-23)
+
+Encargo del dueño: la Entrega 1 de `BUYER_CHECKOUT_DELIVERIES.md` §4. Migración **`0088`**. **Producción, sin tocar
+ni leer**; sin push ni despliegue. Antes de tocar la base local: Docker arrancado, ningún `next dev` escuchando; los
+datos de revisión del dueño —en la `0087`, con 125 boletas, 4 rifas, 3 cuentas de comprador y 3 solicitudes—
+respaldados con `pg_dump -Fc --data-only -n public -n auth --exclude-table=auth.schema_migrations` como
+`supabase_admin` en `build/pago-comprador/respaldo-revision-local/` (fuera de Git; SHA-256 `4beba3f9…`), con el
+recuento exacto de las **38 tablas con filas** y el índice del volcado (74 tablas, Auth incluido).
+
+### a. Restaurabilidad del respaldo, comprobada antes de reiniciar nada
+
+| Paso | Resultado |
+|---|---|
+| Base aparte `revcheck` en el mismo contenedor (`template0`), con el esquema completo de `postgres` (`pg_dump --schema-only`) | 15 errores, **todos de `pg_cron`**: no se puede crear fuera de la base que lo programa. Ninguna tabla de `public` ni de `auth` falló |
+| `pg_restore --data-only --disable-triggers` del respaldo en `revcheck` | ✅ sin errores |
+| Recuento de las tablas con filas en `revcheck` frente al de la base de revisión | ✅ **0 diferencias** (38 tablas; 9 usuarios de Auth); `revcheck` borrada después |
+
+### b. Línea base y desarrollo
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npm run db:reset && npm run seed:local` | ✅ hasta la `0087` | — |
+| `npm run test:db` (línea base, con la `0088` ya escrita pero sin aplicar) | ⚠️ 1.701 ✅ + 1 omitida, **1 ❌** | **Mío:** DB-15 exige la «Nota de reversion» en cada migración y la `0088` no la tenía → añadida. El resto, en verde |
+| `npx supabase migration up --local` | ✅ la `0088` | — |
+| `npx supabase gen types --local` comparado con `database.types.ts` | Diferencias ajenas (relaciones reordenadas, como ya avisa `HANDOFF`) | Solo se añadió a mano el bloque de la función nueva |
+| `tests/db/catalog.test.ts` con la lista blanca ampliada | ✅ 23/23 | — |
+| `tests/db/buyer-payment-accounts.test.ts` | ❌ 15/16 → ✅ **16/16** | **De la prueba:** para vencer la solicitud hay que mover también `submitted_at` (`buyer_requests_expires`), como hace `buyer-portal.test.ts` |
+| Restos tras la suite | ✅ 0 cuentas, 0 compradores, 0 rifas, 0 catálogos y la bandera encendida | — |
+| **Comprobación inversa de la base:** la `0088` sustituida por una versión sin la regla de estado ni de catálogo y con la etiqueta colada en el titular; luego `drop` y la `0088` de verdad | ❌ **7 fallan** (BP-01, -02, -08, -13..-16) → ✅ **16/16** con la `0088` | — |
+| `npx vitest run tests/unit/buyer-request-payment.test.ts tests/unit/request-payment-panel.test.tsx` | ❌ 22/23 → ✅ **23/23** | **De la prueba:** el `useRouter` simulado cambia de identidad en cada pintado y el efecto volvía a leer la página en cada tic. En Next es estable, pero el efecto se hizo robusto: **una** lectura por cada paso a vencida (`refreshedRef`) |
+| `react-hooks/set-state-in-effect` sobre un primer intento con `useState` en el bloque | ❌ lint | **Real:** se amplió `use-now` con `useNowSyncedWith(serverNow)` en vez de estado en el componente |
+| **Comprobación inversa del reloj:** el bloque con `useNow()` en vez de `useNowSyncedWith` | ❌ **2 fallan** —vence con la pantalla abierta y el reloj sin ajustar a esta lectura— → ✅ 8/8 con la guarda | — |
+| Prettier sobre lo tocado | ✅ con `--end-of-line auto` | `--check` a secas marca todo archivo con CRLF (`autocrlf`); `PaymentAccountDialog.tsx` ya fallaba en `HEAD` |
+
+### c. En el navegador (panel integrado, `dev:local`, escena de la E2E creada y borrada con `build/pago-comprador/demo.mts`)
+
+| Qué | Resultado |
+|---|---|
+| Sin sesión, la dirección de la solicitud | `/comprador/ingresar?next=/comprador/solicitudes/…`; tras ingresar, de vuelta en la solicitud |
+| 1280 px | «Cómo pagar» con vendedor y referencia; las cinco cuentas en dos columnas; la llave de 64 caracteres partida en dos líneas, entera; «Laura Moreno confirmará cuando reciba el dinero.»; un solo «Escribirle al vendedor». Consola sin errores |
+| 320 × 700 | Desborde horizontal **0**; los cinco botones de copiar **220 × 44** y el de WhatsApp **254 × 44**; nada recortado |
+
+### d. Verificaciones del repositorio
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; **118 archivos, 2.363 unitarias**; `next build` compilado | — |
+| `npm run test:db` sobre `db:reset` + `seed:local` | ✅ **69/69 archivos, 1.718 + 1 omitida** | — |
+| `npx playwright test tests/e2e/portal-comprador-pago.spec.ts --project=escritorio` | ❌ → ✅ **13/13** | **De la prueba, cuatro:** (1) tras ingresar, la página llega dentro de la respuesta de la acción de ingreso, no como petición a su ruta → se recogen el HTML y la lectura RSC con la sesión ya abierta; (2) el evento de visibilidad se disparaba antes de hidratar → se repite hasta ver la lectura (`volverALaPestana`); (3) «Reserva vencida» sale en la insignia de la solicitud y en la de la boleta → `.first()`; (4) `proxy.ts` guarda la ruta y no la consulta al pedir ingreso, así que `?enviada=1` se perdía → se ingresa antes (I-220 (9), anterior) |
+| `npx playwright test tests/e2e/portal-comprador-pago-movil.spec.ts --project=movil` | ✅ **2/2** | — |
+| Restos tras las dos | ✅ 0 cuentas, 0 compradores, el catálogo de vendedor2 como estaba, el permiso de la función devuelto, la bandera encendida | — |
+| `npx playwright test` —E2E completa sobre `db:reset` + `seed:local`, con `dev:local` recién reiniciado; 1,1 h— | ⚠️ **1.105/1.111** | Seis fallos, cada uno investigado en la tabla siguiente. Las 15 nuevas, en verde también aquí |
+
+| Fallo de la E2E completa | Qué es | Evidencia |
+|---|---|---|
+| `back-navigation.spec.ts:25` | **I-075**: la primera de la pasada con `.next/dev` frío tras reiniciar el servidor (agota 1 min) | Aislada con la caché caliente: ✅ **3/3** |
+| `pausa-publicacion.spec.ts:185` | **Esperado**: comprueba que la última migración de `HEAD` es la que tiene la base, y la `0088` todavía no estaba en un commit | Después del commit, ver «e» |
+| `ventas-por-fecha.spec.ts:163` | **I-090**: depende del orden y de las ventas que acumula la suite | Documentada |
+| `premios-ganados.spec.ts:443` | **I-148** | Documentada |
+| `premios-ganados.spec.ts:164` | La misma familia que I-148, en el portal del vendedor: tras cambiar la rifa y recargar, Atrás no vuelve a `page=2`. **Anterior a D-267** | Aislada, `--repeat-each 8`, tres pares contra `HEAD` (`src/` guardado con `git stash` y devuelto después): `HEAD` **3, 4 y 7** fallos de 8 = **14/24**; con D-267 **6, 6 y 3** = **15/24**; el tercer par, con `dev:local` recién reiniciado y en orden inverso. La pantalla no carga nada de lo cambiado en tiempo de ejecución. Anotada en I-148 |
+| `panel-vendedor-movil.spec.ts:32` | La prueba leyó «Loterías» antes que «Comparte tu catálogo»; la captura del fallo enseña el orden esperado | Aislada ✅ **8/8**. Hipótesis: midió mientras el panel se pintaba. Registrada como **I-222** |
+
+**Lo que no se comprobó:** producción —el portal sigue apagado allí (I-219)—; un teléfono físico (se comprobó en un
+navegador emulado a 320 px y en un Pixel 7 emulado); un lector de pantalla real (se comprobaron los nombres accesibles
+de los botones, el foco visible con el teclado y el texto de cada región `status`).

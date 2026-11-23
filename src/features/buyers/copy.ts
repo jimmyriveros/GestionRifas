@@ -1,5 +1,7 @@
 import { formatCOP } from '@/lib/money'
 
+import type { RequestWhatsappIntent } from './request-payment'
+
 /**
  * Todos los textos del portal del comprador y de los carritos del catalogo
  * (D-263), juntos, como pide `UX_COPY_GUIDELINES` (Anexo B).
@@ -19,6 +21,18 @@ import { formatCOP } from '@/lib/money'
 
 export function plural(count: number, one: string, many: string): string {
   return `${count.toLocaleString('es-CO')} ${count === 1 ? one : many}`
+}
+
+/**
+ * La última frase del mensaje de WhatsApp de una solicitud (D-267). NINGUNA dice
+ * que se pagó: copiar una cuenta o abrir el chat no es pagar, y lo que el
+ * comprador quiera añadir lo escribe él (BR-W08, BR-Y23).
+ */
+const WHATSAPP_CLOSING: Record<RequestWhatsappIntent, string> = {
+  payment: 'Te escribo por el pago.',
+  'how-to-pay': '¿Me confirmas cómo pagarte?',
+  confirm: '¿Me confirmas si siguen disponibles antes de pagarte?',
+  'follow-up': 'Quiero hacerte una consulta sobre ella.',
 }
 
 export const BUYER_COPY = {
@@ -326,14 +340,82 @@ export const BUYER_COPY = {
       count: number
       numbers: string[]
       more: number
+      /** Cómo termina (D-267). Sin él, la frase de siempre. */
+      intent?: RequestWhatsappIntent
     }) =>
       [
         `Hola, ${input.sellerShortName}. Te envié la solicitud ${input.reference} de «${input.raffleName}»`,
         `con ${plural(input.count, 'boleta', 'boletas')}: ${input.numbers.join(', ')}${
           input.more > 0 ? ` y ${input.more.toLocaleString('es-CO')} más` : ''
         }.`,
-        '¿Me confirmas cómo pagarte?',
+        WHATSAPP_CLOSING[input.intent ?? 'how-to-pay'],
       ].join(' '),
+  },
+
+  // «Cómo pagar», en el detalle de una solicitud (D-267, BR-Y31, BR-Y32). Lo lee
+  // quien acaba de enviarla o vuelve a mirarla: dónde pagar, a quién y qué pasa
+  // después. El pago se hace FUERA de Rifas y lo confirma el vendedor; copiar un
+  // dato o abrir WhatsApp no registra nada, y ningún texto puede sugerirlo.
+  payment: {
+    title: 'Cómo pagar',
+    confirmTitle: 'Confirma antes de pagar',
+    partialTitle: 'Parte de tu solicitud ya fue atendida',
+    doneTitle: 'Tu solicitud ya fue atendida',
+    sellerLabel: 'Vendedor',
+    referenceLabel: 'Referencia',
+    intro: 'Copia el dato de la cuenta que prefieras. El pago se hace por fuera de Rifas.',
+    accountsLabel: (seller: string) => `Cuentas de ${seller}`,
+    sellerConfirms: (seller: string) => `${seller} confirmará cuando reciba el dinero.`,
+    // Solo cuando hay WhatsApp: enviar el comprobante tampoco registra nada (BR-Y23).
+    receiptHint: 'Si ya pagaste, puedes enviarle el comprobante por WhatsApp.',
+    // Los datos de cada cuenta. «Celular», y no «Teléfono», porque es la palabra
+    // del portal del comprador (BR-Y03); el vendedor lo escribe en «Teléfono».
+    fields: {
+      phone: 'Celular',
+      accountNumber: 'Número de cuenta',
+      accountType: 'Tipo de cuenta',
+      breb: 'Llave',
+      other: 'Número o identificador',
+      holder: 'Titular',
+    },
+    copy: {
+      phone: 'Copiar celular',
+      accountNumber: 'Copiar número de cuenta',
+      breb: 'Copiar llave',
+      other: 'Copiar identificador',
+    },
+    // Solo lo oye un lector de pantalla, detrás del botón: con dos cuentas de
+    // Nequi, «Copiar celular» a secas no dice cuál (D-114).
+    copySubject: (account: string, value: string) => ` de ${account}: ${value}`,
+    // Solo después de que el portapapeles dijo que sí (D-116).
+    copied: {
+      phone: 'Celular copiado.',
+      accountNumber: 'Número de cuenta copiado.',
+      breb: 'Llave copiada.',
+      other: 'Identificador copiado.',
+    },
+    copyFailed: 'No pudimos copiarlo. Selecciona el dato y cópialo a mano.',
+    noAccounts: (seller: string) =>
+      `${seller} todavía no tiene cuentas para recibir pagos en Rifas. Tu solicitud sigue guardada: escríbele para saber cómo pagarle.`,
+    accountsError: (seller: string) =>
+      `No pudimos cargar las cuentas de ${seller}. Tu solicitud sigue guardada: vuelve a intentarlo en unos segundos.`,
+    expired: (seller: string) => `Confirma la disponibilidad con ${seller} antes de pagar.`,
+    expiredWhy:
+      'La reserva terminó: las boletas que todavía no te ha asignado ya no están reservadas para ti.',
+    expiredAssigned: (count: number) =>
+      `Ya te asignó ${plural(count, 'boleta', 'boletas')}: en «Mis boletas» ves lo que llevas abonado y lo que falta.`,
+    closed: (seller: string) =>
+      `El catálogo de ${seller} ya no recibe solicitudes. Escríbele antes de pagar para confirmar tu solicitud.`,
+    partial: (seller: string) =>
+      `${seller} ya atendió parte de esta solicitud. Antes de pagar, revisa tus boletas y escríbele para confirmar cuánto falta.`,
+    // «Atendida» es el estado de la solicitud (BR-Y16), no que esté pagada.
+    done: (seller: string) =>
+      `${seller} ya atendió todas las boletas de esta solicitud. Atendida no quiere decir pagada: en «Mis boletas» ves lo que llevas abonado y lo que falta.`,
+    doneReturned: (seller: string) =>
+      `${seller} no te asignó ninguna boleta de esta solicitud, así que no tienes que pagar por ellas.`,
+    viewTickets: 'Ver mis boletas',
+    noWhatsapp: (seller: string) =>
+      `${seller} no tiene WhatsApp registrado en Rifas, así que no podemos abrir el chat desde aquí.`,
   },
 
   tickets: {

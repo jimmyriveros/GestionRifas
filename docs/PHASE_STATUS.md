@@ -3,7 +3,26 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-05, más tarde — **D-266, SOLO EN LOCAL: el carrito de quien todavía no ingresó,
+- **Actualizado:** 2026-11-23 — **D-267, SOLO EN LOCAL: «Cómo pagar», la Entrega 1 de
+  `BUYER_CHECKOUT_DELIVERIES.md`** (encargo del dueño; migración `0088`; sin push ni despliegue, y sin fase ni etiqueta
+  nuevas). Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** el detalle de la solicitud del comprador enseña las cuentas activas del vendedor, en su
+  orden, con un botón por cuenta que copia solo el dato —celular, número de cuenta, llave o identificador—, mientras la
+  solicitud está Nueva y el catálogo abierto; en los demás estados dice lo que corresponde sin invitar a transferir, y
+  cambia al vencer la reserva con la pantalla abierta. La base da las cuentas por la solicitud (`buyer_request_payment_accounts`),
+  sin la etiqueta privada. Copiar y escribir por WhatsApp no registran nada (BR-Y31, BR-Y32).
+  **(2) Pruebas:** base nueva **16/16** (con comprobación inversa); unitarias nuevas **23/23**; `verify` ✅ (**2.363**);
+  `test:db` **1.718 + 1 omitida**; E2E nuevas **15/15**; E2E completa **1.105/1.111** —los seis explicados: I-075,
+  I-090, I-148 (también `:164`, anterior), I-222 nueva y `pausa-publicacion` antes del commit—; recorrido en el
+  navegador a 1280 y 320 px. Detalle en `TEST_RESULTS`, «D-267».
+  **(3) Migraciones:** `0088_buyer_request_payment_accounts` (nueva): una función de lectura con sus privilegios. Local,
+  `0001`–`0088`; producción, `0001`–`0084`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** I-219 e I-220 —con (8) cuentas en una solicitud atendida en parte, para después, y
+  (9) el aviso de recién enviada se pierde al ingresar desde la dirección—. Sin probar en un teléfono físico ni con un
+  lector de pantalla real. De las pruebas: I-148 alcanza también a `premios-ganados:164` (anterior) e I-222. Las entregas 2 y 3, pendientes.
+  **(6) Antes de empezar:** leer `HANDOFF` §1.a y `BUYER_CHECKOUT_DELIVERIES.md`.
+- **Antes:** 2026-11-05, más tarde — **D-266, SOLO EN LOCAL: el carrito de quien todavía no ingresó,
   rediseñado** (encargo del dueño con una propuesta visual; sin migración, push ni despliegue, y sin fase ni etiqueta
   nuevas). Los seis puntos de `CLAUDE.md` §34.3:
   **(1) Funcionalidades:** `/catalogo/{slug}/carrito` sin sesión enseña qué se eligió —con los números de cada rifa—,

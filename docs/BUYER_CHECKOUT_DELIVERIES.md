@@ -2,7 +2,8 @@
 
 Fecha: 2026-11-23, America/Bogota.
 
-Estado: **plan acordado; las tres entregas todavía no están implementadas**.
+Estado: **plan acordado. Entrega 1 implementada y probada SOLO EN LOCAL (2026-11-23, D-267, `0088`); las
+entregas 2 y 3, pendientes**.
 Este documento conserva el alcance entre sesiones de Claude Code y ChatGPT/Codex.
 No sustituye MASTER_SPEC, BUSINESS_RULES, DECISIONS ni HANDOFF. Al implementar,
 las reglas y decisiones definitivas se registran en sus documentos propietarios.
@@ -69,6 +70,11 @@ Es una maqueta con números y cantidad de ejemplo, no un archivo para enviar a c
   del usuario es una imagen más enlace al portal.
 
 ## 4. Entrega 1 — cuentas de pago al finalizar la solicitud
+
+> **Implementada el 2026-11-23, solo en local** (D-267, migración `0088`, BR-Y31 y BR-Y32). Resultado, decisiones y
+> pruebas: [DECISIONS D-267](DECISIONS.md), [TEST_RESULTS «D-267»](TEST_RESULTS.md) y [HANDOFF §1.a](HANDOFF.md).
+> Lo que esta entrega deja fuera a propósito —cuentas en una solicitud atendida en parte, pagar un saldo desde
+> «Mis boletas»— está en I-220 (8). Sin push, despliegue ni producción.
 
 ### 4.1 Objetivo y límite
 
@@ -248,7 +254,7 @@ Estado: pendiente; necesita una sesión e instrucción propias después de revis
 
 | Entrega | Estado actual | Evidencia de cierre |
 |---|---|---|
-| 1. Cuentas de pago | Especificada, pendiente de implementación | Pendiente |
+| 1. Cuentas de pago | **Implementada y probada solo en local** (2026-11-23, D-267, `0088`); sin publicar | [TEST_RESULTS «D-267»](TEST_RESULTS.md): `verify`, `test:db`, BP-01..BP-16, unitarias y E2E; pendientes en HANDOFF §1.a |
 | 2. Plantilla | Maqueta aprobada, pendiente de implementación | Pendiente |
 | 3. Compartir | Recorrido definido, pendiente de implementación | Pendiente |
 
@@ -279,3 +285,6 @@ procedimiento del repositorio y resolver los pendientes aplicables, incluido I-2
 - 2026-11-23: plan y referencia visual guardados por encargo del usuario; sin cambios
   funcionales, migración, pruebas de aplicación, push ni despliegue. La primera entrega
   se implementará con el prompt preparado para Claude; este registro no acredita su cierre.
+- 2026-11-23, más tarde: **Entrega 1 implementada solo en local** por Claude (D-267, `0088`, BR-Y31, BR-Y32),
+  con sus pruebas y documentos; commit local sin push. Las entregas 2 y 3 siguen pendientes y necesitan su sesión.
+  No se verificó en un teléfono físico ni con un lector de pantalla real.
