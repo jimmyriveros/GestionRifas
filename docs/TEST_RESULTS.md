@@ -19836,6 +19836,13 @@ recuento exacto de las **38 tablas con filas** y el índice del volcado (74 tabl
 | `premios-ganados.spec.ts:164` | La misma familia que I-148, en el portal del vendedor: tras cambiar la rifa y recargar, Atrás no vuelve a `page=2`. **Anterior a D-267** | Aislada, `--repeat-each 8`, tres pares contra `HEAD` (`src/` guardado con `git stash` y devuelto después): `HEAD` **3, 4 y 7** fallos de 8 = **14/24**; con D-267 **6, 6 y 3** = **15/24**; el tercer par, con `dev:local` recién reiniciado y en orden inverso. La pantalla no carga nada de lo cambiado en tiempo de ejecución. Anotada en I-148 |
 | `panel-vendedor-movil.spec.ts:32` | La prueba leyó «Loterías» antes que «Comparte tu catálogo»; la captura del fallo enseña el orden esperado | Aislada ✅ **8/8**. Hipótesis: midió mientras el panel se pintaba. Registrada como **I-222** |
 
+### e. Después del commit `4e38a56`
+
+| Paso | Resultado |
+|---|---|
+| `pausa-publicacion.spec.ts`, con la `0088` en `HEAD` y `dev:local` reiniciado después del commit | ✅ **4/4** |
+| Devolver los datos de revisión del dueño: `dev:local` detenido, `supabase db reset --no-seed` con las 88 migraciones, vaciar las 74 tablas del volcado y `pg_restore --data-only --disable-triggers` como `supabase_admin` | ✅ **0 diferencias** en las 38 tablas con filas; base en la `0088`; 125 boletas, 3 cuentas de comprador, 9 usuarios de Auth; la bandera del portal, encendida; Auth responde. **Encontrado:** el reinicio recrea el contenedor y borra su `/tmp`, así que el primer `pg_restore` no encontró el volcado —las tablas solo quedaron vacías—; se volvió a copiar desde `build/` tras comprobar su SHA-256 |
+
 **Lo que no se comprobó:** producción —el portal sigue apagado allí (I-219)—; un teléfono físico (se comprobó en un
 navegador emulado a 320 px y en un Pixel 7 emulado); un lector de pantalla real (se comprobaron los nombres accesibles
 de los botones, el foco visible con el teclado y el texto de cada región `status`).
