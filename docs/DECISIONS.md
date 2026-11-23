@@ -17512,5 +17512,9 @@ vencimiento: sería otra definición. Consultar periódicamente: el encargo lo e
 - `accountParts` y `accountLine` aceptan ahora `PaymentAccountDetails` —la cuenta sin `id` ni etiqueta—; `PaymentAccount`
   lo cumple y el vendedor no cambia.
 - `ReservationCountdown` sigue con `useNow`: el texto de la cuenta atrás no decide nada y quedó fuera de esta entrega.
+- **Corrección de la revisión (mismo día):** `useClipboard` decide `copied` y un `failed` nuevo con el **último**
+  intento —un fallo apaga el éxito anterior y su temporizador, y una respuesta tardía de un intento anterior no toca
+  nada—; `copy` sigue devolviendo lo de su intento. «Cómo pagar» decía «Llave copiada.» tras un fallo dentro de los
+  dos segundos del éxito anterior. En los otros tres consumidores, el icono deja de decir «copiado» tras un fallo.
 
 ---

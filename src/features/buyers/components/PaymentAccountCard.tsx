@@ -1,7 +1,7 @@
 'use client'
 
 import { CheckIcon, CopyIcon } from 'lucide-react'
-import { useId, useRef, useState } from 'react'
+import { useId, useRef } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { useClipboard } from '@/features/catalog/use-clipboard'
@@ -37,8 +37,9 @@ type CopyKey = keyof typeof P.copy
 export function PaymentAccountCard({ account }: { account: PaymentAccountDetails }) {
   const headingId = useId()
   const valueRef = useRef<HTMLElement>(null)
-  const { copy, copied } = useClipboard()
-  const [failed, setFailed] = useState(false)
+  // `copied` y `failed` son siempre los del ÚLTIMO intento (`useClipboard`).
+  const { copy, copied, failed } = useClipboard()
+  const attemptRef = useRef(0)
 
   const destination = accountDestination(account)
   const title =
@@ -69,9 +70,10 @@ export function PaymentAccountCard({ account }: { account: PaymentAccountDetails
 
   async function handleCopy() {
     if (!destination) return
+    const attempt = ++attemptRef.current
     const ok = await copy(destination.value)
-    setFailed(!ok)
-    if (!ok) selectValue()
+    // Un intento anterior que falla tarde no selecciona nada: ya hubo otro.
+    if (!ok && attempt === attemptRef.current) selectValue()
   }
 
   const status = copied ? P.copied[key] : failed ? P.copyFailed : ''
@@ -124,10 +126,7 @@ export function PaymentAccountCard({ account }: { account: PaymentAccountDetails
         <span className="sr-only">{P.copySubject(title, destination.value)}</span>
       </Button>
 
-      <p
-        role="status"
-        className={failed && !copied ? 'text-status-warning-text text-sm' : 'text-sm'}
-      >
+      <p role="status" className={failed ? 'text-status-warning-text text-sm' : 'text-sm'}>
         {status}
       </p>
     </article>

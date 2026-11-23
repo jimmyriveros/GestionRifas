@@ -144,6 +144,111 @@ describe('La tarjeta de una cuenta', () => {
   })
 })
 
+describe('La tarjeta dice lo que pasó en el ÚLTIMO intento de copiar', () => {
+  const status = () => container.querySelector('[role="status"]')!.textContent
+  const iconoCopiado = () => container.querySelector('svg.lucide-check')
+  const iconoCopiar = () => container.querySelector('svg.lucide-copy')
+
+  beforeEach(() => {
+    window.getSelection()?.removeAllRanges()
+  })
+
+  it('éxito y, antes de los dos segundos, un fallo: el error sale al instante y el éxito se va', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    let falla = false
+    setClipboard(() => (falla ? Promise.reject(new Error('NotAllowedError')) : Promise.resolve()))
+    act(() => root.render(<PaymentAccountCard account={BREB} />))
+
+    await click(button('Copiar llave'))
+    expect(status()).toBe('Llave copiada.')
+    expect(iconoCopiado()).not.toBeNull()
+
+    // Medio segundo después —el aviso de éxito dura dos—, el segundo intento falla.
+    await act(async () => {
+      vi.advanceTimersByTime(500)
+    })
+    falla = true
+    await click(button('Copiar llave'))
+    expect(status()).toBe(P.copyFailed)
+    expect(iconoCopiado()).toBeNull()
+    expect(iconoCopiar()).not.toBeNull()
+    // La copia a mano sigue a mano: el dato, entero y seleccionado.
+    expect(window.getSelection()?.toString()).toBe('@Maria.Gomez_01')
+
+    // Y el temporizador del éxito anterior no borra el error al cumplirse.
+    await act(async () => {
+      vi.advanceTimersByTime(2_500)
+    })
+    expect(status()).toBe(P.copyFailed)
+  })
+
+  it('un fallo y después un éxito: el error se va y se dice que se copió', async () => {
+    let falla = true
+    setClipboard(() => (falla ? Promise.reject(new Error('NotAllowedError')) : Promise.resolve()))
+    act(() => root.render(<PaymentAccountCard account={BREB} />))
+
+    await click(button('Copiar llave'))
+    expect(status()).toBe(P.copyFailed)
+    falla = false
+    await click(button('Copiar llave'))
+    expect(status()).toBe('Llave copiada.')
+    expect(iconoCopiado()).not.toBeNull()
+  })
+
+  it('una respuesta anterior que llega tarde no pisa el resultado del último intento', async () => {
+    // Primer intento lento que acaba bien; el segundo falla enseguida.
+    let terminarPrimero: () => void = () => {}
+    const writeText = vi
+      .fn<(text: string) => Promise<void>>()
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            terminarPrimero = resolve
+          }),
+      )
+      .mockImplementationOnce(() => Promise.reject(new Error('NotAllowedError')))
+    setClipboard(writeText)
+    act(() => root.render(<PaymentAccountCard account={BREB} />))
+
+    await click(button('Copiar llave'))
+    await click(button('Copiar llave'))
+    expect(status()).toBe(P.copyFailed)
+
+    await act(async () => {
+      terminarPrimero()
+    })
+    expect(writeText).toHaveBeenCalledTimes(2)
+    expect(status()).toBe(P.copyFailed)
+    expect(iconoCopiado()).toBeNull()
+  })
+
+  it('y al revés: un fallo anterior que llega tarde no quita el éxito ni selecciona nada', async () => {
+    let fallarPrimero: () => void = () => {}
+    const writeText = vi
+      .fn<(text: string) => Promise<void>>()
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((_, reject) => {
+            fallarPrimero = () => reject(new Error('NotAllowedError'))
+          }),
+      )
+      .mockImplementationOnce(() => Promise.resolve())
+    setClipboard(writeText)
+    act(() => root.render(<PaymentAccountCard account={BREB} />))
+
+    await click(button('Copiar llave'))
+    await click(button('Copiar llave'))
+    expect(status()).toBe('Llave copiada.')
+
+    await act(async () => {
+      fallarPrimero()
+    })
+    expect(status()).toBe('Llave copiada.')
+    expect(iconoCopiado()).not.toBeNull()
+    expect(window.getSelection()?.toString()).toBe('')
+  })
+})
+
 describe('El bloque, con la pantalla abierta', () => {
   const props = {
     state: 'new' as const,

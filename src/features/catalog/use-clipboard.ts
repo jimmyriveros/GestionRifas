@@ -19,32 +19,51 @@ import { useCallback, useRef, useState } from 'react'
  * `copied` vuelve solo a `false` a los dos segundos, para que el icono de
  * confirmacion no se quede fijo. El temporizador se cancela al copiar de nuevo:
  * sin eso, dos copias seguidas apagaban la marca de la segunda antes de tiempo.
+ *
+ * LO QUE SE VE ES EL ULTIMO INTENTO (D-267). `copied` y `failed` nunca son
+ * verdad a la vez y los decide el intento mas reciente: un fallo apaga al
+ * instante el exito de una copia anterior —y cancela su temporizador—, y un
+ * exito apaga el fallo. Una respuesta de un intento anterior que llega tarde
+ * no toca ninguno de los dos. `copy` sigue devolviendo lo que paso en SU
+ * intento, que es lo que usan los avisos. `failed` se queda hasta el siguiente
+ * intento: un error que se borrara solo dejaria a la persona sin la salida.
  */
 const COPIED_FEEDBACK_MS = 2000
 
 export function useClipboard() {
   const [copied, setCopied] = useState(false)
+  const [failed, setFailed] = useState(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const attemptRef = useRef(0)
 
   const copy = useCallback(async (text: string): Promise<boolean> => {
+    const attempt = ++attemptRef.current
+    let ok = false
     try {
       // `navigator.clipboard` es `undefined` en contexto inseguro: se comprueba
       // antes de llamarlo para no depender de que lance.
-      if (typeof navigator === 'undefined' || !navigator.clipboard) return false
-      await navigator.clipboard.writeText(text)
-
-      if (timerRef.current !== null) clearTimeout(timerRef.current)
-      setCopied(true)
-      timerRef.current = setTimeout(() => {
-        timerRef.current = null
-        setCopied(false)
-      }, COPIED_FEEDBACK_MS)
-
-      return true
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(text)
+        ok = true
+      }
     } catch {
-      return false
+      ok = false
     }
+
+    if (attempt === attemptRef.current) {
+      if (timerRef.current !== null) clearTimeout(timerRef.current)
+      timerRef.current = null
+      setCopied(ok)
+      setFailed(!ok)
+      if (ok) {
+        timerRef.current = setTimeout(() => {
+          timerRef.current = null
+          setCopied(false)
+        }, COPIED_FEEDBACK_MS)
+      }
+    }
+    return ok
   }, [])
 
-  return { copy, copied }
+  return { copy, copied, failed }
 }

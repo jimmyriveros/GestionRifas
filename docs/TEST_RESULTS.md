@@ -19843,6 +19843,23 @@ recuento exacto de las **38 tablas con filas** y el índice del volcado (74 tabl
 | `pausa-publicacion.spec.ts`, con la `0088` en `HEAD` y `dev:local` reiniciado después del commit | ✅ **4/4** |
 | Devolver los datos de revisión del dueño: `dev:local` detenido, `supabase db reset --no-seed` con las 88 migraciones, vaciar las 74 tablas del volcado y `pg_restore --data-only --disable-triggers` como `supabase_admin` | ✅ **0 diferencias** en las 38 tablas con filas; base en la `0088`; 125 boletas, 3 cuentas de comprador, 9 usuarios de Auth; la bandera del portal, encendida; Auth responde. **Encontrado:** el reinicio recrea el contenedor y borra su `/tmp`, así que el primer `pg_restore` no encontró el volcado —las tablas solo quedaron vacías—; se volvió a copiar desde `build/` tras comprobar su SHA-256 |
 
+### f. Corrección de la revisión: lo que se ve es el último intento de copiar (2026-11-23, más tarde)
+
+La revisión encontró que, si una copia funcionaba y otra fallaba antes de que se apagara el aviso de éxito (dos
+segundos), la tarjeta seguía diciendo «Llave copiada.»: elegía `copied` antes que el error y `useClipboard` no lo
+apagaba al fallar. **Arreglo:** el hook compartido decide `copied` y un `failed` nuevo con el último intento —un
+fallo apaga el éxito y cancela su temporizador; un éxito apaga el fallo; una respuesta anterior que llega tarde no
+toca ninguno— y `copy` sigue devolviendo lo que pasó en su intento. La tarjeta usa los dos y solo el último intento
+fallido selecciona el dato. Sin cambios de base.
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npx vitest run tests/unit/request-payment-panel.test.tsx tests/unit/use-clipboard.test.tsx`, **con el código anterior** | ❌ **8 fallan**, 9 pasan: reproducido —«expected 'Llave copiada.' to be 'No pudimos copiarlo…'»— | La de fallo → éxito ya pasaba; las cinco del hook fallan porque `failed` no existía |
+| Lo mismo con el arreglo | ✅ **17/17** | — |
+| Las unitarias de los otros consumidores del hook (`weekly-results-message`, `weekly-results-view`) con las dos anteriores | ✅ **71/71** | — |
+| `npm run verify` | ❌ lint → ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; **119 archivos, 2.372 unitarias**; `next build` compilado | **De la prueba:** `react-hooks/globals` rechazó que el componente de prueba reasignara una variable de fuera → la recibe por una función |
+| `test:db` y E2E | **No se ejecutaron** | Sin cambios de base, y las dos reiniciarían o escribirían en la base local, que guarda los datos de revisión del dueño. Los otros tres consumidores (`SellerCatalogCard`, `WeeklyResultsShare`, `PendingReminderOccurrences`) solo leen `copied` para un icono y el valor devuelto para un aviso: ahora el icono deja de decir «copiado» tras un fallo y sus avisos no cambian |
+
 **Lo que no se comprobó:** producción —el portal sigue apagado allí (I-219)—; un teléfono físico (se comprobó en un
 navegador emulado a 320 px y en un Pixel 7 emulado); un lector de pantalla real (se comprobaron los nombres accesibles
 de los botones, el foco visible con el teclado y el texto de cada región `status`).
