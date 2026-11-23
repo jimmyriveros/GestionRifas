@@ -17566,7 +17566,8 @@ suyo. Agrupar las boletas de un cliente para dibujarlas sería exactamente ese i
   cliente sea del vendedor de la sesión).
 
 El dueño revisa el recorrido real con su cuenta de vendedor, como ya revisa otras entregas. **Abrir la imagen real
-al personal es una decisión del dueño** que esta entrega no toma: exigiría cambiar D-198. **Mía.**
+al personal es una decisión del dueño** que esta entrega no toma: exigiría cambiar D-198. **Mía** al implementarla;
+**aprobada por el dueño el mismo día** (ver la corrección al final).
 
 ### Decisión 2 — las imágenes en la base y no en Storage
 
@@ -17605,6 +17606,19 @@ al portal del cliente («Consulta todas tus boletas en tu portal»), que no exis
 - `fitRaffleName` acepta opciones (`FitTextOptions`) y exporta `svgIcon` y `gradientText`; `assets.ts` gana
   `loadImageFonts()`. La imagen semanal no cambia: sus pruebas (`weekly-results-image*.test.ts*`) pasan sin tocarlas.
 - **Pendiente (I-223):** las limitaciones que el encargo deja fuera o que no se probaron —teléfono físico, lector de
-  pantalla, abrir la gestión al Administrador, la imagen real al personal, PDF y paginación— y la Entrega 3.
+  pantalla, abrir la gestión al Administrador, PDF y paginación— y la Entrega 3.
+
+### Corrección del 2026-11-23, más tarde — respuesta del dueño
+
+Al revisar la entrega, el dueño respondió **«Sí, mantenerlo»** a la pregunta de si la imagen real la sigue
+generando solo el vendedor del cliente. Desde aquí:
+
+| Grupo | Qué |
+|---|---|
+| **Regla aprobada por el dueño** | La imagen con las boletas reales de un cliente la prepara **solo su vendedor**; el personal gestiona la plantilla y la previsualiza con datos de ejemplo. D-198 sigue igual (BR-Y38) |
+| Decisiones técnicas mías, sin cambio | Todas las demás de esta entrada |
+| Pendiente | Lo de I-223, sin el punto de la imagen real para el personal, que deja de ser una pregunta abierta |
+
+Si un día se quiere abrir, es una decisión nueva del dueño que cambia D-198, no una ampliación de esta.
 
 ---

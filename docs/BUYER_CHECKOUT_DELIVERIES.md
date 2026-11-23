@@ -212,7 +212,7 @@ producción y cierre automático de I-219/I-220.
 > **Implementada el 2026-11-23, solo en local** (D-268, migración `0089`, BR-Y33..BR-Y40). Resultado, decisiones y
 > pruebas: [DECISIONS D-268](DECISIONS.md), [TEST_RESULTS «D-268»](TEST_RESULTS.md) y [HANDOFF §1.a](HANDOFF.md).
 > **La imagen real la prepara el vendedor del cliente**, no el Dueño: el personal no ve la cartera (D-198, Decisión 1
-> de D-268). El Dueño gestiona la plantilla y la previsualiza con datos de ejemplo. Lo que queda fuera, en I-223. Sin
+> de D-268), y **el dueño confirmó mantenerlo** al revisar la entrega (2026-11-23, BR-Y38). El Dueño gestiona la plantilla y la previsualiza con datos de ejemplo. Lo que queda fuera, en I-223. Sin
 > push, despliegue ni producción.
 
 Estado original: pendiente; necesitaba una sesión e instrucción propias después de revisar Entrega 1.
