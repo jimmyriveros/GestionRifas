@@ -5,6 +5,12 @@ Memoria operativa compartida entre Claude Code y Codex. Lee primero las instrucc
 producto; este archivo responde qué necesita saber el siguiente agente para trabajar sin romper la
 continuidad.
 
+**Plan solicitado, 2026-11-23 (sin implementación):** el recorrido de cuentas de pago,
+plantilla promocional y compartir al cliente se organiza en tres entregas en
+[`BUYER_CHECKOUT_DELIVERIES.md`](BUYER_CHECKOUT_DELIVERIES.md), con la maqueta aprobada.
+La Entrega 1 está especificada y pendiente; las otras dos requieren su sesión e instrucción.
+Este plan no cambia el estado del producto de §1 ni autoriza publicación.
+
 ## 0. Cómo entregar el relevo
 
 Después de trabajo significativo, actualiza el bloque §1.a con una sola fotografía vigente:
