@@ -476,9 +476,27 @@ describe('sin sesion', () => {
 
     const response = await updateSession(request('/owner/reports?report=sellers'), CSP)
 
-    expectLoginRedirect(response, '/owner/reports')
+    // D-269: la vuelta conserva la consulta, y la dirección del ingreso solo lleva `next`.
+    expectLoginRedirect(response, '/owner/reports?report=sellers')
+    expect([...new URL(response.headers.get('location')!).searchParams.keys()]).toEqual(['next'])
     expect(response.headers.getSetCookie()).toEqual([])
     expect(cacheHeaders(response)).toEqual(NO_CACHE_HEADERS)
+    expect(calls).toEqual([])
+  })
+
+  it('el enlace al portal del comprador: va a su ingreso y vuelve con los filtros (D-269)', async () => {
+    mockAuth({})
+
+    const destino =
+      '/comprador/boletas?vendedor=9c3f2a3e-8f1b-4c8e-9a7b-2f6a1c0d4e5f&rifa=1b2c3d4e-5f60-4a1b-8c2d-3e4f5a6b7c8d&vigencia=current'
+    const response = await updateSession(request(destino), CSP)
+
+    expect(response.status).toBe(307)
+    const location = new URL(response.headers.get('location')!)
+    expect(location.origin).toBe(APP)
+    expect(location.pathname).toBe('/comprador/ingresar')
+    expect([...location.searchParams.keys()]).toEqual(['next'])
+    expect(location.searchParams.get('next')).toBe(destino)
     expect(calls).toEqual([])
   })
 })

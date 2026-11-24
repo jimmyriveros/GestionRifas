@@ -1,6 +1,6 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.53 · **Actualizado:** 2026-11-23 (§4.21, D-267, **solo en local**: «Cómo pagar» —16 pruebas de
+- **Versión:** 2.54 · **Actualizado:** 2026-11-23, al final (**§4.23 nueva**, D-269, **solo en local**: compartir la boleta promocional —7 de base, 41 unitarias nuevas, 11 E2E y los pasos en un teléfono de verdad—). Antes, ese mismo día (§4.21, D-267, **solo en local**: «Cómo pagar» —16 pruebas de
   base, 23 unitarias y 15 E2E nuevas—). Antes, 2026-11-05, más tarde (§4.21, D-266, **solo en local**: el carrito de quien
   todavía no ingresó —12 unitarias y 10 E2E nuevas—). Antes, ese mismo día (§4.21, D-265, **solo en local**: el correo del registro y los dos
   filtros del comprador —4 pruebas de base, 6 unitarias y 6 E2E nuevas—). Antes, 2026-10-26 (**§4.21 nueva**, D-263 y D-264, **solo en local**: el portal del
@@ -1720,6 +1720,45 @@ tiempo de respuesta del ingreso por celular (I-220).
 repite con `npx tsx build/boleta-promocional/evidencia.ts` (fuera de Git) sobre ese mismo servidor.
 
 **Lo que no se automatiza.** Un teléfono físico y un lector de pantalla real (I-223).
+
+### 4.23 Compartir la boleta promocional (BR-Y41..BR-Y45; D-269, `0090`)
+
+| Archivo | Pruebas | Qué demuestra |
+|---|---|---|
+| `tests/db/client-portal-status.test.ts` | **7**, CPS-01..CPS-07 | Sin vínculo, propuesto, activo y rechazado se distinguen, y uno vivo gana a uno rechazado; otro vendedor, el Dueño, el Administrador y otra organización leen `null`, igual que un id inexistente; sin sesión no se llama; con el portal apagado responde `0A000`; `stable`, `search_path` fijo, `text` y sin `EXECUTE` para `anon` |
+| `tests/unit/promo-share.test.ts` | **13** | El enlace —solo identificadores, tres filtros, origen de confianza o nada—; el mensaje predeterminado con y sin portal; el enlace al final una vez aunque se borre todo o se pegue a mano; los tres modos del dispositivo y un `canShare` que lanza; el chat de WhatsApp normalizado o ninguno; la frase del alcance con y sin operación reciente; ningún texto dice «enviado», «pagado», «entregado», «paz y salvo» ni «link» |
+| `tests/unit/promo-share-view.test.tsx` | **18** | La vista montada: mensaje, edición, restaurar, sin portal y sus tres motivos; sin compartir archivos (descargar el mismo `Blob`, WhatsApp con el texto), archivo y texto, solo archivo, cancelar sin aviso, un fallo de verdad; copiar y su fallo (aviso una vez, foco y selección en el mensaje); sin teléfono o con uno inválido; la imagen que falla y «Reintentar imagen», que solo vuelve a pedir la imagen; sin plantilla y sin boletas |
+| `tests/unit/request-share-coordinator.test.tsx` | **8** | Lo guardado y la propuesta solo con la página recargada; la misma operación dos veces no abre otra vista; la recuperada dice que ya estaba guardada; solo devolver no propone; una operación nueva cierra y vuelve a abrir con lo nuevo; el resultado sobrevive a que el formulario desaparezca; el foco |
+| `tests/unit/session-proxy.test.ts` | **+1**, y una ajustada | El ingreso conserva la consulta en `next`, en `/login` y en `/comprador/ingresar` (I-220 punto 9) |
+| `tests/unit/promo-poster-image.test.tsx` | **+1** | Sin portal, el afiche cuenta las que faltan pero no promete el portal |
+| `tests/e2e/compartir-afiche.spec.ts` | **7**, escritorio, en serie | Confirmar una parte con una devuelta —lo guardado, seguir atendiendo, la vista, el mensaje y su edición, descargar el **mismo PNG** (huella), copiar y su fallo con la selección, WhatsApp con el texto, reintentar la imagen **sin ninguna acción del servidor**—; la última boleta con pago completo; compras anteriores y una **respuesta perdida** recuperada con `already_processed`; una liberación, un cambio de cliente y un abono después; **doble clic**, nada elegido y solo devolver; el comprador por el enlace —ingreso con la consulta— y otro comprador con el mismo enlace; el Dueño (403) y otro vendedor (404). La base se cuenta en cada paso: operaciones, ventas, pagos, asignaciones, bitácora y compras, una vez |
+| `tests/e2e/compartir-afiche-movil.spec.ts` | **4**, teléfono, en serie | Con un doble de `navigator.share`: archivo y texto —el menú recibe los **bytes** que se ven y el mensaje completo—, solo archivo, cancelar sin aviso, la ficha del cliente sin confirmar otra vez, 320 px sin desborde, dianas de 44 px y el orden del teclado |
+| `tests/e2e/compartir-afiche-helpers.ts` | — | La versión en uso de la rifa del seed con la sesión del Dueño y su limpieza; la huella de la imagen desde la red (la CSP no deja releer el `blob:`); liberar, cambiar el cliente y abonar con la sesión del vendedor; `rastro` de una solicitud |
+
+Las E2E de la Entrega 2 y `portal-comprador-movil` se ajustaron: la ficha dice «Preparar para compartir» y la
+solicitud dice lo guardado arriba de la lista en lugar del aviso emergente.
+
+**En un teléfono de verdad (no automatizado, I-223).** El menú del sistema no se abre en un navegador de prueba.
+Para revisarlo, con `npm run dev:local` servido en la red local (o un despliegue de prueba) y un **destinatario de
+prueba** —un segundo teléfono o un contacto propio, nunca un cliente—:
+
+1. Prepara una solicitud: con una cuenta de comprador de prueba, agrega dos boletas al carrito del catálogo de un
+   vendedor de prueba y envía la solicitud.
+2. Con ese vendedor, abre «Carritos» → la solicitud → asigna una boleta y deja la otra pendiente → «Confirmar y
+   guardar». Comprueba «Operación guardada» y que la otra boleta sigue para atender.
+3. Toca «Preparar para compartir». Revisa el cliente, el teléfono, la rifa, la imagen, el mensaje y el enlace.
+4. **iPhone (Safari, iOS 15 o posterior):** toca «Compartir imagen y mensaje» → elige WhatsApp → el chat del
+   destinatario de prueba. Anota si el texto llegó junto a la imagen, en otro mensaje o no llegó; si no llegó, vuelve,
+   toca «Copiar mensaje» y pégalo en el mismo chat. Repite cerrando el menú sin elegir nada: la pantalla debe seguir
+   igual y sin aviso de error.
+5. **Android (Chrome):** lo mismo. Si el botón dice «Compartir imagen», el teléfono no deja el texto: compártela y
+   después copia y pega el mensaje.
+6. En los dos: «Descargar imagen» debe guardar la misma imagen que se ve; «Abrir WhatsApp», si aparece, abre el chat
+   del cliente con el texto escrito y sin la imagen.
+7. En el teléfono del destinatario de prueba, toca el enlace: pide ingresar; tras ingresar con la cuenta de comprador
+   de prueba, debe abrir «Mis boletas» con ese vendedor, esa rifa y «Mis boletas actuales». Con otra cuenta, no debe
+   aparecer ninguna boleta del comprador de prueba.
+8. Nada de esto debe cambiar la solicitud: recarga y comprueba que lo atendido sigue igual.
 
 ## 5. Pruebas unitarias clave
 

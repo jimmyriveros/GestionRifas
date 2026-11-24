@@ -1,6 +1,6 @@
 # SEGURIDAD
 
-- **Versión:** 2.47 · **Estado:** implementado · **Actualizado:** 2026-11-23, más tarde (**§4.31 y §5.3.b nuevas**: la boleta promocional —capacidad `raffles.promo.manage`, tres tablas solo por funciones, imágenes re-codificadas, afiche real solo del vendedor del cliente y dos rutas con caché privada—, D-268, `0089`, **solo en local**). Antes, ese mismo día (§4.30: «Cómo pagar» lee las cuentas
+- **Versión:** 2.48 · **Estado:** implementado · **Actualizado:** 2026-11-23, al final (**§4.32 nueva**: compartir la boleta promocional —el enlace al portal no concede acceso, el ingreso conserva la consulta y `seller_client_portal_status` solo para el vendedor del cliente—, D-269, `0090`, **solo en local**). Antes, ese mismo día, más tarde (**§4.31 y §5.3.b nuevas**: la boleta promocional —capacidad `raffles.promo.manage`, tres tablas solo por funciones, imágenes re-codificadas, afiche real solo del vendedor del cliente y dos rutas con caché privada—, D-268, `0089`, **solo en local**). Antes, ese mismo día (§4.30: «Cómo pagar» lee las cuentas
   del vendedor por la solicitud del comprador, sin abrir la tabla y sin la etiqueta privada, D-267, `0088`, **solo en
   local**). Antes, 2026-11-05 (§4.30: el correo de otra persona y un
   correo, una cuenta de comprador, D-265, **solo en local**). Antes, 2026-10-26 (**§4.30 nueva**: el **portal del
@@ -1704,6 +1704,17 @@ pasa por funciones que la autorizan dentro; las tablas no tienen ni una polític
 | Que el afiche filtre dinero o datos personales | La base devuelve rifa, textos, imágenes, categorías, los números de hasta tres boletas y el total: ni precio, ni abonos, ni saldo, ni estado de pago, ni nombre o teléfono del cliente (PP-19). La entrada de la composición no tiene esos campos |
 | Una caché compartida | `private, no-store, max-age=0` en todas las respuestas de las dos rutas, errores incluidos |
 | Efectos sobre el negocio | Las funciones de lectura son `stable` y una huella de boletas, pagos, asignaciones, apartados, compras y líneas de solicitud no cambia al generar (PP-19 y la E2E) |
+
+### 4.32 Compartir la boleta promocional (`0090`; BR-Y41..BR-Y45; D-269; **solo en local y detrás del portal del comprador**)
+
+| Amenaza | Cómo se cierra |
+|---|---|
+| Que el enlace al portal sirva de credencial | Lleva solo `vendedor`, `rifa` y `vigencia`: ni nombres, ni teléfonos, ni saldos, ni tokens. `/comprador/boletas` pide ingresar y enseña solo las compras de quien ingresa (BR-Y26); otro comprador con el mismo enlace ve las suyas o ninguna (E2E `compartir-afiche`) |
+| Perder el destino al ingresar | El proxy manda a `/login` o `/comprador/ingresar` con `next` = ruta **y consulta** (antes perdía la consulta, I-220 punto 9); `safeNextPath` sigue rechazando todo lo que no sea una ruta propia (`session-proxy.test.ts`) |
+| Saber si el cliente de otro vendedor tiene cuenta de comprador | `seller_client_portal_status` exige que el cliente sea del vendedor de la sesión y el rol `seller`; a cualquier otro, al personal y con un id inexistente responde `null` igual, y no devuelve quién es el comprador (CPS-01..CPS-07) |
+| Una imagen privada detrás de un enlace público | No existe: el PNG se compone al pedirlo, con la sesión del vendedor, y solo vive en su navegador (`blob:`); la ruta sigue respondiendo 403 al personal y 404 a otro vendedor |
+| Repetir la venta o el cobro al reintentar | Preparar, reintentar la imagen, copiar y compartir no llaman a la operación; la confirmación mantiene su `operationId`, un cerrojo en el navegador impide el doble envío y la base devuelve `already_processed` (la E2E cuenta operaciones, ventas, pagos y bitácora: una vez) |
+| Que un mensaje diga algo falso | No promete un portal sin vínculo vivo (BR-Y42) ni dice «enviado», «entregado», «pagado» o «paz y salvo»; una prueba unitaria barre esos textos |
 
 ## 5. Protección de Server Actions y Route Handlers
 

@@ -96,6 +96,13 @@ export type PromoPosterInput = {
   categories: { main: boolean; daily: boolean; weekly: boolean }
   /** Las imágenes de la versión como `data:` URI, o `null` si el hueco no tiene. */
   images: { main: string | null; daily: string | null; weekly: string | null }
+  /**
+   * Si el cliente puede entrar a su portal (D-269, BR-Y42): solo entonces, con
+   * más de tres boletas, se escribe «Consulta todas tus boletas en tu portal».
+   * Sin cuenta de comprador vinculada, esa frase sería una promesa falsa. La
+   * vista de ejemplo del Dueño la enseña siempre.
+   */
+  portalHint: boolean
   /** Las boletas que se ven: las primeras del conjunto, como mucho tres. */
   tickets: readonly PromoPosterTicket[]
   /** El tamaño del conjunto entero, de la MISMA consulta que las filas (BR-Y36). */
@@ -255,7 +262,12 @@ export type PosterLayout = {
   panel: { top: number; height: number; rows: number; remaining: number; total: number }
 }
 
-export function panelHeight(rows: number, total: number, sample: boolean): number {
+export function panelHeight(
+  rows: number,
+  total: number,
+  sample: boolean,
+  portalHint = true,
+): number {
   const { remaining } = posterTicketSummary(total)
   return (
     PANEL.padTop +
@@ -264,7 +276,11 @@ export function panelHeight(rows: number, total: number, sample: boolean): numbe
     PANEL.gapAfterHeader +
     rows * PANEL.rowHeight +
     Math.max(rows - 1, 0) * PANEL.rowGap +
-    (remaining > 0 ? PANEL.gapAfterRows + PANEL.remainingHeight + PANEL.hintLineHeight * 2 : 0) +
+    (remaining > 0
+      ? PANEL.gapAfterRows +
+        PANEL.remainingHeight +
+        (portalHint ? PANEL.hintLineHeight * PROMO_IMAGE_COPY.portalHint.length : 0)
+      : 0) +
     (sample ? PANEL.gapBeforeSample + PANEL.sampleHeight : 0) +
     PANEL.padBottom
   )
@@ -309,7 +325,7 @@ export function posterLayout(input: PromoPosterInput): PosterLayout {
   const categoriesBlock = hasCategories
     ? CATEGORIES.gapBefore + CATEGORIES.height + CATEGORIES.gapAfter
     : 0
-  const panel = panelHeight(shown, input.total, sample)
+  const panel = panelHeight(shown, input.total, sample, input.portalHint)
   const panelTop = HEIGHT - BOTTOM_MARGIN - panel
   const heroTop = cursor
   const heroHeight = panelTop - categoriesBlock - heroTop
@@ -988,7 +1004,7 @@ function ticketsPanel(input: PromoPosterInput, layout: PosterLayout): ReactEleme
           >
             {unbreakable(PROMO_IMAGE_COPY.remaining(remaining))}
           </div>
-          {PROMO_IMAGE_COPY.portalHint.map((line) => (
+          {(input.portalHint ? PROMO_IMAGE_COPY.portalHint : []).map((line) => (
             <div
               key={line}
               style={{

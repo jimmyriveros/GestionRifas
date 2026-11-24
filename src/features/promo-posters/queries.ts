@@ -10,6 +10,7 @@ import {
   type PromoRenderPayload,
   type SellerPosterResult,
 } from './payload'
+import type { ClientPortalStatus } from './rules'
 
 /**
  * Lecturas de la boleta promocional (D-268). TODAS pasan por las funciones de la
@@ -135,6 +136,20 @@ export async function listSellerPromoRaffles(clientId: string): Promise<SellerPr
     ticketCount: Number(row.ticket_count),
     hasTemplate: row.has_template,
   }))
+}
+
+/**
+ * Si el cliente del vendedor tiene una cuenta de comprador vinculada (D-269,
+ * `seller_client_portal_status`, 0090): `active`, `proposed`, `rejected` o
+ * `null` —sin vínculo, o un cliente ajeno—. No dice quién es el comprador.
+ */
+export async function getClientPortalStatus(clientId: string): Promise<ClientPortalStatus> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('seller_client_portal_status', {
+    p_client_id: clientId,
+  })
+  if (error) throw error
+  return data === 'active' || data === 'proposed' || data === 'rejected' ? data : null
 }
 
 /** El afiche real de un cliente en una rifa. `null` si no es del vendedor de la sesión. */

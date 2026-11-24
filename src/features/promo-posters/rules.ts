@@ -14,6 +14,18 @@ export function isUuid(value: string | null | undefined): value is string {
   return typeof value === 'string' && UUID.test(value)
 }
 
+/** El vínculo del cliente con una cuenta de comprador (0090): nulo si no lo tiene. */
+export type ClientPortalStatus = 'active' | 'proposed' | 'rejected' | null
+
+/**
+ * Si el cliente puede entrar a un portal donde ver sus boletas (D-269, BR-Y42):
+ * con un vínculo vivo —activo o propuesto, que el comprador acepta en el
+ * portal—. Rechazado o sin vínculo, no: prometerle un portal sería falso.
+ */
+export function hasPortalAccess(status: ClientPortalStatus): boolean {
+  return status === 'active' || status === 'proposed'
+}
+
 /** Las variantes de composición. La primera es la de la maqueta aprobada. */
 export const PROMO_LAYOUTS = ['boleta_v1'] as const
 export type PromoLayout = (typeof PROMO_LAYOUTS)[number]

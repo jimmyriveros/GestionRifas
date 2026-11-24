@@ -390,6 +390,9 @@ describe('funciones privilegiadas', () => {
       'staff_promo_store_asset',
       'staff_promo_update_texts',
       'staff_promo_versions',
+      // 0090 (D-269): si un cliente propio tiene cuenta de comprador vinculada,
+      // para no prometer un portal que no existe. Solo el estado del vínculo.
+      'seller_client_portal_status',
       'extend_ticket_hold',
       'raffle_hold_settings_for',
       'return_ticket_hold',

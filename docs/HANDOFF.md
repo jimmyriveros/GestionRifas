@@ -7,8 +7,9 @@ continuidad.
 
 **Plan de tres entregas, 2026-11-23:** el recorrido de cuentas de pago, plantilla promocional y
 compartir al cliente vive en [`BUYER_CHECKOUT_DELIVERIES.md`](BUYER_CHECKOUT_DELIVERIES.md), con la
-maqueta aprobada. **Las entregas 1 y 2 están implementadas solo en local (D-267 con la `0088`, D-268 con la `0089`;
-§1.a)**; la Entrega 3 sigue pendiente y requiere su sesión e instrucción. Nada de esto autoriza publicación.
+maqueta aprobada. **Las tres entregas están implementadas solo en local (D-267 con la `0088`, D-268 con la `0089`,
+D-269 con la `0090`; §1.a)**. Compartir no se probó en un teléfono ni en WhatsApp de verdad. Nada de esto autoriza
+publicación.
 
 ## 0. Cómo entregar el relevo
 
@@ -34,6 +35,7 @@ No conviertas este archivo en otro historial: el detalle cronológico vive en `T
 
 | | |
 |---|---|
+| **D-269, SOLO EN LOCAL: compartir la boleta promocional, la Entrega 3 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0090`; sin push ni despliegue)** | Encargo del dueño. Al confirmar una solicitud, el vendedor ve lo guardado y, si asignó algo, prepara la imagen con las boletas que el cliente tiene hoy, un mensaje de ese envío y el enlace a su portal —solo con cuenta de comprador vinculada—, y lo comparte, descarga o copia; lo mismo desde la ficha del cliente. Nada de esto toca la venta ni el cobro. Detalle en §1.a |
 | **D-268, SOLO EN LOCAL: la boleta promocional, la Entrega 2 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0089`; sin push ni despliegue)** | Encargo del dueño. Cada rifa tiene su boleta promocional en versiones: el Dueño elige la plantilla, la duplica, cambia tres textos y tres imágenes, la previsualiza con datos de ejemplo y activa una versión; el vendedor prepara y descarga la imagen real de cada cliente suyo. La real no la genera el personal (D-198). Detalle en §1.a |
 | **D-267, SOLO EN LOCAL: «Cómo pagar», la Entrega 1 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0088`; sin push ni despliegue)** | Encargo del dueño. El detalle de la solicitud del comprador enseña las cuentas activas del vendedor con un botón de copiar por cuenta, mientras la solicitud está Nueva y el catálogo abierto; en los demás estados, confirmar antes de pagar, revisar sus boletas o nada que pagar. La base da las cuentas por la solicitud, sin abrir la tabla y sin la etiqueta privada. Detalle en §1.a |
 | **D-266, SOLO EN LOCAL: el carrito de quien todavía no ingresó, rediseñado (2026-11-05; sin migración, push ni despliegue)** | Encargo del dueño con una propuesta visual. Qué eligió, cuánto cuesta, cómo sigue y cuándo empieza la reserva: dos columnas, pasos que no navegan, «Quitar» con «Deshacer» en su sitio, el vacío sin camino a enviar y, en el teléfono, una barra inferior solo mientras el resumen no se ve. Los recorridos de registro e ingreso, sin cambios. Detalle en §1.a |
@@ -227,7 +229,20 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — D-268: la boleta promocional, SOLO EN LOCAL (2026-11-23, migración `0089`)
+## 1.a Último relevo significativo — D-269: compartir la boleta promocional, SOLO EN LOCAL (2026-11-23, migración `0090`)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo del dueño: **la Entrega 3** de [`BUYER_CHECKOUT_DELIVERIES.md`](BUYER_CHECKOUT_DELIVERIES.md) §6, mantenimiento sin fase. **Vendedor**, en «Carritos» → una solicitud: al confirmar, «Operación guardada» arriba de la lista con lo de esa operación; con al menos una asignada, «Preparar para compartir» → la tarjeta «Boleta promocional para compartir»: a quién, el teléfono de la solicitud, la rifa, el PNG con las boletas que el cliente tiene **hoy**, el mensaje de ese envío y el enlace a `/comprador/boletas?vendedor=…&rifa=…&vigencia=current` —solo con un vínculo activo o propuesto—, y compartir, descargar, copiar o abrir WhatsApp según el dispositivo. La misma vista en la ficha del cliente. El ingreso conserva la consulta (I-220 punto 9). **Fuera, por encargo:** WhatsApp Business, envíos automáticos, preferencias guardadas, campañas y producción |
+| Archivos | `supabase/migrations/0090_client_portal_access.sql` (nueva); `src/features/promo-posters/share.ts`, `components/PromoShareView.tsx` y `use-poster-image.ts` (nuevos), `PromoPosterPreview.tsx` (`PosterImageFrame`), `SellerPromoPoster.tsx`, `ClientPromoPosterSection.tsx`, `copy.ts` (`PROMO_SHARE_COPY`), `rules.ts` (`hasPortalAccess`), `queries.ts` (`getClientPortalStatus`), `payload.ts` e `image/PromoPosterImage.tsx` (`portalHint`); `src/features/buyer-requests/components/RequestShareCoordinator.tsx` (nuevo), `RequestLinesProcessor.tsx` y `copy.ts` (`result`); `app/(protected)/seller/carritos/[requestId]/page.tsx` y `seller/clients/[clientId]/page.tsx`; `app/api/promo-poster/client` y `preview`; `lib/supabase/proxy.ts`; `types/database.types.ts`; `scripts/verify-remote.ts`. Pruebas: `tests/db/client-portal-status.test.ts`, `tests/unit/promo-share.test.ts`, `promo-share-view.test.tsx`, `request-share-coordinator.test.tsx`, `tests/e2e/compartir-afiche{,-movil}.spec.ts` y `-helpers.ts` (nuevas); `tests/unit/session-proxy.test.ts` y `promo-poster-image.test.tsx`, `tests/db/catalog.test.ts`, `tests/e2e/boleta-promocional{,-movil}.spec.ts` y `portal-comprador-movil.spec.ts` (ajustadas). Documentos: `DECISIONS` (D-269), `BUSINESS_RULES` (BR-Y41..BR-Y45; BR-Y36, BR-Y38 y BR-Y40), `DATA_MODEL` §4.31, `SECURITY` §4.32, `ARCHITECTURE` §6.1, `UX_COPY_GUIDELINES`, `MASTER_SPEC` §10, `TESTING` §4.23, `TEST_RESULTS` (y la sección D-268, que tenía un acento grave de más en cada línea), `KNOWN_ISSUES` (I-220, I-223), `DEPLOYMENT` §3.3.k, `BUYER_CHECKOUT_DELIVERIES`, `PHASE_STATUS` y este |
+| Reutilización | `processBuyerRequest` y `seller_process_buyer_request` tal cual, con su `operationId`; `seller_promo_client_raffles` y la ruta `/api/promo-poster/client` de D-268; `canShare`/`ShareCapableNavigator` y `saveFile` de `weekly-results/share.ts`, `isShareCancelled` de `catalog/share.ts`, `useClipboard` (D-267), `lib/whatsapp.ts`, `siteUrl()`, `safeNextPath`, `Notice`, `Card`, `TableSection`, `Button` en `touch` con `sm:h-11`; los ayudantes de `portal-comprador-pago-helpers.ts` en las E2E |
+| Decisiones | **D-269**, con la columna «de quién». Mías: la `0090` (necesidad demostrable), el enlace y el aviso del afiche solo con vínculo activo o propuesto, el aviso fijo en lugar del emergente, el coordinador en la página y esperar a la página recargada, el cerrojo del doble clic, y que la ficha diga que el portal está apagado en vez de caerse |
+| Verificación | `TEST_RESULTS`, «D-269». Línea base: la de D-268 en `HEAD`. Base nueva **7/7** y comprobaciones inversas (6 CPS, 2 del proxy y 1 del coordinador fallan sin su cambio); unitarias nuevas **41**; `verify` ✅ **2.455**; `test:db` ✅ **71/71 archivos, 1.745 + 1 omitida**; E2E nuevas **11/11** (7 de escritorio y 4 de teléfono); E2E completa **1.124/1.128** —`pausa-publicacion` antes del commit, I-090 (pasa relanzada), y `premios-ganados:164` e `:443` (I-179 e I-148), **3 de 8** con este trabajo y **4 de 8** con `HEAD`—; capturas a 320, 412 y 1280 px en `build/compartir-afiche/` (fuera de Git) |
+| Advertencias | **0)** Lo que se comparte es **el mismo `Blob`** que se ve: si tocas la vista, no vuelvas a pedir la imagen para descargar o compartir. **1)** El resultado de la operación vive en `RequestShareCoordinator`; `RequestLinesProcessor` solo lo cuenta (`useReportRequestOperation`). **2)** La CSP no deja leer un `blob:` desde la página: las E2E sacan la huella de la respuesta de la ruta (`huellaDeLaImagen`). **3)** El portapapeles de Windows devuelve CRLF. **4)** `npx supabase gen types` sigue perdiendo `| null`: la función nueva se añadió a mano. **5)** No pases `prettier --write` por `src/types/database.types.ts`: es generado y en `HEAD` no está formateado |
+| Pendiente | I-223 (10)–(12), I-219 e I-220. **Sin probar en un teléfono ni en WhatsApp de verdad**: pasos en `TESTING` §4.23. Publicar el portal (`DEPLOYMENT` §3.3.k, ahora con la `0090`), **no autorizado** |
+| Git | `feature/portal-comprador`, encima de `97d9c69`, sin push. Los tres archivos del usuario, intactos y fuera del commit. Datos de revisión del dueño respaldados antes del primer reinicio en `build/compartir-afiche/respaldo-revision-local/` (restauración probada en una base aparte, 0 diferencias); se devuelven después del commit, con `pausa-publicacion`, y el resultado de los dos pasos va en el informe de entrega. El hash del commit, también ahí (§0) |
+
+## 1.a.0 Relevo anterior — D-268: la boleta promocional, SOLO EN LOCAL (2026-11-23, migración `0089`)
 
 | Campo | Entrega |
 |---|---|
@@ -3841,8 +3856,16 @@ features/promo-posters/  la boleta promocional (D-268). rules.ts, copy.ts, schem
                     cliente: su entrada no los tiene y una prueba lo vigila. El
                     CONJUNTO y su ORDEN los decide la base (promo_client_tickets,
                     0089); no los recalcules en TypeScript ni aceptes un total
-                    del navegador. PromoPosterPreview pide el PNG una vez y
-                    descarga ese Blob (saveFile): reutilizalo en la Entrega 3.
+                    del navegador. usePosterImage pide el PNG una vez y ese
+                    Blob se ve, se descarga y se comparte (D-269): lo usan
+                    PromoPosterPreview y PromoShareView, la UNICA vista para
+                    compartir —ficha del cliente y detalle de la solicitud—.
+                    El mensaje y el enlace, solo en share.ts (puro). En la
+                    solicitud, RequestShareCoordinator vive en la PAGINA:
+                    RequestLinesProcessor le cuenta lo guardado con
+                    useReportRequestOperation(); no guardes el resultado en el
+                    formulario, que se desmonta con la ultima boleta. Ninguna
+                    accion de compartir llama a processBuyerRequest.
                     La imagen REAL la genera el vendedor del cliente
                     (/api/promo-poster/client); el personal solo ve DATOS DE
                     EJEMPLO (D-198). Las imagenes subidas se re-codifican en

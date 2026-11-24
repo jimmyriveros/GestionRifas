@@ -583,9 +583,16 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Ponerla en uso | **Activar**; el diálogo, «Activar la versión 3» y su botón «Activar versión» | Publicar, aplicar, usar |
 | Crear otra copiando una | **Duplicar**; la nueva dice «Copia de la versión 2» | Clonar, copiar, guardar como |
 | Los números inventados de la vista previa del Dueño | **Datos de ejemplo**, también dentro de la imagen: «DATOS DE EJEMPLO» | Maqueta, demo, prueba, ficticio |
-| Guardar la imagen en el dispositivo | **Descargar imagen**; la del Dueño, **Descargar ejemplo** | Exportar, bajar, enviar, compartir —compartir es la Entrega 3— |
+| Guardar la imagen en el dispositivo | **Descargar imagen**; la del Dueño, **Descargar ejemplo** | Exportar, bajar, enviar, compartir —compartir es otra acción (D-269)— |
 | Las tres imágenes que sube el Dueño | **Ilustración del premio mayor**, **Imagen de los premios diarios** e **Imagen de los premios semanales** | Recurso, asset, arte, foto del premio |
 | Dentro de la imagen, las boletas del cliente | **«Tus números»**; con más de tres, «3 de tus 5 boletas» y «Tienes 2 boletas más.» | Tus boletas compradas, tus jugadas |
+| Abrir la imagen y el mensaje para mandárselos al cliente (D-269) | **Preparar para compartir**; la tarjeta, **«Boleta promocional para compartir»** | Generar, crear afiche, enviar boleta, «Ver boleta promocional», que era su nombre en la ficha hasta D-269 |
+| Lo que se guardó al confirmar una solicitud, dicho arriba de la lista (D-269) | **Operación guardada**; repetida, **«Esta operación ya estaba guardada»** con «No se repitió nada: ni la venta ni el abono.» | Éxito, listo, procesado, «Pedido completado» |
+| El texto que acompaña la imagen | **Mensaje para este envío**; volver al de siempre, **Volver al mensaje predeterminado** | Plantilla, mensaje global, texto por defecto |
+| La dirección a «Mis boletas» que va al final del mensaje | **Enlace al portal** | Link, URL, acceso directo, «tu cuenta» |
+| Mandar la imagen y el mensaje por el menú del teléfono | **Compartir imagen y mensaje**; si el teléfono no deja el texto, **Compartir imagen** | Enviar, enviar por WhatsApp, publicar |
+| Abrir el chat del cliente con el mensaje escrito | **Abrir WhatsApp** | Enviar por WhatsApp, escribir al cliente, «Avisarle» |
+| Volver a pedir la imagen | **Reintentar imagen** si falló; **Volver a preparar la imagen** si se quiere al día | Regenerar, recargar, refrescar |
 
 **«Rebaja», no «descuento» (D-099).** Un vendedor puede vender una boleta más barata, y en pantalla
 eso se llama **rebajar**: «Puedes rebajarlo hasta $60.000», «rebaja de $20.000». *Descuento* se evita
@@ -2018,8 +2025,38 @@ imagen que lee el cliente, así que valen sus reglas:
   buscaría la imagen real en su pantalla.
 * **Activar dice lo que pasa y lo que no.** «Las próximas imágenes se prepararán con esta versión. Las que ya se
   descargaron no cambian, y esta versión ya no se podrá editar: para cambiarla, la duplicas.»
-* **Descargar no es enviar.** Bajo el botón del vendedor: «Descargar no envía nada: guarda la imagen en este
-  dispositivo.» (la familia de BR-S14).
+* **Descargar no es enviar.** Bajo los botones del vendedor: desde D-269 la vista para compartir lo dice de todas sus
+  acciones a la vez —«Rifas no envía nada: tú eliges el chat y envías el mensaje.»— (la familia de BR-S14). Hasta
+  entonces la ficha decía «Descargar no envía nada: guarda la imagen en este dispositivo.»; dos frases con «no envía
+  nada» seguidas serían ruido.
+
+**Compartir la boleta promocional dice lo que pasó, a quién y qué se va a mandar** (D-269, BR-Y41..BR-Y45):
+
+* **Primero lo guardado, con lo de esta operación.** «Operación guardada», «2 boletas asignadas a Ana Torres.», «1
+  boleta devuelta al catálogo.», «Recibiste $120.000.» o «Sin abono.», y lo que queda: «Queda 1 boleta por atender en
+  esta solicitud.» o «Ya no quedan boletas por atender en esta solicitud.». Se cuenta en lo que respondió la base, no
+  en lo que se eligió. Recuperada tras una respuesta perdida: «Esta operación ya estaba guardada» y «No se repitió
+  nada: ni la venta ni el abono.». Si no se sabe si se guardó: «No pudimos confirmar si la operación se guardó.
+  Vuelve a tocar «Confirmar y guardar»: si ya se había guardado, no se repite nada.».
+* **Compartir se propone solo si se asignó algo**: devolver o dejar pendiente no lo ofrecen. Mientras llega la página
+  recargada, el botón dice «Actualizando la solicitud…»: el recuento de la imagen tiene que ser el nuevo.
+* **La imagen enseña todas las boletas de hoy, y se dice con cifras**: «La imagen muestra las 5 boletas que Ana tiene
+  hoy contigo en Rifa Navidad: las 2 que acabas de asignar y 3 que ya tenía. Muestra tres y dice cuántas faltan.». El
+  mensaje no dice que se asignaron hoy.
+* **El mensaje predeterminado es el aprobado** —«Estas son tus boletas de [rifa]. Puedes consultar la lista completa
+  y el detalle de tus compras en tu portal.»— y sin portal se queda en la primera frase: no se promete lo que no hay.
+  Debajo, «Puedes cambiarlo: el cambio vale solo para este envío. El enlace al portal se agrega al final, siempre.».
+* **Sin portal se dice por qué, antes de compartir**: sin cuenta de comprador vinculada, con las compras anteriores
+  rechazadas o sin la dirección de Rifas. Con la propuesta pendiente: «En su portal verá las compras anteriores cuando
+  acepte vincularlas; las de solicitudes las ve desde ya.».
+* **Cada dispositivo, su indicación**: con archivo y texto, «Elige WhatsApp y el chat de tu cliente…»; con solo
+  archivo, «compártela y después copia el mensaje y pégalo en el mismo chat»; sin compartir archivos, descargar,
+  abrir el chat y adjuntarla. Sin teléfono que sirva, se explica que no hay chat directo.
+* **Cancelar no se comenta, un fallo sí.** Cerrar el menú no produce ningún aviso; si copiar falla, «No pudimos
+  copiar el mensaje. Selecciónalo abajo y cópialo a mano.» se queda bajo el mensaje, que queda seleccionado. Si la
+  imagen falla justo después de confirmar: «La operación sí quedó guardada. No pudimos preparar la imagen: reintenta;
+  no se repite la venta.».
+* **Nunca «enviado», «entregado», «pagado» ni «paz y salvo»** (BR-S14, BR-W08). Una prueba unitaria barre los textos.
 
 ## Anexo B — Dónde vive cada texto
 
@@ -2220,6 +2257,8 @@ imagen que lee el cliente, así que valen sus reglas:
 | Los mensajes de «Eliminar» cuando una boleta tiene historia del catálogo | `src/lib/errors.ts` (`CONSTRAINT_MESSAGES`, por `buyer_request_lines_ticket_org_fk` y `buyer_purchases_ticket_org_fk`) |
 
 | Todos los textos de la boleta promocional: la gestión del Dueño, el editor, la vista previa, la sección del vendedor, las respuestas de las dos rutas y lo que se escribe dentro de la imagen | `src/features/promo-posters/copy.ts` (`PROMO_STAFF_COPY`, `PROMO_SELLER_COPY`, `PROMO_PREVIEW_COPY`, `PROMO_API_COPY` y `PROMO_IMAGE_COPY`), **todos juntos** (D-268) |
+| Los de la vista para compartir: a quién, el alcance, el mensaje, el enlace, los botones, las indicaciones de cada dispositivo y los fallos | `PROMO_SHARE_COPY`, en ese mismo archivo (D-269). El mensaje predeterminado y cómo se junta con el enlace, en `src/features/promo-posters/share.ts` (`defaultShareBody`, `composeShareMessage`) |
+| Lo que se dice al guardar una solicitud —«Operación guardada» y sus recuentos, la respuesta perdida y «Actualizando la solicitud…»— | `SELLER_REQUEST_COPY.result`, en `src/features/buyer-requests/copy.ts` (D-269). Lo pinta `RequestShareCoordinator` |
 | Las frases que rechazan un texto de la boleta promocional | `src/features/promo-posters/rules.ts` (`PROMO_TEXT_MESSAGES`). **Viven también en SQL**, en `promo_text_problem` de la `0089`, y una prueba de base las compara (PP-05) |
 | Lo que responde la base al crear, editar, subir o activar una versión | Los `raise` de la `0089`: «No encontramos esta rifa.», «Esta versión ya se usó y no se cambia. Duplícala para hacer cambios.», «La boleta promocional de esta rifa cambió mientras la revisabas. Vuelve a cargar la página.», «No pudimos leer la imagen. Elige un archivo PNG o JPG.» |
 

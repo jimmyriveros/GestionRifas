@@ -237,6 +237,9 @@ const CHECKS: Check[] = [
               'staff_promo_activate_version', 'staff_promo_clear_asset',
               'staff_promo_create_version', 'staff_promo_preview_input', 'staff_promo_raffle',
               'staff_promo_store_asset', 'staff_promo_update_texts', 'staff_promo_versions',
+              -- 0090 (D-269): el estado del vinculo de un cliente propio con una
+              -- cuenta de comprador; no dice quien es el comprador
+              'seller_client_portal_status',
               -- Usadas por las POLITICAS de RLS: sin EXECUTE no se lee nada
               'current_org_ids', 'current_profile_id', 'current_profile_leads_team',
               'current_staff_org_ids', 'current_team_seller_ids', 'has_org_role',

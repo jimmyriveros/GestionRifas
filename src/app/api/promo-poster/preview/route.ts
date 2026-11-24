@@ -56,7 +56,8 @@ export async function GET(request: NextRequest) {
 
     const digits = payload.raffle.numberFormat.groups.map((group) => group.digits)
     const png = await renderPromoPosterPng(
-      posterInputFrom(payload, 'sample', sampleTicketNumbers(digits, sample), sample),
+      // La vista de ejemplo enseña el aviso del portal: es como la verá un cliente con cuenta.
+      posterInputFrom(payload, 'sample', sampleTicketNumbers(digits, sample), sample, true),
     )
     return pngResponse(
       png,

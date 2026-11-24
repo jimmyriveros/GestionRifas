@@ -191,6 +191,103 @@ export const PROMO_SELLER_COPY = {
   download: 'Descargar imagen',
   downloadNote: 'Descargar no envía nada: guarda la imagen en este dispositivo.',
   alt: (client: string, raffle: string) => `Boleta promocional de ${client} en ${raffle}`,
+  /** Con la bandera del portal apagada en la base (0085): se dice, y la ficha sigue (D-269). */
+  portalOff:
+    'La boleta promocional no está disponible ahora porque el portal del comprador está apagado.',
+} as const
+
+/**
+ * Compartir la boleta promocional con el cliente (D-269, BR-Y41..BR-Y45). Lo
+ * usan la ficha del cliente y el detalle de una solicitud: una sola vista.
+ *
+ * NADA DE ESTO DICE QUE ALGO SE ENVIÓ (BR-S14, BR-W08): compartir abre el menú
+ * del teléfono y la persona elige el chat; abrir WhatsApp deja el mensaje
+ * escrito. Tampoco «pagado» ni «paz y salvo»: el afiche no dice nada de dinero.
+ */
+export const PROMO_SHARE_COPY = {
+  cardTitle: 'Boleta promocional para compartir',
+  prepare: 'Preparar para compartir',
+  prepareAria: (client: string) => `Preparar para compartir con ${client}`,
+  /** En la ficha hay una por rifa: el nombre dice cuál, y empieza por lo que se ve. */
+  prepareRaffleAria: (raffle: string) => `Preparar para compartir la boleta de ${raffle}`,
+  hide: 'Ocultar',
+  recipient: 'Para',
+  phone: 'Teléfono',
+  raffle: 'Rifa',
+  noPhone: 'Sin teléfono',
+  cardDescription: (client: string, raffle: string) =>
+    `La imagen con las boletas que ${client} tiene hoy contigo en ${raffle}, y un mensaje para enviárselo. Puedes prepararla las veces que quieras.`,
+  /**
+   * Qué boletas enseña la imagen: TODAS las que el cliente tiene HOY con el
+   * vendedor en la rifa, no solo las de la última operación (BR-Y36, BR-Y43).
+   * Con `justAssigned` —recién confirmada una operación— se separan las dos.
+   */
+  scope: (count: number, client: string, raffle: string, justAssigned: number | null = null) => {
+    const more = count > 3 ? ' Muestra tres y dice cuántas faltan.' : ''
+    const total = `${count.toLocaleString('es-CO')} ${plural(count, 'boleta', 'boletas')}`
+    if (justAssigned !== null && justAssigned > 0 && justAssigned === count) {
+      return count === 1
+        ? `La imagen muestra la boleta que acabas de asignar a ${client} en ${raffle}.`
+        : `La imagen muestra las ${count.toLocaleString('es-CO')} boletas que acabas de asignar a ${client} en ${raffle}.${more}`
+    }
+    if (justAssigned !== null && justAssigned > 0 && justAssigned < count) {
+      const now =
+        justAssigned === 1
+          ? 'la que acabas de asignar'
+          : `las ${justAssigned.toLocaleString('es-CO')} que acabas de asignar`
+      const before = count - justAssigned
+      return `La imagen muestra las ${total} que ${client} tiene hoy contigo en ${raffle}: ${now} y ${before.toLocaleString('es-CO')} que ya tenía.${more}`
+    }
+    return count === 1
+      ? `La imagen muestra la boleta que ${client} tiene hoy contigo en ${raffle}.`
+      : `La imagen muestra las ${total} que ${client} tiene hoy contigo en ${raffle}.${more}`
+  },
+  messageLabel: 'Mensaje para este envío',
+  messageHelp:
+    'Puedes cambiarlo: el cambio vale solo para este envío. El enlace al portal se agrega al final, siempre.',
+  messageHelpNoLink: 'Puedes cambiarlo: el cambio vale solo para este envío.',
+  restore: 'Volver al mensaje predeterminado',
+  linkLabel: 'Enlace al portal que se agrega',
+  linkHelp:
+    'Abre «Mis boletas» de su cuenta, filtrada por ti y esta rifa. Pide ingresar: el enlace solo no da acceso a nada.',
+  finalLabel: 'Así lo recibirá tu cliente',
+  noPortal:
+    'Este cliente no tiene una cuenta de comprador vinculada, así que no hay portal al que llevarlo: el mensaje va sin enlace y la imagen no lo menciona.',
+  rejected:
+    'La cuenta de comprador de este cliente rechazó las compras anteriores: el mensaje va sin enlace al portal. Revisa la imagen antes de compartirla.',
+  proposed:
+    'En su portal verá las compras anteriores cuando acepte vincularlas; las de solicitudes las ve desde ya.',
+  noSiteUrl: 'No se pudo armar el enlace al portal: el mensaje va sin él.',
+  shareBoth: 'Compartir imagen y mensaje',
+  shareImage: 'Compartir imagen',
+  sharing: 'Abriendo…',
+  copyMessage: 'Copiar mensaje',
+  download: 'Descargar imagen',
+  openWhatsapp: 'Abrir WhatsApp',
+  openWhatsappAria: (client: string) => `Abrir WhatsApp con ${client}`,
+  retryImage: 'Reintentar imagen',
+  refreshImage: 'Volver a preparar la imagen',
+  hintBoth:
+    'Elige WhatsApp y el chat de tu cliente en el menú de tu teléfono. Si el mensaje no aparece junto a la imagen, cópialo y pégalo en el mismo chat.',
+  hintImageOnly:
+    'Tu teléfono comparte la imagen sin el mensaje: compártela y después copia el mensaje y pégalo en el mismo chat.',
+  hintNone:
+    'Este dispositivo no comparte imágenes desde aquí: descarga la imagen, abre el chat y adjúntala; el mensaje va escrito.',
+  hintNoneNoPhone:
+    'Este dispositivo no comparte imágenes desde aquí: descarga la imagen y copia el mensaje para enviarlos desde WhatsApp.',
+  noPhoneHint:
+    'No hay un teléfono que sirva para WhatsApp, así que no se puede abrir el chat directo. Descarga la imagen y copia el mensaje.',
+  notSent: 'Rifas no envía nada: tú eliges el chat y envías el mensaje.',
+  copied: 'Mensaje copiado.',
+  copyFailed: 'No pudimos copiar el mensaje. Selecciónalo abajo y cópialo a mano.',
+  shareFailed: 'No pudimos abrir el menú para compartir. Descarga la imagen y copia el mensaje.',
+  imageFailedSaved:
+    'La operación sí quedó guardada. No pudimos preparar la imagen: reintenta; no se repite la venta.',
+  noTemplateMessageOnly:
+    'Sin boleta promocional en uso no hay imagen, pero puedes enviarle el mensaje con el enlace.',
+  shareTitle: (raffle: string) => `Tus boletas de ${raffle}`,
+  imageAlt: (client: string, raffle: string) =>
+    `Boleta promocional de ${client} en ${raffle}, la que se va a compartir`,
 } as const
 
 /** Lo que comparten las dos vistas previas. */

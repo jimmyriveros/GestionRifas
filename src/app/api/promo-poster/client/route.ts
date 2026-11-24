@@ -3,14 +3,14 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { PROMO_API_COPY } from '@/features/promo-posters/copy'
 import { renderPromoPosterPng } from '@/features/promo-posters/image/render'
 import { posterInputFrom, posterTicketsFrom } from '@/features/promo-posters/payload'
-import { getSellerPoster } from '@/features/promo-posters/queries'
+import { getClientPortalStatus, getSellerPoster } from '@/features/promo-posters/queries'
 import {
   activeMembershipOrFail,
   fail,
   isUuid,
   pngResponse,
 } from '@/features/promo-posters/route-helpers'
-import { posterFileName } from '@/features/promo-posters/rules'
+import { hasPortalAccess, posterFileName } from '@/features/promo-posters/rules'
 import { getAuthUser } from '@/lib/auth/session'
 import { buyerPortalEnabled } from '@/lib/buyer-portal'
 
@@ -46,7 +46,10 @@ export async function GET(request: NextRequest) {
   if (!isUuid(clientId) || !isUuid(raffleId)) return fail(400, PROMO_API_COPY.invalid)
 
   try {
-    const result = await getSellerPoster(clientId, raffleId)
+    const [result, portalStatus] = await Promise.all([
+      getSellerPoster(clientId, raffleId),
+      getClientPortalStatus(clientId),
+    ])
     if (!result) return fail(404, PROMO_API_COPY.notFound)
     if (result.status === 'no_template') return fail(409, PROMO_API_COPY.noTemplate)
     if (result.status === 'no_tickets') return fail(409, PROMO_API_COPY.noTickets)
@@ -54,7 +57,8 @@ export async function GET(request: NextRequest) {
 
     const tickets = posterTicketsFrom(result.tickets, result.payload.raffle.numberFormat)
     const png = await renderPromoPosterPng(
-      posterInputFrom(result.payload, 'real', tickets, result.total),
+      // El aviso del portal, solo si el cliente puede entrar a uno (D-269, BR-Y42).
+      posterInputFrom(result.payload, 'real', tickets, result.total, hasPortalAccess(portalStatus)),
     )
     return pngResponse(png, posterFileName(result.payload.raffle.shortCode, false))
   } catch (error) {

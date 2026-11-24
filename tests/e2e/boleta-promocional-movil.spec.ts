@@ -81,7 +81,7 @@ test('el vendedor ve la boleta de su cliente a 320 px', async ({ page }) => {
   await loginAs(page, ACCOUNTS.seller)
   await page.goto(`/seller/clients/${scenario.oneClientId}`)
   await page
-    .getByRole('button', { name: `Ver boleta promocional de ${scenario.oneRaffleName}` })
+    .getByRole('button', { name: `Preparar para compartir la boleta de ${scenario.oneRaffleName}` })
     .click()
   const image = page.getByRole('img', { name: /Boleta promocional de .* en Rifa Un Numero/ })
   await expect(image).toBeVisible({ timeout: 60_000 })

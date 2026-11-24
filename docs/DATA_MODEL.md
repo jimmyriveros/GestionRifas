@@ -1,6 +1,6 @@
 # MODELO DE DATOS
 
-- **Versión:** 2.42 · **Estado:** implementado · **Actualizado:** 2026-11-23, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
+- **Versión:** 2.43 · **Estado:** implementado · **Actualizado:** 2026-11-23, al final (**§4.31 nueva**: `seller_client_portal_status`, si un cliente propio tiene cuenta de comprador vinculada —D-269, migración `0090`, **solo en local**—). Antes, ese mismo día, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
   las cuentas del vendedor de una solicitud del comprador, D-267, migración `0088`, **solo en local**). Antes, 2026-11-05 (§4.29: un correo, una cuenta de
   comprador, con las restricciones que ya existían, y el grupo `pending` de `buyer_requests_list`, D-265, migración
   `0087`, **solo en local**). Antes, 2026-10-26 (**§4.29 nueva**: el portal del
@@ -1730,6 +1730,20 @@ textos e identificadores de imagen; nunca los bytes.
 
 Revertir: una migración nueva que retire las funciones y las tablas (selecciones, versiones, imágenes) y devuelva el
 catálogo de capacidades al de la `0081`.
+
+### 4.31 Si un cliente tiene portal (`0090`, BR-Y42, D-269; **solo en local y detrás del portal del comprador**)
+
+Una función, sin tablas ni datos nuevos: `seller_client_portal_status(p_client_id uuid) returns text`. Devuelve el
+estado del vínculo del cliente con una cuenta de comprador (`buyer_client_links`): `active` o `proposed` si hay uno
+vivo —el índice `buyer_client_links_one_live_per_client` deja uno como mucho—; si no, `rejected` si alguno se
+rechazó; y `null` sin vínculo. Solo para el **vendedor del cliente** (`clients.seller_id = auth.uid()` y rol
+`seller`): a otro vendedor, al personal o con un id inexistente responde `null`, igual. No devuelve quién es el
+comprador. `stable`, `security definer` con `search_path` fijo, pide el portal encendido
+(`buyer_portal_require_enabled`) y solo `authenticated` tiene `EXECUTE`. La usan la boleta promocional —imagen y
+mensaje— y su ruta (`getClientPortalStatus`).
+
+Revertir: una migración nueva con `drop function seller_client_portal_status(uuid)`; el código que la usa deja de
+pedir el enlace y el aviso del portal.
 
 ---
 

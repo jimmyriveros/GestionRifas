@@ -67,6 +67,7 @@ function input(overrides: Partial<PromoPosterInput> = {}): PromoPosterInput {
     },
     categories: { main: true, daily: true, weekly: true },
     images: { main: IMAGEN, daily: IMAGEN, weekly: IMAGEN },
+    portalHint: true,
     tickets: tickets(total),
     total,
     metrics,
@@ -128,6 +129,18 @@ describe('cuántas boletas se ven (BR-Y36)', () => {
     }
     // Una sola imagen, y ni una URL ni un QR dentro.
     expect(texts.join(' ')).not.toMatch(/https?:|www\.|\/comprador/)
+  })
+
+  it('sin portal, cuenta las que faltan pero no promete el portal (D-269, BR-Y42)', () => {
+    const { texts, attr } = tree(input({ total: 5, tickets: tickets(5), portalHint: false }))
+    expect(texts).toContain('3 de tus 5 boletas')
+    expect(texts).toContain('Tienes 2 boletas más.')
+    expect(attr('data-text')).toContain('remaining')
+    expect(texts.some((text) => text.includes('portal'))).toBe(false)
+    expect(texts.some((text) => text.includes('mensaje'))).toBe(false)
+    const conPortal = posterLayout(input({ total: 5, tickets: tickets(5) }))
+    const sinPortal = posterLayout(input({ total: 5, tickets: tickets(5), portalHint: false }))
+    expect(sinPortal.panel.height).toBeLessThan(conPortal.panel.height)
   })
 
   it('no dibuja nada si las filas no son las del total, si falta un número o si no hay boletas', () => {
@@ -316,13 +329,14 @@ describe('la entrada no admite dinero ni clientes (BR-Y37)', () => {
       categories: { main: false, daily: false, weekly: false },
       images: { main: null, daily: null, weekly: null },
     }
-    const built = posterInputFrom(payload, 'real', [{ numbers: ['0102'] }], 1)
+    const built = posterInputFrom(payload, 'real', [{ numbers: ['0102'] }], 1, false)
     expect(Object.keys(built).sort()).toEqual(
       [
         'categories',
         'groupNames',
         'images',
         'mode',
+        'portalHint',
         'raffleName',
         'texts',
         'tickets',

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useCallback, useMemo, useState, useTransition } from 'react'
+import { useCallback, useMemo, useRef, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 
 import { StatusBadge } from '@/components/data/StatusBadge'
@@ -45,6 +45,7 @@ import { cn } from '@/lib/utils'
 import { processBuyerRequest } from '../actions'
 import { SELLER_REQUEST_COPY } from '../copy'
 import type { LinkedClientOption, SellerRequestLine } from '../queries'
+import { useReportRequestOperation } from './RequestShareCoordinator'
 
 const C = SELLER_REQUEST_COPY
 
@@ -64,6 +65,10 @@ type ClientChoice =
  * se recibio y a que cliente. Guardar es UNA operacion atomica con un
  * identificador propio: si la respuesta se pierde, reintentar no vende ni cobra
  * dos veces (`processBuyerRequest`).
+ *
+ * Lo guardado se le cuenta a la página (`RequestShareCoordinator`, D-269): el
+ * resultado y la boleta promocional para compartir viven fuera de este
+ * formulario, que se desmonta al atender la última boleta.
  */
 export function RequestLinesProcessor({
   requestId,
@@ -88,6 +93,7 @@ export function RequestLinesProcessor({
   buyerName: string
 }) {
   const router = useRouter()
+  const reportOperation = useReportRequestOperation()
   const [decisions, setDecisions] = useState<Record<string, Decision>>({})
   const [clientChoice, setClientChoice] = useState<ClientChoice>(() =>
     linkedClients[0]
@@ -101,6 +107,7 @@ export function RequestLinesProcessor({
   const [operationId, setOperationId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
+  const savingRef = useRef(false)
 
   const pendingLines = lines.filter(
     (line) => line.status === 'reserved' || line.status === 'expired',
@@ -176,11 +183,27 @@ export function RequestLinesProcessor({
   }
 
   function save() {
-    if (!operationId) return
+    // Un doble clic llega antes de que el botón se desactive: el segundo no sale.
+    if (!operationId || savingRef.current) return
+    savingRef.current = true
+    // Un reintento no deja a la vista el aviso del intento anterior.
+    setError(null)
+    const savingId = operationId
     startTransition(async () => {
-      const result = await processBuyerRequest({
+      try {
+        await saveOperation(savingId)
+      } finally {
+        savingRef.current = false
+      }
+    })
+  }
+
+  async function saveOperation(savingId: string) {
+    let result: Awaited<ReturnType<typeof processBuyerRequest>>
+    try {
+      result = await processBuyerRequest({
         requestId,
-        operationId,
+        operationId: savingId,
         lines: chosen.map(({ line, decision }) => ({
           lineId: line.id,
           action: decision.action,
@@ -197,21 +220,38 @@ export function RequestLinesProcessor({
         paymentMethod: method,
         notes: received > 0 && notes.trim() ? notes.trim() : null,
       })
-      if ('error' in result) {
-        // El mismo identificador se queda: reintentar manda la MISMA operacion.
-        setError(result.error)
-        return
-      }
+    } catch {
+      // La respuesta no llegó: puede que se haya guardado. El identificador se
+      // queda, y volver a confirmar devuelve lo guardado sin repetirlo.
+      setError(C.result.lost)
+      return
+    }
+    if ('error' in result) {
+      // El mismo identificador se queda: reintentar manda la MISMA operacion.
+      setError(result.error)
+      return
+    }
+    if (reportOperation) {
+      reportOperation({
+        operationId: savingId,
+        outcome: result.data.outcome,
+        assignedCount: result.data.assignedCount,
+        returnedCount: result.data.returnedCount,
+        receivedTotal: result.data.receivedTotal,
+        clientId: result.data.clientId,
+        pendingCount: result.data.pendingCount,
+      })
+    } else {
       toast.success(
         result.data.outcome === 'already_processed'
           ? C.alreadySaved
           : C.saved(result.data.assignedCount, result.data.returnedCount),
       )
-      setReviewOpen(false)
-      setOperationId(null)
-      setDecisions({})
-      router.refresh()
-    })
+    }
+    setReviewOpen(false)
+    setOperationId(null)
+    setDecisions({})
+    router.refresh()
   }
 
   return (

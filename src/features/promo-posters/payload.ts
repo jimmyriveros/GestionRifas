@@ -178,6 +178,7 @@ export function posterInputFrom(
   mode: PromoPosterMode,
   tickets: PromoPosterTicket[],
   total: number,
+  portalHint: boolean,
 ): Omit<PromoPosterInput, 'metrics'> {
   const { shown } = posterTicketSummary(total)
   if (tickets.length !== shown) throw new Error('Las filas no corresponden al total del conjunto')
@@ -194,5 +195,6 @@ export function posterInputFrom(
     images: payload.images,
     tickets,
     total,
+    portalHint,
   }
 }

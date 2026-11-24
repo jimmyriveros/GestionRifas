@@ -6681,6 +6681,10 @@ export type Database = {
         }[]
       }
       seller_buyer_requests_open_count: { Args: never; Returns: number }
+      seller_client_portal_status: {
+        Args: { p_client_id: string }
+        Returns: string | null
+      }
       seller_prize_award_totals: {
         Args: {
           p_client_id?: string

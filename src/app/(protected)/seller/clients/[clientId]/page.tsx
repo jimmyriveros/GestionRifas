@@ -19,6 +19,7 @@ import { ClientPromoPosterSection } from '@/features/promo-posters/components/Cl
 import { readClientPrizeTotals } from '@/features/prize-awards/queries'
 import { ClientTicketsList } from '@/features/tickets/components/ClientTicketsList'
 import { listTickets } from '@/features/tickets/queries'
+import { requireRole } from '@/lib/auth/guards'
 import { buyerPortalEnabled } from '@/lib/buyer-portal'
 import { parseListSort } from '@/lib/list-sort'
 
@@ -62,13 +63,15 @@ export default async function SellerClientDetailPage({
 
   // En la MISMA espera: las boletas, los abonos y el resumen de premios son
   // lecturas independientes (D-208).
-  const [{ rows: tickets }, payments, prizes] = await Promise.all([
+  const [{ rows: tickets }, payments, prizes, membership] = await Promise.all([
     listTickets({ clientId, pageSize: 100 }),
     listClientPayments(clientId, {
       page: Number.isNaN(requestedPage) ? 1 : requestedPage,
       sort: paymentsSort,
     }),
     readClientPrizeTotals(clientId),
+    // Memoizada: el layout ya la leyó. Da el filtro «vendedor» del enlace al portal (D-269).
+    requireRole(['seller']),
   ])
 
   const archived = client.archivedAt !== null
@@ -174,7 +177,12 @@ export default async function SellerClientDetailPage({
       {/* D-268: la imagen con sus boletas de cada rifa. Solo con el portal del
           comprador encendido, porque la imagen remite a el. */}
       {buyerPortalEnabled() ? (
-        <ClientPromoPosterSection clientId={client.id} clientName={client.name} />
+        <ClientPromoPosterSection
+          clientId={client.id}
+          clientName={client.name}
+          clientPhone={client.phone || null}
+          sellerId={membership.profileId}
+        />
       ) : null}
 
       <TableSection

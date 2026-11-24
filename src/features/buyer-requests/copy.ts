@@ -125,6 +125,35 @@ export const SELLER_REQUEST_COPY = {
       .filter(Boolean)
       .join(' y ') + '.',
   alreadySaved: 'Esta operación ya se había guardado. No se repitió nada.',
+  /**
+   * Lo que quedó guardado, dicho ARRIBA de la lista después de confirmar (D-269,
+   * BR-Y41). Sale de lo que respondió la base, no de lo que se eligió en el
+   * formulario. Cuenta lo de ESTA operación: el afiche, en cambio, enseña todas
+   * las boletas que el cliente tiene hoy (`PROMO_SHARE_COPY.scope`).
+   */
+  result: {
+    title: 'Operación guardada',
+    alreadyTitle: 'Esta operación ya estaba guardada',
+    already: 'No se repitió nada: ni la venta ni el abono.',
+    assigned: (count: number, client: string | null) =>
+      client
+        ? `${plural(count, 'boleta asignada', 'boletas asignadas')} a ${client}.`
+        : `${plural(count, 'boleta asignada', 'boletas asignadas')}.`,
+    returned: (count: number) =>
+      `${plural(count, 'boleta devuelta', 'boletas devueltas')} al catálogo.`,
+    received: (amount: number) => `Recibiste ${formatCOP(amount)}.`,
+    noPayment: 'Sin abono.',
+    pending: (count: number) =>
+      count === 1
+        ? 'Queda 1 boleta por atender en esta solicitud.'
+        : `Quedan ${count.toLocaleString('es-CO')} boletas por atender en esta solicitud.`,
+    done: 'Ya no quedan boletas por atender en esta solicitud.',
+    shareHint: 'Puedes preparar la imagen y el mensaje para el cliente.',
+    /** Mientras llegan los datos de la página recargada: el afiche ya incluye esta operación. */
+    preparing: 'Actualizando la solicitud…',
+    /** Una respuesta que no llegó: no se sabe si se guardó, y repetir no duplica nada. */
+    lost: 'No pudimos confirmar si la operación se guardó. Vuelve a tocar «Confirmar y guardar»: si ya se había guardado, no se repite nada.',
+  },
   myTicketsNotice: (count: number) =>
     count === 1
       ? 'Tienes 1 solicitud de compra abierta. Sus boletas están reservadas: atiéndela en «Carritos».'

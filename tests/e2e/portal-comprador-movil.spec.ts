@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { Client as PgClient } from 'pg'
 
 import { DB_URL, loadSeedRefs, serviceClient, setBuyerPortalFlag, type SeedRefs } from './db-setup'
-import { ACCOUNTS, expectToast, loginAs } from './fixtures'
+import { ACCOUNTS, loginAs } from './fixtures'
 import { mailIds, waitForMail } from './mailpit'
 
 /**
@@ -304,7 +304,11 @@ test('el vendedor la ve en «Carritos» y la atiende: una pagada y otra devuelta
   await expect(resumen.getByText('1 boleta vuelve a tu catálogo')).toBeVisible()
   await resumen.getByRole('button', { name: 'Confirmar y guardar' }).tap()
 
-  await expectToast(page, '1 boleta asignada y 1 boleta devuelta.')
+  // Lo guardado se dice arriba de la lista, y se queda (D-269).
+  const guardado = page.locator('[data-operation-result]')
+  await expect(guardado).toContainText('Operación guardada')
+  await expect(guardado).toContainText(`1 boleta asignada a ${NOMBRE}.`)
+  await expect(guardado).toContainText('1 boleta devuelta al catálogo.')
   await expect(page.getByText('Atendida', { exact: true })).toBeVisible()
 
   // La devuelta vuelve a publicarse; la vendida, no.

@@ -3,7 +3,23 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-23, después — **D-268, SOLO EN LOCAL: la boleta promocional, la Entrega 2 de
+- **Actualizado:** 2026-11-23, al final — **D-269, SOLO EN LOCAL: compartir la boleta promocional, la Entrega 3 de
+  `BUYER_CHECKOUT_DELIVERIES.md`** (encargo del dueño; migración `0090`; sin push ni despliegue, y sin fase ni
+  etiqueta nuevas). Los seis puntos de `CLAUDE.md` §34.3:
+  **(1) Funcionalidades:** al confirmar una solicitud, el vendedor ve arriba lo que se guardó en esa operación y, si
+  asignó al menos una boleta, «Preparar para compartir»: la imagen con las boletas que el cliente tiene hoy con él en la
+  rifa, un mensaje que puede cambiar para ese envío y el enlace a «Mis boletas» del portal —solo si el cliente tiene
+  cuenta de comprador vinculada—, y compartir imagen y mensaje, solo la imagen, o descargar, copiar y abrir WhatsApp,
+  según el dispositivo. Lo mismo desde la ficha del cliente. Una respuesta perdida se recupera sin repetir la venta, un
+  doble clic guarda una vez, y el ingreso conserva los filtros del enlace (BR-Y41..BR-Y45; I-220 punto 9 resuelto).
+  **(2) Pruebas:** base nueva **7/7** (comprobación inversa: 6 fallan sin la función); unitarias nuevas **41**; `verify` ✅ (**2.455**); `test:db` ✅ **71/71 archivos, 1.745 + 1 omitida**; E2E nuevas **11/11**; E2E completa **1.124/1.128** —I-179, I-148 e I-090, anteriores, y `pausa-publicacion` antes del commit—; revisión visual a 320, 412 y 1280 px. Detalle en `TEST_RESULTS`, «D-269».
+  **(3) Migraciones:** `0090_client_portal_access` (nueva): `seller_client_portal_status`, de solo lectura. Local,
+  `0001`–`0090`; producción, `0001`–`0084`.
+  **(4) Variables de entorno:** ninguna nueva; el enlace usa `NEXT_PUBLIC_SITE_URL`, como siempre.
+  **(5) Problemas que permanecen:** I-223 (10)–(12) —sin probar en un teléfono ni en WhatsApp reales, sin enlace con el
+  vínculo rechazado, el detalle de la solicitud con la bandera apagada—; I-219 e I-220.
+  **(6) Antes de empezar:** leer `HANDOFF` §1.a, `BUYER_CHECKOUT_DELIVERIES.md` y `TESTING` §4.23.
+- **Antes:** 2026-11-23, después — **D-268, SOLO EN LOCAL: la boleta promocional, la Entrega 2 de
   `BUYER_CHECKOUT_DELIVERIES.md`** (encargo del dueño; migración `0089`; sin push ni despliegue, y sin fase ni
   etiqueta nuevas). Los seis puntos de `CLAUDE.md` §34.3:
   **(1) Funcionalidades:** cada rifa tiene su boleta promocional en versiones: el Dueño, desde la ficha de la rifa,
@@ -19,7 +35,7 @@ las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican 
   la capacidad `raffles.promo.manage`. Local, `0001`–`0089`; producción, `0001`–`0084`.
   **(4) Variables de entorno:** ninguna nueva; `next.config.ts` sube el límite de las Server Actions a 4,5 MB.
   **(5) Problemas que permanecen:** I-223 (lo que la entrega deja fuera, incluida la imagen real para el personal);
-  I-219 e I-220. Sin probar en un teléfono físico ni con un lector de pantalla real. La Entrega 3, pendiente.
+  I-219 e I-220. Sin probar en un teléfono físico ni con un lector de pantalla real. La Entrega 3 llegó después (D-269).
   **(6) Antes de empezar:** leer `HANDOFF` §1.a y `BUYER_CHECKOUT_DELIVERIES.md`.
 - **Antes:** 2026-11-23 — **D-267, SOLO EN LOCAL: «Cómo pagar», la Entrega 1 de
   `BUYER_CHECKOUT_DELIVERIES.md`** (encargo del dueño; migración `0088`; sin push ni despliegue, y sin fase ni etiqueta

@@ -183,14 +183,15 @@ test('el vendedor ve y descarga el afiche real de su cliente, sin tocar ventas n
   await expect(section.getByText(scenario.raffleName)).toBeVisible()
   await expect(section.getByText('5 boletas asignadas')).toBeVisible()
   await section
-    .getByRole('button', { name: `Ver boleta promocional de ${scenario.raffleName}` })
+    .getByRole('button', { name: `Preparar para compartir la boleta de ${scenario.raffleName}` })
     .click()
   const image = section.getByRole('img', {
     name: `Boleta promocional de ${scenario.clientName} ${'(e2e promo)'} en ${scenario.raffleName}`,
   })
   await expect(image).toBeVisible({ timeout: 60_000 })
   await expect(
-    section.getByText('Descargar no envía nada: guarda la imagen en este dispositivo.'),
+    // Desde D-269 la ficha abre la vista para compartir, que lo dice así.
+    section.getByText('Rifas no envía nada: tú eliges el chat y envías el mensaje.'),
   ).toBeVisible()
 
   const downloadPromise = page.waitForEvent('download')

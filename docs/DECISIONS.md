@@ -17622,3 +17622,86 @@ generando solo el vendedor del cliente. Desde aquí:
 Si un día se quiere abrir, es una decisión nueva del dueño que cambia D-198, no una ampliación de esta.
 
 ---
+
+## D-269 — Compartir la boleta promocional: después de confirmar, con el mensaje y el enlace al portal (Entrega 3)
+
+**Fecha:** 2026-11-23 · **Estado:** aceptada — **encargada por el dueño** como Entrega 3 de
+[`BUYER_CHECKOUT_DELIVERIES.md`](BUYER_CHECKOUT_DELIVERIES.md) §6 (qué se propone y cuándo, el alcance del afiche, el
+texto predeterminado, el enlace al final, los modos de compartir y sus alternativas, los casos de las pruebas); las
+piezas marcadas «mía» son mías y se pueden cambiar con su motivo · **Solo en local**, detrás del doble interruptor del
+portal del comprador (BR-Y30), sin push ni despliegue · Migración `0090` · Reglas **BR-Y41..BR-Y45** · Resuelve
+**I-220 (9)**
+
+**Contexto.** La Entrega 2 dejó el afiche real en la ficha del cliente, solo para descargar. Faltaba lo que el
+vendedor necesita al atender una solicitud: ver lo que se guardó, preparar la imagen y el mensaje para ese cliente y
+mandárselos con un enlace a su portal, sin que nada de eso pueda repetir la venta ni el cobro.
+
+### Qué se encargó y cómo quedó
+
+| Qué | Cómo quedó | De quién |
+|---|---|---|
+| Una sola operación de negocio | Se conserva `processBuyerRequest` → `seller_process_buyer_request` con su `operationId`. Preparar, reintentar la imagen, copiar o compartir **no llaman** a ninguna acción del servidor | encargo |
+| Lo guardado, primero | Arriba de la lista, «Operación guardada» con lo de **esta** operación —asignadas, devueltas, recibido o «Sin abono.», lo que queda—, dicho con lo que respondió la base y con el foco en el aviso. Sustituye al aviso emergente en esa pantalla | encargo (qué); mía (el aviso fijo) |
+| Cuándo se propone compartir | Solo con **al menos una boleta asignada a un cliente** (`assigned_count > 0` y `client_id`). Solo devolver, dejar pendiente o un guardado fallido no proponen nada, aunque el cliente tenga compras anteriores. Funciona sin abono, con abono o pagada: no depende de `payment_id` | encargo |
+| Sobrevivir a `router.refresh()` | El resultado vive en `RequestShareCoordinator`, en la página y no en el formulario: atender la última boleta desmonta la lista y el aviso sigue | encargo (qué); mía (dónde) |
+| Datos guardados, no los del formulario | A quién, en qué rifa, cuántas boletas, el teléfono y el enlace los arma el servidor al recargar (`readShareTarget`): el cliente fijado en la solicitud, `seller_promo_client_raffles` y el teléfono **de la solicitud**. Hasta que llega la página recargada el botón dice «Actualizando la solicitud…» | encargo; mía (esperar a la página recargada) |
+| Respuesta perdida | Si la respuesta no llega, el diálogo dice que no se sabe si se guardó y que volver a confirmar no repite nada; el mismo `operationId` vuelve con `already_processed` y «Esta operación ya estaba guardada». La misma operación dos veces **no abre otra vista ni cierra la abierta** | encargo; mía (el texto) |
+| Doble clic | Un cerrojo (`savingRef`) impide el segundo envío aunque llegue antes de que el botón se desactive | mía |
+| El alcance del afiche | Todas las boletas que el cliente tiene **hoy** con el vendedor en la rifa (BR-Y36). La vista lo dice, y recién confirmada separa las dos partes: «las 5 boletas que Ana tiene hoy contigo…: las 2 que acabas de asignar y 3 que ya tenía». El aviso cuenta solo las de la operación | encargo; mía (la frase) |
+| Volver a prepararla | La tarjeta «Boleta promocional para compartir» se queda en la solicitud mientras tenga cliente y boletas, y la ficha del cliente usa **la misma vista** (`PromoShareView`). Cada intento vuelve a leer la base | encargo |
+| El mensaje | Predeterminado: «Estas son tus boletas de [rifa]. Puedes consultar la lista completa y el detalle de tus compras en tu portal.» Editable solo para ese envío, con «Volver al mensaje predeterminado»; sin preferencias guardadas | encargo |
+| El enlace | `/comprador/boletas?vendedor=…&rifa=…&vigencia=current` con `NEXT_PUBLIC_SITE_URL`; se añade **al final, una vez** —aunque se borre todo o se pegue a mano— y se ve aparte. No concede acceso: pide ingresar y enseña solo lo de quien ingresa (BR-Y26) | encargo |
+| Compartir | Con archivo y texto, «Compartir imagen y mensaje»; con solo archivo, «Compartir imagen» y el mensaje para copiar; sin compartir archivos, «Descargar imagen», «Copiar mensaje» y, con un teléfono que sirve, «Abrir WhatsApp» con el texto escrito. Cancelar no es un error. Un fallo al copiar deja el mensaje seleccionado. Lo que se ve, se descarga y se comparte es **el mismo PNG** (`usePosterImage`) | encargo |
+| Fallos de la imagen | «La operación sí quedó guardada. No pudimos preparar la imagen: reintenta; no se repite la venta.», con «Reintentar imagen»; sin versión en uso, el mensaje sale solo | encargo |
+
+### Decisión 1 — una función nueva, `seller_client_portal_status` (`0090`)
+
+El encargo pide avisar al vendedor **antes** de ofrecer un mensaje que promete un portal. Ninguna función que lea la
+sesión del vendedor decía si un cliente de su cartera tiene una cuenta de comprador vinculada: la ficha no lo sabía, y
+el afiche decía «Consulta todas tus boletas en tu portal» a cualquiera. La función devuelve **solo el estado** del
+vínculo —`active`, `proposed`, `rejected` o nada— de un cliente **suyo**; a cualquier otro, y al personal, nada. No
+dice quién es el comprador. `stable`, `security definer`, sin `EXECUTE` para `anon`. **Mía**, por necesidad
+demostrable; por eso no se conserva la `0089` como última.
+
+### Decisión 2 — el enlace y el aviso del afiche, solo con un vínculo vivo
+
+Con el vínculo **activo** o **propuesto** el mensaje lleva el enlace y el afiche su aviso del portal (BR-Y42). Con uno
+**rechazado** o **sin vínculo**, ninguno de los dos, y la vista dice por qué. Propuesto: el comprador ya ve las
+boletas de sus solicitudes y verá las anteriores cuando acepte, y la vista lo avisa. Rechazado: su portal no enseña
+las compras que rechazó, así que «la lista completa» sería falsa. La misma regla para la imagen y el mensaje, en la
+solicitud y en la ficha. Cambia BR-Y36, que escribía el aviso siempre. **Mía.**
+
+### Decisión 3 — el ingreso conserva la consulta (I-220 punto 9)
+
+El proxy mandaba a ingresar con `next` sin la consulta, y el enlace perdía sus filtros. Ahora `next` es la ruta **con
+su consulta**; `safeNextPath` ya la aceptaba. Vale para las dos entradas: `/login` y `/comprador/ingresar`. **Encargo**
+(el ingreso conserva la ruta y los filtros); la corrección es mía.
+
+### Decisión 4 — la ficha no se cae con el portal apagado en la base
+
+Con la bandera `buyer_portal` apagada, las funciones de la boleta responden `feature_not_supported`. La sección de la
+ficha lo recoge y dice «La boleta promocional no está disponible ahora porque el portal del comprador está apagado.»;
+el resto de la ficha sigue. **Mía.**
+
+### Alternativas descartadas
+
+| Alternativa | Por qué no |
+|---|---|
+| Guardar el resultado en el formulario | Se desmonta al atender la última boleta y con `router.refresh()` |
+| Una RPC para releer la operación | La respuesta de `seller_process_buyer_request` ya trae lo de la operación, y `already_processed` devuelve lo guardado |
+| Abrir la vista sola al guardar | Componer la imagen cuesta y casi nunca hace falta dos veces; se propone con un botón |
+| El enlace dentro del texto editable | Borrar el texto borraría el acceso al portal |
+| Un enlace público al PNG | Sería una credencial: la imagen lleva los números de una persona |
+| WhatsApp Business o envío automático | Fuera del encargo; Rifas no envía nada (BR-S14, BR-W08) |
+| El enlace también con el vínculo rechazado | Prometería «la lista completa» a quien la rechazó |
+
+### Consecuencias
+
+- `0090` se suma a la `0085`–`0089` en la publicación del portal (`DEPLOYMENT` §3.3.k), que **sigue sin autorizar**.
+- La ficha del cliente cambia «Ver boleta promocional» por **«Preparar para compartir»**, y su nota de descarga por
+  «Rifas no envía nada: tú eliges el chat y envías el mensaje.» Las E2E de la Entrega 2 se ajustaron a eso.
+- `PromoPosterPreview` comparte con la vista nueva `usePosterImage` y `PosterImageFrame`.
+- **No verificado en un teléfono físico ni en WhatsApp real** (I-223): el menú del sistema se sustituyó por un doble
+  en las E2E. Los pasos para hacerlo están en `TESTING.md` §4.23.
+
+---

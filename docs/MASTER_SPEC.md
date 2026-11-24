@@ -655,8 +655,14 @@ copiar un dato o escribirle no registra nada.
 Desde el 2026-11-23, más tarde (D-268, migración `0089`, BR-Y33..BR-Y40, también solo en local), cada rifa tiene su
 **boleta promocional**: la imagen con los números de un cliente. El Dueño elige la plantilla, la duplica, cambia sus
 textos e imágenes, la previsualiza con datos de ejemplo y activa una versión; el vendedor prepara y descarga la imagen
-real de cada cliente suyo desde su ficha. Sin precios ni pagos, y sin enviar nada: compartirla con el cliente es la
-Entrega 3 de `BUYER_CHECKOUT_DELIVERIES.md`.
+real de cada cliente suyo desde su ficha. Sin precios ni pagos, y sin enviar nada.
+
+Desde el 2026-11-23, al final (D-269, migración `0090`, BR-Y41..BR-Y45, también solo en local), el vendedor la
+**comparte**: al confirmar una solicitud con boletas asignadas ve lo que se guardó y «Preparar para compartir» —la
+imagen con las boletas que el cliente tiene hoy, un mensaje que puede cambiar para ese envío y el enlace a «Mis
+boletas» del portal del cliente, solo si tiene cuenta de comprador—, y lo mismo desde la ficha del cliente.
+Compartir usa el menú del teléfono; donde no se puede, descargar, copiar y abrir WhatsApp con el texto escrito. Rifas
+no envía nada, y nada de esto toca la venta ni el cobro.
 
 ---
 

@@ -5,60 +5,37 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 
-import { PROMO_SELLER_COPY } from '../copy'
-import { PromoPosterPreview } from './PromoPosterPreview'
-
-const C = PROMO_SELLER_COPY
+import { PROMO_SELLER_COPY, PROMO_SHARE_COPY } from '../copy'
+import { PromoShareView, type PromoShareTarget } from './PromoShareView'
 
 /**
- * La boleta promocional REAL de un cliente en una rifa, a petición (D-268).
+ * La boleta promocional REAL de un cliente en una rifa, a petición (D-268,
+ * D-269), en su ficha: la misma vista para compartir que el detalle de una
+ * solicitud, para volver a prepararla cuando haga falta.
  *
  * No se pide al abrir la ficha: componerla cuesta y casi nadie la necesita cada
- * vez. Se pide al tocar «Ver boleta promocional», una vez, y lo que se descarga
- * es ese mismo archivo. Las boletas, su orden y su total los decide la base; la
- * pantalla no manda ningún número.
+ * vez. Se pide al tocar «Preparar para compartir», una vez, y lo que se descarga
+ * y se comparte es ese mismo archivo. Las boletas, su orden y su total los
+ * decide la base; la pantalla no manda ningún número.
  */
-export function SellerPromoPoster({
-  clientId,
-  clientName,
-  raffleId,
-  raffleName,
-  fileName,
-}: {
-  clientId: string
-  clientName: string
-  raffleId: string
-  raffleName: string
-  fileName: string
-}) {
+export function SellerPromoPoster({ target }: { target: PromoShareTarget }) {
   const [open, setOpen] = useState(false)
-  const imageUrl = `/api/promo-poster/client?clientId=${clientId}&raffleId=${raffleId}`
 
   return (
     <div className="space-y-3">
       <Button
         type="button"
-        variant="outline"
+        variant={open ? 'outline' : 'default'}
         size="touch"
         className="sm:h-11"
         aria-expanded={open}
-        aria-label={open ? undefined : C.showAria(raffleName)}
+        aria-label={open ? undefined : PROMO_SHARE_COPY.prepareRaffleAria(target.raffleName)}
         onClick={() => setOpen((current) => !current)}
       >
         <ImageIcon className="size-4" aria-hidden />
-        {open ? C.hide : C.show}
+        {open ? PROMO_SELLER_COPY.hide : PROMO_SHARE_COPY.prepare}
       </Button>
-      {open ? (
-        <>
-          <PromoPosterPreview
-            imageUrl={imageUrl}
-            fileName={fileName}
-            alt={C.alt(clientName, raffleName)}
-            downloadLabel={C.download}
-          />
-          <p className="text-muted-foreground text-sm">{C.downloadNote}</p>
-        </>
-      ) : null}
+      {open ? <PromoShareView target={target} /> : null}
     </div>
   )
 }

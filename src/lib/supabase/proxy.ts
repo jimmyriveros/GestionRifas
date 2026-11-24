@@ -159,7 +159,12 @@ export async function updateSession(request: NextRequest, csp?: CspContext) {
       request.nextUrl.pathname === '/comprador' ||
       request.nextUrl.pathname.startsWith('/comprador/')
     url.pathname = isBuyerPath ? '/comprador/ingresar' : '/login'
-    url.searchParams.set('next', request.nextUrl.pathname)
+    // La vuelta lleva la ruta CON su consulta (D-269, I-220 punto 9): el enlace
+    // que comparte el vendedor abre «Mis boletas» ya filtrada por él y su rifa,
+    // y sin esto los filtros se perdían al ingresar. La dirección del ingreso
+    // solo lleva `next`; lo valida `safeNextPath`, que ya admite la consulta.
+    url.search = ''
+    url.searchParams.set('next', `${request.nextUrl.pathname}${request.nextUrl.search}`)
     const redirectResponse = NextResponse.redirect(url)
     // La redireccion es una respuesta NUEVA y no hereda nada de
     // `supabaseResponse` (I-174). Sin esto se perdia el borrado de una sesion

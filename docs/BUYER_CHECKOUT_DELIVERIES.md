@@ -2,8 +2,8 @@
 
 Fecha: 2026-11-23, America/Bogota.
 
-Estado: **plan acordado. Entregas 1 y 2 implementadas y probadas SOLO EN LOCAL (2026-11-23: D-267 con la `0088` y
-D-268 con la `0089`); la Entrega 3, pendiente**.
+Estado: **plan acordado. Las tres entregas, implementadas y probadas SOLO EN LOCAL (2026-11-23: D-267 con la `0088`,
+D-268 con la `0089` y D-269 con la `0090`)**; nada publicado.
 Este documento conserva el alcance entre sesiones de Claude Code y ChatGPT/Codex.
 No sustituye MASTER_SPEC, BUSINESS_RULES, DECISIONS ni HANDOFF. Al implementar,
 las reglas y decisiones definitivas se registran en sus documentos propietarios.
@@ -234,7 +234,9 @@ Estado original: pendiente; necesitaba una sesión e instrucción propias despu�
 
 ## 6. Entrega 3 — confirmar, generar y compartir
 
-Estado: pendiente; necesita una sesión e instrucción propias después de revisar Entrega 2.
+Estado: **implementada y probada solo en local** (2026-11-23, D-269, `0090`, BR-Y41..BR-Y45). Lo que se encargó en
+detalle está en D-269 («Qué se encargó y cómo quedó»); lo que no se pudo verificar —un teléfono y WhatsApp de verdad—,
+en I-223 y en los pasos de `TESTING.md` §4.23.
 
 - Tras confirmación exitosa del vendedor, preparar imagen y texto para las boletas realmente
   asignadas. Confirmar operación y generar imagen son pasos separados: fallar la imagen no
@@ -262,7 +264,7 @@ Estado: pendiente; necesita una sesión e instrucción propias después de revis
 |---|---|---|
 | 1. Cuentas de pago | **Implementada y probada solo en local** (2026-11-23, D-267, `0088`); sin publicar | [TEST_RESULTS «D-267»](TEST_RESULTS.md): `verify`, `test:db`, BP-01..BP-16, unitarias y E2E; pendientes en HANDOFF §1.a |
 | 2. Plantilla | **Implementada y probada solo en local** (2026-11-23, D-268, `0089`); sin publicar | [TEST_RESULTS «D-268»](TEST_RESULTS.md): `verify`, `test:db`, PP-01..PP-20, unitarias, E2E y la comparación con la maqueta; pendientes en HANDOFF §1.a e I-223 |
-| 3. Compartir | Recorrido definido, pendiente de implementación | Pendiente |
+| 3. Compartir | **Implementada y probada solo en local** (2026-11-23, D-269, `0090`); sin publicar | [TEST_RESULTS «D-269»](TEST_RESULTS.md): `verify`, `test:db`, CPS-01..CPS-07, unitarias y E2E (escritorio y teléfono, con un doble de `navigator.share`); **sin probar en un teléfono ni en WhatsApp reales**; pendientes en HANDOFF §1.a e I-223 |
 
 Cada sesión empieza leyendo este plan, HANDOFF, PHASE_STATUS, Git y el informe anterior.
 Comparar con el código: un commit no demuestra por sí solo que se cumplieron todos los criterios.
@@ -297,3 +299,7 @@ procedimiento del repositorio y resolver los pendientes aplicables, incluido I-2
 - 2026-11-23, después: **Entrega 2 implementada solo en local** por Claude (D-268, `0089`, BR-Y33..BR-Y40): plantilla
   versionada por rifa, gestión del Dueño con vista previa de ejemplo y afiche real preparado por el vendedor del
   cliente. Commit local sin push. La Entrega 3 sigue pendiente y necesita su sesión.
+- 2026-11-23, al final: **Entrega 3 implementada solo en local** por Claude (D-269, `0090`, BR-Y41..BR-Y45): después de
+  confirmar, lo guardado y «Preparar para compartir»; la misma vista en la ficha; el mensaje con el enlace al portal
+  y el ingreso que conserva sus filtros (I-220 punto 9). Commit local sin push. **No se probó en un teléfono ni en
+  WhatsApp de verdad.** Publicar sigue sin autorizar (I-219).
