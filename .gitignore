@@ -29,6 +29,8 @@ blob-report/
 supabase/.branches/
 supabase/.temp/
 supabase/.env
+# La copia de `supabase/` con la que arranca la pila de QA (D-271): se rehace sola
+.qa/
 
 # TypeScript
 *.tsbuildinfo

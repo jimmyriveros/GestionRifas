@@ -32,10 +32,13 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import WebSocket from 'ws'
 
+import { assertDisposableLocalStack } from './local-stack-guard'
 import { resolveTarget } from './supabase-target'
 import type { Database } from '../src/types/database.types'
 
 const target = resolveTarget()
+// La siembra local va contra la pila de QA; contra la habitual, solo a propósito (D-271).
+if (target.isLocal) assertDisposableLocalStack('sembrar la base local')
 
 // Node 20 no trae WebSocket nativo; @supabase/realtime-js lo exige aunque no se
 // use realtime (D-033).

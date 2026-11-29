@@ -20,11 +20,11 @@ Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general d
 
 | Trampa | Qué hacer |
 |---|---|
-| **La base local tiene datos de revisión del dueño** (rifas «Revisión Comprador A/B (ficticia)», 6 cuentas de comprador, 7 solicitudes) | **No** ejecutar `npm run db:reset`, `seed:local`, `test:db` ni E2E hasta que el dueño elija el protocolo (V2-P-08). `seed-buyer-demo.ts` también escribe sobre esos datos |
+| **Hay dos pilas locales de Supabase** (D-271): la **habitual** (`Rifas`), con los datos de revisión del dueño, y la de **QA** (`RifasQA`), desechable. Mismos puertos: nunca a la vez | `npm run qa:status` dice cuál corre. Todo lo que reinicia, siembra o prueba va contra QA: `qa:start` → `qa:reset` → pruebas → `qa:stop`. Contra la habitual esas órdenes **se niegan**. `dev:local` sirve contra la que esté arriba |
 | Cambios sin commit del dueño: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` | No tocarlos, no añadirlos a un commit de V2. `designs/` contiene los prototipos y **no está en Git** (V2-P-10) |
 | `.next` después de `npm run verify` | Lleva la dirección de **producción** (`.env.local`). Para servir en local, compilar con `build/i204-i115/lanzar-prod.ts build` o usar `npm run dev:local` |
 | El portal del comprador | Solo existe con `RIFAS_BUYER_PORTAL=on` **y** la bandera `buyer_portal`. `npm run dev` (sin `:local`) apunta a producción: no usarlo para V2 |
-| Glosario | «Compra», «Ventas pendientes», «Pendiente de pago» y «Cancelada» chocan con el Anexo A. No se escriben en pantalla hasta resolver V2-P-05 |
+| Glosario | Aprobado por el dueño el 2026-11-29 (§0.b de `DECISIONS.md`): «Compras en proceso», «Boletas confirmadas», «Ventas pendientes» y las seis etapas. Los nombres internos —`buyer_requests`, `/comprador/solicitudes/…`— **no** se renombran |
 | Enlaces vivos | `/comprador/boletas?vendedor=&rifa=&vigencia=current`, `/comprador/solicitudes/{id}?enviada=1`, `/comprador/carritos?catalogo=`, `/seller/carritos/{id}`: se conservan |
 | `buyer_request_state` | No se modifica: «Carritos» y sus pruebas dependen de sus cuatro valores (V2-D-10) |
 | Venta sin abono | Está permitida y debe seguir estándolo; el prototipo la bloquea |
@@ -36,11 +36,10 @@ Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general d
 
 1. `git status --short --branch` y `git log --oneline -3`: confirmar que la base sigue siendo el commit de P00.
 2. Leer [`MASTER_PLAN.md`](MASTER_PLAN.md), [`PHASE_STATUS.md`](PHASE_STATUS.md) y este archivo.
-3. Comprobar que el dueño respondió V2-P-01, 02, 03, 05 y 08. **Si falta alguna, preguntar antes de construir lo que
-   depende de ella** y avanzar solo con lo que no depende (lecturas unificadas, tarjeta de boleta, estados de carga y
-   error).
-4. Docker y Supabase local arriba; consultar en solo lectura qué hay en la base antes de cualquier reinicio.
-5. Línea base con el protocolo elegido: `test:db`, E2E relacionada, y tiempos de referencia
+3. Las cinco decisiones que bloqueaban P01 están resueltas ([`DECISIONS.md`](DECISIONS.md) §0.b). Las que siguen
+   abiertas (V2-P-04, 06, 07, 09 a 13) se preguntan al llegar a lo que depende de ellas.
+4. Docker arriba y `npm run qa:start`: la pila de QA. Nunca reiniciar la habitual.
+5. `npm run qa:reset` y, si hace falta, la línea base: `test:db`, E2E relacionada y tiempos de referencia
    ([`VISUAL_VALIDATION.md`](VISUAL_VALIDATION.md) §5).
 6. Abrir los dos HTML en el navegador y tenerlos a la vista mientras se construye.
 7. Leer en el código, antes de escribir: `src/features/buyers/{queries,actions,rules,copy,request-payment}.ts`,

@@ -1183,10 +1183,14 @@ el estado actual y las entradas `BR-*`/`D-*` relacionadas, no cada snapshot hist
 
 Antes de escribir código, verifica que el entorno está sano:
 
-* `npx supabase start`
-* `npm run db:reset && npm run seed:local`
+* `npm run qa:start` — arranca la **pila local de QA** y detiene la habitual sin borrarla (D-271)
+* `npm run qa:reset` — reinicia y siembra la de QA
 * `npm run test:db`
 * `npm run verify`
+* `npm run qa:stop` al terminar — vuelve a la pila habitual
+
+**La base local habitual tiene los datos con los que el dueño revisa a mano: no se reinicia ni se siembra.**
+`db:reset`, `seed:local`, `test:db` y `test:e2e` se niegan a correr contra ella (`docs/TESTING.md` §2.a).
 
 Si alguno falla, arréglalo antes de continuar: la documentación puede estar desactualizada, pero las
 pruebas no mienten.

@@ -16,6 +16,8 @@ const BASE_URL = `http://localhost:${PORT}`
 
 export default defineConfig({
   testDir: './tests/e2e',
+  // Se niega a correr contra la pila habitual, la de los datos de revisión (D-271).
+  globalSetup: './tests/e2e/global-setup.ts',
   // Comparten una unica base de datos: en paralelo se pisarian los datos.
   workers: 1,
   fullyParallel: false,

@@ -95,6 +95,42 @@ unitaria/E2E que corresponde; el detalle trazable está en `TEST_RESULTS.md`.
 - **Datos de otra organización:** el seed incluye una segunda organización con su propio Owner y
   vendedor, exclusivamente para probar el aislamiento.
 
+### 2.a La pila local de QA: dónde se reinicia, se siembra y se prueba (D-271)
+
+En este computador hay **dos** pilas locales de Supabase. Usan los mismos puertos, así que **no corren a la vez**; lo
+que las separa es el `project_id`: contenedores y volumen distintos.
+
+| Pila | `project_id` | Para qué | Quién la reinicia |
+|---|---|---|---|
+| **Habitual** | `Rifas` | Los datos con los que el dueño revisa a mano | **Nadie**, salvo a propósito |
+| **QA** | `RifasQA` | Migraciones, siembra, pruebas de base y de navegador, pruebas destructivas | Las pruebas, cuantas veces haga falta |
+
+| Orden | Qué hace |
+|---|---|
+| `npm run qa:start` | Detiene la habitual **sin borrar su volumen** (`supabase stop`, sin `--no-backup`) y arranca la de QA con todas las migraciones del árbol de trabajo |
+| `npm run qa:reset` | Reinicia la base de QA, espera a que Auth responda (Kong puede dar 502 tras un reinicio) y siembra (`seed:local`) |
+| `npm run qa:migrate` | Aplica en QA las migraciones nuevas, sin reiniciar |
+| `npm run qa:status` | Dice qué pila corre |
+| `npm run qa:stop` | Detiene la de QA y vuelve a arrancar la habitual |
+| `npm run db:reset` | Reinicia la pila que corre **si es la de QA**; contra la habitual se niega |
+
+**El recorrido de una sesión de pruebas:** `qa:start` → `qa:reset` → `npm run test:db` → `qa:reset` (la suite de
+base deja datos de volumen) → `npm run test:e2e` → `qa:stop`.
+
+**Las protecciones** (`scripts/local-stack-guard.ts`): `db:reset`, `seed:local`, `seed-buyer-demo`, `test:db`
+(`tests/db/global-setup.ts`) y `test:e2e` (`tests/e2e/global-setup.ts`) miran qué contenedor publica el puerto de
+la base. Si es el de la habitual —o no se puede saber—, **no ejecutan nada** y dicen cómo seguir. Solo pasan contra la
+habitual con `RIFAS_ALLOW_HABITUAL_DB=1`, a propósito, o en la integración continua (`CI`), donde la única pila es
+la del propio trabajo. Nada de esto acepta un destino remoto: las pruebas y `qa-stack.ts` solo conocen `127.0.0.1`.
+
+| Cuidado | Por qué |
+|---|---|
+| La de QA arranca desde `.qa/` (fuera de Git), una copia de `supabase/` con otro `project_id` | La copia se rehace en cada orden: las migraciones son siempre las del árbol de trabajo |
+| `npm run dev:local` sirve contra **la pila que esté corriendo** | Con QA arriba, la aplicación local enseña los datos de QA; con la habitual, los de revisión |
+| Una migración nueva no llega sola a la habitual | Para revisar a mano algo nuevo con los datos de revisión: `qa:stop` y `npx supabase migration up` (no reinicia ni borra). Es decisión del dueño |
+| Antes de la primera vez, respaldo de la habitual | `pg_dump -Fc` de `public` y `auth` con recuentos por tabla, y su recuperación comprobada en QA (0 diferencias). Hecho el 2026-11-29: `build/purchase-sales-v2/respaldo-base-habitual/` |
+| Primera compilación de `next dev` tras arrancar Docker | Puede tardar minutos: arrancar el servidor y esperar a que responda **antes** de `test:e2e`, o Playwright agota sus 180 s |
+
 ### 2.0 `format:check` no está en `verify` ni en el CI, y la mayoría de lo que reporta es ruido
 
 `npm run verify` corre `typecheck`, `lint`, `test` y `build`; el CI corre eso mismo más

@@ -24,6 +24,7 @@
 import { createClient } from '@supabase/supabase-js'
 import WebSocket from 'ws'
 
+import { assertDisposableLocalStack } from './local-stack-guard'
 import { resolveTarget } from './supabase-target'
 import type { Database } from '../src/types/database.types'
 
@@ -32,6 +33,8 @@ if (!target.isLocal) {
   console.error('seed-buyer-demo solo corre contra la base local. Usa --local.')
   process.exit(1)
 }
+// Escribe catálogos y compradores de demostración: contra la pila de QA, no la habitual (D-271).
+assertDisposableLocalStack('sembrar la demostración del comprador')
 
 const admin = createClient<Database>(target.url, target.serviceRoleKey, {
   auth: { autoRefreshToken: false, persistSession: false },

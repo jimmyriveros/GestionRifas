@@ -18,6 +18,8 @@ export default defineConfig({
     environment: 'node',
     globals: true,
     include: ['tests/db/**/*.test.ts'],
+    // Se niega a correr contra la pila habitual, la de los datos de revisión (D-271).
+    globalSetup: ['./tests/db/global-setup.ts'],
     fileParallelism: false,
     testTimeout: 30_000,
     hookTimeout: 30_000,

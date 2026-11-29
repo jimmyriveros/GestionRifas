@@ -48,8 +48,8 @@ con Git antes de escribir.
 Para una implementación, verifica primero el entorno local:
 
 ```bash
-npx supabase start
-npm run db:reset && npm run seed:local
+npm run qa:start    # la pila local de QA; detiene la habitual sin borrarla (D-271)
+npm run qa:reset    # reinicia y siembra la de QA; `db:reset` y `seed:local` se niegan contra la habitual
 npm run test:db
 npm run verify
 ```

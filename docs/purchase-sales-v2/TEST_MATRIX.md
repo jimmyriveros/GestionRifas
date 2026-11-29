@@ -12,12 +12,12 @@ siete anchos ([`VISUAL_VALIDATION.md`](VISUAL_VALIDATION.md)) · `M` manual en d
 | Verificación | Resultado en P00 (2026-11-29, `4c04e80` + cambios sin commit del dueño) |
 |---|---|
 | `npm run verify` | ✅ `tsc` sin errores; lint 0 errores y las 2 advertencias de siempre; **125 archivos, 2.455 pruebas unitarias**; `next build` correcto |
-| `npm run test:db` | ⏸ **No ejecutada**: exige `db:reset`, y la base local tiene datos de revisión del dueño (V2-P-08). Último resultado registrado sobre este mismo commit: `TEST_RESULTS.md` «D-269» |
-| E2E | ⏸ No ejecutada, por lo mismo. Último resultado registrado: `TEST_RESULTS.md` «D-269» |
+| `npm run test:db` | ✅ **71 archivos, 1.745 pruebas + 1 omitida** (245 s), sobre la pila de QA recién sembrada (cierre de P00, 2026-11-29) |
+| E2E del recorrido de compra y venta (11 grupos de suites) | ⚠️ **233/234** (12,6 min). El fallo, `busqueda-navegacion.spec.ts:91`, es de la primera compilación de la ruta (I-075): aislado pasa 3/3. La E2E completa se ejecuta al cerrar P01 |
 | Rendimiento | ⏸ Tiempos sin medir; lecturas por pantalla contadas ([`CURRENT_STATE_AUDIT.md`](CURRENT_STATE_AUDIT.md) §7) |
 
-**La primera tarea de P01** es repetir `test:db` y la E2E relacionada con el protocolo que el dueño elija, y tomar
-los tiempos de referencia.
+Todas las pruebas de base y de navegador corren contra **la pila de QA** (`npm run qa:start`, D-271;
+`docs/TESTING.md` §2.a). **La primera tarea de P01** es tomar los tiempos de referencia.
 
 ## 2. Los 14 escenarios de los HTML
 

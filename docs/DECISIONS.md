@@ -17738,3 +17738,41 @@ temas con su propio ritmo de cambio.
 dueño la resuelva. P00 quedó hecha el 2026-11-29 sin cambiar el producto.
 
 ---
+
+## D-271 — La pila local de QA: reiniciar, sembrar y probar ya no se hace contra la base habitual
+
+**Fecha:** 2026-11-29 · **Estado:** aceptada — **el dueño aprobó** «una segunda base de datos local exclusiva para QA
+automatizado», con respaldo verificado, protecciones y documentación (resolución de las decisiones de P00,
+`purchase-sales-v2/DECISIONS.md` §0.b); la forma concreta es mía · **Solo local**: sin migración, sin push ni despliegue
+
+**Contexto.** La base local guarda los datos con los que el dueño revisa a mano, y el encargo de «Purchase & Sales
+Experience V2» prohíbe reiniciar una base con información. Hasta ahora cada entrega respaldaba esos datos, reiniciaba,
+probaba y restauraba (D-265 a D-269): funcionaba, pero un paso olvidado los borraba.
+
+**Decisión.**
+
+- **Dos pilas locales de Supabase, con los mismos puertos y distinto `project_id`:** la habitual (`Rifas`) y la de QA
+  (`RifasQA`). No corren a la vez; lo que las aísla son sus contenedores y su volumen. La de QA arranca desde `.qa/`
+  (fuera de Git), una copia de `supabase/` con otro `project_id` que se rehace en cada orden.
+- **Órdenes** (`scripts/qa-stack.ts`): `qa:start`, `qa:reset`, `qa:migrate`, `qa:status`, `qa:stop`. `db:reset`
+  pasa a ser `qa-stack.ts reset-db`: reinicia la pila que corre si es la de QA.
+- **Protecciones** (`scripts/local-stack-guard.ts`): `db:reset`, `seed:local`, `seed-buyer-demo`, `test:db` y
+  `test:e2e` miran qué contenedor publica el puerto de la base y **se niegan** si es el de la habitual o no se puede
+  saber. Solo pasan con `RIFAS_ALLOW_HABITUAL_DB=1`, a propósito, o con `CI`, donde la única pila es la del trabajo.
+  Nada de esto conoce un destino remoto.
+- **Antes de la primera vez:** respaldo de la habitual —`pg_dump -Fc` de `public` y `auth`, y uno completo— con el
+  recuento de sus 77 tablas (42 con filas) y sus huellas, y su **recuperación comprobada en la pila de QA: 0
+  diferencias**. Queda en `build/purchase-sales-v2/respaldo-base-habitual/`.
+- `qa:reset` reinicia Kong y espera a que Auth responda antes de sembrar: tras un reinicio, Kong puede dar 502 (visto
+  desde D-263 y otra vez hoy).
+
+**Alternativas descartadas.** Puertos distintos, para tener las dos pilas a la vez: unas cuarenta pruebas y scripts
+escriben `54321`, `54322` y `3000`; parametrizarlos es otro trabajo, y se puede hacer después si hace falta revisar
+a mano mientras corre QA. Otra base dentro del mismo Postgres: PostgREST, Auth y el cron solo ven una. Seguir con
+respaldo y restauración: es lo que el encargo quiso dejar atrás.
+
+**Consecuencia.** `CLAUDE.md` §34.1 y `AGENTS.md` §2 dicen `qa:start` y `qa:reset` donde decían `supabase start` y
+`db:reset`. Una migración nueva no llega sola a la habitual: aplicarla ahí (`supabase migration up`, que no borra) es
+decisión del dueño. Con QA arriba, `dev:local` enseña los datos de QA. Detalle de uso: `TESTING.md` §2.a.
+
+---

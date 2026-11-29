@@ -23,6 +23,19 @@ Tres clases, que no se mezclan:
 | Alcance | Solo local; sin push, merge, despliegue ni migraciones remotas sin autorización |
 | Diseño | Tema Catalog para el comprador, Light y Dark para el vendedor; tokens y `StatusBadge` existentes |
 
+## 0.b Resuelto por el dueño el 2026-11-29 («Resolución de decisiones P00 y autorización de P01»)
+
+Las cinco decisiones que bloqueaban P01. **Son reglas aprobadas**; su redacción normativa está en
+`docs/BUSINESS_RULES.md` (BR-Y46..BR-Y58) y su implementación en `docs/DECISIONS.md` (D-271, D-272).
+
+| Era | Lo que el dueño aprobó |
+|---|---|
+| V2-P-01 — reserva con pago declarado | **Plazo de revisión de 24 horas, configurable**, distinto del plazo de reserva sin pago (15 min configurables, que no cambia). Agregar al carrito sigue sin reservar. La **primera** declaración válida pasa la compra a «Por confirmar», protege las boletas y abre el plazo; volver a abrir WhatsApp no lo reinicia ni avisa otra vez. La transición es atómica y exige que la reserva siga vigente y sea del comprador. **A las 24 horas sin resolver:** «Requiere atención», recordatorio al vendedor, **ninguna liberación automática**, y el vendedor resuelve justificadamente. Controles contra declaraciones abusivas, reservas indefinidas y solicitudes repetidas. Un pago hecho **después** de vencer la reserva no recupera ni reasigna una boleta que ya es de otro. El escalamiento de incidencias queda documentado como pendiente (V2-P-13) |
+| V2-P-02 — compras vencidas sin pago | Pasan solas a **Vencida**, liberan sus boletas por el mecanismo existente, **salen de inmediato** de Ventas pendientes, conservan su historial y el comprador puede **volver a intentarlo** con la disponibilidad revalidada. Sin esperar 24 horas. En el vendedor, una sección secundaria plegada, **«Compras recientes cerradas»**, solo si hubo vencidas o canceladas en las últimas 24 horas; no es un tab ni un módulo |
+| V2-P-03 — cancelación del comprador | Aprobada **solo en «Pendiente de pago»**, sin dinero registrado ni declaración pendiente. Libera las boletas de forma segura y deja traza. En «Por confirmar», «Requiere atención» o «Compra confirmada» no se cancela: se ofrece contacto. El estado real se valida en el servidor, protegido frente a la concurrencia con declarar, vencer y confirmar |
+| V2-P-05 — glosario | Aprobado: **Carrito** (solo durante la selección y revisión previa) · **Mis boletas** · **Compras en proceso** · **Boletas confirmadas** · **Ventas pendientes** · Pendiente de pago · Por confirmar · Compra confirmada · Requiere atención · Vencida · Cancelada · Pagada · Abonada · Sin pagar. Se actualiza `UX_COPY_GUIDELINES.md`. Una sola capa de presentación de estados. **No se renombran entidades, tablas, endpoints ni enums internos** |
+| V2-P-08 — entorno de pruebas | Aprobada una **segunda base local exclusiva para QA automatizado**: reutilizar lo que exista, respaldo verificado de la base habitual recuperado en un entorno desechable, datos sintéticos, protecciones para que los scripts de QA no corran contra producción, Supabase remoto ni la base habitual, y documentación de comandos. Hecho: D-271 |
+
 ## 1. Decisiones técnicas mías (`V2-D`)
 
 | Id | Decisión | Por qué | Alternativa descartada |
@@ -38,25 +51,32 @@ Tres clases, que no se mezclan:
 | V2-D-09 | La memoria de ayudas vive en el navegador, por persona y **versión** | Es el patrón de `tour`, y no guarda nada sensible en la base | Tabla de descartes por usuario (se reconsidera en P03 si hace falta entre dispositivos) |
 | V2-D-10 | La etapa visible es una función **nueva** (`buyer_request_stage`); `buyer_request_state` no se toca | «Carritos», sus filtros y 42 pruebas dependen de los cuatro estados de hoy | Añadir valores al estado existente |
 | V2-D-11 | La numeración de fases es la del encargo (P00–P04), no la de Notion (00–06) | El encargo es la instrucción vigente y más reciente | — |
+| V2-D-13 | La pila de QA usa **los mismos puertos** que la habitual y otro `project_id`: no corren a la vez | Ninguna de las pruebas y scripts que escriben los puertos cambia; lo que aísla son los contenedores y el volumen (D-271) | Puertos distintos: dos pilas a la vez, a cambio de parametrizar todas las pruebas. Se puede hacer después si hace falta revisar a mano mientras corre QA |
+| V2-D-14 | Las boletas de un pago declarado se protegen poniendo su apartado **sin vencimiento** (`expires_at = 'infinity'`); la solicitud guarda el fin del plazo de revisión | «Vigente» se decide en una veintena de funciones con la misma condición; así ninguna se reescribe y nada las da por vencidas (D-272) | Cambiar la definición de «vigente» en todas, o un cron que renueve apartados |
+| V2-D-15 | La etapa visible sale de columnas de la solicitud (`payment_declared_at`, `review_due_at`, `cancelled_at`); `buyer_payment_reports` guarda el historial de declaraciones | La etapa se calcula sin uniones y con la hora de la base | Derivarla de la tabla de declaraciones en cada lectura |
+| V2-D-16 | Los límites contra el abuso son constantes técnicas: 10 compras en proceso, 3 en revisión y 20 vencidas en 24 horas por comprador y vendedor; 5 abonos declarados abiertos | El dueño pidió controles y reutilizar lo existente; no hay tope **comercial** de boletas (BR-Y07), que sigue siendo V2-P-12 | Un tope de boletas reservadas: es una regla comercial |
+| V2-D-17 | En P01 el comprador ve cerradas —Vencida o Cancelada— las compras de los últimos 7 días | Necesita saber qué pasó y poder volver a intentarlo; el vendedor las verá 24 horas (decisión del dueño, P02) | No mostrarlas: una compra que desaparece sin explicación |
+| V2-D-18 | Las cuentas para un abono posterior se enseñan con la misma regla de «Cómo pagar»: catálogo abierto | V2-P-11 sigue sin resolver; se elige lo que menos abre | Enseñarlas siempre que el vendedor esté activo |
 | V2-D-12 | «Mi cuenta» sigue en la cabecera del comprador aunque el prototipo no la dibuje | Es funcionalidad existente (perfil, contraseña, autorización comercial) | Quitarla por fidelidad al prototipo |
 
 ## 2. Decisiones pendientes del dueño (`V2-P`)
 
-**Bloquean P01:** V2-P-01, 02, 03, 05 y 08. Las demás se pueden resolver al abrir su fase.
+**Ninguna bloquea P01**: las cinco que lo hacían se resolvieron el 2026-11-29 (§0.b). Las que siguen abiertas se resuelven al abrir su fase.
 
 | Id | Pregunta | Por qué no la decido yo | Propuesta (no aprobada) | Bloquea |
 |---|---|---|---|---|
-| **V2-P-01** | Cuando el comprador declara que pagó, ¿qué pasa con la reserva? | Cambia una regla comercial (BR-Y11) y toca I-219 | Al declarar, la reserva de esas boletas pasa **una sola vez** a un plazo de revisión (por omisión 24 h, configurable por rifa); el vendedor puede devolverlas antes; con un tope de compras declaradas abiertas por comprador y vendedor (V2-P-12). Sin esto, una boleta puede venderse a otro mientras hay un pago real en revisión | P01 |
-| **V2-P-02** | Una compra que vence **sin** pago declarado, ¿se cierra para el vendedor o sigue pudiendo asignarla (BR-Y21)? | Hoy sigue abierta sin fin; V2 pide que la lista de trabajo no acumule | El comprador la ve **Vencida** y puede volver a comprar; el vendedor la conserva 24 h en un grupo plegado «Vencidas» —desde donde aún puede asignar si la boleta sigue libre— y después sale sola | P01 |
-| **V2-P-03** | ¿Puede el comprador **cancelar** su compra? | No existe hoy y libera inventario | Sí, solo en «Pendiente de pago» (sin declaración y sin nada asignado): devuelve sus boletas al catálogo al momento. Con pago declarado no puede: le escribe al vendedor | P01 |
+| ~~V2-P-01~~ | **Resuelta por el dueño el 2026-11-29**: §0.b | — | — | — |
+| ~~V2-P-02~~ | **Resuelta por el dueño el 2026-11-29**: §0.b | — | — | — |
+| ~~V2-P-03~~ | **Resuelta por el dueño el 2026-11-29**: §0.b | — | — | — |
 | V2-P-04 | «No encuentro el pago»: ¿mantiene la reserva?, ¿cuánto?, ¿qué pasa si nadie responde? | Regla comercial nueva | Mantiene el plazo de revisión vigente; el comprador puede volver a declarar (vuelve a «Por confirmar»); vencido el plazo sin respuesta, el vendedor decide devolver. Sin liberación automática con dinero en disputa | P02 |
-| **V2-P-05** | Glosario: el prototipo dice «compra», «Ventas pendientes», «Pendiente de pago», «Cancelada», «Cliente» (para el comprador), «tu vendedora», «Faltante», «Copiar», «Entendido» | El Anexo A fija «Solicitud», prohíbe «pendiente» y «cancelada» para sus estados y «comprador/cliente» tienen significados distintos; cambiarlo es del dueño (`CLAUDE.md` §35.2.3) | **Adoptar** los nombres de sección y de estado de V2 («Compra», «Ventas pendientes», los seis estados) actualizando antes el glosario. **Conservar** del proyecto: «Abonado», «Falta» / «Saldo pendiente», «Copiar celular / número de cuenta / llave», el nombre del vendedor en lugar de «tu vendedora» (no se infiere el género), y botones que digan la acción. «Cliente» sigue siendo la ficha de la cartera | P01 |
+| ~~V2-P-05~~ | **Resuelta por el dueño el 2026-11-29**: §0.b | — | — | — |
 | V2-P-06 | ¿Dónde va «Ventas pendientes» en el teléfono del vendedor? | La barra inferior tiene cuatro sitios (Panel, Boletas, Clientes, Pagos) y el prototipo dibuja otra navegación | Conservar `AppShell`. «Ventas pendientes» sube a la barra inferior **con contador**, en el lugar de «Pagos», que pasa al menú; alternativa: dejarla en el menú con contador y una tarjeta en el Panel | P02 |
 | V2-P-07 | El prototipo tiene «Mis ventas». ¿Se crea? | Sería una cuarta fuente junto a Mis boletas, Mis clientes y Mis pagos | **No crearla.** Lo confirmado sale de la lista y se consulta donde ya está; desde la confirmación, enlaces directos al cliente y a sus boletas | P02 |
-| **V2-P-08** | ¿Cómo se ejecutan las pruebas de base y de navegador, si la base local tiene tus datos de revisión y el encargo prohíbe reiniciar una base con información? | Es tu regla, y es literal | **Opción A (la de D-265 a D-269):** respaldo verificado → `db:reset` + `seed:local` → pruebas → restauración con 0 diferencias. **Opción B:** una segunda pila local aislada solo para pruebas (más lenta de preparar, cero riesgo para tus datos). Sin tu respuesta **no se reinicia nada** | P01 |
+| ~~V2-P-08~~ | **Resuelta por el dueño el 2026-11-29**: §0.b | — | — | — |
 | V2-P-09 | ¿El comprador recibe push, o solo bandeja dentro del portal? | Alcance y privacidad en pantalla bloqueada; en iPhone exige instalar la aplicación | Bandeja interna siempre; push opcional, pedido en contexto, con texto genérico (BR-V05) | P03 |
 | V2-P-10 | `designs/` no está en Git | Son tus archivos | Versionarlos (son la referencia visual de V2); mientras tanto no se tocan | — |
 | V2-P-11 | ¿Se enseñan las cuentas para un abono posterior con el catálogo cerrado? | Hoy «Cómo pagar» se apaga con el catálogo cerrado | Sí, mientras el vendedor esté activo y la rifa activa: la boleta ya es suya y debe poder pagarla | P01 |
+| V2-P-13 | Escalamiento de una compra en «Requiere atención»: si el vendedor no la resuelve, ¿quién y cuándo? | El dueño pidió documentarlo como pendiente y no liberar nada solo | Recordatorio único al vencer el plazo (hecho); un segundo aviso y la visibilidad para el vendedor a cargo —sin datos del cliente— quedan por decidir | P02 / P03 |
 | V2-P-12 | ¿Tope de compras en proceso por comprador? | Regla comercial; hoy no hay ninguno (R-01) | Tope configurable por rifa de boletas reservadas a la vez por comprador y vendedor | P01 |
 
 ## 3. Discrepancias entre fuentes

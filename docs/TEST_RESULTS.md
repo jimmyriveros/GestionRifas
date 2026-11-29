@@ -20039,3 +20039,42 @@ el de «D-269», arriba. No se repitió y **no se presenta como ejecutado hoy**.
 **Lo que no se comprobó:** la aplicación en el navegador —la auditoría salió del código—; los tiempos de respuesta
 de referencia (se toman al abrir P01, con una base sembrada); los anchos 320, 375, 768, 1024 y 1600 de los
 prototipos uno por uno; ningún dispositivo físico; producción.
+
+---
+
+## P00 de Purchase & Sales Experience V2 — cierre: pila de QA y pruebas de referencia (2026-11-29, D-271)
+
+El dueño resolvió las cinco decisiones que bloqueaban P01 y aprobó una base local exclusiva para QA. **Sin migración,
+sin tocar la base habitual más que para leerla y detenerla, y sin producción.** Referencia: `4c04e80` + el commit de
+P00 (`90e0b6e`, solo documentación).
+
+### a. Respaldo de la base habitual y su recuperación
+
+| Paso | Resultado |
+|---|---|
+| `pg_dump -Fc --data-only -n public -n auth` (sin `auth.schema_migrations`) y `pg_dump -Fc` completo, como `supabase_admin` | `habitual-datos.dump` (111 KB, SHA-256 `84f85679…`) y `habitual-completo.dump` (2,4 MB, `2bf91501…`) en `build/purchase-sales-v2/respaldo-base-habitual/` |
+| Recuento de las tablas de `public` y `auth` | **77 tablas, 42 con filas** (`recuentos.txt`) |
+| Recuperación en un entorno desechable: la pila de QA recién creada (90 migraciones), tablas del volcado vaciadas y `pg_restore --data-only --disable-triggers` | ✅ **0 diferencias en las 77 tablas**; las cuatro rifas de revisión, presentes |
+
+### b. Las protecciones, probadas contra la pila habitual antes de detenerla
+
+| Orden | Resultado |
+|---|---|
+| `npx vitest run --config vitest.db.config.mts tests/db/rpc.test.ts` | Se niega: «No se ejecutó «las pruebas de base de datos». La pila local que está corriendo es la HABITUAL…» |
+| `npm run db:reset`, `npm run seed:local`, `npx tsx scripts/seed-buyer-demo.ts --local` | Las tres terminan en 1 sin ejecutar nada |
+| Recuento después | 125 boletas y 7 solicitudes: **intacta** |
+
+### c. Pruebas de referencia, sobre la pila de QA
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npm run qa:start` | ✅ Habitual detenida con su volumen (`supabase_db_Rifas`) conservado; QA arriba con las 90 migraciones | — |
+| `npm run qa:reset` | ❌ → ✅ | La primera vez la siembra recibió **502** de Auth por Kong (I-225, conocido desde D-263): `qa:reset` ahora reinicia Kong y espera a que Auth responda antes de sembrar |
+| `npm run test:db` | ✅ **71 archivos, 1.745 pruebas + 1 omitida**, 245 s | — |
+| `npx playwright test` de las suites del recorrido de compra y venta (`portal-comprador`, `carrito-anonimo`, `catalogo-publico`, `catalogo-busqueda`, `catalogo-panel`, `compartir-afiche`, `payments`, `abono`, `navegacion`, `seller-clients`, `panel-vendedor`), sobre `qa:reset` | ❌ sin arrancar → ⚠️ **233/234** | **Primer intento:** Playwright agotó sus 180 s esperando a `next dev`, recién arrancado Docker: se arrancó el servidor antes y se esperó a que respondiera. **El fallo:** `busqueda-navegacion.spec.ts:91`, la tercera prueba de la tanda, a los 24,9 s |
+| `npx playwright test busqueda-navegacion.spec.ts:91 --repeat-each=3` | ✅ **3/3**, 6,2 s cada una | **Defecto de la prueba, no del producto, y anterior a V2:** midió mientras la ruta se compilaba por primera vez (I-075). Aislada, pasa siempre |
+
+**Lo que no se ejecutó:** la E2E completa (≈1,1 h; el último resultado registrado es el de «D-269»); se ejecutará
+entera al cerrar P01, como regresión. Los tiempos de respuesta de referencia se toman al abrir P01.
+
+**Lo que no se comprobó:** producción; ningún dispositivo físico.
