@@ -14,7 +14,7 @@ las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican 
   se libera solo; cancelar mientras no ha pagado, reintentar una compra vencida, avisar de un abono y límites contra
   el abuso (BR-Y46..BR-Y58). **El vendedor sigue en «Carritos», sin cambios: es P02.**
   **(2) Pruebas:** `verify` ✅ (**2.477** unitarias); `test:db` ✅ **72 archivos, 1.772 + 1 omitida**; E2E completa
-  ⚠️ **1.129/1.134** —I-090, I-148, I-222, I-227 (nueva, anterior a P01) y `pausa-publicacion` antes del commit—;
+  ⚠️ **1.129/1.134** —I-090, I-148, I-222, I-227 (nueva, anterior a P01) y `pausa-publicacion` antes del commit; **después del commit `06a4de4`, 4/4**—;
   suites nuevas: base 27/27 y E2E 21/21; reverso de la migración ensayado; 84 capturas en siete anchos. Detalle en
   `TEST_RESULTS`, «P01».
   **(3) Migraciones:** `0091_purchase_experience_v2_buyer` (nueva), **solo en la pila de QA**. Base local habitual,
