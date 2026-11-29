@@ -3,7 +3,27 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-29 — **P00 de «Purchase & Sales Experience V2»: auditoría y plan, solo documentación**
+- **Actualizado:** 2026-11-29, al final — **P01 de «Purchase & Sales Experience V2»: la experiencia unificada del
+  comprador, SOLO EN LOCAL** (encargo del dueño, autorizado al cerrar P00; D-272; migración `0091`; sin push ni
+  despliegue, y sin fase ni etiqueta del plan original). Estado: **a la espera de la revisión del dueño**. Los seis
+  puntos de `CLAUDE.md` §34.3, en corto; el registro completo vive en
+  [`purchase-sales-v2/PHASE_STATUS.md`](purchase-sales-v2/PHASE_STATUS.md):
+  **(1) Funcionalidades:** para el comprador una solicitud es una **compra** con seis etapas; «Mis boletas» es su
+  centro; «Continuar al pago» lleva a «Realiza tu pago», donde avisar del pago lo **declara** sin mover dinero y
+  protege las boletas durante un plazo de revisión de 24 h, configurable por rifa; vencido, «Requiere atención» y nada
+  se libera solo; cancelar mientras no ha pagado, reintentar una compra vencida, avisar de un abono y límites contra
+  el abuso (BR-Y46..BR-Y58). **El vendedor sigue en «Carritos», sin cambios: es P02.**
+  **(2) Pruebas:** `verify` ✅ (**2.477** unitarias); `test:db` ✅ **72 archivos, 1.772 + 1 omitida**; E2E completa
+  ⚠️ **1.129/1.134** —I-090, I-148, I-222, I-227 (nueva, anterior a P01) y `pausa-publicacion` antes del commit—;
+  suites nuevas: base 27/27 y E2E 21/21; reverso de la migración ensayado; 84 capturas en siete anchos. Detalle en
+  `TEST_RESULTS`, «P01».
+  **(3) Migraciones:** `0091_purchase_experience_v2_buyer` (nueva), **solo en la pila de QA**. Base local habitual,
+  `0001`–`0090`; producción, `0001`–`0084`.
+  **(4) Variables de entorno:** ninguna nueva.
+  **(5) Problemas que permanecen:** I-226 (lo que P01 deja para después), I-224 (acotada), I-227, I-219, I-220 e I-223;
+  decisiones del dueño pendientes: V2-P-04, 06, 07 y 09 a 14.
+  **(6) Antes de empezar:** `purchase-sales-v2/HANDOFF.md` §2 y §3.
+- **Antes:** 2026-11-29 — **P00 de «Purchase & Sales Experience V2»: auditoría y plan, solo documentación**
   (encargo del dueño; D-270; sin migración, push ni despliegue, y sin fase ni etiqueta del plan original). **El
   producto no cambió:** su estado es el del 2026-11-23, que sigue abajo. El estado de las fases P00–P04, con los
   seis puntos de `CLAUDE.md` §34.3 para P00, vive en

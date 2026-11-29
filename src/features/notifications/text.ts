@@ -27,6 +27,10 @@ export type NotificationKind =
   | 'raffle_prize.changed'
   | 'raffle.dates_changed'
   | 'buyer_request.submitted'
+  | 'buyer_request.payment_reported'
+  | 'buyer_request.review_overdue'
+  | 'buyer_request.cancelled'
+  | 'buyer_purchase.payment_reported'
 
 type NotificationData = Record<string, unknown>
 
@@ -63,9 +67,7 @@ function lotteryName(data: NotificationData): string {
 }
 
 function boletasAsignadas(n: number): string {
-  return n === 1
-    ? '1 boleta asignada antes del sorteo'
-    : `${n} boletas asignadas antes del sorteo`
+  return n === 1 ? '1 boleta asignada antes del sorteo' : `${n} boletas asignadas antes del sorteo`
 }
 
 function boletasDisponibles(n: number): string {
@@ -258,6 +260,44 @@ function buyerRequestMessage(data: NotificationData): string {
 }
 
 /**
+ * D-272: lo que el comprador DECLARA de una compra. Ninguna frase dice que el
+ * dinero llegó ni que WhatsApp recibió un comprobante: el comprador lo indicó,
+ * y el vendedor tiene que comprobarlo en su cuenta (BR-Y47, BR-W08).
+ */
+function buyerPaymentReportedMessage(data: NotificationData): string {
+  const name = text(data, 'buyer_first_name') ?? 'Un comprador'
+  const reference = text(data, 'reference')
+  return (
+    `${name} indicó que realizó un pago${reference ? ` de la compra ${reference}` : ''}.` +
+    ' Verifícalo en tu cuenta antes de confirmar.'
+  )
+}
+
+function buyerReviewOverdueMessage(data: NotificationData): string {
+  const name = text(data, 'buyer_first_name') ?? 'Un comprador'
+  const reference = text(data, 'reference')
+  return (
+    `El pago que indicó ${name}${reference ? ` (compra ${reference})` : ''} lleva más de un día sin resolver.` +
+    ' Sus boletas siguen reservadas: confírmalo o devuélvelas.'
+  )
+}
+
+function buyerRequestCancelledMessage(data: NotificationData): string {
+  const name = text(data, 'buyer_first_name') ?? 'Un comprador'
+  const reference = text(data, 'reference')
+  return `${name} canceló su compra${reference ? ` ${reference}` : ''}. Sus boletas volvieron a tu catálogo.`
+}
+
+function buyerInstallmentReportedMessage(data: NotificationData): string {
+  const ticket = text(data, 'ticket_label')
+  const raffle = text(data, 'raffle_name')
+  return (
+    `Un cliente indicó que abonó a la boleta${ticket ? ` ${ticket}` : ''}${raffle ? ` de ${raffle}` : ''}.` +
+    ' Verifícalo en tu cuenta antes de registrar el abono.'
+  )
+}
+
+/**
  * «Cambiaron las fechas de una rifa activa» (BR-R12, D-206).
  *
  * DICE LA RIFA Y LA FECHA NUEVA, que es lo que cambia para quien vende: hasta
@@ -298,6 +338,15 @@ export function notificationHref(kind: string, entityId?: string | null): string
   if (kind === 'payment_reminder.due') return '/seller/settings/reminders'
   // D-263: el aviso de una solicitud lleva al carrito que hay que atender.
   if (kind === 'buyer_request.submitted' && entityId) return `/seller/carritos/${entityId}`
+  // D-272: el pago declarado y su recordatorio llevan a la misma compra; el
+  // abono declarado, a la boleta donde se registra.
+  if (
+    (kind === 'buyer_request.payment_reported' || kind === 'buyer_request.review_overdue') &&
+    entityId
+  ) {
+    return `/seller/carritos/${entityId}`
+  }
+  if (kind === 'buyer_purchase.payment_reported' && entityId) return `/seller/tickets/${entityId}`
   return null
 }
 
@@ -316,7 +365,8 @@ export function notificationMessage(kind: string, data: NotificationData): strin
       // D-261: el aviso trae cuántos números tiene la boleta; los de antes no,
       // y una boleta vendida tiene todos los suyos, así que sin segundo número
       // es que su rifa tiene uno.
-      const count = data.number_group_count === 1 ? 1 : data.number_group_count === 2 ? 2 : undefined
+      const count =
+        data.number_group_count === 1 ? 1 : data.number_group_count === 2 ? 2 : undefined
       const numbers = ticketLabel(
         {
           dailyNumber: text(data, 'daily_number'),
@@ -344,6 +394,18 @@ export function notificationMessage(kind: string, data: NotificationData): strin
 
     case 'buyer_request.submitted':
       return buyerRequestMessage(data)
+
+    case 'buyer_request.payment_reported':
+      return buyerPaymentReportedMessage(data)
+
+    case 'buyer_request.review_overdue':
+      return buyerReviewOverdueMessage(data)
+
+    case 'buyer_request.cancelled':
+      return buyerRequestCancelledMessage(data)
+
+    case 'buyer_purchase.payment_reported':
+      return buyerInstallmentReportedMessage(data)
 
     default:
       // Un aviso de un tipo que esta version no conoce: se muestra algo

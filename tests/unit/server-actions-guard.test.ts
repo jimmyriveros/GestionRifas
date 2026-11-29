@@ -220,6 +220,31 @@ describe('F7-25 toda Server Action se autoriza a si misma', () => {
     ])
   })
 
+  it('D-272: las acciones de la compra del comprador empiezan todas por su guarda', () => {
+    // `buyers/purchase-actions.ts` tampoco se llama `actions.ts`. A diferencia de
+    // las de acceso, estas SÍ exigen la sesión del comprador: declarar un pago,
+    // cancelar, avisar de un abono y reintentar. Se fija la lista y que la primera
+    // sentencia de cada una sea `authorizeBuyerAction`.
+    const fuente = readFileSync(join(FEATURES_DIR, 'buyers', 'purchase-actions.ts'), 'utf8')
+    expect(fuente.startsWith("'use server'")).toBe(true)
+    const acciones = [...fuente.matchAll(/export async function (\w+)\s*\(/g)]
+    expect(acciones.map((match) => match[1])).toEqual([
+      'declarePayment',
+      'cancelPurchase',
+      'declareInstallment',
+      'retryPurchase',
+    ])
+    for (const [indice, match] of acciones.entries()) {
+      const fin = acciones[indice + 1]?.index ?? fuente.length
+      const cuerpo = fuente.slice(fuente.indexOf('{\n', fuente.indexOf(')', match.index!)), fin)
+      const primera = cuerpo
+        .split('\n')
+        .map((linea) => linea.trim())
+        .find((linea) => linea !== '{' && linea !== '' && !linea.startsWith('//'))
+      expect(primera, match[1]).toBe('const auth = await authorizeBuyerAction()')
+    }
+  })
+
   it('ningun esquema acepta `organization_id` del cliente', () => {
     // docs/SECURITY.md §5: la organizacion se deriva de la sesion en el
     // servidor. Si un esquema Zod la aceptara, un vendedor podria intentar

@@ -99,7 +99,7 @@ No se crean módulos con los nombres conceptuales del encargo cuando ya hay un s
 
 Una compra **nunca** se muestra «pagada» por una declaración: el dinero solo cambia cuando el vendedor guarda.
 
-### 4.2 Etapa de la compra (derivación propuesta)
+### 4.2 Etapa de la compra (derivación propuesta en P00; la implementada está en §9 y en `DATA_MODEL` §4.32)
 
 Hechos nuevos que la sustentan: **declaración abierta** (`buyer_payment_reports`), **marca de atención** del
 vendedor y **motivo de cierre**. Sea `pendientes = líneas − asignadas − devueltas`.
@@ -207,7 +207,7 @@ depende de un aviso para ser cierto.
 | Forma | Solo objetos nuevos y `create or replace` de funciones. Cambiar el tipo de retorno de una lectura = función nueva con otro nombre, no `drop`. Lo que toca tablas vivas (`tickets`, `notifications`), al final, en un bloque `do` (convención de `0085`) |
 | Datos existentes | Las solicitudes y compras de hoy no se migran: sin declaración ni marca, su etapa sale de lo que ya tienen |
 | Compatibilidad | Código viejo + base nueva funciona (lo nuevo se ignora). Por eso el orden de una publicación futura sería base primero, código después |
-| Rollback local | Cada migración trae su reverso probado en `supabase/rollback/` (solo `drop` de lo que añadió). Las tablas nuevas no guardan nada irrecuperable mientras V2 sea local |
+| Rollback local | Cada migración trae su reverso probado en `supabase/recovery/` —`0091_a_0090.sql` para P01— (solo `drop` de lo que añadió). Las tablas nuevas no guardan nada irrecuperable mientras V2 sea local |
 | Rollback futuro en producción | Volver al despliegue anterior de la aplicación; los objetos añadidos se quedan sin uso. No hay paso destructivo |
 | Tipos y guardas | Regenerar tipos; actualizar las matrices de privilegios y las guardas de funciones y acciones (`server-actions-guard`, pruebas de `grant`) |
 | Datos locales | **V2-P-08** antes de cualquier `db:reset` |
@@ -231,3 +231,47 @@ depende de un aviso para ser cierto.
 | Datos en avisos | El push no lleva nombres, números ni importes (BR-V05); el aviso del comprador vive fuera de toda organización |
 | Declaración | No lleva monto ni comprobante; no cambia saldos; no confirma envío ni recepción (BR-W08, BR-Y23) |
 | Tiempo real (si llega) | Señal sin datos, canal privado por destinatario, autorización en la base |
+
+## 9. P01 tal como quedó (2026-11-29, D-272)
+
+Lo que se implementó y en qué se apartó de las secciones de arriba, que se conservan como el plan de P00.
+
+### 9.1 Piezas
+
+| Capa | Pieza | Clase | Notas |
+|---|---|---|---|
+| Base | `0091_purchase_experience_v2_buyer.sql` | NEW | Objetos en `docs/DATA_MODEL.md` §4.32. Reverso: `supabase/recovery/0091_a_0090.sql` |
+| Reglas | `buyers/rules.ts` (`purchaseStage`, `PURCHASE_STAGES`) | EXTEND | Espejo de `buyer_request_stage`; PV-01 los compara caso por caso |
+| Presentación de la etapa | `lib/constants.ts` (`PURCHASE_STAGE_LABELS`, `PURCHASE_STAGE_TONES`), `buyers/purchase-status.ts`, `components/PurchaseStatus.tsx` | NEW | **Una** capa: etiqueta, tono, icono, frase, etapas dibujadas y acciones |
+| Lecturas | `buyers/purchase-queries.ts` | NEW | Solo servidor; cada una es una RPC |
+| Acciones | `buyers/purchase-actions.ts` (`declarePayment`, `cancelPurchase`, `declareInstallment`, `retryPurchase`) | NEW | `authorizeBuyerAction` primero; `retryPurchase` reutiliza `buyer_cart_merge` |
+| Controles | `components/PurchaseControls.tsx` | NEW | `DeclarePaymentLink`, `CancelPurchaseButton` (con `ConfirmDialog`), `RetryPurchaseButton` |
+| «Mis boletas» | `components/PurchaseHome.tsx`, `boletas/page.tsx` | NEW + EXTEND | Resumen, compras en proceso, cerradas y grupos; conserva `BuyerLinkProposals`, `BuyerFilters` y la paginación |
+| Tarjeta de boleta | `components/BuyerTicketCard.tsx` | EXTEND | Variantes por estado; reutiliza `PaymentProgressBar`, `PaymentStatusBadge` y `TicketNumbers` |
+| Cuentas | `components/PayableAccounts.tsx` | EXTEND | Reutiliza `PaymentAccountCard` y `useClipboard`; sirve a la compra y al abono |
+| Navegación | `components/BuyerHeader.tsx` | REFACTOR | Tres secciones; arriba desde `md`, barra inferior fija en teléfono |
+| Rutas | `solicitudes/[id]` (la compra), `solicitudes/[id]/pago`, `boletas/[id]/abono`, `loading.tsx`, `error.tsx` | EXTEND + NEW | `solicitudes/` redirige a «Mis boletas»; `carritos/` es «Comprar» |
+| Dueño | `ReservationSettingsCard` y `ReservationSettingsDialog` | EXTEND | Un campo más: horas para revisar un pago |
+| Avisos | `notifications/text.ts`, `push/messages.ts` | EXTEND | Cuatro tipos nuevos, todos para el vendedor |
+
+### 9.2 En qué se apartó del plan
+
+| Plan | Lo que se hizo | Por qué |
+|---|---|---|
+| §2.1 C9: refactorizar `CartSteps` en un indicador genérico | `PurchaseSteps`, nuevo y pequeño; `CartSteps` sigue en el carrito de quien no ingresó | Sus datos son distintos —uno orienta pasos del registro, el otro lee la etapa— y unirlos obligaba a tocar D-266 |
+| §2.1 C10 y C11: ampliar `RequestPaymentPanel` y `RequestWhatsappButton` | Se retiraron; quedan `PaymentAccountCard` y `useClipboard` | El bloque dentro del detalle pasó a ser una pantalla; ampliarlos dejaba dos formas de pagar |
+| §2.1 C18: generalizar y renombrar `CatalogRefreshOnFocus` | Se reutilizó tal cual, con su `refreshAt` (D-267) | Ya hacía lo necesario: refrescar al volver y a una hora dada. Renombrarlo tocaba el catálogo sin ganar nada |
+| §4.2: «Requiere atención» por una **marca del vendedor** | Sale del **plazo de revisión vencido** (D01) | La marca depende de V2-P-04, sin resolver |
+| §4.2: tres hechos nuevos en tablas aparte | Columnas en `buyer_requests` + `buyer_payment_reports` (V2-D-15) | La etapa se calcula sin uniones |
+| §7: reverso en `supabase/rollback/` | `supabase/recovery/`, a mano | Es la carpeta que ya existía, con sus dos reversos anteriores |
+| §7.1: `buyer_home_summary`, `buyer_open_purchases`, `buyer_purchase_payment_accounts`, ampliar `buyer_request_payment_accounts` | `buyer_tickets_summary`, `buyer_purchases_in_process`, y **una** `buyer_payable_accounts(request, purchase)`; la de la `0088` queda sin uso | Una sola regla para las cuentas (BR-Y54) |
+| Rendimiento con compilación de producción | Medido en modo desarrollo, antes y después | La compilación de producción contra Supabase local no se preparó en P01; queda para P04 |
+
+### 9.3 Lo que P02 recibe
+
+- `buyer_request_stage` ya distingue las seis etapas: «Ventas pendientes» puede leerla sin cambiar la base.
+- Los cuatro avisos existen y enlazan a `/seller/carritos/{id}` o a la boleta; P02 cambia el destino.
+- `seller_ticket_reservations` ya enseña el fin de la revisión en vez de `infinity`.
+- Las etiquetas del vendedor de §4.2 —«Esperando al cliente», «Pago reportado», «Revisar pago»— siguen siendo una
+  **propuesta**: no están en `constants.ts` ni en ninguna pantalla.
+- Sin decidir: V2-P-04, V2-P-06, V2-P-07 y V2-P-13.

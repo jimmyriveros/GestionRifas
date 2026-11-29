@@ -17776,3 +17776,58 @@ respaldo y restauración: es lo que el encargo quiso dejar atrás.
 decisión del dueño. Con QA arriba, `dev:local` enseña los datos de QA. Detalle de uso: `TESTING.md` §2.a.
 
 ---
+
+## D-272 — Purchase & Sales Experience V2, P01: la experiencia unificada del comprador
+
+**Fecha:** 2026-11-29 · **Estado:** aceptada — **el dueño resolvió** las cinco decisiones de P00 (D01 a D05,
+`purchase-sales-v2/DECISIONS.md` §0.b) y autorizó P01; **las soluciones técnicas son mías** y se dicen abajo ·
+**Solo local**: migración `0091`, sin push ni despliegue, detrás del doble interruptor del portal (BR-Y30)
+
+**Contexto.** El comprador enviaba una «solicitud», leía cuatro estados pensados para el vendedor (BR-Y16) y veía las
+cuentas en un bloque «Cómo pagar» que no registraba nada. Con un pago hecho y la reserva de 15 minutos vencida, la
+boleta podía volver al catálogo y venderse a otra persona (R-02 de la auditoría). Los prototipos de `designs/`
+proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
+
+**Lo que decidió el dueño** (reglas BR-Y46 a BR-Y58):
+
+| Decisión | En una línea |
+|---|---|
+| D01 | Con el pago declarado, la compra pasa a «Por confirmar» y sus boletas se protegen **24 horas, configurables**, un plazo distinto del de la reserva. Vencido, «Requiere atención», recordatorio al vendedor y **nada se libera solo**. Controles contra el abuso |
+| D02 | Sin pago, la compra pasa sola a «Vencida», libera sus boletas y se puede reintentar revalidando |
+| D03 | El comprador cancela **solo** en «Pendiente de pago» |
+| D04 | Glosario V2, con **una** capa de presentación de estados y **sin renombrar** tablas, rutas ni enums |
+| D05 | Base local de QA aislada (D-271) |
+
+**Lo que decidí yo, y por qué.**
+
+| Tema | Decisión | Motivo | Alternativa descartada |
+|---|---|---|---|
+| Etapa visible | Función **nueva** `buyer_request_stage`, con su espejo `purchaseStage`; `buyer_request_state` intacta (V2-D-10) | «Carritos» y sus pruebas leen los cuatro estados de hoy, y P02 es otra fase | Añadir valores al estado existente: rompía al vendedor antes de tiempo |
+| Proteger un pago declarado | El apartado público de cada línea pendiente pasa a `expires_at = 'infinity'`; la solicitud guarda el fin del plazo (V2-D-14) | «Vigente» es `ended_at is null and expires_at > now()` en **todas** las funciones: así ninguna se reescribe | Un estado nuevo de apartado: tocaba el catálogo, el inventario y la venta |
+| Dónde vive la declaración | Columnas en `buyer_requests` y el historial en `buyer_payment_reports` (V2-D-15) | La etapa se calcula sin unir tablas; el historial sirve a la compra y al abono | Solo la tabla: una unión más en cada lectura |
+| Vencimiento de la revisión | `process_due_payment_reviews`, cada 5 minutos, avisa **una vez**; no cambia datos de la compra | La etapa ya se deriva de la hora; el cron solo recuerda | Liberar al vencer: lo prohibió el dueño |
+| Límites | 10 en proceso, 3 en revisión, 20 vencidas en 24 h y 5 abonos declarados, por comprador y vendedor (V2-D-16) | El dueño pidió controles reutilizando lo que hubiera; no había ninguno (I-224) | Configurables por rifa: sigue abierto (V2-P-12) |
+| Compras cerradas | El comprador las ve 7 días (V2-D-17) | Tiene que saber qué pasó y poder reintentar | 24 horas, que es el plazo que D02 fija **para el vendedor** |
+| Cuentas para abonar | Con el catálogo abierto, como «Cómo pagar» (V2-D-18) | V2-P-11 sigue sin resolver: se elige lo que menos abre | Enseñarlas siempre |
+| Declarar al tocar el enlace | «Enviar comprobante por WhatsApp» es un enlace real que **además** declara, sin esperar la respuesta para abrir WhatsApp | En iPhone, abrir una ventana después de una espera lo bloquea el navegador | Un botón que primero guarda y después abre |
+| Rutas | La compra sigue en `/comprador/solicitudes/{id}`; se añade `/pago` y `/comprador/boletas/{id}/abono` | D04: no renombrar. Los enlaces enviados siguen abriendo | `/comprador/compras/…` |
+| Navegación | Comprar · Mis boletas · Mi cuenta; «Ayuda» espera a P03 (V2-D-12) | «Mi cuenta» existe y el prototipo no la dibuja; la ayuda es el motor de P03 | Copiar las tres del prototipo y esconder la cuenta |
+| Plazo de revisión | Se escribe **en horas** en el diálogo de la reserva de la rifa | Es como lo dijo el dueño; en la base son minutos, como la reserva | Un diálogo aparte |
+| Sin tiempo real | La pantalla se actualiza al volver a ella y al vencer la reserva | Reutiliza `CatalogRefreshOnFocus`; la sincronización es de P03 | Suscripciones ahora |
+
+**Consecuencias.**
+
+- El mensaje del comprobante dice «Realicé un pago»: BR-Y32 decía que el mensaje no hablaba de pagos. Es la
+  declaración del comprador (BR-Y47), no un registro; BR-Y23, BR-Y31 y BR-Y32 llevan su nota.
+- `RequestPaymentPanel`, `RequestWhatsappButton`, `BuyerRequestCard` y sus dos suites de navegador se retiraron; la
+  función `buyer_request_payment_accounts` (0088) queda en la base **sin uso**.
+- El vendedor no cambia: «Carritos» sigue enseñando sus cuatro estados. Una compra con el pago declarado se le
+  presenta como «Nueva» con la reserva hasta el fin de la revisión, y recibe sus avisos nuevos. **P02** le da su
+  experiencia.
+- **Recuperación:** `supabase/recovery/0091_a_0090.sql`, ensayada en QA —negativa con pagos declarados sin atender,
+  forzado, e ida y vuelta—: el esquema resultante es idéntico al de la `0090`.
+- **Pendiente del dueño:** V2-P-04 (no encuentro el pago), V2-P-06 y V2-P-07 (navegación del vendedor), V2-P-09
+  (avisos del comprador), V2-P-10 (`designs/` en Git), V2-P-11 (cuentas con el catálogo cerrado), V2-P-12 (tope
+  configurable), V2-P-13 (escalar «Requiere atención») y V2-P-14 (compras en proceso de un vendedor que se desactiva).
+
+---

@@ -1,6 +1,6 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.54 · **Actualizado:** 2026-11-23, al final (**§4.23 nueva**, D-269, **solo en local**: compartir la boleta promocional —7 de base, 41 unitarias nuevas, 11 E2E y los pasos en un teléfono de verdad—). Antes, ese mismo día (§4.21, D-267, **solo en local**: «Cómo pagar» —16 pruebas de
+- **Versión:** 2.55 · **Actualizado:** 2026-11-29 (**§4.24 nueva**, D-272, **solo en local**: la compra del comprador de Purchase & Sales Experience V2 —27 de base, 28 unitarias y 21 E2E nuevas; dos suites retiradas y tres ajustadas—; y §2.a, la pila de QA, D-271). Antes, 2026-11-23, al final (**§4.23 nueva**, D-269, **solo en local**: compartir la boleta promocional —7 de base, 41 unitarias nuevas, 11 E2E y los pasos en un teléfono de verdad—). Antes, ese mismo día (§4.21, D-267, **solo en local**: «Cómo pagar» —16 pruebas de
   base, 23 unitarias y 15 E2E nuevas—). Antes, 2026-11-05, más tarde (§4.21, D-266, **solo en local**: el carrito de quien
   todavía no ingresó —12 unitarias y 10 E2E nuevas—). Antes, ese mismo día (§4.21, D-265, **solo en local**: el correo del registro y los dos
   filtros del comprador —4 pruebas de base, 6 unitarias y 6 E2E nuevas—). Antes, 2026-10-26 (**§4.21 nueva**, D-263 y D-264, **solo en local**: el portal del
@@ -1795,6 +1795,33 @@ prueba** —un segundo teléfono o un contacto propio, nunca un cliente—:
    de prueba, debe abrir «Mis boletas» con ese vendedor, esa rifa y «Mis boletas actuales». Con otra cuenta, no debe
    aparecer ninguna boleta del comprador de prueba.
 8. Nada de esto debe cambiar la solicitud: recarga y comprueba que lo atendido sigue igual.
+
+### 4.24 La compra del comprador: Purchase & Sales Experience V2, P01 (BR-Y46..BR-Y58; D-272, `0091`)
+
+Todo corre contra **la pila de QA** (§2.a). Solo en local.
+
+| Archivo | Pruebas | Qué demuestra |
+|---|---|---|
+| `tests/db/purchase-v2.test.ts` | **27**, PV-01..PV-27 | **La etapa**: la función de la base y su espejo en TypeScript coinciden caso por caso; una compra anterior a la `0091` tiene etapa coherente. **Declarar**: una vez, protege, avisa una vez y no mueve dinero; repetir o declarar dos a la vez deja una sola; con la reserva vencida no protege nada y otro comprador se queda la boleta; vencido el plazo, «requiere atención», nada se libera y hay **un** recordatorio; atendida en parte sigue por lo que queda; el plazo es el de la rifa y lo cambia solo quien puede. **Cancelar**: pendiente de pago sí, y deja traza; declarada, con algo asignado o vencida, no; cancelar contra confirmar y contra declarar, a la vez, dejan un solo estado. **Cuentas y abonos**: las del vendedor de cada compra, también en otra organización y atendida en parte; una boleta con saldo las da, su abono se declara una vez y un abono real lo resuelve. **Límites**: 3 en revisión, 10 en proceso y 20 vencidas en 24 horas —que dejan de contar al pasar el día—. **Aislamiento y privilegios**: lo ajeno responde igual que lo inexistente; sin sesión o con el portal apagado no responde nada; privilegios exactos, `search_path` fijo, la tabla cerrada y el personal sin ninguna lectura. **Bordes**: con el catálogo cerrado no hay cuentas y la reserva sigue; al desactivar al vendedor se cierran sus reservas, también la de un pago declarado, y la compra ni se pierde ni mueve dinero (V2-P-14) |
+| `tests/unit/purchase-v2.test.ts` | **28** | `purchaseStage` en sus seis etapas y sus bordes; las etiquetas y los tonos; la frase, la etapa dibujada y las acciones de cada etapa —una acción principal, cancelar solo donde se puede, reintentar solo con el catálogo abierto—; la agrupación de «Mis boletas»; los textos del pago: «indicaste», nunca «pagado» ni «enviado», y el singular y el plural de cancelar; los cuatro avisos del vendedor, sus destinos y los del teléfono sin nombres ni importes |
+| `tests/unit/payment-account-card.test.tsx` | **8** (antes `request-payment-panel.test.tsx`) | La tarjeta de una cuenta, que se conserva: copia exacta, nombre accesible con el dato, aviso solo tras el éxito y fallo con el dato seleccionado |
+| `tests/unit/buyer-request-payment.test.ts` | **5** (antes 15) | Lo que se conserva: el dato que se copia de cada forma —solo el destino, tal como se guardó, sin titular ni texto añadido— y que cada botón dice qué copia. La matriz de «Cómo pagar» se fue con el bloque |
+| `tests/e2e/compra-v2.spec.ts` | **15**, escritorio, en serie | El recorrido del comprador: pendiente de pago con **una** acción principal; sin cuentas; con cuentas y el total; enviar el comprobante declara **una** vez, sin mover dinero y con un aviso; cancelar dice la consecuencia y libera; vencida al abrir y con la pantalla abierta, y «Volver a intentarlo»; atendida en parte y confirmada; «Mis boletas» con su resumen y cada tarjeta; el abono de una boleta confirmada; el error al leer las cuentas; lo ajeno y el portal apagado; los enlaces de antes y las tres secciones; **requiere atención** —no se libera, un recordatorio, y con el catálogo cerrado no promete protección—; y **las siete medidas** de doce pantallas, sin desbordes y con sus 84 capturas |
+| `tests/e2e/compra-v2-movil.spec.ts` | **4**, teléfono, en serie | La barra inferior con tres secciones, que no tapa el contenido; el orden de «Realiza tu pago»; controles de 44 px y el diálogo de cancelar; y 320 px sin desbordes ni datos recortados |
+| `tests/e2e/plazo-revision-pago.spec.ts` | **2**, escritorio, en serie | El Dueño lee el plazo de revisión, lo cambia en horas —fuera de rango lo dice y no guarda— y la ficha lo enseña; un Administrador lo lee sin botón |
+| `tests/unit/server-actions-guard.test.ts` | **+1** | Las cuatro acciones de la compra —`declarePayment`, `cancelPurchase`, `declareInstallment`, `retryPurchase`— empiezan por `authorizeBuyerAction()`. Viven en `purchase-actions.ts`, que la red general no recorre |
+| `tests/db/catalog.test.ts` | Ajustada | La lista de funciones ejecutables por `authenticated` (I-078) declara las once RPC de la `0091`, con su motivo; las internas —la etapa, el motor de revisiones, las constantes, el disparador de límites— siguen fuera y la prueba lo vigila |
+| `tests/e2e/portal-comprador-filtros.spec.ts`, `portal-comprador-movil.spec.ts`, `carrito-anonimo.spec.ts` | Ajustadas | Los filtros detrás de «Filtrar boletas»; las compras ya no son otra sección; «Continuar al pago» lleva a «Realiza tu pago» |
+| `tests/e2e/portal-comprador-pago.spec.ts` y `-movil.spec.ts` | **Retiradas** (13 y 2) | Probaban el bloque «Cómo pagar», que ya no existe; lo que seguía valiendo —cuentas, copiar, sin etiqueta privada, 320 px— está en las dos suites nuevas |
+
+**Reverso de la migración.** `supabase/recovery/0091_a_0090.sql` se ensayó a mano en QA: se niega con un pago
+declarado sin atender y no cambia nada; forzado, cierra esos apartados como vencidos y conserva compras, líneas, pagos
+y bitácora; el esquema que deja es **idéntico** al de una base en la `0090` (`pg_dump` de `public`, 0 diferencias), y
+volver a aplicar la `0091` deja el de una base recién migrada.
+
+**Pendiente de prueba física** (no se simula): WhatsApp real abierto desde «Enviar comprobante por WhatsApp» en
+iPhone y Android —que el enlace abra y la compra quede «Por confirmar» al volver—, el teclado en pantalla sobre la
+barra inferior, y un lector de pantalla sobre las etapas.
 
 ## 5. Pruebas unitarias clave
 

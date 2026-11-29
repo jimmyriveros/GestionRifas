@@ -1,11 +1,10 @@
 /**
- * «Cómo pagar» montado de verdad (D-267): la tarjeta de cada cuenta con el
- * portapapeles que responde y el que falla, y el bloque que cambia al vencer la
- * reserva con la pantalla abierta, con el MISMO reloj que la cuenta atrás.
+ * La tarjeta de una cuenta del vendedor montada de verdad (D-267, BR-Y32): el
+ * portapapeles que responde y el que falla, y lo que dice después del ÚLTIMO
+ * intento. La usan «Realiza tu pago» y «Realizar un abono» (D-272).
  *
- * El navegador de verdad, con permisos de portapapeles, a 320 px y contra la
- * base, está en `tests/e2e/portal-comprador-pago.spec.ts`.
- */
+ * El navegador de verdad, con permisos de portapapeles y a 320 px, está en
+ * `tests/e2e/compra-v2.spec.ts`. */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -18,9 +17,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 const { PaymentAccountCard } = await import('@/features/buyers/components/PaymentAccountCard')
-const { RequestPaymentPanel } = await import('@/features/buyers/components/RequestPaymentPanel')
 const { BUYER_COPY } = await import('@/features/buyers/copy')
-const { syncNowWithServer, useNow } = await import('@/features/inventory/components/use-now')
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -246,131 +243,5 @@ describe('La tarjeta dice lo que pasó en el ÚLTIMO intento de copiar', () => {
     expect(status()).toBe('Llave copiada.')
     expect(iconoCopiado()).not.toBeNull()
     expect(window.getSelection()?.toString()).toBe('')
-  })
-})
-
-describe('El bloque, con la pantalla abierta', () => {
-  const props = {
-    state: 'new' as const,
-    catalogOpen: true,
-    assignedCount: 0,
-    sellerName: 'Carlos Ruiz',
-    reference: 'SUE8ZBP',
-    accounts: { status: 'loaded' as const, accounts: [BREB, BANK] },
-    contact: {
-      whatsappNumber: '573001234567',
-      sellerAlias: null,
-      raffleName: 'Rifa Navidad',
-      count: 2,
-      numbers: ['0102 / 2002'],
-      label: 'Escribirle al vendedor',
-    },
-  }
-
-  it('pasa de «Cómo pagar» a «Confirma antes de pagar» al vencer la reserva, sin recargar', async () => {
-    vi.useFakeTimers({
-      toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
-    })
-    const now = new Date('2026-11-23T15:00:00.000Z')
-    vi.setSystemTime(now)
-    const expiresAt = new Date(now.getTime() + 40_000).toISOString()
-
-    act(() =>
-      root.render(
-        <RequestPaymentPanel {...props} expiresAt={expiresAt} serverNow={now.toISOString()} />,
-      ),
-    )
-    const region = container.querySelector('[data-payment-view]')!
-    expect(region.getAttribute('data-payment-view')).toBe('pay')
-    expect(container.textContent).toContain(P.title)
-    expect(container.querySelectorAll('article')).toHaveLength(2)
-    const whatsapp = container.querySelector('a[href^="https://wa.me/"]')!
-    expect(decodeURIComponent(whatsapp.getAttribute('href')!)).toContain('Te escribo por el pago.')
-
-    // Dos tics del reloj compartido (15 s): la reserva ya terminó.
-    await act(async () => {
-      vi.advanceTimersByTime(45_000)
-    })
-    expect(region.getAttribute('data-payment-view')).toBe('expired')
-    expect(container.textContent).toContain(P.confirmTitle)
-    expect(container.textContent).toContain(P.expired('Carlos Ruiz'))
-    // Ni las cuentas ni los botones de copiar del bloque inicial.
-    expect(container.querySelectorAll('article')).toHaveLength(0)
-    expect(container.textContent).not.toContain('Copiar')
-    expect(
-      decodeURIComponent(
-        container.querySelector('a[href^="https://wa.me/"]')!.getAttribute('href')!,
-      ),
-    ).toContain('¿Me confirmas si siguen disponibles antes de pagarte?')
-    // Una sola lectura de la página, no una por tic.
-    expect(refresh).toHaveBeenCalledTimes(1)
-    await act(async () => {
-      vi.advanceTimersByTime(60_000)
-    })
-    expect(refresh).toHaveBeenCalledTimes(1)
-  })
-
-  it('un reloj sin ajustar a esta lectura no da por vencida una reserva vigente', async () => {
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
-    const server = new Date('2026-11-23T15:00:00.000Z')
-    vi.setSystemTime(server)
-    const expiresAt = new Date(server.getTime() + 10 * 60_000).toISOString()
-    // Otra pantalla dejó el reloj compartido 20 minutos por delante —un teléfono
-    // adelantado, otra lectura— y sigue escuchándolo: el primer pintado lo lee.
-    function OtraPantalla() {
-      useNow()
-      return null
-    }
-    syncNowWithServer(new Date(server.getTime() + 20 * 60_000).toISOString())
-
-    act(() =>
-      root.render(
-        <>
-          <OtraPantalla />
-          <RequestPaymentPanel {...props} expiresAt={expiresAt} serverNow={server.toISOString()} />
-        </>,
-      ),
-    )
-    await act(async () => {
-      vi.advanceTimersByTime(16_000)
-    })
-    expect(container.querySelector('[data-payment-view]')!.getAttribute('data-payment-view')).toBe(
-      'pay',
-    )
-    // Ni una lectura de más: la reserva nunca se juzgó con el reloj sin ajustar.
-    expect(refresh).not.toHaveBeenCalled()
-  })
-
-  it('el error de lectura ofrece reintentar, que solo vuelve a leer la página', async () => {
-    act(() =>
-      root.render(
-        <RequestPaymentPanel
-          {...props}
-          accounts={{ status: 'error' }}
-          expiresAt={new Date(Date.now() + 600_000).toISOString()}
-          serverNow={new Date().toISOString()}
-        />,
-      ),
-    )
-    expect(container.textContent).toContain(P.accountsError('Carlos Ruiz'))
-    expect(container.textContent).not.toContain(P.noAccounts('Carlos Ruiz'))
-    await click(button('Reintentar'))
-    expect(refresh).toHaveBeenCalledTimes(1)
-  })
-
-  it('sin WhatsApp no fabrica un enlace: lo explica', () => {
-    act(() =>
-      root.render(
-        <RequestPaymentPanel
-          {...props}
-          contact={null}
-          expiresAt={new Date(Date.now() + 600_000).toISOString()}
-          serverNow={new Date().toISOString()}
-        />,
-      ),
-    )
-    expect(container.querySelector('a[href^="https://wa.me/"]')).toBeNull()
-    expect(container.textContent).toContain(P.noWhatsapp('Carlos Ruiz'))
-    expect(container.textContent).not.toContain(P.receiptHint)
   })
 })

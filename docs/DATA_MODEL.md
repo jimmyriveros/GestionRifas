@@ -1,6 +1,6 @@
 # MODELO DE DATOS
 
-- **Versión:** 2.43 · **Estado:** implementado · **Actualizado:** 2026-11-23, al final (**§4.31 nueva**: `seller_client_portal_status`, si un cliente propio tiene cuenta de comprador vinculada —D-269, migración `0090`, **solo en local**—). Antes, ese mismo día, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
+- **Versión:** 2.44 · **Estado:** implementado · **Actualizado:** 2026-11-29 (**§4.32 nueva**: la compra del comprador —etapa, pago declarado, cancelación y abonos—, D-272, migración `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.31 nueva**: `seller_client_portal_status`, si un cliente propio tiene cuenta de comprador vinculada —D-269, migración `0090`, **solo en local**—). Antes, ese mismo día, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
   las cuentas del vendedor de una solicitud del comprador, D-267, migración `0088`, **solo en local**). Antes, 2026-11-05 (§4.29: un correo, una cuenta de
   comprador, con las restricciones que ya existían, y el grupo `pending` de `buyer_requests_list`, D-265, migración
   `0087`, **solo en local**). Antes, 2026-10-26 (**§4.29 nueva**: el portal del
@@ -1744,6 +1744,81 @@ mensaje— y su ruta (`getClientPortalStatus`).
 
 Revertir: una migración nueva con `drop function seller_client_portal_status(uuid)`; el código que la usa deja de
 pedir el enlace y el aviso del portal.
+
+### 4.32 La compra del comprador: etapa, pago declarado y abonos (`0091`, BR-Y46..BR-Y58, D-272; **solo en local y detrás del portal del comprador**)
+
+Purchase & Sales Experience V2, fase P01. No renombra nada: una «compra» es una fila de `buyer_requests`.
+
+**Columnas nuevas**
+
+| Tabla | Columna | Qué guarda |
+|---|---|---|
+| `raffle_public_reservation_settings` | `review_minutes` (60 a 10080, o `null`) | Cuánto se protege un pago declarado en esa rifa. `null` = 1440 (`buyer_review_default_minutes`) |
+| `buyer_requests` | `payment_declared_at` | Cuándo declaró el comprador, **la primera vez** |
+| | `review_due_at` | Fin del plazo de revisión. Desde la declaración, `expires_at` vale lo mismo |
+| | `review_overdue_notified_at` | Cuándo se le recordó al vendedor que el plazo venció (una vez) |
+| | `cancelled_at`, `cancelled_by` (`'buyer'`) | Quién canceló y cuándo; las dos o ninguna |
+
+**Tabla nueva: `buyer_payment_reports`** — el historial de lo que el comprador **dijo** haber pagado. No es dinero.
+
+| Campo | Notas |
+|---|---|
+| `kind` | `purchase` (de una compra en proceso) o `installment` (de una boleta ya confirmada) |
+| `request_id` / `purchase_id` | Uno de los dos, según `kind` (`buyer_payment_reports_target`) |
+| `report_key` | Idempotencia: única por comprador (`buyer_payment_reports_key`) |
+| `reopened_count` | Veces que volvió a abrir WhatsApp después: no reinicia nada |
+| `resolved_at`, `resolution` | `attended` (el vendedor atendió la compra), `payment_registered` (entró un abono a esa boleta) o `purchase_ended` (la boleta dejó de ser suya). Las dos o ninguna |
+
+Índices: `buyer_payment_reports_one_per_request` (una declaración por compra), `…_one_open_per_purchase` (una abierta
+por boleta), `…_seller_open_idx` y `buyer_requests_review_due_idx` (lo que mira el cron). RLS forzada, **sin
+políticas** y sin privilegios para `authenticated`: solo `service_role` lee.
+
+**La etapa** — `buyer_request_stage(line_count, assigned, returned, expires_at, payment_declared_at, review_due_at)`,
+inmutable salvo por la hora:
+
+| Etapa | Condición, en este orden |
+|---|---|
+| `confirmed` | Todas las líneas atendidas y al menos una asignada |
+| `cancelled` | Todas atendidas y ninguna asignada |
+| `attention` | Pago declarado y `review_due_at` ya pasó |
+| `reported` | Pago declarado |
+| `awaiting_payment` | `expires_at` en el futuro |
+| `expired` | Lo demás |
+
+`buyer_request_state` (0085) **no cambia**.
+
+**Cómo se protege un pago declarado.** `buyer_declare_payment` pone `expires_at = 'infinity'` en el apartado público
+(`ticket_holds`) de cada línea pendiente. Toda lectura que decide «vigente» usa `ended_at is null and expires_at >
+now()`, así que ninguna se reescribe. `seller_ticket_reservations` se redefine solo para enseñar el fin del plazo en
+vez de `infinity`.
+
+**Funciones** (`security definer`, `search_path` fijo; las del comprador pasan por `require_buyer()`):
+
+| Función | Quién | Qué hace |
+|---|---|---|
+| `buyer_declare_payment(request, report_key)` | comprador | `declared` · `already_declared` · `expired` · `closed` · `limit` · `not_found`. Bloquea la solicitud, exige cada apartado pendiente vivo, protege, guarda el reporte y avisa una vez |
+| `buyer_cancel_request(request)` | comprador | `cancelled` · `already_cancelled` · `declared` · `has_assigned` · `expired` · `closed` · `not_found` |
+| `buyer_declare_installment(purchase, report_key)` | comprador | `declared` · `already_declared` · `paid` · `limit` · `not_found` |
+| `buyer_purchases_in_process()`, `buyer_tickets_summary()`, `buyer_purchase_progress(request)`, `buyer_purchase_report(purchase)`, `buyer_catalogs()` | comprador | Las lecturas de «Mis boletas», de la compra y de «Comprar» |
+| `buyer_payable_accounts(request, purchase)` | comprador | Las cuentas del vendedor (BR-Y54). Uno de los dos argumentos |
+| `raffle_payment_review_minutes_for(raffle)` / `set_raffle_payment_review_minutes(raffle, minutes)` | personal / Dueño (`raffles.holds.manage`) | Leer y cambiar el plazo; el cambio queda en la bitácora (`raffle.payment_review_minutes`) |
+| `process_due_payment_reviews()` | `service_role`, cron `buyer-payment-reviews-due` (`*/5 * * * *`) | Recuerda al vendedor las compras con el plazo vencido. **No libera nada** |
+
+**Disparadores:** `buyer_requests_guard_limits` (antes de insertar: los límites de BR-Y52),
+`buyer_request_lines_resolve_report` (al atender una línea), `payment_allocations_resolve_installment_report` (al
+entrar un abono a la boleta) y `buyer_purchases_close_reports` (al cerrarse la compra del comprador).
+
+**Avisos nuevos** (`notifications.kind`): `buyer_request.payment_reported`, `buyer_request.review_overdue`,
+`buyer_request.cancelled` y `buyer_purchase.payment_reported`, con índices únicos para que cada uno salga una vez.
+
+**Lo que toca tablas vivas** va al final de la migración, en un bloque: la restricción de `notifications.kind` y los
+disparadores sobre `payment_allocations` y `buyer_purchases`. Ninguna tabla que existe en producción cambia de
+columnas.
+
+**Revertir:** `supabase/recovery/0091_a_0090.sql`, a mano. Conserva solicitudes, líneas, compras, pagos y bitácora;
+pierde las declaraciones y quién canceló. Se niega si quedan compras con el pago declarado sin atender, salvo
+`set rifas.recovery_force = 'on'`, que cierra sus apartados como vencidos. Ensayado en QA: el esquema que deja es
+idéntico al de la `0090`, y volver a aplicar la `0091` deja el de una base recién migrada.
 
 ---
 

@@ -11,6 +11,7 @@ texto deja de ser la referencia.
 |---|---|
 | «Rifas — Unified Purchase & Sales Experience V2» (<https://app.notion.com/p/4276251dfeb7814c8295e2e77e56455f>) | Una sección nueva al final, **«16. Auditoría P00 contra el código — 29/11/2026»**, con el texto de §2. No se borra ni se reescribe nada de lo anterior (reglas de gestión documental de la raíz) |
 | §14 de esa misma página, «Decisiones pendientes y trazabilidad» | Una línea que remita a la sección 16: el «mapeo de estados» y el «inicio formal de compra» ya tienen propuesta; lo demás sigue pendiente |
+| La misma página, a continuación de la sección 16 | **«17. P01 implementada — 29/11/2026»**, con el texto de §2.b |
 
 ## 2. Texto para la sección 16
 
@@ -54,8 +55,57 @@ texto deja de ser la referencia.
 > **Dónde está el detalle.** Carpeta `docs/purchase-sales-v2/` del repositorio (decisión D-270): plan maestro,
 > auditoría, arquitectura, decisiones y riesgos, estado de fases, matriz de pruebas, validación visual y relevo.
 
+## 2.b Texto para la sección 17 — P01, 29/11/2026
+
+> **Estado.** P01 (experiencia unificada del comprador) implementada el 29/11/2026 y a la espera de revisión del
+> dueño. Solo en local: migración `0091`, sin despliegue y con el portal del comprador apagado en producción.
+>
+> **Decisiones del dueño que aplica** (29/11/2026). Con el pago declarado, la compra pasa a «Por confirmar» y sus
+> boletas se protegen 24 horas —configurable por rifa—, un plazo distinto de la reserva de 15 minutos; vencido, pasa
+> a «Requiere atención», se le recuerda al vendedor y **nada se libera solo**. Sin pago, la compra vence sola, libera
+> sus boletas y se puede reintentar. El comprador cancela solo en «Pendiente de pago». Glosario: compra, Compras en
+> proceso, Boletas confirmadas, Ventas pendientes y seis etapas, sin renombrar tablas ni rutas. Pruebas en una base
+> local de QA aislada.
+>
+> **Qué ve ahora el comprador.** Tres secciones: Comprar · Mis boletas · Mi cuenta. «Mis boletas» reúne el resumen
+> (boletas confirmadas y saldo pendiente), las compras en proceso con su etapa, las cerradas hace poco y las boletas
+> confirmadas por vendedor y compra. «Continuar al pago» reserva y lleva a «Realiza tu pago»: total, cuentas del
+> vendedor con su botón de copiar y «Enviar comprobante por WhatsApp», que además registra que el comprador **indicó**
+> haber pagado. Nunca dice «pagado» ni «enviado»: el dinero lo registra el vendedor. Una boleta con saldo ofrece
+> «Realizar un abono».
+>
+> **Etapas implementadas.**
+>
+> | Condición | Etapa |
+> |---|---|
+> | Todo atendido, con alguna asignada | Compra confirmada |
+> | Todo atendido, ninguna asignada | Cancelada |
+> | Pago declarado y plazo de revisión vencido | Requiere atención |
+> | Pago declarado | Por confirmar |
+> | Reserva vigente | Pendiente de pago |
+> | Reserva vencida sin pago declarado | Vencida |
+>
+> «Requiere atención» sale del **plazo vencido**, no de una marca del vendedor: «No encuentro el pago» sigue sin
+> decidir.
+>
+> **Límites contra el abuso**, por comprador y vendedor: 10 compras en proceso, 3 con el pago declarado sin resolver,
+> 20 vencidas sin pago en 24 horas y 5 abonos declarados sin resolver.
+>
+> **Lo que no cambió.** El vendedor sigue en «Carritos», con sus cuatro estados y la venta sin abono; su experiencia
+> es P02.
+>
+> **Pendiente de decisión del dueño.** «No encuentro el pago» (qué hace y qué ve el comprador). Qué pasa con una
+> compra en «Requiere atención» que el vendedor no resuelve, y con las compras en proceso de un vendedor que se
+> desactiva. Dónde va «Ventas pendientes» en el teléfono del vendedor y si existe «Mis ventas». Si el comprador recibe
+> avisos en el teléfono. Si las cuentas para abonar se enseñan con el catálogo cerrado. Si los límites son
+> configurables por rifa. Versionar los prototipos.
+>
+> **Dónde está el detalle.** `docs/purchase-sales-v2/` (estado de fases, arquitectura §9, validación visual) y, en la
+> documentación general, las reglas BR-Y46 a BR-Y58 y la decisión D-272.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
 |---|---|---|
 | 2026-11-29 | Sección 16 (P00) | **Sin sincronizar**: lectura sí, escritura no |
+| 2026-11-29 | Sección 17 (P01), texto de §2.b | **Sin sincronizar**: sigue sin acceso de escritura |

@@ -485,6 +485,79 @@ export type Database = {
           },
         ]
       }
+      buyer_payment_reports: {
+        Row: {
+          buyer_account_id: string
+          declared_at: string
+          id: string
+          kind: string
+          last_opened_at: string | null
+          organization_id: string
+          purchase_id: string | null
+          raffle_id: string
+          reopened_count: number
+          report_key: string
+          request_id: string | null
+          resolution: string | null
+          resolved_at: string | null
+          seller_id: string
+        }
+        Insert: {
+          buyer_account_id: string
+          declared_at?: string
+          id?: string
+          kind: string
+          last_opened_at?: string | null
+          organization_id: string
+          purchase_id?: string | null
+          raffle_id: string
+          reopened_count?: number
+          report_key: string
+          request_id?: string | null
+          resolution?: string | null
+          resolved_at?: string | null
+          seller_id: string
+        }
+        Update: {
+          buyer_account_id?: string
+          declared_at?: string
+          id?: string
+          kind?: string
+          last_opened_at?: string | null
+          organization_id?: string
+          purchase_id?: string | null
+          raffle_id?: string
+          reopened_count?: number
+          report_key?: string
+          request_id?: string | null
+          resolution?: string | null
+          resolved_at?: string | null
+          seller_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buyer_payment_reports_buyer_account_id_fkey"
+            columns: ["buyer_account_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_payment_reports_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_purchases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "buyer_payment_reports_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       buyer_purchases: {
         Row: {
           buyer_account_id: string
@@ -795,6 +868,8 @@ export type Database = {
           buyer_email: string
           buyer_name: string
           buyer_phone: string
+          cancelled_at: string | null
+          cancelled_by: string | null
           cart_id: string | null
           client_id: string | null
           created_at: string
@@ -803,11 +878,14 @@ export type Database = {
           last_operation_at: string | null
           line_count: number
           organization_id: string
+          payment_declared_at: string | null
           raffle_id: string
           reference: string
           request_key: string
           reservation_minutes: number
           returned_count: number
+          review_due_at: string | null
+          review_overdue_notified_at: string | null
           seller_id: string
           submitted_at: string
           updated_at: string
@@ -818,6 +896,8 @@ export type Database = {
           buyer_email: string
           buyer_name: string
           buyer_phone: string
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           cart_id?: string | null
           client_id?: string | null
           created_at?: string
@@ -826,11 +906,14 @@ export type Database = {
           last_operation_at?: string | null
           line_count: number
           organization_id: string
+          payment_declared_at?: string | null
           raffle_id: string
           reference: string
           request_key: string
           reservation_minutes: number
           returned_count?: number
+          review_due_at?: string | null
+          review_overdue_notified_at?: string | null
           seller_id: string
           submitted_at: string
           updated_at?: string
@@ -841,6 +924,8 @@ export type Database = {
           buyer_email?: string
           buyer_name?: string
           buyer_phone?: string
+          cancelled_at?: string | null
+          cancelled_by?: string | null
           cart_id?: string | null
           client_id?: string | null
           created_at?: string
@@ -849,11 +934,14 @@ export type Database = {
           last_operation_at?: string | null
           line_count?: number
           organization_id?: string
+          payment_declared_at?: string | null
           raffle_id?: string
           reference?: string
           request_key?: string
           reservation_minutes?: number
           returned_count?: number
+          review_due_at?: string | null
+          review_overdue_notified_at?: string | null
           seller_id?: string
           submitted_at?: string
           updated_at?: string
@@ -2955,6 +3043,7 @@ export type Database = {
           max_extensions: number
           organization_id: string
           raffle_id: string
+          review_minutes: number | null
           updated_at: string
           updated_by: string
         }
@@ -2965,6 +3054,7 @@ export type Database = {
           max_extensions?: number
           organization_id: string
           raffle_id: string
+          review_minutes?: number | null
           updated_at?: string
           updated_by: string
         }
@@ -2975,6 +3065,7 @@ export type Database = {
           max_extensions?: number
           organization_id?: string
           raffle_id?: string
+          review_minutes?: number | null
           updated_at?: string
           updated_by?: string
         }
@@ -4992,6 +5083,13 @@ export type Database = {
         }
         Returns: undefined
       }
+      buyer_cancel_request: {
+        Args: { p_request_id: string }
+        Returns: {
+          outcome: string
+          released_count: number
+        }[]
+      }
       buyer_cart_add: {
         Args: { p_daily: string; p_slug: string; p_weekly?: string }
         Returns: {
@@ -5083,8 +5181,34 @@ export type Database = {
         Args: { p_org: string; p_raffle: string; p_seller: string }
         Returns: boolean
       }
+      buyer_catalogs: {
+        Args: never
+        Returns: {
+          catalog_slug: string
+          organization_name: string
+          raffle_name: string
+          seller_alias: string
+          seller_id: string
+          seller_name: string
+        }[]
+      }
       buyer_claim_phone: { Args: { p_account: string }; Returns: undefined }
       buyer_consent_version: { Args: { p_document: string }; Returns: string }
+      buyer_declare_installment: {
+        Args: { p_purchase_id: string; p_report_key: string }
+        Returns: {
+          declared_at: string
+          outcome: string
+        }[]
+      }
+      buyer_declare_payment: {
+        Args: { p_report_key: string; p_request_id: string }
+        Returns: {
+          outcome: string
+          payment_declared_at: string
+          review_due_at: string
+        }[]
+      }
       buyer_filter_options: {
         Args: never
         Returns: {
@@ -5116,6 +5240,19 @@ export type Database = {
         Returns: undefined
       }
       buyer_operation_max_lines: { Args: never; Returns: number }
+      buyer_payable_accounts: {
+        Args: { p_purchase_id?: string; p_request_id?: string }
+        Returns: {
+          account_number: string
+          account_type: Database["public"]["Enums"]["bank_account_type"]
+          bank_name: string
+          holder_name: string
+          identifier: string
+          kind: Database["public"]["Enums"]["payment_account_kind"]
+          phone: string
+          sort_order: number
+        }[]
+      }
       buyer_payment_policy: { Args: never; Returns: string }
       buyer_payment_problem: {
         Args: { p_amount: number; p_policy: string; p_sale_price: number }
@@ -5138,6 +5275,52 @@ export type Database = {
           phone_login_enabled: boolean
           privacy_version: string
           terms_version: string
+        }[]
+      }
+      buyer_purchase_progress: {
+        Args: { p_request_id: string }
+        Returns: {
+          can_cancel: boolean
+          can_declare: boolean
+          cancelled_by: string
+          catalog_open: boolean
+          payment_declared_at: string
+          pending_count: number
+          pending_value: number
+          review_due_at: string
+          server_now: string
+          stage: string
+        }[]
+      }
+      buyer_purchase_report: {
+        Args: { p_purchase_id: string }
+        Returns: {
+          declared_at: string
+        }[]
+      }
+      buyer_purchases_in_process: {
+        Args: never
+        Returns: {
+          assigned_count: number
+          cancelled_by: string
+          closed_at: string
+          expires_at: string
+          line_count: number
+          organization_name: string
+          payment_declared_at: string
+          pending_count: number
+          raffle_id: string
+          raffle_name: string
+          reference: string
+          request_id: string
+          review_due_at: string
+          seller_alias: string
+          seller_id: string
+          seller_name: string
+          server_now: string
+          stage: string
+          submitted_at: string
+          ticket_price: number
         }[]
       }
       buyer_record_consents: {
@@ -5379,6 +5562,13 @@ export type Database = {
           seller_name: string
           total_count: number
           weekly_number: string
+        }[]
+      }
+      buyer_tickets_summary: {
+        Args: never
+        Returns: {
+          confirmed_count: number
+          pending_amount: number
         }[]
       }
       buyer_update_profile: {
@@ -5873,6 +6063,7 @@ export type Database = {
         Args: { p_limit?: number }
         Returns: number
       }
+      process_due_payment_reviews: { Args: never; Returns: number }
       promo_client_tickets: {
         Args: {
           p_client: string
@@ -6048,6 +6239,15 @@ export type Database = {
           is_default: boolean
           max_active_per_seller: number
           raffle_id: string
+        }[]
+      }
+      raffle_payment_review_minutes_for: {
+        Args: { p_raffle_id: string }
+        Returns: {
+          can_manage: boolean
+          is_default: boolean
+          raffle_id: string
+          review_minutes: number
         }[]
       }
       raffle_prize_applicable_version: {
@@ -7028,6 +7228,15 @@ export type Database = {
           is_default: boolean
           max_active_per_seller: number
           raffle_id: string
+        }[]
+      }
+      set_raffle_payment_review_minutes: {
+        Args: { p_raffle_id: string; p_review_minutes: number }
+        Returns: {
+          can_manage: boolean
+          is_default: boolean
+          raffle_id: string
+          review_minutes: number
         }[]
       }
       set_raffle_public_reservation_settings: {

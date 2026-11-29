@@ -100,7 +100,8 @@ export function CartSubmitPanel({
         params.set('carrito', cartId)
         params.set('quedan', String(data.remainingCount))
       }
-      router.push(`/comprador/solicitudes/${data.requestId}?${params.toString()}`)
+      // D-272: la compra ya existe y sus boletas están reservadas; lo siguiente es pagar.
+      router.push(`/comprador/solicitudes/${data.requestId}/pago?${params.toString()}`)
     })
   }
 

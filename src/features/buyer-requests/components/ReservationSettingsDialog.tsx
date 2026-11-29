@@ -35,11 +35,13 @@ export function ReservationSettingsDialog({
   durationMinutes,
   extensionMinutes,
   maxExtensions,
+  reviewHours,
 }: {
   raffleId: string
   durationMinutes: number
   extensionMinutes: number | null
   maxExtensions: number
+  reviewHours: number
 }) {
   const router = useRouter()
   const id = useId()
@@ -49,6 +51,7 @@ export function ReservationSettingsDialog({
     extensionMinutes === null ? '' : String(extensionMinutes),
   )
   const [extensions, setExtensions] = useState(String(maxExtensions))
+  const [review, setReview] = useState(String(reviewHours))
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -58,6 +61,7 @@ export function ReservationSettingsDialog({
       setDuration(String(durationMinutes))
       setExtension(extensionMinutes === null ? '' : String(extensionMinutes))
       setExtensions(String(maxExtensions))
+      setReview(String(reviewHours))
       setError(null)
     }
   }
@@ -70,6 +74,7 @@ export function ReservationSettingsDialog({
         durationMinutes: duration === '' ? Number.NaN : Number(duration),
         extensionMinutes: extension === '' ? null : Number(extension),
         maxExtensions: extensions === '' ? 0 : Number(extensions),
+        reviewHours: review === '' ? Number.NaN : Number(review),
       })
       if ('error' in result) {
         setError(result.error)
@@ -105,6 +110,7 @@ export function ReservationSettingsDialog({
             {(
               [
                 [`${id}-duration`, C.durationLabel, C.durationHint, duration, setDuration],
+                [`${id}-review`, C.reviewLabel, C.reviewHint, review, setReview],
                 [`${id}-extension`, C.extensionLabel, C.extensionHint, extension, setExtension],
                 [
                   `${id}-extensions`,

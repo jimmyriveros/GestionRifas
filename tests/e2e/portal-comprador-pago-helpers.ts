@@ -256,7 +256,7 @@ export async function crearSolicitud(email: string, diarios: string[]): Promise<
   return row.request_id
 }
 
-async function conDb<T>(fn: (db: PgClient) => Promise<T>): Promise<T> {
+export async function conDb<T>(fn: (db: PgClient) => Promise<T>): Promise<T> {
   const db = new PgClient({ connectionString: DB_URL })
   await db.connect()
   try {
@@ -408,6 +408,10 @@ export async function limpiarPago(ctx: PagoContext | undefined): Promise<void> {
       await db.query('delete from notifications where entity_id = any($1::uuid[])', [
         [...requestIds, ...ctx.ticketIds],
       ])
+      // Las declaraciones de pago (0091) apuntan a la compra y a la boleta: van antes.
+      await db.query('delete from buyer_payment_reports where buyer_account_id = any($1::uuid[])', [
+        buyerIds,
+      ])
       await db.query('delete from buyer_purchases where buyer_account_id = any($1::uuid[])', [
         buyerIds,
       ])
@@ -488,8 +492,8 @@ export async function permisoCuentas(concedido: boolean): Promise<void> {
   await conDb(async (db) => {
     await db.query(
       concedido
-        ? 'grant execute on function buyer_request_payment_accounts(uuid) to authenticated'
-        : 'revoke execute on function buyer_request_payment_accounts(uuid) from authenticated',
+        ? 'grant execute on function buyer_payable_accounts(uuid, uuid) to authenticated'
+        : 'revoke execute on function buyer_payable_accounts(uuid, uuid) from authenticated',
     )
   })
 }

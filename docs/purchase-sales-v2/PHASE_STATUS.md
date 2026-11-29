@@ -7,8 +7,8 @@ revisó la fase**.
 | Fase | Nombre | Estado | Fecha | Bloqueos |
 |---|---|---|---|---|
 | P00 | Auditoría y preparación | **VERIFIED** | 2026-11-29 | — |
-| P01 | Experiencia unificada del comprador | IN_PROGRESS | 2026-11-29 | — (autorizada por el dueño al cerrar P00) |
-| P02 | Experiencia unificada del vendedor | NOT_STARTED | — | P01; V2-P-04, 06, 07 |
+| P01 | Experiencia unificada del comprador | **READY_FOR_REVIEW** | 2026-11-29 | — (a la espera de la revisión del dueño) |
+| P02 | Experiencia unificada del vendedor | NOT_STARTED | — | La revisión de P01; V2-P-04, 06, 07, 14. Migraciones desde la `0092` |
 | P03 | Motores transversales y automatización | NOT_STARTED | — | P02; V2-P-09 |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03 |
 
@@ -77,11 +77,47 @@ revisó la fase**.
 | Campo | Registro |
 |---|---|
 | Objetivo | La nueva experiencia del comprador, sin romper la operación vigente del vendedor |
-| Alcance | [`MASTER_PLAN.md`](MASTER_PLAN.md) §4 P01 |
-| Estado | `NOT_STARTED` |
-| Requisitos previos | P00 revisada; V2-P-01, 02, 03, 05 y 08 resueltas |
-| Primera tarea | Línea base: `test:db`, E2E relacionada y tiempos de referencia, con el protocolo elegido en V2-P-08 |
-| Migración prevista | `0091` ([`ARCHITECTURE.md`](ARCHITECTURE.md) §7.1) |
+| Alcance | [`MASTER_PLAN.md`](MASTER_PLAN.md) §4 P01, sus ocho bloques. **Fuera:** «Ventas pendientes» y el editor de pago del vendedor (P02), ayuda y avisos del comprador (P03), producción |
+| Fecha | 2026-11-29 |
+| Estado | **`READY_FOR_REVIEW`**: implementada y probada en local; pasa a `VERIFIED` cuando el dueño la revise. Resultado propuesto: **apto con observaciones** (abajo) |
+| Cambios realizados | Para el comprador, una solicitud es una **compra** con seis etapas derivadas (BR-Y46). «Mis boletas» es su centro: resumen, compras en proceso, cerradas hace poco y boletas confirmadas por vendedor y compra (BR-Y56), con una tarjeta de boleta que dice solo lo que su estado necesita (BR-Y57). «Continuar al pago» lleva a «Realiza tu pago» (BR-Y53): total, cuentas del vendedor (BR-Y54) y «Enviar comprobante por WhatsApp», que **declara** el pago sin mover dinero (BR-Y47) y protege las boletas durante el plazo de revisión —24 h, configurable por rifa— (BR-Y48); vencido, «Requiere atención», un recordatorio y nada se libera solo (BR-Y49). Una compra sin pago vence sola y se puede reintentar (BR-Y50); el comprador cancela solo en «Pendiente de pago» (BR-Y51); hay límites contra el abuso (BR-Y52); una boleta con saldo ofrece «Realizar un abono» (BR-Y55). Navegación de tres secciones (BR-Y58). El Dueño fija el plazo de revisión en la ficha de la rifa |
+| Archivos modificados | `supabase/migrations/0091_…`, `supabase/recovery/0091_a_0090.sql`; `src/features/buyers/*` (cuatro componentes y tres módulos nuevos; `BuyerHeader`, `BuyerTicketCard`, `copy`, `rules`, `queries` ampliados; tres componentes retirados); las rutas de `src/app/(comprador)/comprador/(portal)/`; `src/features/buyer-requests/` (plazo de revisión); `lib/constants.ts`, `notifications/text.ts`, `push/messages.ts`, `types/database.types.ts`; pruebas en `tests/{db,unit,e2e}`; `eslint.config.mjs`, `.prettierignore`. Lista completa: `git show --stat` del commit de P01 |
+| Componentes reutilizados | [`ARCHITECTURE.md`](ARCHITECTURE.md) §9.1: `buyer_submit_cart`, apartados públicos, `seller_process_buyer_request`, `buyer_cart_merge`, `PaymentAccountCard`, `useClipboard`, `PaymentProgressBar`, `PaymentStatusBadge`, `TicketNumbers`, `ReservationCountdown`, `CatalogRefreshOnFocus`, `ConfirmDialog`, `Notice`, `BuyerFilters`, `BuyerLinkProposals`, el diálogo de la reserva, `notifications` y `push_outbox` |
+| Componentes nuevos | `PurchaseStatus` (insignia, héroe, etapas, ayuda), `PurchaseControls` (declarar, cancelar, reintentar), `PurchaseHome` (resumen, tarjeta de compra, grupos), `PayableAccounts`; `purchase-status.ts`, `purchase-queries.ts`, `purchase-actions.ts`; `buyer_payment_reports` y las funciones de `DATA_MODEL` §4.32 |
+| Migraciones | **`0091_purchase_experience_v2_buyer.sql`**, solo en la pila de QA: la base habitual sigue en la `0090`. Reverso ensayado: `supabase/recovery/0091_a_0090.sql` |
+| Decisiones | Del dueño: D01 a D05 ([`DECISIONS.md`](DECISIONS.md) §0.b). **D-272**. Mías: V2-D-12 y V2-D-14 a V2-D-24. Pendientes: V2-P-04, 06, 07, 09 a 13 y **V2-P-14** (nueva) |
+| Pruebas ejecutadas | `npm run verify`; `npm run test:db`; E2E completa; las suites nuevas; el reverso de la migración; rendimiento antes y después; comparación con los dos prototipos |
+| Resultados | `verify` ✅ (127 archivos, **2.477** unitarias; lint 0 errores; compilación). `test:db` ✅ **72 archivos, 1.772 + 1 omitida** (primera pasada, 1.771: una lista de la prueba sin actualizar). E2E completa ⚠️ **1.129/1.134**: cinco fallos de pantallas que P01 no tocó —I-090, I-148, I-222, **I-227** (nueva; con el código anterior falla más) y `pausa-publicacion:185`, que exige la migración en un commit—. Suites nuevas: base **27/27**, E2E **21/21**. Reverso de la `0091`: ensayado. Detalle en `docs/TEST_RESULTS.md`, «P01» |
+| Evidencias | 84 capturas en `build/purchase-sales-v2/p01/capturas/` (doce pantallas, siete anchos); [`VISUAL_VALIDATION.md`](VISUAL_VALIDATION.md) §6 y §7; registros en `build/purchase-sales-v2/` (fuera de Git) |
+| Bloqueos | Ninguno |
+| Próxima acción | Revisión del dueño. **P02 no se empieza sin su autorización**; conviene resolver antes V2-P-04, 06, 07 y 14 |
+
+### Observaciones de P01
+
+| # | Observación | Dónde |
+|---|---|---|
+| 1 | El vendedor todavía ve la compra en «Carritos», con sus cuatro estados; una con el pago declarado le aparece como «Nueva» con la reserva hasta el fin de la revisión | I-226 (1); P02 |
+| 2 | Nada se probó en un teléfono físico: WhatsApp real, teclado en pantalla, lector de pantalla | `TESTING.md` §4.24 |
+| 3 | El rendimiento se midió en modo desarrollo. «Mis boletas» hace tres lecturas donde hacía una | `TEST_RESULTS.md` |
+| 4 | Las compras en proceso de un vendedor que se desactiva se quedan sin quien las resuelva | V2-P-14, I-226 (12) |
+| 5 | «Requiere atención» no escala si el vendedor no la resuelve | V2-P-13 |
+| 6 | Los límites contra el abuso son fijos y por comprador y vendedor | I-224, V2-P-12 |
+| 7 | Los textos legales provisionales siguen diciendo «solicitudes» | I-226 (7) |
+| 8 | Notion sin sincronizar | [`NOTION_SYNC.md`](NOTION_SYNC.md) §2.b |
+
+### Los seis puntos de `CLAUDE.md` §34.3
+
+1. **Funcionalidades implementadas:** las de «Cambios realizados», reglas BR-Y46 a BR-Y58.
+2. **Pruebas y resultados:** los de la tabla. Errores encontrados y corregidos durante la fase: catorce, enumerados en `docs/TEST_RESULTS.md`, «P01», §e. Los que más importan: tres diferencias de composición con el prototipo de tablet y PC; un texto que prometía protección cuando el vendedor ya no está (V2-P-14); y `catalog.test.ts`, que no conocía las once funciones nuevas y solo se vio al correr la suite de base completa.
+3. **Migraciones:** `0091` (nueva): la declaración de pago y su plazo de revisión, la cancelación del comprador, la
+   etapa visible, las lecturas de «Mis boletas», las cuentas para pagar o abonar, la declaración de un abono, los
+   límites contra el abuso y cuatro avisos del vendedor. Anteriores del recorrido: `0085` a `0090`, sin tocar.
+4. **Variables de entorno:** sin cambios. Sigue haciendo falta `RIFAS_BUYER_PORTAL=on` (la pone `dev:local`) y la
+   bandera `buyer_portal` (la enciende `seed:local`).
+5. **Problemas reales que permanecen:** I-226 (nueva), I-224 (acotada), I-227 (nueva: una prueba de navegador que
+   pierde el clic, anterior a P01), I-219, I-220 e I-223; los riesgos abiertos de
+   [`DECISIONS.md`](DECISIONS.md) §4.
+6. **Qué revisar antes de empezar P02:** [`HANDOFF.md`](HANDOFF.md) §3.
 
 ## P02 — Experiencia unificada del vendedor
 

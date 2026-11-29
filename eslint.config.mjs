@@ -24,6 +24,8 @@ const eslintConfig = defineConfig([
     'coverage/**',
     'supabase/.branches/**',
     'supabase/.temp/**',
+    // La copia de trabajo de la pila de QA (D-271): la CLI deja ahí código suyo.
+    '.qa/**',
     'src/components/ui/**',
     // Las copias de trabajo de otras sesiones viven dentro del repositorio y
     // traen su propio `.next`: no son este código (I-217).

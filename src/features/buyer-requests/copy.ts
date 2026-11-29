@@ -177,6 +177,10 @@ export const RESERVATION_SETTINGS_COPY = {
   noExtension: 'La reserva no se alarga sola.',
   extensionPlanned: (minutes: number, max: number) =>
     `Prórrogas guardadas para más adelante: ${max} de ${minutes} minutos. Todavía no se aplican.`,
+  review: (hours: number) =>
+    `Cuando alguien avisa que pagó, sus boletas siguen reservadas hasta ${hours} ${hours === 1 ? 'hora' : 'horas'} mientras el vendedor revisa el pago.`,
+  reviewAfter:
+    'Pasado ese plazo no se liberan solas: el vendedor recibe un aviso para revisar esa compra.',
   onlyOwner: 'Solo el dueño puede cambiarla.',
   change: 'Cambiar',
   changeSubject: 'la reserva de las solicitudes del catálogo',
@@ -189,6 +193,8 @@ export const RESERVATION_SETTINGS_COPY = {
   extensionHint: 'Se guarda, pero todavía no se aplica.',
   maxExtensionsLabel: 'Prórrogas posibles (para más adelante)',
   maxExtensionsHint: 'De 0 a 10. Todavía no se aplican.',
+  reviewLabel: 'Horas para revisar un pago',
+  reviewHint: 'Entre 1 y 168 horas (7 días). Vale para los pagos que se avisen desde ahora.',
   cancel: 'Cancelar',
   save: 'Guardar cambios',
   saving: 'Guardando…',

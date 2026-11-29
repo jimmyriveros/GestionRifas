@@ -21,6 +21,7 @@ export async function ReservationSettingsCard({
 }) {
   const settings = await getReservationSettings(raffleId)
   if (!settings) return null
+  const reviewHours = Math.max(1, Math.round(settings.reviewMinutes / 60))
 
   return (
     <Card>
@@ -34,12 +35,16 @@ export async function ReservationSettingsCard({
             durationMinutes={settings.durationMinutes}
             extensionMinutes={settings.extensionMinutes}
             maxExtensions={settings.maxExtensions}
+            reviewHours={reviewHours}
           />
         ) : null}
       </CardHeader>
       <CardContent className="space-y-1 text-sm">
         <p>{C.duration(settings.durationMinutes)}</p>
         <p>{C.noExtension}</p>
+        <p>
+          {C.review(reviewHours)} {C.reviewAfter}
+        </p>
         {settings.extensionMinutes !== null && settings.maxExtensions > 0 ? (
           <p className="text-muted-foreground">
             {C.extensionPlanned(settings.extensionMinutes, settings.maxExtensions)}

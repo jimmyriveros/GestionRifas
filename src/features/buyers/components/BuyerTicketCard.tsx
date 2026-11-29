@@ -6,28 +6,42 @@ import {
   ticketNumbersLabel,
   ticketNumbersLegend,
 } from '@/features/tickets/components/TicketNumbers'
-import { formatDateEs } from '@/lib/dates'
 import { formatCOP } from '@/lib/money'
 
 import { BUYER_COPY } from '../copy'
 import type { BuyerTicket } from '../queries'
 
 const C = BUYER_COPY.tickets
+const T = BUYER_COPY.purchase.ticket
 
 /**
- * Una boleta del comprador en su lista (BR-Y26). Una vigente dice cuanto lleva
- * abonado y cuanto falta, con la barra y su porcentaje siempre al lado de la
- * etiqueta de estado (D-130). Una que ya no es suya conserva lo que tenia y lo
- * dice con palabras.
+ * Una boleta confirmada del comprador (D-272, BR-Y57): la tarjeta dice SOLO lo
+ * que su estado de pago necesita.
+ *
+ *   Pagada      números, rifa, valor y estado. Sin «abonado» igual al total, sin
+ *               saldo en cero y sin una barra al 100 %: no dicen nada nuevo.
+ *   Abonada     valor, abonado, lo que falta y la barra, siempre junto a su
+ *               insignia (D-130).
+ *   Sin pagar   el saldo pendiente, que es su valor entero. Sin barra vacía.
+ *   Ya no es tuya   lo que tenía y por qué dejó de serlo, sin dinero (BR-Y27).
+ *
+ * Los números se pintan como los define su rifa, con sus ceros (D-261). Toda la
+ * tarjeta lleva al detalle, donde está «Realizar un abono».
  */
 export function BuyerTicketCard({ ticket }: { ticket: BuyerTicket }) {
   const label = ticketNumbersLabel(ticket)
   const legend = ticketNumbersLegend(ticket)
-  const ratio = ticket.salePrice > 0 ? (ticket.paidAmount / ticket.salePrice) * 100 : 0
+  const status = ticket.isCurrent ? ticket.paymentStatus : null
+  const percentage =
+    ticket.salePrice > 0 ? Math.round((ticket.paidAmount / ticket.salePrice) * 100) : 0
 
   return (
-    <li className="border-border-glass bg-surface-glass-subtle hover:border-primary/50 relative rounded-xl border p-4 transition-colors">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <li
+      className="border-border-glass bg-surface-glass-subtle hover:border-primary/50 relative rounded-xl border p-4 transition-colors"
+      data-ticket-state={status ?? 'ended'}
+    >
+      <p className="text-muted-foreground truncate text-xs">{ticket.raffleName}</p>
+      <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <Link
             href={`/comprador/boletas/${ticket.purchaseId}`}
@@ -38,40 +52,54 @@ export function BuyerTicketCard({ ticket }: { ticket: BuyerTicket }) {
           </Link>
           {legend ? <p className="text-muted-foreground text-xs">{legend}</p> : null}
         </div>
-        {ticket.isCurrent && ticket.paymentStatus ? (
-          <PaymentStatusBadge status={ticket.paymentStatus} />
+        {status ? (
+          <PaymentStatusBadge status={status} />
         ) : (
           <StatusBadge tone="neutral">{C.ended}</StatusBadge>
         )}
       </div>
 
-      <p className="mt-2 truncate text-sm font-medium">{ticket.raffleName}</p>
-      <p className="text-muted-foreground truncate text-xs">
-        {`${ticket.sellerName} · ${ticket.organizationName} · ${formatDateEs(ticket.saleDate)}`}
-      </p>
+      {status === 'paid' ? (
+        <p className="mt-3 flex items-center justify-between gap-2 text-sm">
+          <span className="text-muted-foreground">{T.value}</span>
+          <span className="font-semibold tabular-nums">{formatCOP(ticket.salePrice)}</span>
+        </p>
+      ) : null}
 
-      {ticket.isCurrent && ticket.paymentStatus ? (
-        <div className="mt-3 space-y-1.5">
-          <div className="flex items-center gap-2">
-            <PaymentProgressBar
-              percentage={ratio}
-              status={ticket.paymentStatus}
-              label={`${Math.round(ratio)} % abonado`}
-            />
-            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">{`${Math.round(ratio)} %`}</span>
-          </div>
-          <p className="text-sm tabular-nums">
-            {`${C.paid} ${formatCOP(ticket.paidAmount)} de ${formatCOP(ticket.salePrice)}`}
-            {ticket.pendingAmount ? (
-              <span className="text-muted-foreground">{` · ${C.pending} ${formatCOP(ticket.pendingAmount)}`}</span>
-            ) : null}
-          </p>
+      {status === 'partial' ? (
+        <div className="mt-3 space-y-2">
+          <PaymentProgressBar
+            percentage={percentage}
+            status="partial"
+            label={T.progressLabel(percentage)}
+          />
+          <dl className="grid grid-cols-3 gap-2 text-sm tabular-nums">
+            {[
+              [T.value, ticket.salePrice],
+              [T.paid, ticket.paidAmount],
+              [T.missing, ticket.pendingAmount ?? 0],
+            ].map(([term, amount]) => (
+              <div key={term} className="min-w-0">
+                <dt className="text-muted-foreground text-xs">{term}</dt>
+                <dd className="truncate font-semibold">{formatCOP(Number(amount))}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
-      ) : (
+      ) : null}
+
+      {status === 'unpaid' ? (
+        <p className="mt-3 flex items-center justify-between gap-2 text-sm">
+          <span className="text-muted-foreground">{T.balance}</span>
+          <span className="font-semibold tabular-nums">{formatCOP(ticket.salePrice)}</span>
+        </p>
+      ) : null}
+
+      {status === null ? (
         <p className="text-muted-foreground mt-3 text-sm">
           {C.endedReason[ticket.endReason ?? ''] ?? C.ended}
         </p>
-      )}
+      ) : null}
     </li>
   )
 }

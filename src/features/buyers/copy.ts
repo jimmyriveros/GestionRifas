@@ -1,7 +1,5 @@
 import { formatCOP } from '@/lib/money'
 
-import type { RequestWhatsappIntent } from './request-payment'
-
 /**
  * Todos los textos del portal del comprador y de los carritos del catalogo
  * (D-263), juntos, como pide `UX_COPY_GUIDELINES` (Anexo B).
@@ -23,26 +21,14 @@ export function plural(count: number, one: string, many: string): string {
   return `${count.toLocaleString('es-CO')} ${count === 1 ? one : many}`
 }
 
-/**
- * La última frase del mensaje de WhatsApp de una solicitud (D-267). NINGUNA dice
- * que se pagó: copiar una cuenta o abrir el chat no es pagar, y lo que el
- * comprador quiera añadir lo escribe él (BR-W08, BR-Y23).
- */
-const WHATSAPP_CLOSING: Record<RequestWhatsappIntent, string> = {
-  payment: 'Te escribo por el pago.',
-  'how-to-pay': '¿Me confirmas cómo pagarte?',
-  confirm: '¿Me confirmas si siguen disponibles antes de pagarte?',
-  'follow-up': 'Quiero hacerte una consulta sobre ella.',
-}
-
 export const BUYER_COPY = {
   brand: 'Rifas',
 
   nav: {
+    buy: 'Comprar',
     tickets: 'Mis boletas',
-    requests: 'Mis solicitudes',
-    carts: 'Carritos',
     account: 'Mi cuenta',
+    sectionsLabel: 'Secciones de tu cuenta',
     logout: 'Cerrar sesión',
     internalPanel: 'Ir a mi panel de Rifas',
     greeting: (firstName: string) => `Hola, ${firstName}`,
@@ -51,7 +37,7 @@ export const BUYER_COPY = {
 
   login: {
     title: 'Ingresa a tu cuenta',
-    description: 'Con tu cuenta ves tus boletas y tus solicitudes a cualquier vendedor.',
+    description: 'Con tu cuenta ves tus boletas y tus compras con cualquier vendedor.',
     identifierLabel: 'Correo o celular',
     identifierPlaceholder: 'ana@correo.com o 300 123 4567',
     identifierHint: 'Si escribes el celular sin indicativo, entendemos que es de Colombia.',
@@ -76,7 +62,7 @@ export const BUYER_COPY = {
 
   register: {
     title: 'Crea tu cuenta',
-    description: 'Una sola cuenta para tus solicitudes y compras con cualquier vendedor.',
+    description: 'Una sola cuenta para tus compras con cualquier vendedor.',
     nameLabel: 'Nombres',
     namePlaceholder: 'Ejemplo: María González',
     emailLabel: 'Correo',
@@ -102,7 +88,7 @@ export const BUYER_COPY = {
       'Estos datos sirven para contactarte y para entrar a tu cuenta. No son una verificación de identidad.',
     doneTitle: 'Revisa tu correo',
     doneBody: (email: string) =>
-      `Te enviamos un enlace a ${email} para confirmar tu cuenta. Ábrelo para seguir con tu solicitud.`,
+      `Te enviamos un enlace a ${email} para confirmar tu cuenta. Ábrelo para seguir con tu compra.`,
     // La misma frase para todo el mundo: no dice si el correo ya tenía cuenta (BR-Y03).
     doneExisting:
       'Si ya tenías una cuenta con ese correo, no creamos otra: ingresa o recupera tu contraseña.',
@@ -192,7 +178,7 @@ export const BUYER_COPY = {
     cartBar: (count: number) => plural(count, 'boleta en tu carrito', 'boletas en tu carrito'),
     viewCart: 'Ver carrito',
     notReserved:
-      'Agregar al carrito no aparta ningún número. La reserva empieza cuando envías tu solicitud.',
+      'Agregar al carrito no aparta ningún número. La reserva empieza cuando continúas al pago.',
     unavailable: 'Esta boleta ya no está disponible.',
     addFailed: 'No pudimos agregar la boleta. Revisa la conexión e inténtalo de nuevo.',
   },
@@ -205,7 +191,7 @@ export const BUYER_COPY = {
     emptyDescription: 'Vuelve al catálogo y elige los números que te gusten.',
     emptyListTitle: 'No tienes carritos abiertos',
     emptyListDescription:
-      'Cuando agregues boletas desde el catálogo de un vendedor, aparecerán aquí. Lo que ya enviaste está en «Mis solicitudes».',
+      'Cuando agregues boletas desde el catálogo de un vendedor, aparecerán aquí. Tus compras están en «Mis boletas».',
     seller: 'Vendedor',
     raffle: 'Rifa',
     ticketsLabel: 'Boletas',
@@ -222,17 +208,17 @@ export const BUYER_COPY = {
         : `Quitamos ${plural(count, 'boleta', 'boletas')} no disponibles.`,
     backToCatalog: 'Volver al catálogo',
     catalogClosed:
-      'Este catálogo ya no recibe solicitudes. Escríbele al vendedor para saber si sigue vendiendo.',
-    send: 'Enviar solicitud',
-    sending: 'Enviando tu solicitud…',
+      'Este catálogo ya no recibe compras. Escríbele al vendedor para saber si sigue vendiendo.',
+    send: 'Continuar al pago',
+    sending: 'Reservando tus boletas…',
     reservationNotice: (minutes: number) =>
-      `Al enviarla, reservamos estas boletas por ${minutes} minutos para que el vendedor te confirme.`,
+      `Al continuar, reservamos estas boletas por ${minutes} minutos para que hagas el pago.`,
     localTitle: 'Lo que elegiste',
     unavailableTitle: 'Algunas boletas ya no están disponibles',
     unavailableBody:
-      'Alguien las pidió o el vendedor ya las vendió. Revisa tu carrito: quítalas y vuelve a enviar la solicitud. No cambiamos ningún número por otro.',
+      'Alguien las pidió o el vendedor ya las vendió. Revisa tu carrito: quítalas y continúa al pago otra vez. No cambiamos ningún número por otro.',
     blockNotice: (count: number) =>
-      `Se envían hasta ${count.toLocaleString('es-CO')} boletas por solicitud. Las demás siguen en tu carrito para la siguiente.`,
+      `Cada compra lleva hasta ${count.toLocaleString('es-CO')} boletas. Las demás siguen en tu carrito para la siguiente.`,
     syncing: 'Guardando en tu cuenta lo que elegiste…',
     synced: (count: number) => `Guardamos en tu cuenta ${plural(count, 'boleta', 'boletas')}.`,
     syncSkipped: (count: number) =>
@@ -248,12 +234,12 @@ export const BUYER_COPY = {
   anonymous: {
     subtitle: 'Revisa tus números antes de continuar.',
     steps: {
-      label: 'Pasos para enviar tu solicitud',
+      label: 'Pasos de tu compra',
       // Solo lo oye un lector de pantalla, delante de cada paso.
       number: (step: number, total: number) => `Paso ${step} de ${total}: `,
       cart: 'Carrito',
       account: 'Tu cuenta',
-      send: 'Enviar solicitud',
+      send: 'Pago',
     },
     raffleKicker: 'Rifa',
     sellerLine: (seller: string) => `Vendedor · ${seller}`,
@@ -267,13 +253,13 @@ export const BUYER_COPY = {
       `${plural(count, 'boleta', 'boletas')} × ${price}`,
     currency: 'COP',
     continueTitle: 'Continúa con tu cuenta',
-    continueBody: 'Para enviar tu solicitud, crea una cuenta o ingresa.',
+    continueBody: 'Para continuar al pago, crea una cuenta o ingresa.',
     createAndContinue: 'Crear cuenta y continuar',
     haveAccount: 'Ya tengo cuenta',
-    accountBenefit: 'Podrás ver tus boletas y seguir tus solicitudes.',
+    accountBenefit: 'Podrás ver tus boletas y seguir tus compras.',
     notReservedTitle: 'Aún no están reservadas',
     notReservedBody:
-      'La reserva empieza al enviar tu solicitud. Después de ingresar podrás revisarla y ver el plazo antes de enviarla.',
+      'La reserva empieza al continuar al pago. Después de ingresar verás el plazo antes de reservar.',
     savedHere: 'Tu selección está guardada en este navegador.',
     // Quitar se puede deshacer en el mismo sitio de la lista.
     removed: 'Quitaste la boleta',
@@ -292,64 +278,12 @@ export const BUYER_COPY = {
   },
 
   submitted: {
-    title: '¡Solicitud enviada!',
-    reference: 'Referencia',
-    body: (seller: string) => `${seller} ya puede verla.`,
-    reserved: 'Reservadas hasta las',
-    countdown: 'Tiempo de la reserva',
-    expired:
-      'La reserva terminó. Si el vendedor no te asignó las boletas, vuelven a estar disponibles.',
-    whatsapp: 'Avisarle por WhatsApp',
-    whatsappHint: 'La solicitud ya está guardada, aunque no envíes el mensaje.',
-    viewRequest: 'Ver mi solicitud',
     remaining: (count: number) => `Quedan ${plural(count, 'boleta', 'boletas')} en tu carrito.`,
     sendNext: 'Enviar las que quedan',
   },
 
   requests: {
-    openAria: (reference: string) => `Ver la solicitud ${reference}`,
     openTicketAria: (ticket: string) => `Ver la boleta ${ticket}`,
-    title: 'Mis solicitudes',
-    description: 'Lo que pediste a cada vendedor y cómo va.',
-    // Los dos grupos del filtro «Estado» (D-265). Pendientes: Nueva, Atendida en
-    // parte y Reserva vencida —el vendedor todavía puede asignarlas—; Finalizadas:
-    // Atendida —cada boleta, asignada o devuelta—. No dice que se compraron ni pagaron.
-    pendingFilter: 'Pendientes',
-    doneFilter: 'Finalizadas',
-    emptyTitle: 'Todavía no tienes solicitudes',
-    emptyDescription: 'Cuando envíes un carrito, la solicitud aparecerá aquí.',
-    emptyFilteredTitle: 'No hay solicitudes con estos filtros',
-    detailTitle: 'Detalle de la solicitud',
-    submittedAt: 'Enviada',
-    reservedUntil: 'Reservada hasta',
-    reservationEnded: 'La reserva terminó',
-    lines: 'Boletas de la solicitud',
-    contact: 'Escribirle al vendedor',
-    linesSummary: (assigned: number, pending: number, returned: number) =>
-      [
-        assigned > 0 ? plural(assigned, 'asignada', 'asignadas') : null,
-        pending > 0 ? plural(pending, 'pendiente', 'pendientes') : null,
-        returned > 0 ? plural(returned, 'no asignada', 'no asignadas') : null,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-    whatsappMessage: (input: {
-      sellerShortName: string
-      reference: string
-      raffleName: string
-      count: number
-      numbers: string[]
-      more: number
-      /** Cómo termina (D-267). Sin él, la frase de siempre. */
-      intent?: RequestWhatsappIntent
-    }) =>
-      [
-        `Hola, ${input.sellerShortName}. Te envié la solicitud ${input.reference} de «${input.raffleName}»`,
-        `con ${plural(input.count, 'boleta', 'boletas')}: ${input.numbers.join(', ')}${
-          input.more > 0 ? ` y ${input.more.toLocaleString('es-CO')} más` : ''
-        }.`,
-        WHATSAPP_CLOSING[input.intent ?? 'how-to-pay'],
-      ].join(' '),
   },
 
   // «Cómo pagar», en el detalle de una solicitud (D-267, BR-Y31, BR-Y32). Lo lee
@@ -357,17 +291,7 @@ export const BUYER_COPY = {
   // después. El pago se hace FUERA de Rifas y lo confirma el vendedor; copiar un
   // dato o abrir WhatsApp no registra nada, y ningún texto puede sugerirlo.
   payment: {
-    title: 'Cómo pagar',
-    confirmTitle: 'Confirma antes de pagar',
-    partialTitle: 'Parte de tu solicitud ya fue atendida',
-    doneTitle: 'Tu solicitud ya fue atendida',
-    sellerLabel: 'Vendedor',
-    referenceLabel: 'Referencia',
-    intro: 'Copia el dato de la cuenta que prefieras. El pago se hace por fuera de Rifas.',
     accountsLabel: (seller: string) => `Cuentas de ${seller}`,
-    sellerConfirms: (seller: string) => `${seller} confirmará cuando reciba el dinero.`,
-    // Solo cuando hay WhatsApp: enviar el comprobante tampoco registra nada (BR-Y23).
-    receiptHint: 'Si ya pagaste, puedes enviarle el comprobante por WhatsApp.',
     // Los datos de cada cuenta. «Celular», y no «Teléfono», porque es la palabra
     // del portal del comprador (BR-Y03); el vendedor lo escribe en «Teléfono».
     fields: {
@@ -395,27 +319,6 @@ export const BUYER_COPY = {
       other: 'Identificador copiado.',
     },
     copyFailed: 'No pudimos copiarlo. Selecciona el dato y cópialo a mano.',
-    noAccounts: (seller: string) =>
-      `${seller} todavía no tiene cuentas para recibir pagos en Rifas. Tu solicitud sigue guardada: escríbele para saber cómo pagarle.`,
-    accountsError: (seller: string) =>
-      `No pudimos cargar las cuentas de ${seller}. Tu solicitud sigue guardada: vuelve a intentarlo en unos segundos.`,
-    expired: (seller: string) => `Confirma la disponibilidad con ${seller} antes de pagar.`,
-    expiredWhy:
-      'La reserva terminó: las boletas que todavía no te ha asignado ya no están reservadas para ti.',
-    expiredAssigned: (count: number) =>
-      `Ya te asignó ${plural(count, 'boleta', 'boletas')}: en «Mis boletas» ves lo que llevas abonado y lo que falta.`,
-    closed: (seller: string) =>
-      `El catálogo de ${seller} ya no recibe solicitudes. Escríbele antes de pagar para confirmar tu solicitud.`,
-    partial: (seller: string) =>
-      `${seller} ya atendió parte de esta solicitud. Antes de pagar, revisa tus boletas y escríbele para confirmar cuánto falta.`,
-    // «Atendida» es el estado de la solicitud (BR-Y16), no que esté pagada.
-    done: (seller: string) =>
-      `${seller} ya atendió todas las boletas de esta solicitud. Atendida no quiere decir pagada: en «Mis boletas» ves lo que llevas abonado y lo que falta.`,
-    doneReturned: (seller: string) =>
-      `${seller} no te asignó ninguna boleta de esta solicitud, así que no tienes que pagar por ellas.`,
-    viewTickets: 'Ver mis boletas',
-    noWhatsapp: (seller: string) =>
-      `${seller} no tiene WhatsApp registrado en Rifas, así que no podemos abrir el chat desde aquí.`,
   },
 
   tickets: {
@@ -427,7 +330,7 @@ export const BUYER_COPY = {
     description: 'Tus boletas de todos los vendedores, con lo que llevas abonado.',
     emptyTitle: 'Todavía no tienes boletas',
     emptyDescription:
-      'Aparecen cuando un vendedor te asigna una boleta de tu solicitud, o cuando aceptas tus compras anteriores.',
+      'Aparecen cuando tu vendedor confirma tu compra, o cuando aceptas tus compras anteriores.',
     detailTitle: 'Detalle boleta',
     seller: 'Vendedor',
     raffle: 'Rifa',
@@ -488,6 +391,261 @@ export const BUYER_COPY = {
     accepted: 'Ya ves esas compras en «Mis boletas».',
     rejected: 'Rechazamos la propuesta. No verás esas compras.',
     note: 'Acepta solo si de verdad le compraste a este vendedor.',
+  },
+
+  // ---------------------------------------------------------------------------
+  // La experiencia unificada (D-272, BR-Y46..BR-Y58): «Mis boletas» como centro,
+  // la compra en proceso con su etapa, el pago y el abono posterior. Para el
+  // comprador, lo que envía ya no se llama «solicitud»: es una COMPRA en proceso
+  // (Anexo A). Los nombres de las seis etapas viven en `constants.ts`.
+  // ---------------------------------------------------------------------------
+  purchase: {
+    home: {
+      description: 'Consulta tus compras y el estado de tus boletas.',
+      confirmedMetric: 'Boletas confirmadas',
+      pendingMetric: 'Saldo pendiente',
+      inProcessTitle: 'Compras en proceso',
+      closedTitle: 'Compras cerradas hace poco',
+      confirmedTitle: 'Boletas confirmadas',
+      emptyTitle: 'Aún no tienes boletas',
+      emptyDescription: 'Elige tus números en el catálogo de tu vendedor para comenzar.',
+      emptyWithProcess: 'Cuando tu vendedor confirme la compra, tus boletas aparecerán aquí.',
+      findTickets: 'Buscar boletas',
+      filterToggle: 'Filtrar boletas',
+      sellerTickets: (count: number) => plural(count, 'boleta', 'boletas'),
+      purchaseOf: (raffle: string, date: string) => `${raffle} · Compra del ${date}`,
+    },
+    // La insignia de la tarjeta de una compra en proceso: qué le toca a quién.
+    cardHint: {
+      awaiting_payment: 'Falta tu pago',
+      reported: 'En revisión',
+      attention: 'Revisa tu pago',
+      expired: 'Cerrada',
+      cancelled: 'Cerrada',
+      confirmed: 'Lista',
+    },
+    cardSummary: (count: number, seller: string) =>
+      `${plural(count, 'boleta', 'boletas')} · ${seller}`,
+    openAria: (stage: string, seller: string) =>
+      `Ver la compra ${stage.toLowerCase()} con ${seller}`,
+    value: 'Valor de la compra',
+    phrase: {
+      awaiting_payment: (seller: string) => `Realiza el pago y envíale el comprobante a ${seller}.`,
+      reported: (seller: string) =>
+        `Indicaste que realizaste un pago. ${seller} tiene que verificarlo.`,
+      confirmed: 'Tus boletas ya están en «Mis boletas».',
+      attention: (seller: string) =>
+        `${seller} todavía no ha confirmado tu pago. Escríbele para revisarlo.`,
+      expired: 'La reserva terminó sin un pago y las boletas volvieron al catálogo.',
+      cancelledByBuyer: 'Cancelaste esta compra. Las boletas volvieron al catálogo.',
+      cancelledBySeller: (seller: string) =>
+        `${seller} no te asignó las boletas de esta compra, así que no tienes que pagar por ellas.`,
+    },
+    steps: {
+      label: 'Etapas de tu compra',
+      pay: 'Pago',
+      confirm: 'Confirmación',
+      tickets: 'Mis boletas',
+      done: 'Hecho',
+      current: 'Etapa actual',
+      upcoming: 'Pendiente',
+    },
+    help: {
+      toggle: '¿Cómo funciona mi compra?',
+      items: [
+        ['Pendiente de pago', 'Realiza el pago y envía el comprobante por WhatsApp.'],
+        ['Por confirmar', 'Tu vendedor verifica el dinero que recibió.'],
+        ['Compra confirmada', 'Tus boletas ya son tuyas; pueden tener saldo por pagar.'],
+      ] as const,
+      note: 'Rifas no recibe el dinero: le pagas directamente a tu vendedor.',
+    },
+    detail: {
+      back: 'Mis boletas',
+      seller: 'Tu vendedor',
+      total: 'Total',
+      pendingTotal: 'Total por pagar',
+      info: 'Información de la compra',
+      reference: 'Referencia',
+      started: 'Iniciada',
+      tickets: 'Boletas de la compra',
+      reservedUntil: 'Tus boletas están reservadas hasta las',
+      reservationEnded: 'La reserva terminó',
+      // La fecha ya termina en «a. m.» o «p. m.»: la frase no lleva otro punto.
+      reviewUntil: (date: string) =>
+        `Tus boletas siguen protegidas mientras se revisa tu pago: hasta el ${date}`,
+      reviewOverdue:
+        'El plazo de revisión terminó. Tus boletas siguen protegidas mientras se resuelve.',
+      // Con el catálogo cerrado no se promete la protección: si el vendedor dejó de
+      // vender, sus reservas se cerraron (BR-I26, V2-P-14).
+      reviewCatalogClosed: (seller: string) =>
+        `El catálogo de ${seller} ya no recibe compras. Escríbele para revisar tu pago.`,
+      partial: (assigned: number, pending: number) =>
+        `${plural(assigned, 'boleta ya es tuya', 'boletas ya son tuyas')}; ${plural(pending, 'sigue en proceso', 'siguen en proceso')}.`,
+      lineStatus: {
+        reserved: 'Reservada',
+        expired: 'Sin reserva',
+        assigned: 'Confirmada',
+        returned: 'No asignada',
+      },
+      paidAfterExpiry: (seller: string) =>
+        `¿Pagaste después de que venciera la reserva? Escríbele a ${seller}: si la boleta ya es de otra persona, no se puede recuperar.`,
+    },
+    actions: {
+      payInstructions: 'Ver instrucciones de pago',
+      cancel: 'Cancelar compra',
+      contact: (seller: string) => `Escribirle a ${seller}`,
+      viewTickets: 'Ver mis boletas',
+      findOthers: 'Buscar otras boletas',
+      retry: 'Volver a intentarlo',
+      retrying: 'Revisando disponibilidad…',
+      backToPurchase: 'Volver a la compra',
+    },
+    cancel: {
+      title: 'Cancelar compra',
+      description: (count: number) =>
+        count === 1
+          ? 'Tu boleta volverá al catálogo y otra persona podrá comprarla. No se puede deshacer.'
+          : `Tus ${count.toLocaleString('es-CO')} boletas volverán al catálogo y otra persona podrá comprarlas. No se puede deshacer.`,
+      confirm: 'Cancelar compra',
+      keep: 'Conservar compra',
+      pending: 'Cancelando…',
+      done: 'Cancelaste la compra. Las boletas volvieron al catálogo.',
+      outcome: {
+        already_cancelled: 'Esta compra ya estaba cancelada.',
+        declared:
+          'Ya indicaste que pagaste esta compra, así que no se puede cancelar desde aquí. Escríbele a tu vendedor.',
+        has_assigned:
+          'Tu vendedor ya te asignó boletas de esta compra. Escríbele para revisar lo que falta.',
+        expired: 'La reserva de esta compra ya terminó: no queda nada por cancelar.',
+        closed: 'Esta compra ya está cerrada.',
+        not_found: 'No encontramos esta compra.',
+      } as Record<string, string>,
+    },
+    retry: {
+      notFound: 'No encontramos esta compra.',
+      catalogClosed:
+        'El catálogo de este vendedor ya no recibe compras. Escríbele para saber si sigue vendiendo.',
+      nothing: 'Esta compra no tiene boletas para volver a elegir.',
+      noneAvailable:
+        'Estas boletas ya no están disponibles. Busca otras en el catálogo: no cambiamos ningún número por otro.',
+      done: (added: number, unavailable: number) =>
+        unavailable === 0
+          ? `Pusimos ${plural(added, 'boleta', 'boletas')} en tu carrito. Revísalas y continúa al pago.`
+          : `Pusimos ${plural(added, 'boleta', 'boletas')} en tu carrito; ${plural(unavailable, 'ya no estaba disponible', 'ya no estaban disponibles')}.`,
+    },
+    checkout: {
+      title: 'Realiza tu pago',
+      description: (seller: string) => `Transfiere a una de las cuentas de ${seller}.`,
+      totalLabel: 'Total de la compra',
+      summary: (count: number, seller: string) =>
+        `${plural(count, 'boleta', 'boletas')} · ${seller}`,
+      ticketsToggle: 'Ver boletas de la compra',
+      moreTickets: (count: number) => `y ${count.toLocaleString('es-CO')} más`,
+      accountsTitle: '¿A dónde transfiero?',
+      notice: (seller: string) =>
+        `Rifas no recibe el dinero. ${seller} verifica el pago y registra lo que recibió.`,
+      justStarted: 'Tu compra quedó guardada y tus boletas están reservadas.',
+      paidTitle: '¿Ya realizaste el pago?',
+      paidHint: 'Abre WhatsApp, adjunta el comprobante y envía el mensaje.',
+      sendReceipt: 'Enviar comprobante por WhatsApp',
+      resendReceipt: 'Abrir WhatsApp otra vez',
+      receiptNote: 'Abrir WhatsApp no envía nada por ti ni registra tu pago.',
+      question: 'Tengo una pregunta',
+      later: 'Continuar más tarde',
+      declared: (seller: string) =>
+        `Ya indicaste que pagaste. ${seller} tiene que verificarlo; tu saldo cambia cuando lo registre.`,
+      noAccountsTitle: 'Este vendedor no tiene cuentas en Rifas',
+      noAccounts: (seller: string) =>
+        `Escríbele a ${seller} para saber cómo pagarle. No transfieras a una cuenta que no te confirme.`,
+      accountsError: (seller: string) =>
+        `No pudimos cargar las cuentas de ${seller}. Tu compra sigue guardada: vuelve a intentarlo en unos segundos.`,
+      closedCatalog: (seller: string) =>
+        `El catálogo de ${seller} ya no recibe compras. Escríbele antes de pagar.`,
+      noWhatsapp: (seller: string) =>
+        `${seller} no tiene WhatsApp registrado en Rifas, así que no podemos abrir el chat desde aquí.`,
+      notPayable: 'Esta compra ya no espera un pago.',
+      outcome: {
+        expired:
+          'La reserva de esta compra ya terminó, así que tu aviso no quedó registrado. Escríbele a tu vendedor antes de transferir.',
+        limit:
+          'Ya tienes varias compras en revisión con este vendedor. Espera a que confirme alguna o escríbele.',
+        closed: 'Esta compra ya está cerrada.',
+        not_found: 'No encontramos esta compra.',
+      } as Record<string, string>,
+    },
+    // Los mensajes de WhatsApp. El del comprobante lo envía el comprador, y dice
+    // lo que él declara; el valor es el de la compra, nunca «pagué tanto»: la
+    // aplicación no sabe cuánto transfirió (BR-Y53).
+    whatsapp: {
+      receipt: (input: {
+        sellerShortName: string
+        raffleName: string
+        numbers: string[]
+        more: number
+        value: string
+        reference: string
+      }) =>
+        [
+          `Hola, ${input.sellerShortName}. Realicé un pago para mi compra de boletas.`,
+          '',
+          `Rifa: ${input.raffleName}`,
+          `Boletas: ${input.numbers.join(', ')}${input.more > 0 ? ` y ${input.more.toLocaleString('es-CO')} más` : ''}`,
+          `Valor de la compra: ${input.value}`,
+          `Referencia: ${input.reference}`,
+          '',
+          'Adjunto el comprobante para que puedas verificar el pago. ¡Gracias!',
+        ].join('\n'),
+      question: (input: { sellerShortName: string; raffleName: string; reference: string }) =>
+        `Hola, ${input.sellerShortName}. Tengo una pregunta sobre mi compra ${input.reference} de la rifa ${input.raffleName}.`,
+      installment: (input: {
+        sellerShortName: string
+        raffleName: string
+        ticket: string
+        pending: string
+      }) =>
+        `Hola, ${input.sellerShortName}. Realicé un abono para mi boleta ${input.ticket} de la rifa ${input.raffleName}. Saldo antes del abono: ${input.pending}. Adjunto el comprobante para que puedas verificarlo.`,
+    },
+    installment: {
+      title: 'Realizar un abono',
+      description: (seller: string) => `Transfiere a una de las cuentas de ${seller}.`,
+      balanceLabel: 'Saldo de tu boleta',
+      action: 'Realizar un abono',
+      back: 'Volver a la boleta',
+      declared: (seller: string) =>
+        `Indicaste un abono de esta boleta. Tu saldo cambia cuando ${seller} lo registre.`,
+      paid: 'Esta boleta ya está pagada.',
+      outcome: {
+        paid: 'Esta boleta ya está pagada.',
+        limit:
+          'Ya tienes varios abonos en revisión con este vendedor. Espera a que registre alguno o escríbele.',
+        not_found: 'No encontramos esta boleta.',
+      } as Record<string, string>,
+    },
+    ticket: {
+      value: 'Valor',
+      paid: 'Abonado',
+      missing: 'Falta',
+      balance: 'Saldo pendiente',
+      toPay: 'Te falta por pagar',
+      progressLabel: (percentage: number) => `${percentage} % abonado`,
+      paymentState: 'Estado del pago',
+      history: 'Abonos de esta boleta',
+    },
+    buy: {
+      title: 'Comprar',
+      description: 'Cada catálogo es de un vendedor. Elige tus números y continúa al pago.',
+      cartsTitle: 'Tu carrito',
+      cartsHint: 'Elegir boletas no las reserva: la reserva empieza al continuar al pago.',
+      catalogsTitle: 'Catálogos de tus vendedores',
+      openCatalog: 'Ver catálogo',
+      continueCart: 'Revisar y continuar',
+      emptyTitle: 'Todavía no tienes un catálogo para comprar',
+      emptyDescription:
+        'Pídele a tu vendedor el enlace de su catálogo. Cuando compres, aparecerá aquí para volver cuando quieras.',
+    },
+    loading: 'Cargando tus boletas…',
+    errorTitle: 'No pudimos cargar esta pantalla',
+    errorDescription: 'Suele ser algo pasajero. Vuelve a intentarlo en unos segundos.',
   },
 
   legal: {

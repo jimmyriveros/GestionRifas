@@ -261,15 +261,19 @@ test('sin cuenta: elige dos boletas, crea su cuenta, confirma el correo y envía
   await page.waitForURL(/\/comprador\/carritos\/[0-9a-f-]{36}/, { timeout: 30_000 })
   await expect(page.getByText(etiqueta(BOLETAS[1]), { exact: true })).toBeVisible()
   await expect(
-    page.getByText('Al enviarla, reservamos estas boletas por 15 minutos', { exact: false }),
+    page.getByText('Al continuar, reservamos estas boletas por 15 minutos', { exact: false }),
   ).toBeVisible()
 
-  await page.getByRole('button', { name: 'Enviar solicitud' }).tap()
-  await page.waitForURL(/\/comprador\/solicitudes\/[0-9a-f-]{36}/)
-  await expect(page.getByText('¡Solicitud enviada!')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Avisarle por WhatsApp' })).toBeVisible()
+  // D-272: continuar al pago inicia la compra —reserva todo o nada— y lleva a pagar.
+  await page.getByRole('button', { name: 'Continuar al pago' }).tap()
+  await page.waitForURL(/\/comprador\/solicitudes\/[0-9a-f-]{36}\/pago/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Realiza tu pago' })).toBeVisible()
+  await expect(
+    page.getByText('Tu compra quedó guardada y tus boletas están reservadas.'),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Tengo una pregunta' })).toBeVisible()
   expect(await desborde(page)).toBeLessThanOrEqual(0)
-  requestId = new URL(page.url()).pathname.split('/').pop()!
+  requestId = new URL(page.url()).pathname.split('/').at(-2)!
 
   // Reservadas: el catálogo ya no las publica (BR-Y12).
   await page.goto(`/catalogo/${SLUG}?q=${DIARIO}`)

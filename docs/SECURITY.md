@@ -1,6 +1,6 @@
 # SEGURIDAD
 
-- **Versión:** 2.48 · **Estado:** implementado · **Actualizado:** 2026-11-23, al final (**§4.32 nueva**: compartir la boleta promocional —el enlace al portal no concede acceso, el ingreso conserva la consulta y `seller_client_portal_status` solo para el vendedor del cliente—, D-269, `0090`, **solo en local**). Antes, ese mismo día, más tarde (**§4.31 y §5.3.b nuevas**: la boleta promocional —capacidad `raffles.promo.manage`, tres tablas solo por funciones, imágenes re-codificadas, afiche real solo del vendedor del cliente y dos rutas con caché privada—, D-268, `0089`, **solo en local**). Antes, ese mismo día (§4.30: «Cómo pagar» lee las cuentas
+- **Versión:** 2.49 · **Estado:** implementado · **Actualizado:** 2026-11-29 (**§4.33 nueva**: declarar, cancelar y abonar desde el portal del comprador, D-272, `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.32 nueva**: compartir la boleta promocional —el enlace al portal no concede acceso, el ingreso conserva la consulta y `seller_client_portal_status` solo para el vendedor del cliente—, D-269, `0090`, **solo en local**). Antes, ese mismo día, más tarde (**§4.31 y §5.3.b nuevas**: la boleta promocional —capacidad `raffles.promo.manage`, tres tablas solo por funciones, imágenes re-codificadas, afiche real solo del vendedor del cliente y dos rutas con caché privada—, D-268, `0089`, **solo en local**). Antes, ese mismo día (§4.30: «Cómo pagar» lee las cuentas
   del vendedor por la solicitud del comprador, sin abrir la tabla y sin la etiqueta privada, D-267, `0088`, **solo en
   local**). Antes, 2026-11-05 (§4.30: el correo de otra persona y un
   correo, una cuenta de comprador, D-265, **solo en local**). Antes, 2026-10-26 (**§4.30 nueva**: el **portal del
@@ -1715,6 +1715,23 @@ pasa por funciones que la autorizan dentro; las tablas no tienen ni una polític
 | Una imagen privada detrás de un enlace público | No existe: el PNG se compone al pedirlo, con la sesión del vendedor, y solo vive en su navegador (`blob:`); la ruta sigue respondiendo 403 al personal y 404 a otro vendedor |
 | Repetir la venta o el cobro al reintentar | Preparar, reintentar la imagen, copiar y compartir no llaman a la operación; la confirmación mantiene su `operationId`, un cerrojo en el navegador impide el doble envío y la base devuelve `already_processed` (la E2E cuenta operaciones, ventas, pagos y bitácora: una vez) |
 | Que un mensaje diga algo falso | No promete un portal sin vínculo vivo (BR-Y42) ni dice «enviado», «entregado», «pagado» o «paz y salvo»; una prueba unitaria barre esos textos |
+
+### 4.33 La compra del comprador: declarar, cancelar y abonar (`0091`; BR-Y46..BR-Y58; D-272; **solo en local y detrás del portal del comprador**)
+
+| Amenaza | Cómo se cierra |
+|---|---|
+| Declarar un pago para quedarse con boletas sin plazo | Solo protege la **primera** declaración válida, con la reserva de cada boleta todavía vigente; hasta **3** compras en revisión por comprador y vendedor, **10** en proceso y **20** vencidas en 24 horas (BR-Y52). El plazo de revisión no se reinicia al volver a abrir WhatsApp. Sin tope entre vendedores (I-224) |
+| Recuperar una boleta con una transferencia tardía | Con la reserva vencida `buyer_declare_payment` responde `expired` y no protege nada; nada reasigna una boleta que ya tiene otra persona |
+| Que declarar parezca un pago | La declaración vive en `buyer_payment_reports`, no en `payments`: no cambia saldos ni estados de pago, y los textos dicen «indicaste» y «tiene que verificarlo». No hay botón de «Pagado» ni carga de comprobantes |
+| Cancelar, declarar, vencer y confirmar a la vez | Las cuatro toman el mismo cerrojo de la solicitud (`for update`) y deciden con el estado real; la interfaz no decide nada. `purchase-v2.test.ts` las cruza |
+| Declarar, cancelar o leer la compra de otra persona | Todas pasan por `require_buyer()` y filtran por `buyer_account_id`; lo ajeno responde `not_found` o cero filas, **igual** que lo inexistente. Las pantallas responden «Página no encontrada» |
+| Leer las cuentas de un vendedor sin tener nada que pagarle | `buyer_payable_accounts` exige una compra propia abierta o una boleta propia con saldo, y el catálogo abierto; nunca la etiqueta privada ni el identificador de la cuenta |
+| Avisos que digan de más en una pantalla bloqueada | Los tres avisos de teléfono nuevos no llevan nombres, importes ni números de boleta (BR-V05) |
+| Llenar al vendedor de avisos | Índices únicos: un aviso por declaración, uno por plazo vencido y uno por cancelación; `reopened_count` cuenta las repeticiones sin avisar otra vez |
+| Una Server Action sin guarda | `authorizeBuyerAction` es la primera línea de las cuatro de `purchase-actions.ts`, y Zod valida los identificadores. El plazo de revisión lo guarda `saveReservationSettings`, con `authorizeCapability('raffles.holds.manage')` |
+| Cambiar el plazo de revisión sin ser el Dueño | La RPC comprueba la capacidad en la base y deja el cambio en la bitácora; un administrador lo lee y no tiene botón |
+| Privilegios de más | Las funciones internas —límites, etapa, disparadores— no tienen `EXECUTE` para nadie; las del comprador, solo `authenticated`; el cron, solo `service_role`. La tabla nueva tiene RLS forzada sin políticas |
+| Liberar boletas de un pago real | Nada las libera solo (BR-Y49). El guion de recuperación se niega si queda un pago declarado sin atender |
 
 ## 5. Protección de Server Actions y Route Handlers
 

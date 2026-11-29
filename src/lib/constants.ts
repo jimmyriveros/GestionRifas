@@ -402,6 +402,43 @@ export const BUYER_REQUEST_STATE_TONES: Record<BuyerRequestState, StatusTone> = 
   done: 'success',
 }
 
+/**
+ * La ETAPA VISIBLE de una compra del catálogo (D-272, BR-Y46): lo que lee el
+ * comprador en «Mis boletas» y, desde P02, el vendedor en «Ventas pendientes».
+ * Se deriva en la base (`buyer_request_stage`, 0091) y nadie la elige. Los
+ * cuatro estados de arriba siguen siendo los de «Carritos» hasta P02.
+ *
+ * Son tres cosas distintas: dónde está la boleta (inventario), en qué va la
+ * compra (esta etapa) y cuánto dinero verificó el vendedor (el estado de pago).
+ */
+export const PURCHASE_STAGE_VALUES = [
+  'awaiting_payment',
+  'reported',
+  'confirmed',
+  'attention',
+  'expired',
+  'cancelled',
+] as const
+export type PurchaseStage = (typeof PURCHASE_STAGE_VALUES)[number]
+
+export const PURCHASE_STAGE_LABELS: Record<PurchaseStage, string> = {
+  awaiting_payment: 'Pendiente de pago',
+  reported: 'Por confirmar',
+  confirmed: 'Compra confirmada',
+  attention: 'Requiere atención',
+  expired: 'Vencida',
+  cancelled: 'Cancelada',
+}
+
+export const PURCHASE_STAGE_TONES: Record<PurchaseStage, StatusTone> = {
+  awaiting_payment: 'warning',
+  reported: 'info',
+  confirmed: 'success',
+  attention: 'warning',
+  expired: 'error',
+  cancelled: 'error',
+}
+
 export const BUYER_LINE_STATUS_LABELS: Record<BuyerLineStatus, string> = {
   reserved: 'Reservada',
   expired: 'Reserva vencida',

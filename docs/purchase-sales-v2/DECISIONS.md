@@ -58,6 +58,12 @@ Las cinco decisiones que bloqueaban P01. **Son reglas aprobadas**; su redacción
 | V2-D-17 | En P01 el comprador ve cerradas —Vencida o Cancelada— las compras de los últimos 7 días | Necesita saber qué pasó y poder volver a intentarlo; el vendedor las verá 24 horas (decisión del dueño, P02) | No mostrarlas: una compra que desaparece sin explicación |
 | V2-D-18 | Las cuentas para un abono posterior se enseñan con la misma regla de «Cómo pagar»: catálogo abierto | V2-P-11 sigue sin resolver; se elige lo que menos abre | Enseñarlas siempre que el vendedor esté activo |
 | V2-D-12 | «Mi cuenta» sigue en la cabecera del comprador aunque el prototipo no la dibuje | Es funcionalidad existente (perfil, contraseña, autorización comercial) | Quitarla por fidelidad al prototipo |
+| V2-D-19 | «Enviar comprobante por WhatsApp» es un enlace real que **además** declara: no espera la respuesta del servidor para abrir WhatsApp | En el teléfono, abrir una ventana después de una espera lo bloquea el navegador (R-21). La declaración es idempotente y la pantalla se actualiza al volver | Un botón que primero guarda y después abre |
+| V2-D-20 | El plazo de revisión se escribe **en horas** en el diálogo de la reserva de la rifa, y se guarda con una orden aparte de la reserva | Es como lo dijo el dueño («24 horas»); el diálogo ya existe y lo usa quien tiene que usarlo | Un diálogo propio; guardar en minutos |
+| V2-D-21 | Los textos de la compra no copian los del prototipo donde la guía manda otra cosa: nombre del vendedor, «Falta tu pago», «Escribirle a {nombre}», «todavía no ha confirmado tu pago» | D04 aprobó el glosario, no cada frase; §35.2.4 de `CLAUDE.md` | Copiar «tu vendedora» y «No se encontró el pago» |
+| V2-D-22 | Composición de tablet y PC: dos columnas desde 768 px en pago, abono, compra y detalle de boleta; contenido centrado a 1152 px | Es lo que mide el prototipo de tablet y PC; el ancho máximo evita líneas de 1500 px a 1600 | Dos columnas solo desde 1024 (así estaba hasta la comparación) |
+| V2-D-23 | Las etiquetas del vendedor para las seis etapas no entran en `constants.ts` hasta P02 | Son una propuesta (`ARCHITECTURE.md` §4.2): una constante sin pantalla se lee como aprobada | Dejarlas preparadas |
+| V2-D-24 | El rendimiento de P01 se mide en modo desarrollo, antes y después, con las mismas pantallas y datos | Sirve para comparar; la medición con compilación de producción contra Supabase local queda para P04 | No medir hasta P04 |
 
 ## 2. Decisiones pendientes del dueño (`V2-P`)
 
@@ -75,9 +81,10 @@ Las cinco decisiones que bloqueaban P01. **Son reglas aprobadas**; su redacción
 | ~~V2-P-08~~ | **Resuelta por el dueño el 2026-11-29**: §0.b | — | — | — |
 | V2-P-09 | ¿El comprador recibe push, o solo bandeja dentro del portal? | Alcance y privacidad en pantalla bloqueada; en iPhone exige instalar la aplicación | Bandeja interna siempre; push opcional, pedido en contexto, con texto genérico (BR-V05) | P03 |
 | V2-P-10 | `designs/` no está en Git | Son tus archivos | Versionarlos (son la referencia visual de V2); mientras tanto no se tocan | — |
-| V2-P-11 | ¿Se enseñan las cuentas para un abono posterior con el catálogo cerrado? | Hoy «Cómo pagar» se apaga con el catálogo cerrado | Sí, mientras el vendedor esté activo y la rifa activa: la boleta ya es suya y debe poder pagarla | P01 |
+| V2-P-11 | ¿Se enseñan las cuentas para un abono posterior con el catálogo cerrado? | Hoy «Cómo pagar» se apaga con el catálogo cerrado | Sí, mientras el vendedor esté activo y la rifa activa: la boleta ya es suya y debe poder pagarla | P01 eligió lo que menos abre (V2-D-18): con el catálogo cerrado no se enseñan. **Sigue pendiente** |
 | V2-P-13 | Escalamiento de una compra en «Requiere atención»: si el vendedor no la resuelve, ¿quién y cuándo? | El dueño pidió documentarlo como pendiente y no liberar nada solo | Recordatorio único al vencer el plazo (hecho); un segundo aviso y la visibilidad para el vendedor a cargo —sin datos del cliente— quedan por decidir | P02 / P03 |
-| V2-P-12 | ¿Tope de compras en proceso por comprador? | Regla comercial; hoy no hay ninguno (R-01) | Tope configurable por rifa de boletas reservadas a la vez por comprador y vendedor | P01 |
+| V2-P-12 | ¿Tope de compras en proceso por comprador? | Regla comercial; hoy no hay ninguno (R-01) | Tope configurable por rifa de boletas reservadas a la vez por comprador y vendedor | P01 puso límites fijos por comprador y vendedor (V2-D-16, BR-Y52). **Sigue pendiente** si deben ser configurables por rifa, y un tope de boletas |
+| V2-P-14 | Compras en proceso de un vendedor que se **desactiva**: ¿quién las resuelve y qué ve el comprador? | Al desactivarlo se cierran sus reservas, también la de un pago declarado (BR-I26); la compra queda «Por confirmar» y luego «Requiere atención», sin nadie que pueda confirmarla. Puede haber dinero real | Que pase a su vendedor a cargo o al dueño para resolverla —sin datos del cliente para el personal—, y que el comprador lea a quién escribirle | P02 |
 
 ## 3. Discrepancias entre fuentes
 
@@ -96,8 +103,8 @@ Las cinco decisiones que bloqueaban P01. **Son reglas aprobadas**; su redacción
 
 | Id | Riesgo | Origen | Impacto | Tratamiento |
 |---|---|---|---|---|
-| R-01 | Una cuenta confirmada puede reservar todo un catálogo cada 15 minutos; no hay tope | Existente | Bloqueo del inventario de un vendedor | V2-P-12; registrado como I-224 |
-| R-02 | Con pago declarado y vencimiento perezoso, la boleta vuelve al catálogo y otro la compra | V2 | Dinero real por una boleta perdida | V2-P-01 |
+| R-01 | Una cuenta confirmada puede reservar todo un catálogo cada 15 minutos; no hay tope | Existente | Bloqueo del inventario de un vendedor | V2-P-12; I-224. **P01:** acotado por comprador y vendedor (BR-Y52); sin tope entre vendedores |
+| R-02 | Con pago declarado y vencimiento perezoso, la boleta vuelve al catálogo y otro la compra | V2 | Dinero real por una boleta perdida | **Tratado en P01** (D01, BR-Y47 a BR-Y49): el pago declarado protege las boletas y nada se libera solo |
 | R-03 | El comprador no puede recibir avisos (FK a perfil y membresía) | Existente | Sin «compra confirmada» ni «abono registrado» | V2-D-05, P03 |
 | R-04 | `create_payment` no tiene protección de reintento; el formulario solo desactiva el botón | Existente | Abono duplicado ante doble envío | P02 (S7) |
 | R-05 | `team.sale` se emite una vez por boleta | Existente | 100 avisos por operación | P03 |
@@ -105,16 +112,16 @@ Las cinco decisiones que bloqueaban P01. **Son reglas aprobadas**; su redacción
 | R-07 | `buyer_request_lines.received_amount` es una foto: no cambia al corregir el abono | Existente | «Asignada con $X» desfasado | P02: leer lo abonado en vivo |
 | R-08 | Tras una respuesta perdida, cambiar método, fecha o nota y reconfirmar da «ya se registró con otros datos» | Existente | Error confuso | P02: clave nueva ante cualquier cambio |
 | R-09 | Las acciones en lote solo cubren la página visible (50) | Existente | «Marcar todas» no sería todas | P02 |
-| R-10 | Las pruebas de navegador navegan por «Mis solicitudes» y «Carritos» | V2 | Hay que reescribirlas, no solo ajustarlas | Presupuestado en P01 y P02 |
-| R-11 | Enlaces ya enviados por WhatsApp y avisos ya entregados | V2 | Enlaces rotos | Rutas y parámetros conservados (C2, V2-D-03) |
-| R-12 | El portal no tiene `loading.tsx` ni `error.tsx`; una lectura fallida tumba la pantalla | Existente | Más fuentes en una pantalla = más frágil | C17 |
+| R-10 | Las pruebas de navegador navegan por «Mis solicitudes» y «Carritos» | V2 | Hay que reescribirlas, no solo ajustarlas | Presupuestado en P01 y P02. **P01:** las suites del comprador se reescribieron (`compra-v2*.spec.ts`) y las demás se ajustaron |
+| R-11 | Enlaces ya enviados por WhatsApp y avisos ya entregados | V2 | Enlaces rotos | Rutas y parámetros conservados (C2, V2-D-03). **P01:** comprobado en el navegador para las del comprador |
+| R-12 | El portal no tiene `loading.tsx` ni `error.tsx`; una lectura fallida tumba la pantalla | Existente | Más fuentes en una pantalla = más frágil | C17. **Tratado en P01:** `loading.tsx` y `error.tsx` propios; las cuentas fallan sin tumbar la pantalla. Efecto lateral: I-226 (9) |
 | R-13 | El celular no está verificado (BR-Y02) | Existente | Unir por teléfono asignaría compras a quien no es | Nunca se une solo |
 | R-14 | Reiniciar la base local borraría los datos de revisión | Operativo | Pérdida de trabajo del dueño | V2-P-08 |
 | R-15 | Push web en iPhone exige la aplicación instalada | Plataforma | El comprador puede no recibir nada | Bandeja interna como canal base (V2-P-09) |
 | R-16 | El disparador de la reserva dice «Atiéndela en «Carritos»» | Existente | Texto viejo tras renombrar | Migración en P02 |
 | R-17 | La fecha de pago no se valida en la base | Existente | Fechas futuras por la API | P02 |
 | R-18 | `designs/` sin seguimiento en Git | Operativo | Se pierde la referencia visual | V2-P-10 |
-| R-19 | Desactivar a un vendedor cierra sus reservas públicas (`seller_inactive`) sin avisar al comprador | Existente | Compra en proceso que se queda sin explicación | Estado «Requiere atención» o «Cancelada» con motivo, P01 |
+| R-19 | Desactivar a un vendedor cierra sus reservas públicas (`seller_inactive`) sin avisar al comprador | Existente | Compra en proceso que se queda sin explicación | **P01 lo deja a la vista sin resolverlo:** la compra no se pierde ni cambia de etapa, y la pantalla dice que el catálogo ya no recibe compras (PV-27). La decisión es V2-P-14 |
 | R-20 | I-219 sigue abierta: textos legales en borrador, reserva sin validar, portal apagado en producción | Existente | V2 no puede publicarse aunque esté terminada | Fuera de V2; se recuerda en P04 |
-| R-21 | Abrir WhatsApp después de una acción de servidor puede bloquearse como ventana emergente en el teléfono | V2 | El botón principal «no hace nada» | P01: enlace real + registro que no bloquea la navegación; probar en teléfono |
+| R-21 | Abrir WhatsApp después de una acción de servidor puede bloquearse como ventana emergente en el teléfono | V2 | El botón principal «no hace nada» | **Tratado en P01** (V2-D-19): enlace real + registro que no bloquea. Falta probarlo en un teléfono físico |
 | R-22 | El comentario de cabecera de `payments/allocation.ts` describe un reparto por igual que la función no hace | Existente | Lleva a error al reutilizar | Corregir al tocar el archivo (P02) |

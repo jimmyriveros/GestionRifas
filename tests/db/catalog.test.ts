@@ -393,6 +393,25 @@ describe('funciones privilegiadas', () => {
       // 0090 (D-269): si un cliente propio tiene cuenta de comprador vinculada,
       // para no prometer un portal que no existe. Solo el estado del vínculo.
       'seller_client_portal_status',
+      // 0091 (D-272): la compra del comprador. Las nueve `buyer_*` piden su
+      // sesion dentro —`require_buyer`— y no hacen nada con el portal apagado;
+      // las dos del plazo de revision son del personal —`has_org_role` con
+      // dueño o administrador—, y cambiar pide ademas la capacidad
+      // `raffles.holds.manage`.
+      // `buyer_request_stage`, `process_due_payment_reviews` y las constantes
+      // NO estan aqui (I-078): la etapa se lee dentro de las lecturas y el
+      // motor lo llama el cron.
+      'buyer_cancel_request',
+      'buyer_catalogs',
+      'buyer_declare_installment',
+      'buyer_declare_payment',
+      'buyer_payable_accounts',
+      'buyer_purchase_progress',
+      'buyer_purchase_report',
+      'buyer_purchases_in_process',
+      'buyer_tickets_summary',
+      'raffle_payment_review_minutes_for',
+      'set_raffle_payment_review_minutes',
       'extend_ticket_hold',
       'raffle_hold_settings_for',
       'return_ticket_hold',

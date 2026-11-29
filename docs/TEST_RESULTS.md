@@ -20078,3 +20078,96 @@ P00 (`90e0b6e`, solo documentación).
 entera al cerrar P01, como regresión. Los tiempos de respuesta de referencia se toman al abrir P01.
 
 **Lo que no se comprobó:** producción; ningún dispositivo físico.
+
+---
+
+## P01 de Purchase & Sales Experience V2 — la experiencia unificada del comprador (2026-11-29, D-272, `0091`, solo en local)
+
+Encargo del dueño, autorizado al cerrar P00. **Sin push, sin despliegue, sin tocar la base habitual ni producción.**
+Todo corrió contra **la pila de QA** (`RifasQA`, D-271), con la habitual detenida y su volumen conservado. Rama
+`feature/portal-comprador`, sobre `c07e66a`.
+
+### a. Corrección a la línea base de P00
+
+`qa:reset` copia las migraciones **del árbol de trabajo**. La línea base de `test:db` de P00 (71 archivos, 1.745 + 1)
+corrió con 90 migraciones; pero cuando se tomaron la **E2E de referencia (233/234)** y los **tiempos «antes»**, el
+archivo de la `0091` ya existía y se aplicó. Esas dos referencias son, por tanto, **código anterior a P01 sobre la
+base ya migrada**: sirven —además— como prueba de que el código viejo funciona con la base nueva, pero no son «antes
+de la `0091`». Queda escrito en `purchase-sales-v2/HANDOFF.md` §2.
+
+### b. Verificación final, sobre `qa:reset` recién hecho
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npm run qa:reset` | ✅ Cuatro veces: antes de la E2E completa, antes de las repeticiones y antes de cada pasada de `test:db` | — |
+| `npx playwright test` (completa: 1.134 pruebas, 1 worker, 1,1 h), sobre `qa:reset` y con el código final | ⚠️ **1.129/1.134** | Cinco fallos, **ninguno en una pantalla que P01 tocó**; cada uno se repitió y se clasificó en las filas siguientes |
+| Las suites nuevas, dentro de esa pasada | ✅ `compra-v2` **15/15**, `compra-v2-movil` **4/4**, `plazo-revision-pago` **2/2**; las ajustadas del comprador, en verde | — |
+| `ventas-por-fecha.spec.ts`, sola, sobre `qa:reset` | ✅ **18/18** | En la completa cayó `:163`, «esperado < 26», **recibido 55**: **I-090**, depende de las ventas de hoy que la suite acumula. Las suites nuevas de P01 venden boletas y suman a esa cifra; el 2026-09-16 ya daba 54 |
+| `premios-ganados.spec.ts:443` `--repeat-each` | Con el servidor de la completa (horas encendido): **1/3**. Con el servidor recién arrancado: ✅ **4/4** | **I-148**, la misma firma de siempre: tras «Atrás» la dirección conserva `dateFrom=` |
+| `panel-vendedor-movil.spec.ts:55` `--repeat-each=5` | ✅ **5/5** | En la completa leyó «Loterías» antes que «Comparte tu catálogo»: la firma de **I-222**, en la prueba gemela (`:55`, la que compara el orden visual con el del documento) |
+| `back-navigation.spec.ts:127` `--repeat-each`, con P01 | Servidor de la completa: falla **1/3** y **1/6**. Servidor recién arrancado y base limpia: falla **2/8** y **2/8** | **Clic perdido:** la traza del fallo no registra **ninguna petición** al detalle después del clic, que cae 110 ms después de conectar el servidor de desarrollo. El archivo entero, una vez, pasó 9/9 |
+| La misma, con **`c07e66a`** —el commit anterior a P01— en una copia aparte con su `npm ci`, servidor recién arrancado, misma base | Falla **6/16** (y `:25` y `:127` en la primera pasada del archivo, en frío: I-075) | **Anterior a P01** y con una tasa igual o peor: 6/16 antes, 4/16 después. Queda como **I-227**. La copia se retiró al terminar |
+| `pausa-publicacion.spec.ts:185`, en la completa | ❌ «El código de c07e66a espera la base en 0090, y está en 0091» | Esperado: la prueba compara la migración más alta **del commit** con la de la base, y la `0091` no estaba en ninguno. Las otras tres del archivo, en verde. Se repite después del commit |
+| `npm run test:db`, sobre `qa:reset` | ❌ **1.771/1.772** → ✅ **72 archivos, 1.772 + 1 omitida**, 250 s (P00: 71 archivos y 1.745; +27 de `purchase-v2`) | `catalog.test.ts` (I-078) no conocía las once RPC de la `0091`: §e, fila 13 |
+| `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; **127 archivos, 2.477 unitarias** (P00: 125 y 2.455); `next build` compilado en 92 s | — |
+
+### c. El reverso de la migración, ensayado en QA
+
+| Paso | Resultado |
+|---|---|
+| `0091_a_0090.sql` sobre una base con la `0091` y sin pagos declarados | ✅ Aplica. `supabase_migrations` vuelve a `0090`; sin tabla, columnas, funciones ni cron de la `0091` |
+| `pg_dump --schema-only -n public` de esa base contra una base reiniciada **en la `0090`** | ✅ **0 diferencias** (31.189 líneas; solo cambia el testigo aleatorio de `pg_dump`) |
+| Volver a aplicar la `0091` sobre la base recuperada, y compararla con una recién migrada | ✅ **0 diferencias** |
+| Con una compra con el pago declarado sin atender, sin forzar | ✅ **Se niega** —«Hay 1 compras con el pago declarado sin atender…»— y no cambia nada: mismos recuentos y sigue en la `0091` |
+| Lo mismo con `set rifas.recovery_force = 'on'` | ✅ Aplica: los 2 apartados sin vencimiento se cierran como vencidos; **2 compras, 5 líneas, 2 boletas del comprador, 5 pagos ($490.000), 83 boletas y 7 clientes, iguales antes y después** |
+
+### d. Rendimiento, antes y después (modo desarrollo, 390 px, mediana de cinco cargas tras una de calentamiento)
+
+| Pantalla | Antes: TTFB / carga (ms) | Después: TTFB / carga (ms), dos pasadas | Qué cambió |
+|---|---|---|---|
+| `/catalogo/{slug}` | 367 / 466 | 441 / 577 · 418 / 545 | Nada: **control** |
+| `/comprador/boletas` | 197 / 284 | 276 / 381 · 275 / 381 | Tres lecturas donde había una: resumen, compras en proceso y boletas |
+| `/comprador/solicitudes` | 192 / 282 | 222 / 323 · 230 / 334 | Ahora redirige a «Mis boletas»: se mide la llegada |
+| `/comprador/solicitudes/{id}` | 216 / 305 | 271 / 424 · 255 / 392 | La compra: etapa, progreso y líneas |
+| `/comprador/solicitudes/{id}/pago` | 77 / 157 | 269 / 393 · 258 / 383 | **No comparable:** antes esa dirección no existía y respondía «no encontrada» |
+| `/comprador/boletas/{id}` | 227 / 322 | 256 / 386 · 253 / 381 | Añade la declaración de abono |
+| `/comprador/carritos` | 176 / 262 | 188 / 313 · 193 / 314 | Añade los catálogos de sus vendedores |
+| `/seller/carritos` | 244 / 330 | 269 / 368 · 307 / 411 | Nada: **control** |
+| `/seller/carritos/{id}` | 292 / 388 | 348 / 453 · 381 / 503 | Nada: **control** |
+| `/seller/payments/new` | 242 / 334 | 273 / 386 · 296 / 407 | Nada: **control** |
+
+**Cómo leerlo.** Las cuatro pantallas de control, que P01 no tocó, salieron entre un 10 % y un 30 % más lentas «después»:
+es el ruido del modo desarrollo entre dos sesiones del servidor, no una regresión. Descontado eso, «Mis boletas» y
+la compra cuestan del orden de **30 a 60 ms más** por sus lecturas nuevas, que van en paralelo. **No es una cifra de
+producción:** la medición con compilación de producción contra Supabase local queda para P04
+(`purchase-sales-v2/VISUAL_VALIDATION.md` §5). La medición «después» se tomó antes de los últimos ajustes de
+composición, que no añaden lecturas.
+
+### e. Errores encontrados durante la fase, y su corrección
+
+| Error | Corrección |
+|---|---|
+| 1. En «Realiza tu pago» y en el abono, la columna derecha dejaba un hueco en anchos grandes | La rejilla fija sus dos filas (`grid-rows-[auto_1fr]`) |
+| 2. La prueba de 320 px daba un falso positivo: contaba como recortados los textos `sr-only` | Ignora los elementos de 1 px y dice cuáles fallan |
+| 3. `npm run lint` daba 157 errores de `.qa/supabase/.temp/…` | `.qa/**` queda fuera de ESLint y de Prettier |
+| 4. Una unitaria de cancelar falló al pasar el texto a singular y plural | Compara con las dos frases exactas |
+| 5. La medición de rendimiento fallaba en `/comprador/solicitudes`, que ahora redirige en el cliente | El script tolera la redirección y reintenta la lectura |
+| 6. El primer ensayo del reverso no probó la negativa: la siembra de demostración no crea compras | Se repitió con dos compras y un pago declarado |
+| 7. La E2E de «Requiere atención» violaba `buyer_requests_expires` al mover las fechas, y tomaba la huella antes del recordatorio | Mueve también `submitted_at`; la huella se toma después de avisar |
+| 8. PV-25 fallaba con «ya está en tu carrito»: el artículo de un intento rechazado se queda en el carrito | Una boleta distinta por vuelta; la compra final tiene dos líneas, y lo afirma |
+| 9. Al medir el prototipo de tablet y PC salieron tres diferencias: pago, abono y compra en una columna hasta 1024 px, y «Estado del pago» a todo lo ancho | Dos columnas desde 768 px y «Estado del pago» en la columna lateral; la E2E completa en curso se detuvo y se relanzó |
+| 10. «Tus boletas siguen protegidas» podía ser falso: si el vendedor se desactiva, sus reservas se cierran (BR-I26), también la de un pago declarado | Con el catálogo cerrado se dice otra cosa (`reviewCatalogClosed`) y no se promete protección; la decisión de fondo es **V2-P-14**. La E2E completa se relanzó otra vez |
+| 11. `SELLER_PURCHASE_STAGE_LABELS` era código sin uso que presentaba una propuesta como aprobada | Retirada de `constants.ts`; las etiquetas del vendedor quedan como propuesta en `ARCHITECTURE.md` §4.2 |
+| 12. `purchase-actions.ts` quedaba fuera de la red de `server-actions-guard`, que solo recorre `actions.ts` | Una prueba explícita: las cuatro acciones empiezan por `authorizeBuyerAction()` |
+| 13. **`test:db` completa, 1.771/1.772:** `catalog.test.ts › NINGUNA funcion interna es ejecutable por authenticated (I-078)` listó once funciones de la `0091` | **No era un permiso de más.** Comprobado en la base: las once RPC de la aplicación son ejecutables por `authenticated` y **no** por `anon`; `buyer_request_stage`, `process_due_payment_reviews`, las constantes y el disparador de límites no lo son para ninguno de los dos. Faltaba declararlas en la lista de la prueba, con su motivo. Las pasadas parciales de la fase no lo vieron porque solo corrían `purchase-v2.test.ts`: **la suite completa de base se corre antes de dar nada por terminado** |
+| 14. Inexactitudes en la documentación, vistas al releerla: identificadores `V2-P` cruzados, `CatalogRefreshOnFocus` descrito como ampliado cuando se reutiliza tal cual, el ancho máximo, las citas de pruebas en I-224 | Corregidas antes del commit |
+
+### f. Lo que no se ejecutó o no se comprobó
+
+- **Ningún dispositivo físico:** WhatsApp real, teclado en pantalla, lector de pantalla, iPhone.
+- **Rendimiento con compilación de producción.**
+- **La base habitual:** sigue en la `0090` y no se tocó; la `0091` no se probó sobre los datos de revisión del dueño.
+- **Producción:** nada se leyó ni se cambió.
+- **La comparación de I-148 e I-222 con el código anterior:** no se repitió; sus tasas con el código de entonces están en sus entradas de `KNOWN_ISSUES`.
+- **La E2E completa después de añadir las once funciones a la lista de `catalog.test.ts`:** no hace falta; ese cambio es de una prueba de base y no toca `src/`.
+

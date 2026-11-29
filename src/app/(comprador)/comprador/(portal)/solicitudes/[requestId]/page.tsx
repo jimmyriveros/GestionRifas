@@ -1,232 +1,325 @@
 import { ArrowLeftIcon } from 'lucide-react'
 import Link from 'next/link'
-import { notFound, unstable_rethrow } from 'next/navigation'
+import { notFound } from 'next/navigation'
 
 import { DataTablePagination } from '@/components/data/DataTablePagination'
 import { StatusBadge } from '@/components/data/StatusBadge'
+import { Notice } from '@/components/feedback/Notice'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { BUYER_COPY } from '@/features/buyers/copy'
-import { RequestPaymentPanel } from '@/features/buyers/components/RequestPaymentPanel'
+import {
+  CancelPurchaseButton,
+  DeclarePaymentLink,
+  RetryPurchaseButton,
+} from '@/features/buyers/components/PurchaseControls'
+import {
+  PurchaseHelp,
+  PurchaseStatusHero,
+  PurchaseSteps,
+} from '@/features/buyers/components/PurchaseStatus'
 import { ReservationCountdown } from '@/features/buyers/components/ReservationCountdown'
+import { getPurchaseProgress } from '@/features/buyers/purchase-queries'
+import { initialsOf, isPurchaseOpen, purchaseActions } from '@/features/buyers/purchase-status'
 import {
   CART_PAGE_SIZE,
   getBuyerRequest,
   listBuyerRequestLines,
-  listBuyerRequestPaymentAccounts,
   requestNumbersPreview,
 } from '@/features/buyers/queries'
-import {
-  shouldLoadPaymentAccounts,
-  type PaymentAccountsResult,
-} from '@/features/buyers/request-payment'
 import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefreshOnFocus'
-import { ticketLabel } from '@/lib/tickets'
-import {
-  BUYER_LINE_STATUS_LABELS,
-  BUYER_LINE_STATUS_TONES,
-  BUYER_REQUEST_STATE_LABELS,
-  BUYER_REQUEST_STATE_TONES,
-} from '@/lib/constants'
+import { WhatsappIcon } from '@/features/catalog/components/WhatsappIcon'
+import { shortSellerName } from '@/features/catalog/whatsapp'
+import { BUYER_LINE_STATUS_TONES } from '@/lib/constants'
 import { formatDateTimeEs } from '@/lib/dates'
+import { formatCOP } from '@/lib/money'
 import { numberFormatLegend } from '@/lib/ticket-number-format'
+import { ticketLabel } from '@/lib/tickets'
+import { whatsappUrl } from '@/lib/whatsapp'
 
-const C = BUYER_COPY.requests
+const C = BUYER_COPY.purchase
+const D = C.detail
 
-export const metadata = { title: 'Detalle de la solicitud' }
+export const metadata = { title: 'Tu compra' }
 
 const UUID = /^[0-9a-f-]{36}$/i
 
 type Props = {
   params: Promise<{ requestId: string }>
-  searchParams: Promise<{ page?: string; enviada?: string; carrito?: string; quedan?: string }>
+  searchParams: Promise<{ page?: string }>
 }
 
 /**
- * Una solicitud del comprador (BR-Y13, BR-Y16): su referencia, el plazo de la
- * reserva con la hora de la base, «Cómo pagar» y cada boleta con lo que paso.
- * Contactar al vendedor es opcional: la solicitud ya existe aunque no se envie
- * el mensaje.
+ * Una compra del comprador (D-272, BR-Y46): su etapa dicha una vez —icono,
+ * nombre y frase—, las etapas Pago → Confirmación → Mis boletas, sus boletas con
+ * lo que pasó con cada una y UNA acción principal según la etapa.
  *
- * «Cómo pagar» (D-267) NO depende de `?enviada=1`: ese parametro solo pinta el
- * aviso de recien enviada. Las cuentas se leen en cada visita, y solo si la
- * solicitud invita a pagar; un fallo de esa lectura no tumba la pagina, se
- * dice en el bloque con su «Reintentar».
+ * La dirección sigue siendo la de siempre (`/comprador/solicitudes/{id}`): los
+ * enlaces ya guardados o compartidos abren aquí. Lo que se puede hacer —pagar,
+ * cancelar— lo decide la base en cada lectura (`buyer_purchase_progress`) y
+ * otra vez al pulsar.
  */
-export default async function BuyerRequestDetailPage({ params, searchParams }: Props) {
+export default async function BuyerPurchasePage({ params, searchParams }: Props) {
   const [{ requestId }, query] = await Promise.all([params, searchParams])
   if (!UUID.test(requestId)) notFound()
   const page = Math.max(1, Number.parseInt(query.page ?? '1', 10) || 1)
 
-  const request = await getBuyerRequest(requestId)
-  if (!request) notFound()
+  const [request, progress] = await Promise.all([
+    getBuyerRequest(requestId),
+    getPurchaseProgress(requestId),
+  ])
+  if (!request || !progress) notFound()
 
-  const catalogOpen = request.catalogSlug !== null
-  const [{ lines, total }, preview, accounts] = await Promise.all([
+  const [{ lines, total }, preview] = await Promise.all([
     listBuyerRequestLines(requestId, page),
     requestNumbersPreview(requestId),
-    loadPaymentAccounts(requestId, shouldLoadPaymentAccounts(request.state, catalogOpen)),
   ])
+
   const groups = request.numberFormat.groups.length
-  const pending = request.lineCount - request.assignedCount - request.returnedCount
-  const justSent = query.enviada === '1'
-  const remaining = Number.parseInt(query.quedan ?? '0', 10) || 0
-  const remainingCart = query.carrito && UUID.test(query.carrito) ? query.carrito : null
-  const S = BUYER_COPY.submitted
+  const stage = progress.stage
+  const open = isPurchaseOpen(stage)
+  const actions = purchaseActions({
+    stage,
+    canCancel: progress.canCancel,
+    assignedCount: request.assignedCount,
+    catalogOpen: request.catalogSlug !== null,
+  })
+  const sellerShort = shortSellerName(request.sellerName, request.sellerAlias)
+  const payHref = `/comprador/solicitudes/${requestId}/pago`
+
+  const numbers = preview.numbers.map((n) => ticketLabel(n, groups))
+  const receiptUrl = request.sellerWhatsapp
+    ? whatsappUrl(
+        request.sellerWhatsapp,
+        C.whatsapp.receipt({
+          sellerShortName: sellerShort,
+          raffleName: request.raffleName,
+          numbers,
+          more: Math.max(0, request.lineCount - numbers.length),
+          value: formatCOP(progress.pendingValue),
+          reference: request.reference,
+        }),
+      )
+    : null
+  const questionUrl = request.sellerWhatsapp
+    ? whatsappUrl(
+        request.sellerWhatsapp,
+        C.whatsapp.question({
+          sellerShortName: sellerShort,
+          raffleName: request.raffleName,
+          reference: request.reference,
+        }),
+      )
+    : null
 
   return (
     <>
       <Button asChild variant="ghost" size="touch" className="gap-1.5 px-2">
-        <Link href="/comprador/solicitudes">
+        <Link href="/comprador/boletas">
           <ArrowLeftIcon className="size-4" aria-hidden />
-          {BUYER_COPY.nav.requests}
+          {D.back}
         </Link>
       </Button>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <p className="text-muted-foreground text-xs">{C.detailTitle}</p>
-          <h1 className="font-mono text-2xl font-semibold">{request.reference}</h1>
-          <p className="text-sm">{`${request.raffleName} · ${request.sellerName} · ${request.organizationName}`}</p>
-        </div>
-        <StatusBadge tone={BUYER_REQUEST_STATE_TONES[request.state]}>
-          {BUYER_REQUEST_STATE_LABELS[request.state]}
-        </StatusBadge>
-      </div>
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] md:items-start lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+        <div className="space-y-5">
+          <PurchaseStatusHero
+            stage={stage}
+            sellerName={sellerShort}
+            cancelledBy={progress.cancelledBy}
+          />
+          <PurchaseSteps stage={stage} />
 
-      {justSent ? (
-        <section
-          aria-labelledby="solicitud-enviada"
-          className="border-status-success-border bg-status-success-surface space-y-2 rounded-xl border p-4 text-sm"
-        >
-          <h2 id="solicitud-enviada" className="text-base font-semibold">
-            {S.title}
-          </h2>
-          <p>{S.body(request.sellerName)}</p>
-          <p className="text-muted-foreground">{S.whatsappHint}</p>
-          {remaining > 0 && remainingCart ? (
-            <p className="flex flex-wrap items-center gap-2">
-              {S.remaining(remaining)}
-              <Link
-                href={`/comprador/carritos/${remainingCart}`}
-                className="font-medium underline underline-offset-2"
-              >
-                {S.sendNext}
-              </Link>
+          {stage === 'awaiting_payment' ? (
+            <div className="flex justify-center">
+              <ReservationCountdown
+                expiresAt={request.expiresAt}
+                serverNow={request.serverNow}
+                untilLabel={D.reservedUntil}
+                endedLabel={D.reservationEnded}
+              />
+            </div>
+          ) : null}
+          {(stage === 'reported' || stage === 'attention') && !progress.catalogOpen ? (
+            <Notice tone="warning">{D.reviewCatalogClosed(sellerShort)}</Notice>
+          ) : null}
+          {stage === 'reported' && progress.reviewDueAt && progress.catalogOpen ? (
+            <p className="text-muted-foreground text-center text-sm">
+              {D.reviewUntil(formatDateTimeEs(progress.reviewDueAt))}
             </p>
           ) : null}
-        </section>
-      ) : null}
-
-      <Card className="border-border-glass bg-surface-glass-subtle">
-        <CardContent className="space-y-3 pt-6 text-sm">
-          <p>
-            <span className="text-muted-foreground">{`${C.submittedAt}: `}</span>
-            {formatDateTimeEs(request.submittedAt)}
-          </p>
-          <p>{C.linesSummary(request.assignedCount, pending, request.returnedCount)}</p>
-          {pending > 0 ? (
-            <ReservationCountdown
-              expiresAt={request.expiresAt}
-              serverNow={request.serverNow}
-              untilLabel={C.reservedUntil}
-              endedLabel={C.reservationEnded}
-            />
+          {stage === 'attention' && progress.catalogOpen ? (
+            <Notice tone="warning">{D.reviewOverdue}</Notice>
           ) : null}
-        </CardContent>
-      </Card>
+          {open && request.assignedCount > 0 ? (
+            <Notice tone="info">{D.partial(request.assignedCount, progress.pendingCount)}</Notice>
+          ) : null}
+          {stage === 'expired' ? (
+            <Notice tone="neutral">{D.paidAfterExpiry(sellerShort)}</Notice>
+          ) : null}
 
-      {/* El unico contacto con el vendedor de la pantalla vive aqui dentro. */}
-      <RequestPaymentPanel
-        state={request.state}
-        expiresAt={request.expiresAt}
-        serverNow={request.serverNow}
-        catalogOpen={catalogOpen}
-        assignedCount={request.assignedCount}
-        sellerName={request.sellerName}
-        reference={request.reference}
-        accounts={accounts}
-        contact={
-          request.sellerWhatsapp
-            ? {
-                whatsappNumber: request.sellerWhatsapp,
-                sellerAlias: request.sellerAlias,
-                raffleName: request.raffleName,
-                count: request.lineCount,
-                numbers: preview.numbers.map((n) => ticketLabel(n, groups)),
-                label: justSent ? S.whatsapp : C.contact,
-              }
-            : null
-        }
-      />
+          {stage === 'expired' || stage === 'cancelled' ? null : <PurchaseHelp />}
+        </div>
 
-      {/* Al volver del banco o de otra pestaña, la pagina se vuelve a leer una vez:
-          estado, reserva y cuentas al dia, sin consultas periodicas. */}
-      {request.state === 'done' ? null : <CatalogRefreshOnFocus />}
-
-      <Card className="border-border-glass bg-surface-glass-subtle">
-        <CardHeader>
-          <CardTitle>
-            <h2 className="text-base font-semibold">{C.lines}</h2>
-          </CardTitle>
-          <p className="text-muted-foreground text-xs">
-            {numberFormatLegend(request.numberFormat)}
-          </p>
-        </CardHeader>
-        <CardContent>
-          <ul className="divide-border-glass divide-y">
-            {lines.map((line) => {
-              const label = ticketLabel(line, groups)
-              return (
-                <li
-                  key={line.id}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+        <div className="space-y-4">
+          <Card className="border-border-glass bg-surface-glass-subtle">
+            <CardContent className="space-y-4 pt-6 text-sm">
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden
+                  className="bg-surface-glass-strong flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
                 >
-                  {line.purchaseId ? (
-                    <Link
-                      href={`/comprador/boletas/${line.purchaseId}`}
-                      className="font-mono text-base font-medium tabular-nums hover:underline"
-                      aria-label={C.openTicketAria(label)}
-                    >
-                      {label}
-                    </Link>
-                  ) : (
-                    <span className="font-mono text-base font-medium tabular-nums">{label}</span>
-                  )}
-                  <StatusBadge tone={BUYER_LINE_STATUS_TONES[line.status]}>
-                    {BUYER_LINE_STATUS_LABELS[line.status]}
-                  </StatusBadge>
-                </li>
-              )
-            })}
-          </ul>
-          <DataTablePagination
-            total={total}
-            page={page}
-            pageSize={CART_PAGE_SIZE}
-            items="tickets"
-          />
-        </CardContent>
-      </Card>
+                  {initialsOf(request.sellerName)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{request.sellerName}</p>
+                  <p className="text-muted-foreground text-xs">{`${D.seller} · ${request.raffleName}`}</p>
+                </div>
+              </div>
+
+              <div className="border-border-glass border-t pt-3">
+                <h2 className="sr-only">{D.tickets}</h2>
+                <p className="text-muted-foreground mb-1 text-xs">
+                  {numberFormatLegend(request.numberFormat)}
+                </p>
+                <ul className="divide-border-glass divide-y">
+                  {lines.map((line) => {
+                    const label = ticketLabel(line, groups)
+                    return (
+                      <li
+                        key={line.id}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                      >
+                        {line.purchaseId ? (
+                          <Link
+                            href={`/comprador/boletas/${line.purchaseId}`}
+                            className="font-mono text-base font-semibold tabular-nums underline-offset-2 hover:underline"
+                            aria-label={BUYER_COPY.requests.openTicketAria(label)}
+                          >
+                            {label}
+                          </Link>
+                        ) : (
+                          <span className="font-mono text-base font-semibold tabular-nums">
+                            {label}
+                          </span>
+                        )}
+                        {line.status === 'reserved' && stage !== 'attention' ? (
+                          <span className="tabular-nums">{formatCOP(request.ticketPrice)}</span>
+                        ) : (
+                          <StatusBadge tone={BUYER_LINE_STATUS_TONES[line.status]}>
+                            {D.lineStatus[line.status]}
+                          </StatusBadge>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+                {total > CART_PAGE_SIZE ? (
+                  <DataTablePagination
+                    total={total}
+                    page={page}
+                    pageSize={CART_PAGE_SIZE}
+                    items="tickets"
+                  />
+                ) : null}
+              </div>
+
+              {open ? (
+                <p className="border-border-glass flex items-center justify-between gap-2 border-t pt-3">
+                  <span className="font-semibold">
+                    {request.assignedCount > 0 ? D.pendingTotal : D.total}
+                  </span>
+                  <span className="text-xl font-semibold tabular-nums">
+                    {formatCOP(progress.pendingValue)}
+                  </span>
+                </p>
+              ) : null}
+
+              <details className="group">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-medium underline-offset-2 hover:underline [&::-webkit-details-marker]:hidden">
+                  {D.info}
+                </summary>
+                <p className="text-muted-foreground">
+                  {`${D.reference} `}
+                  <span className="text-foreground font-mono font-medium">{request.reference}</span>
+                  {` · ${D.started} ${formatDateTimeEs(request.submittedAt)}`}
+                </p>
+              </details>
+            </CardContent>
+          </Card>
+
+          <div className="space-y-2">
+            {stage === 'awaiting_payment' ? (
+              <Button asChild size="touch" className="w-full">
+                <Link href={payHref}>{C.actions.payInstructions}</Link>
+              </Button>
+            ) : null}
+
+            {(stage === 'reported' || stage === 'attention') && receiptUrl ? (
+              <DeclarePaymentLink
+                href={receiptUrl}
+                target={{ requestId }}
+                alreadyDeclared
+                label={C.actions.contact(sellerShort)}
+              />
+            ) : null}
+            {stage === 'reported' || stage === 'attention' ? (
+              <Button asChild variant="outline" size="touch" className="w-full">
+                <Link href={payHref}>{C.actions.payInstructions}</Link>
+              </Button>
+            ) : null}
+
+            {stage === 'confirmed' ? (
+              <Button asChild size="touch" className="w-full">
+                <Link href="/comprador/boletas">{C.actions.viewTickets}</Link>
+              </Button>
+            ) : null}
+
+            {actions.retry ? <RetryPurchaseButton requestId={requestId} /> : null}
+            {stage === 'expired' || stage === 'cancelled' ? (
+              <Button asChild variant="outline" size="touch" className="w-full">
+                <Link
+                  href={
+                    request.catalogSlug ? `/catalogo/${request.catalogSlug}` : '/comprador/carritos'
+                  }
+                >
+                  {C.actions.findOthers}
+                </Link>
+              </Button>
+            ) : null}
+            {stage === 'expired' && questionUrl ? (
+              <Button asChild variant="ghost" size="touch" className="w-full gap-2">
+                <a href={questionUrl} target="_blank" rel="noopener noreferrer">
+                  <WhatsappIcon className="size-4" />
+                  {C.actions.contact(sellerShort)}
+                </a>
+              </Button>
+            ) : null}
+
+            {open && stage !== 'awaiting_payment' && !receiptUrl ? (
+              <p className="text-muted-foreground text-sm">{C.checkout.noWhatsapp(sellerShort)}</p>
+            ) : null}
+
+            {open && request.assignedCount > 0 ? (
+              <Button asChild variant="ghost" size="touch" className="w-full">
+                <Link href="/comprador/boletas">{C.actions.viewTickets}</Link>
+              </Button>
+            ) : null}
+
+            {actions.cancel ? (
+              <CancelPurchaseButton requestId={requestId} pendingCount={progress.pendingCount} />
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      {/* Al volver de WhatsApp o del banco, y cuando vence la reserva, la pantalla
+          se vuelve a leer una vez: la etapa la da la base, no un reloj propio. */}
+      {open ? (
+        <CatalogRefreshOnFocus
+          refreshAt={stage === 'awaiting_payment' ? [Date.parse(request.expiresAt)] : undefined}
+        />
+      ) : null}
     </>
   )
-}
-
-/**
- * Las cuentas del vendedor para «Cómo pagar». Un fallo NO se convierte en una
- * lista vacia: «no pudimos cargarlas» y «no tiene cuentas» son dos cosas.
- */
-async function loadPaymentAccounts(
-  requestId: string,
-  wanted: boolean,
-): Promise<PaymentAccountsResult> {
-  if (!wanted) return { status: 'skipped' }
-  try {
-    return { status: 'loaded', accounts: await listBuyerRequestPaymentAccounts(requestId) }
-  } catch (error) {
-    // Lo que Next lanza a proposito —una redireccion, la lectura de cookies al
-    // prerenderizar— no es un fallo de la lectura y tiene que seguir su camino.
-    unstable_rethrow(error)
-    return { status: 'error' }
-  }
 }

@@ -73,12 +73,12 @@ test('dos números: qué elegí, cuánto cuesta, cómo sigo y cuándo empieza la
 
   // Un solo «Volver al catálogo» y los pasos, que orientan y no navegan.
   await expect(page.getByRole('link', { name: 'Volver al catálogo' })).toHaveCount(1)
-  const steps = page.getByRole('navigation', { name: 'Pasos para enviar tu solicitud' })
+  const steps = page.getByRole('navigation', { name: 'Pasos de tu compra' })
   const stepItems = steps.getByRole('listitem')
   await expect(stepItems).toHaveCount(3)
   await expect(stepItems.nth(0)).toContainText('Paso 1 de 3: Carrito')
   await expect(stepItems.nth(1)).toContainText('Paso 2 de 3: Tu cuenta')
-  await expect(stepItems.nth(2)).toContainText('Paso 3 de 3: Enviar solicitud')
+  await expect(stepItems.nth(2)).toContainText('Paso 3 de 3: Pago')
   await expect(steps.locator('[aria-current="step"]')).toHaveCount(1)
   await expect(steps.locator('[aria-current="step"]')).toContainText('Carrito')
   await expect(steps.getByRole('link')).toHaveCount(0)
@@ -119,7 +119,7 @@ test('dos números: qué elegí, cuánto cuesta, cómo sigo y cuándo empieza la
   )
   await expect(page.getByText('Aún no están reservadas')).toBeVisible()
   await expect(
-    page.getByText('La reserva empieza al enviar tu solicitud.', { exact: false }),
+    page.getByText('La reserva empieza al continuar al pago.', { exact: false }),
   ).toBeVisible()
   await expect(page.getByText('Tu selección está guardada en este navegador.')).toBeVisible()
   // En pantalla ancha no hay barra inferior.
@@ -257,7 +257,7 @@ test('«Crear cuenta y continuar» pide el correo y, al confirmarlo, vuelve al c
   await expect(page.getByText(a, { exact: true })).toBeVisible()
   await expect(page.getByText(b, { exact: true })).toBeVisible()
   // Está para enviarla, pero nadie la envió ni reservó nada.
-  await expect(page.getByRole('button', { name: 'Enviar solicitud' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continuar al pago' })).toBeVisible()
   expect(await requestsAndReservations(email)).toEqual({ requests: 0, holds: 0 })
 })
 

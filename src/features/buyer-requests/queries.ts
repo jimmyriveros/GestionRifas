@@ -218,6 +218,8 @@ export type ReservationSettings = {
   autoExtensionEnabled: boolean
   extensionMinutes: number | null
   maxExtensions: number
+  /** Cuánto se protege una compra con el pago declarado mientras se revisa (BR-Y48). */
+  reviewMinutes: number
   isDefault: boolean
   canManage: boolean
 }
@@ -227,13 +229,17 @@ export async function getReservationSettings(
   raffleId: string,
 ): Promise<ReservationSettings | null> {
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc('raffle_public_reservation_settings_for', {
-    p_raffle_id: raffleId,
-  })
+  const [{ data, error }, review] = await Promise.all([
+    supabase.rpc('raffle_public_reservation_settings_for', { p_raffle_id: raffleId }),
+    supabase.rpc('raffle_payment_review_minutes_for', { p_raffle_id: raffleId }),
+  ])
   if (error) throw error
+  if (review.error) throw review.error
   const row = data?.[0]
-  if (!row) return null
+  const reviewRow = review.data?.[0]
+  if (!row || !reviewRow) return null
   return {
+    reviewMinutes: reviewRow.review_minutes,
     durationMinutes: row.duration_minutes,
     autoExtensionEnabled: row.auto_extension_enabled,
     extensionMinutes: row.extension_minutes,

@@ -47,7 +47,7 @@ export default async function BuyerCartPage({ params, searchParams }: Props) {
       <Button asChild variant="ghost" size="touch" className="gap-1.5 px-2">
         <Link href="/comprador/carritos">
           <ArrowLeftIcon className="size-4" aria-hidden />
-          {BUYER_COPY.nav.carts}
+          {BUYER_COPY.nav.buy}
         </Link>
       </Button>
 

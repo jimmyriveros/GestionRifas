@@ -3,57 +3,69 @@
 Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general del proyecto sigue en
 `docs/HANDOFF.md`; aquí solo va lo de V2.
 
-## 1. Última sesión — P00, 2026-11-29
+## 1. Última sesión — P01, 2026-11-29
 
 | Campo | Contenido |
 |---|---|
-| Resultado | **P00 terminada, a la espera de revisión.** Auditoría, matriz de reutilización, arquitectura objetivo, mapeo de estados, plan P01–P04, matriz de pruebas y registro de riesgos y decisiones. **Deliberadamente fuera:** cualquier funcionalidad de V2, cualquier migración y cualquier escritura en la base local |
-| Archivos | `docs/purchase-sales-v2/*` (nuevos); referencias en `CLAUDE.md`, `AGENTS.md`, `docs/HANDOFF.md`, `docs/PHASE_STATUS.md`, `docs/DECISIONS.md` (D-270), `docs/KNOWN_ISSUES.md` (I-224), `docs/TEST_RESULTS.md` |
-| Reutilización | No se tocó código. La matriz clasifica 37 capacidades: la mayor parte es `REUSE` o `EXTEND`; lo `NEW` es poco y concreto: declaración de pago, cancelación del comprador, cuentas por compra, marca de atención, avisos del comprador y registro de ayudas |
-| Decisiones | D-270; V2-D-01..12 (mías); **V2-P-01..12 pendientes del dueño** |
-| Verificación | `npm run verify` ✅ (125 archivos, 2.455 unitarias, compilación). `test:db` y E2E **no ejecutadas** (V2-P-08) |
+| Resultado | **P01 terminada, a la espera de revisión** (`READY_FOR_REVIEW`). La experiencia unificada del comprador: compra con seis etapas, «Mis boletas» como centro, «Realiza tu pago», declaración de pago con plazo de revisión, cancelación, reintento, abono posterior, límites y navegación de tres secciones. **Deliberadamente fuera:** todo lo del vendedor salvo cuatro avisos nuevos, la ayuda y los avisos del comprador, producción |
+| Archivos | [`ARCHITECTURE.md`](ARCHITECTURE.md) §9.1; `git show --stat` del commit de P01 |
+| Reutilización | La de §9.1. Lo nuevo: la migración `0091`, cuatro componentes y tres módulos en `features/buyers/` |
+| Decisiones | Del dueño: D01 a D05 (§0.b de [`DECISIONS.md`](DECISIONS.md)). D-272. Mías: V2-D-12 y V2-D-14 a V2-D-24 |
+| Verificación | `npm run verify` ✅ (127 archivos, **2.477** unitarias; lint 0 errores; compilación). `npm run test:db` ✅ **72 archivos, 1.772 + 1 omitida**, sobre `qa:reset` —la primera pasada dio 1.771: faltaba declarar las once RPC nuevas en la lista de `catalog.test.ts`—. E2E completa ⚠️ **1.129/1.134** en 1,1 h: los cinco fallos son de pantallas que P01 no tocó —I-090, I-148, I-222, **I-227** (nueva: `back-navigation:127` pierde el clic; con el código de `c07e66a` falla 6 de 16 y con P01, 4 de 16) y `pausa-publicacion:185`, que exige la migración en un commit y se repite después—. Suites nuevas: base **27/27**, `compra-v2` **15/15**, `compra-v2-movil` **4/4**, `plazo-revision-pago` **2/2**. Reverso de la `0091` ensayado en QA. 84 capturas en siete anchos, sin desbordes. Detalle: `TEST_RESULTS`, «P01» |
 | Advertencias | Ver §2 |
-| Pendiente | Revisión del dueño y respuesta a V2-P-01, 02, 03, 05 y 08. Sincronizar Notion (§4) |
-| Git | `feature/portal-comprador`, base `4c04e80`; el hash del commit de P00 va en el informe de entrega. Sin push |
+| Pendiente | Revisión del dueño; V2-P-04, 06, 07, 09 a 14; Notion (§4); prueba en dispositivo físico |
+| Git | `feature/portal-comprador`, sobre `c07e66a` (cierre de P00). El hash del commit de P01 va en el informe de entrega. Sin push |
+
+**P00** —auditoría y plan— quedó `VERIFIED` el 2026-11-29 (`90e0b6e` y `c07e66a`); su registro está en
+[`PHASE_STATUS.md`](PHASE_STATUS.md).
 
 ## 2. Trampas y precondiciones
 
 | Trampa | Qué hacer |
 |---|---|
-| **Hay dos pilas locales de Supabase** (D-271): la **habitual** (`Rifas`), con los datos de revisión del dueño, y la de **QA** (`RifasQA`), desechable. Mismos puertos: nunca a la vez | `npm run qa:status` dice cuál corre. Todo lo que reinicia, siembra o prueba va contra QA: `qa:start` → `qa:reset` → pruebas → `qa:stop`. Contra la habitual esas órdenes **se niegan**. `dev:local` sirve contra la que esté arriba |
+| **Hay dos pilas locales de Supabase** (D-271): la **habitual** (`Rifas`), con los datos de revisión del dueño, y la de **QA** (`RifasQA`), desechable. Mismos puertos: nunca a la vez | `npm run qa:status` dice cuál corre. Todo lo que reinicia, siembra o prueba va contra QA: `qa:start` → `qa:reset` → pruebas → `qa:stop` |
+| **La habitual sigue en la `0090`** | La `0091` solo está en QA. Para revisar P01 a mano con los datos del dueño hay que aplicarla ahí (`supabase migration up`, que no borra): **es decisión del dueño**. Con la habitual sin migrar y el código de P01, el portal del comprador falla al leer |
+| `qa:reset` y `qa:migrate` copian `supabase/migrations/` **del árbol de trabajo** | Una migración a medio escribir se aplica. La línea base de navegador y de rendimiento de P00 se tomó, sin querer, con la `0091` ya aplicada (`docs/TEST_RESULTS.md`, P01) |
+| No editar `src/` con una E2E en curso | `next dev` recarga en caliente dentro de la suite |
 | Cambios sin commit del dueño: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` | No tocarlos, no añadirlos a un commit de V2. `designs/` contiene los prototipos y **no está en Git** (V2-P-10) |
-| `.next` después de `npm run verify` | Lleva la dirección de **producción** (`.env.local`). Para servir en local, compilar con `build/i204-i115/lanzar-prod.ts build` o usar `npm run dev:local` |
+| `.next` después de `npm run verify` | Lleva la dirección de **producción** (`.env.local`). Para servir en local, `npm run dev:local` |
 | El portal del comprador | Solo existe con `RIFAS_BUYER_PORTAL=on` **y** la bandera `buyer_portal`. `npm run dev` (sin `:local`) apunta a producción: no usarlo para V2 |
-| Glosario | Aprobado por el dueño el 2026-11-29 (§0.b de `DECISIONS.md`): «Compras en proceso», «Boletas confirmadas», «Ventas pendientes» y las seis etapas. Los nombres internos —`buyer_requests`, `/comprador/solicitudes/…`— **no** se renombran |
-| Enlaces vivos | `/comprador/boletas?vendedor=&rifa=&vigencia=current`, `/comprador/solicitudes/{id}?enviada=1`, `/comprador/carritos?catalogo=`, `/seller/carritos/{id}`: se conservan |
-| `buyer_request_state` | No se modifica: «Carritos» y sus pruebas dependen de sus cuatro valores (V2-D-10) |
+| Glosario | Para el comprador, **compra**; para el vendedor sigue siendo **solicitud** hasta P02. Los nombres internos —`buyer_requests`, `/comprador/solicitudes/…`— **no** se renombran |
+| Las etiquetas del vendedor para las seis etapas | Son una propuesta ([`ARCHITECTURE.md`](ARCHITECTURE.md) §4.2). **No** están en `constants.ts`: se aprueban antes de escribirlas |
+| `buyer_request_state` | Sigue intacta: «Carritos» y sus pruebas dependen de sus cuatro valores. La etapa nueva es `buyer_request_stage` |
+| Un pago declarado | Su apartado tiene `expires_at = 'infinity'`. Toda lectura nueva que enseñe un vencimiento debe usar el de la compra (`buyer_requests.expires_at`), como `seller_ticket_reservations` |
+| Pruebas de base de la compra | `purchase-v2.test.ts` apaga al terminar el catálogo de vendedor1 y borra sus cuentas de prueba. Para revisar a mano después: `npx tsx scripts/seed-buyer-demo.ts --local` |
+| Enlaces vivos | `/comprador/boletas?vendedor=&rifa=&vigencia=current`, `/comprador/solicitudes/{id}`, `/comprador/carritos?catalogo=`, `/seller/carritos/{id}`: se conservan. `/comprador/solicitudes` redirige a «Mis boletas» |
 | Venta sin abono | Está permitida y debe seguir estándolo; el prototipo la bloquea |
 | Coincidencia por teléfono | El celular no está verificado: nunca se usa para unir un comprador con un cliente sin que el comprador acepte |
-| Migraciones | Nuevas desde `0091`; nunca editar `0085`–`0090`; nunca contra Supabase remoto |
+| Una función nueva que la aplicación llama | Hay que declararla en la lista de `tests/db/catalog.test.ts` (I-078), con su motivo. En P01 se olvidó y solo lo vio la suite de base **completa**: `npm run test:db` entera se corre antes de cerrar, no solo el archivo nuevo |
+| `back-navigation.spec.ts:127` | Pierde el clic una de cada tres o cuatro veces, también con el código anterior a P01 (I-227). No es una regresión de V2; si cae en la completa, se repite aislada y se anota la tasa |
+| Migraciones | Nuevas desde `0092`; nunca editar `0085`–`0091` una vez en un commit; nunca contra Supabase remoto |
 | Producción | V2 no se publica: I-219 sigue abierta |
 
-## 3. Antes de empezar P01
+## 3. Antes de empezar P02
 
-1. `git status --short --branch` y `git log --oneline -3`: confirmar que la base sigue siendo el commit de P00.
-2. Leer [`MASTER_PLAN.md`](MASTER_PLAN.md), [`PHASE_STATUS.md`](PHASE_STATUS.md) y este archivo.
-3. Las cinco decisiones que bloqueaban P01 están resueltas ([`DECISIONS.md`](DECISIONS.md) §0.b). Las que siguen
-   abiertas (V2-P-04, 06, 07, 09 a 13) se preguntan al llegar a lo que depende de ellas.
-4. Docker arriba y `npm run qa:start`: la pila de QA. Nunca reiniciar la habitual.
-5. `npm run qa:reset` y, si hace falta, la línea base: `test:db`, E2E relacionada y tiempos de referencia
-   ([`VISUAL_VALIDATION.md`](VISUAL_VALIDATION.md) §5).
-6. Abrir los dos HTML en el navegador y tenerlos a la vista mientras se construye.
-7. Leer en el código, antes de escribir: `src/features/buyers/{queries,actions,rules,copy,request-payment}.ts`,
-   `components/{BuyerHeader,BuyerTicketCard,RequestPaymentPanel,CartSubmitPanel,PaymentAccountCard}.tsx`, y de
-   `0085` las funciones `buyer_submit_cart`, `buyer_request_state`, `buyer_tickets` y `buyer_requests_list`.
+1. `git status --short --branch` y `git log --oneline -4`: confirmar que la base es el commit de P01.
+2. Leer [`MASTER_PLAN.md`](MASTER_PLAN.md) §4 P02, [`PHASE_STATUS.md`](PHASE_STATUS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md)
+   §2.2, §5.2, §5.3 y §9.3, y este archivo.
+3. Preguntar al dueño lo que P02 necesita decidido: **V2-P-04** («No encuentro el pago»), **V2-P-06** (dónde va
+   «Ventas pendientes» en el teléfono), **V2-P-07** («Mis ventas»), **V2-P-14** (compras de un vendedor desactivado)
+   y las etiquetas del vendedor para las etapas.
+4. Docker arriba, `npm run qa:start` y `npm run qa:reset`. Nunca reiniciar la habitual.
+5. Línea base de P02: `npm run test:db` y la E2E de `carritos`, `compartir-afiche`, `payments` y `abono`.
+6. Abrir los dos HTML y recorrer los escenarios 04, 05, 06, 08, 10 y 12 en la vista «Vendedor».
+7. Leer en el código, antes de escribir: `src/features/buyer-requests/` entero, `payments/allocation.ts`
+   (su comentario de cabecera no describe lo que hace: R-22), `create_payment` y, de la `0085`,
+   `seller_process_buyer_request` y `seller_buyer_requests`.
 
 ## 4. Notion
 
-**Sin sincronizar.** Las páginas de la raíz «Rifas» se leyeron completas —abren por enlace, sin sesión—, pero el
-navegador de la sesión no tenía una cuenta de Notion iniciada y no se pudo escribir. El texto listo para llevar a la
-página de la especificación V2 está en [`NOTION_SYNC.md`](NOTION_SYNC.md). Quien tenga acceso de escritura lo copia,
-comprueba el resultado y anota la fecha allí.
+**Sin sincronizar.** Las páginas de la raíz «Rifas» abren por enlace, sin sesión, y no se pudo escribir. Los textos
+listos para llevar a la página de la especificación V2 —la sección 16, de P00, y la 17, de P01— están en
+[`NOTION_SYNC.md`](NOTION_SYNC.md). Quien tenga acceso de escritura los copia, comprueba el resultado y anota la fecha
+allí.
 
 ## 5. Siguiente acción exacta
 
-Esperar la revisión de P00. Con autorización para P01 y las decisiones resueltas: empezar por la línea base (§3,
-paso 5) y la migración `0091`.
+Esperar la revisión de P01. Con autorización para P02 y sus decisiones resueltas: empezar por la línea base (§3,
+paso 5) y por «Ventas pendientes» sobre `buyer_request_stage`.

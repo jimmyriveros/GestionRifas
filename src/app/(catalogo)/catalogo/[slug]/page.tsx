@@ -54,7 +54,7 @@ export const dynamic = 'force-dynamic'
 const INTRO = "Elige el número que más te guste y toca 'Solicitar' para escribirnos por WhatsApp."
 
 /** D-263: con el carrito, se eligen varios y se solicitan juntos. */
-const INTRO_CART = 'Elige los números que más te gusten, agrégalos al carrito y envía tu solicitud.'
+const INTRO_CART = 'Elige los números que más te gusten, agrégalos al carrito y continúa al pago.'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -182,7 +182,11 @@ export default async function PublicCatalogPage({
             </ul>
           )}
 
-          <CatalogPagination page={catalog.page} hasNextPage={catalog.hasNextPage} search={search} />
+          <CatalogPagination
+            page={catalog.page}
+            hasNextPage={catalog.hasNextPage}
+            search={search}
+          />
 
           {/*
             La aclaracion que el encargo pide mantener VISIBLE: tocar

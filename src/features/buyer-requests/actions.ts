@@ -117,6 +117,11 @@ const reservationSettingsSchema = z.object({
     .int()
     .min(0, 'Las prórrogas deben estar entre 0 y 10.')
     .max(10, 'Las prórrogas deben estar entre 0 y 10.'),
+  reviewHours: z
+    .number()
+    .int()
+    .min(1, 'El plazo para revisar un pago debe estar entre 1 y 168 horas.')
+    .max(168, 'El plazo para revisar un pago debe estar entre 1 y 168 horas.'),
 })
 
 /**
@@ -145,6 +150,13 @@ export async function saveReservationSettings(input: unknown): Promise<ActionRes
     p_max_extensions: parsed.data.maxExtensions,
   })
   if (error) return { error: mapPgError(error) }
+  // El plazo de revisión (BR-Y48) es otra regla de la misma reserva: se guarda después, y un
+  // fallo aquí lo dice sin deshacer lo anterior —guardar otra vez deja las dos como se pidió—.
+  const review = await supabase.rpc('set_raffle_payment_review_minutes', {
+    p_raffle_id: parsed.data.raffleId,
+    p_review_minutes: parsed.data.reviewHours * 60,
+  })
+  if (review.error) return { error: mapPgError(review.error) }
   revalidatePath(`/owner/raffles/${parsed.data.raffleId}`)
   return { ok: true }
 }

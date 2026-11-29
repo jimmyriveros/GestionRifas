@@ -42,7 +42,8 @@ let membresiaAntes: Record<string, unknown> | null = null
 let portalAntes = false
 const creadas: string[] = []
 /** Referencia de cada solicitud, por el caso que representa. */
-const ref: Record<string, string> = {}
+/** El identificador de cada compra preparada, por su caso. */
+const idDe: Record<string, string> = {}
 
 async function consulta<T extends Record<string, unknown>>(
   sql: string,
@@ -70,9 +71,6 @@ async function opciones(page: Page, filtro: string): Promise<string[]> {
 }
 
 const tarjetasDeBoleta = (page: Page) => page.getByRole('link', { name: /^Ver la boleta / })
-const tarjetasDeSolicitud = (page: Page) =>
-  page.getByRole('link', { name: /^Ver la solicitud S[0-9A-Z]{6}$/ })
-
 test.beforeAll(async () => {
   refs = await loadSeedRefs()
   portalAntes = await setBuyerPortalFlag(true)
@@ -221,7 +219,8 @@ test.beforeAll(async () => {
       'select reference from buyer_requests where id = $1',
       [id],
     )
-    ref[caso] = row!.reference
+    expect(row!.reference).toMatch(/^S[0-9A-Z]{6}$/)
+    idDe[caso] = id
   }
 })
 
@@ -322,6 +321,9 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('«Mostrar» en «Mis boletas»: actuales, historial con su motivo, y todas', async ({ page }) => {
+  // D-272: los filtros se guardan detrás de «Filtrar boletas» mientras no hay ninguno puesto.
+  await expect(page.getByRole('combobox', { name: 'Mostrar' })).toBeHidden()
+  await page.getByText('Filtrar boletas').click()
   expect(await opciones(page, 'Mostrar')).toEqual([
     'Mis boletas actuales',
     'Historial de boletas',
@@ -330,7 +332,6 @@ test('«Mostrar» en «Mis boletas»: actuales, historial con su motivo, y todas
   // Sin elegir nada, todas: la que tiene y la que dejó de ser suya.
   await expect(page.getByRole('combobox', { name: 'Mostrar' })).toHaveText('Todas')
   await expect(tarjetasDeBoleta(page)).toHaveCount(2)
-  await expect(page.getByText('1–2 de 2 boletas')).toBeVisible()
 
   await elegir(page, 'Mostrar', 'Mis boletas actuales')
   await expect(page).toHaveURL(/vigencia=current/)
@@ -339,7 +340,6 @@ test('«Mostrar» en «Mis boletas»: actuales, historial con su motivo, y todas
     new RegExp(`^Ver la boleta ${etiqueta('9502')} `),
   )
   await expect(page.getByText('Ya no es tuya')).toHaveCount(0)
-  await expect(page.getByText('1–1 de 1 boleta')).toBeVisible()
 
   await elegir(page, 'Mostrar', 'Historial de boletas')
   await expect(page).toHaveURL(/vigencia=ended/)
@@ -363,39 +363,44 @@ test('«Mostrar» en «Mis boletas»: actuales, historial con su motivo, y todas
   await expect(tarjetasDeBoleta(page)).toHaveCount(2)
 })
 
-test('«Estado» en «Mis solicitudes»: pendientes con la vencida, finalizadas con las devueltas', async ({
+test('las compras ya no son otra sección: en proceso arriba, cerradas plegadas y confirmadas como boletas', async ({
   page,
 }) => {
+  // D-272: «Mis solicitudes» dejó de existir como sección; su dirección lleva a «Mis boletas».
   await page.goto('/comprador/solicitudes')
-  expect(await opciones(page, 'Estado')).toEqual(['Todas', 'Pendientes', 'Finalizadas'])
-  await expect(tarjetasDeSolicitud(page)).toHaveCount(5)
-  await expect(page.getByText('1–5 de 5 solicitudes')).toBeVisible()
+  await page.waitForURL('**/comprador/boletas')
 
-  await elegir(page, 'Estado', 'Pendientes')
-  await expect(page).toHaveURL(/estado=pending/)
-  await expect(page.getByText('1–3 de 3 solicitudes')).toBeVisible()
-  const pendientes = await tarjetasDeSolicitud(page).allTextContents()
-  expect(pendientes.sort()).toEqual([ref.nueva, ref.parcial, ref.vencida].sort())
-  // Cada tarjeta sigue diciendo cómo va: la vencida lo dice, y las cuentas también.
-  const tarjeta = (referencia: string) =>
-    page.getByRole('listitem').filter({ has: page.getByText(referencia, { exact: true }) })
-  await expect(tarjeta(ref.vencida!)).toContainText('Reserva vencida')
-  await expect(tarjeta(ref.vencida!)).toContainText('1 pendiente')
-  await expect(tarjeta(ref.parcial!)).toContainText('Atendida en parte')
-  await expect(tarjeta(ref.parcial!)).toContainText('1 asignada · 1 pendiente')
-  await expect(tarjeta(ref.nueva!)).toContainText('Nueva')
+  // En proceso: la nueva y la atendida en parte, las dos pendientes de pago.
+  const enProceso = page.getByRole('region', { name: 'Compras en proceso' })
+  await expect(
+    enProceso.getByRole('link', { name: /^Ver la compra pendiente de pago con / }),
+  ).toHaveCount(2)
+  await expect(enProceso.getByText('Falta tu pago')).toHaveCount(2)
+  await expect(enProceso.getByText('Reserva vencida')).toHaveCount(0)
 
-  await elegir(page, 'Estado', 'Finalizadas')
-  await expect(page).toHaveURL(/estado=done/)
-  await expect(page.getByText('1–2 de 2 solicitudes')).toBeVisible()
-  const finalizadas = await tarjetasDeSolicitud(page).allTextContents()
-  expect(finalizadas.sort()).toEqual([ref.devuelta, ref.mixta].sort())
-  // Finalizada no es comprada: la devuelta no tiene ninguna asignada.
-  await expect(tarjeta(ref.devuelta!)).toContainText('1 no asignada')
-  await expect(tarjeta(ref.devuelta!)).not.toContainText('asignada ·')
-  await expect(tarjeta(ref.mixta!)).toContainText('1 asignada · 1 no asignada')
+  // Cerradas sin boletas: la vencida y la que el vendedor devolvió entera.
+  const cerradas = page.getByText('Compras cerradas hace poco (2)')
+  await expect(cerradas).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Ver la compra vencida con / })).toBeHidden()
+  await cerradas.click()
+  await expect(page.getByRole('link', { name: /^Ver la compra vencida con / })).toHaveCount(1)
+  await expect(page.getByRole('link', { name: /^Ver la compra cancelada con / })).toHaveCount(1)
 
-  await elegir(page, 'Estado', 'Todas')
-  await expect(page).not.toHaveURL(/estado=/)
-  await expect(tarjetasDeSolicitud(page)).toHaveCount(5)
+  // La atendida con una asignada y una devuelta no es una compra en proceso: es una boleta.
+  await expect(
+    page.getByRole('link', { name: /^Ver la compra compra confirmada con / }),
+  ).toHaveCount(0)
+
+  // Cada compra abre en su dirección de siempre y dice su etapa.
+  await page.goto(`/comprador/solicitudes/${idDe.vencida}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vencida')
+  await page.goto(`/comprador/solicitudes/${idDe.devuelta}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cancelada')
+  await expect(page.getByText(/no te asignó las boletas de esta compra/)).toBeVisible()
+  await page.goto(`/comprador/solicitudes/${idDe.mixta}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compra confirmada')
+  await expect(page.getByText('No asignada', { exact: true })).toBeVisible()
+  await page.goto(`/comprador/solicitudes/${idDe.parcial}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pendiente de pago')
+  await expect(page.getByText('1 boleta ya es tuya; 1 sigue en proceso.')).toBeVisible()
 })

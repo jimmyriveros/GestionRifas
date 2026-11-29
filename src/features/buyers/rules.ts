@@ -1,3 +1,4 @@
+import { PURCHASE_STAGE_VALUES, type PurchaseStage } from '@/lib/constants'
 import { formatCOP } from '@/lib/money'
 import { digitsOnly } from '@/lib/search'
 
@@ -176,6 +177,44 @@ export function parseLoginIdentifier(raw: string): LoginIdentifier {
     return { kind: 'invalid', message: LOGIN_IDENTIFIER_MESSAGES.ambiguous }
   }
   return { kind: 'phone', phone }
+}
+
+// ---------------------------------------------------------------------------
+// La etapa visible de una compra (D-272, BR-Y46)
+// ---------------------------------------------------------------------------
+
+export const PURCHASE_STAGES = PURCHASE_STAGE_VALUES
+export type { PurchaseStage }
+
+/** El plazo para revisar un pago declarado, si la rifa no fija otro (BR-Y48). */
+export const BUYER_REVIEW_DEFAULT_MINUTES = 1440
+
+/**
+ * `buyer_request_stage` (0091), en el mismo orden. La autoridad es la base, que
+ * usa su propia hora; este espejo existe para las pruebas y para explicar la
+ * regla, y recibe el instante contra el que comparar. Una prueba de base compara
+ * las dos en todos los casos.
+ */
+export function purchaseStage(
+  input: {
+    lineCount: number
+    assignedCount: number
+    returnedCount: number
+    expiresAt: string
+    paymentDeclaredAt: string | null
+    reviewDueAt: string | null
+  },
+  nowMs: number,
+): PurchaseStage {
+  if (input.assignedCount + input.returnedCount >= input.lineCount) {
+    return input.assignedCount > 0 ? 'confirmed' : 'cancelled'
+  }
+  if (input.paymentDeclaredAt !== null) {
+    return input.reviewDueAt !== null && Date.parse(input.reviewDueAt) <= nowMs
+      ? 'attention'
+      : 'reported'
+  }
+  return Date.parse(input.expiresAt) > nowMs ? 'awaiting_payment' : 'expired'
 }
 
 /**

@@ -63,6 +63,29 @@ export function pushMessageFor(kind: string, entityId?: string | null): PushMess
         url: entityId && UUID.test(entityId) ? `/seller/carritos/${entityId}` : '/seller/carritos',
         tag: entityId ? `buyer-request-${entityId}` : 'buyer-request',
       }
+    // D-272: el comprador indicó un pago. Ni quién ni cuánto: solo que hay algo
+    // que verificar y a dónde ir. No dice que el dinero llegó.
+    case 'buyer_request.payment_reported':
+      return {
+        title: 'Un comprador indicó un pago',
+        body: 'Abre Rifas para verificarlo y confirmar la compra.',
+        url: entityId && UUID.test(entityId) ? `/seller/carritos/${entityId}` : '/seller/carritos',
+        tag: entityId ? `buyer-payment-${entityId}` : 'buyer-payment',
+      }
+    case 'buyer_request.review_overdue':
+      return {
+        title: 'Tienes un pago por revisar',
+        body: 'Lleva más de un día sin resolver. Abre Rifas para confirmarlo o devolver las boletas.',
+        url: entityId && UUID.test(entityId) ? `/seller/carritos/${entityId}` : '/seller/carritos',
+        tag: entityId ? `buyer-review-${entityId}` : 'buyer-review',
+      }
+    case 'buyer_purchase.payment_reported':
+      return {
+        title: 'Un cliente indicó un abono',
+        body: 'Abre Rifas para verificarlo y registrarlo.',
+        url: entityId && UUID.test(entityId) ? `/seller/tickets/${entityId}` : '/seller/tickets',
+        tag: entityId ? `buyer-installment-${entityId}` : 'buyer-installment',
+      }
     default:
       return GENERICO
   }

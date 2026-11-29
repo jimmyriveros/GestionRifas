@@ -366,23 +366,43 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Persona que compra | **Cliente** | Comprador, usuario, participante (salvo «cuenta de comprador», D-263: Anexo C) |
 | La cuenta con la que alguien compra desde los catálogos, y ve sus boletas de todos los vendedores (D-263) | **Cuenta de comprador**; en sus propias pantallas, **«Tu cuenta»** y **«Mi cuenta»** | Perfil, usuario, «cuenta de cliente» —**cliente** es la ficha que cada vendedor tiene en su cartera, y es otra cosa— |
 | Esa persona, vista por el vendedor en «Carritos» | **Quien la envió**, con su nombre | Comprador, usuario, solicitante |
-| Lo elegido en un catálogo antes de enviarlo (D-263) | **Carrito**; la sección del vendedor que los recibe, **Carritos** | Cesta, bolsa, pedido, orden |
+| Lo elegido en un catálogo antes de enviarlo (D-263) | **Carrito**; la sección del vendedor que los recibe, **Carritos** —para el comprador, **solo** mientras elige y revisa: al continuar al pago es una **compra** (D-272)— | Cesta, bolsa, pedido, orden |
 | Poner una boleta en el carrito | **Agregar al carrito**; ya puesta, **En tu carrito**; sacarla, **Quitar** | Reservar, apartar, comprar, seleccionar |
 | Lo elegido, dentro del carrito de quien todavía no ingresó (D-266) | **Tu selección**: «Resumen de tu selección», «Tu selección está guardada en este navegador.» | Pedido, orden, compra, reserva |
-| Los tres pasos de quien compra desde un catálogo | **Carrito · Tu cuenta · Enviar solicitud** (D-266). Orientan y no navegan | Checkout, proceso de pago, finalizar compra |
+| Los tres pasos de quien compra desde un catálogo | **Carrito · Tu cuenta · Pago** (D-266; el tercero decía «Enviar solicitud» hasta D-272), y el conjunto se anuncia «Pasos de tu compra». Orientan y no navegan | Checkout, proceso de pago, finalizar compra |
 | Seguir desde ese carrito | **Crear cuenta y continuar** y **Ya tengo cuenta · Ingresar** (D-266) | Pagar, comprar, finalizar, «Registrarse» a secas |
 | Volver a poner una boleta recién quitada | **Deshacer**, junto a «Quitaste la boleta 0102 / 2002.» (D-266) | Restaurar, recuperar, revertir |
 | Volver al catálogo desde el carrito para agregar | **Elegir más boletas**; con el carrito vacío, **Elegir boletas** (D-266) | Seguir comprando, añadir más |
-| El carrito ya enviado al vendedor | **Solicitud**, y su **referencia** —«SUE8ZBP»— para nombrarla por WhatsApp | Pedido, orden, compra, «reserva» como nombre del envío |
+| El carrito ya enviado al vendedor | **Solicitud**, y su **referencia** —«SUE8ZBP»— para nombrarla por WhatsApp **Así lo lee el vendedor, en «Carritos». Para el comprador es una compra (D-272).** | Pedido, orden, compra, «reserva» como nombre del envío |
 | El tiempo que quedan apartadas las boletas de una solicitud | **Reserva**: «Reservadas hasta las 5:25 p. m.», «Reserva vencida» | **Apartado**, que es lo que hace un vendedor en el inventario común (D-257); bloqueo, retención |
-| Los cuatro estados de una solicitud | **Nueva · Atendida en parte · Reserva vencida · Atendida** (`BUYER_REQUEST_STATE_LABELS`) | Pendiente, procesada, cerrada, cancelada |
+| Los cuatro estados de una solicitud | **Nueva · Atendida en parte · Reserva vencida · Atendida** (`BUYER_REQUEST_STATE_LABELS`) —los del **vendedor**; el comprador lee las seis etapas de su compra (D-272)— | Pendiente, procesada, cerrada, cancelada |
 | Lo que el vendedor decide con cada boleta de una solicitud | **Asignar**, **Devolver al catálogo** y **Dejar pendiente** | Rechazar, cancelar, **liberar** —que deshace una venta (Anexo A)— |
-| El bloque del detalle de una solicitud con las cuentas del vendedor (D-267) | **Cómo pagar**; cuando no invita a pagar, **Confirma antes de pagar**, **Parte de tu solicitud ya fue atendida** o **Tu solicitud ya fue atendida** | Checkout, pasarela, métodos de pago, «Pagar ahora», «Finalizar compra» |
+| El bloque del detalle de una solicitud con las cuentas del vendedor (D-267) | **Cómo pagar**; cuando no invita a pagar, **Confirma antes de pagar**, **Parte de tu solicitud ya fue atendida** o **Tu solicitud ya fue atendida** **Sustituido en D-272 por la pantalla «Realiza tu pago».** | Checkout, pasarela, métodos de pago, «Pagar ahora», «Finalizar compra» |
 | El número de Nequi o Daviplata, **en el portal del comprador** (D-267) | **Celular**, la palabra de ese portal (BR-Y03). El vendedor lo sigue escribiendo en su campo **«Teléfono»** | Móvil, contacto, «Teléfono» en las pantallas del comprador |
 | Copiar el dato de destino de una cuenta (D-267) | **Copiar celular · Copiar número de cuenta · Copiar llave · Copiar identificador**; hecho, **«Celular copiado.»**, «Número de cuenta copiado.», «Llave copiada.», «Identificador copiado.» | Copiar cuenta, copiar datos, copiar al portapapeles, «Copiado» sin decir qué |
 | Las ventas de un cliente de la cartera que el vendedor propone mostrarle a una cuenta de comprador | **Compras anteriores**; aceptar, **«Sí, son mis compras»**; rechazar, **«No son mías»** | Vincular, fusionar, unir cuentas, sincronizar |
 | Una boleta que el comprador tuvo y ya no tiene —se liberó, cambió de cliente o se anuló— | **Ya no es tuya**; el filtro **«Mostrar»**, **«Mis boletas actuales»**, **«Historial de boletas»** y **«Todas»**, en ese orden (D-265; antes, «Las que tienes» y «Las que ya no son tuyas») | Vigente / no vigente —**vigente** es la palabra de un premio—, cancelada, perdida; y «historial» para las pagadas o las de una rifa terminada, que siguen siendo actuales |
-| Los dos grupos del filtro «Estado» de «Mis solicitudes» | **Pendientes** —Nueva, Atendida en parte y Reserva vencida— y **Finalizadas** —Atendida—, con **«Todas»** delante (D-265). Cada tarjeta sigue diciendo su estado de los cuatro | «En curso», que dejaba fuera las vencidas; «Completadas», «Compradas» o «Pagadas»: finalizada es que cada boleta quedó asignada o devuelta, no que se compró |
+| Los dos grupos del filtro «Estado» de «Mis solicitudes» | **Pendientes** —Nueva, Atendida en parte y Reserva vencida— y **Finalizadas** —Atendida—, con **«Todas»** delante (D-265). Cada tarjeta sigue diciendo su estado de los cuatro **Retirados en D-272:** «Mis solicitudes» ya no es una sección, y las compras se agrupan en «Compras en proceso» y «Compras cerradas hace poco». | «En curso», que dejaba fuera las vencidas; «Completadas», «Compradas» o «Pagadas»: finalizada es que cada boleta quedó asignada o devuelta, no que se compró |
+| Lo que el comprador inicia al continuar al pago: sus boletas reservadas, a un vendedor (D-272) | **Compra**, y su **referencia** —«SMN28P2»—. Es la misma fila que el vendedor llama **solicitud** hasta P02 | En las pantallas del comprador: solicitud, pedido, orden, carrito —el **carrito** es solo lo que todavía está eligiendo— |
+| Iniciar la compra desde el carrito (D-272) | **Continuar al pago**; mientras trabaja, **«Reservando tus boletas…»** | Enviar solicitud, Pagar, Comprar ahora, Finalizar compra |
+| Las seis etapas de una compra, para el comprador (D-272) | **Pendiente de pago · Por confirmar · Compra confirmada · Requiere atención · Vencida · Cancelada** (`PURCHASE_STAGE_LABELS`) | Nueva, Atendida, Procesando, En validación, Rechazada, Aprobada |
+| La pista corta de cada tarjeta de compra, junto a su etapa | **Falta tu pago · En revisión · Revisa tu pago · Lista · Cerrada** (D-272) | «Acción pendiente» y «En proceso», que no dicen qué hacer |
+| Las compras que todavía no terminan, en «Mis boletas» | **Compras en proceso** (D-272) | Solicitudes pendientes, Pedidos, En curso |
+| Las que terminaron sin boletas —vencidas o canceladas—, durante 7 días | **Compras cerradas hace poco** (D-272) | Historial, Rechazadas, Fallidas |
+| Las boletas que el vendedor ya asignó al comprador | **Boletas confirmadas** (D-272) | Compradas, Mis números, Adquiridas |
+| Las compras por atender, para el vendedor | **Ventas pendientes** (D-272, aprobado; llega a la pantalla en P02. Hasta entonces, «Carritos») | Pedidos, Órdenes, Bandeja |
+| La pantalla con el total y las cuentas del vendedor | **Realiza tu pago**, con **«Total de la compra»** y **«¿A dónde transfiero?»** (D-272) | Checkout, Pasarela, Pagar ahora, «Cómo pagar» —su nombre hasta D-272— |
+| Avisar del pago y abrir WhatsApp con el mensaje | **Enviar comprobante por WhatsApp**; ya avisado, **Abrir WhatsApp otra vez**. Lo que quedó se dice **«Indicaste que realizaste un pago»** (D-272) | Ya pagué, Confirmar pago, Reportar pago, Pagado; y «enviado», que Rifas no sabe (BR-W08) |
+| Escribirle al vendedor sin avisar de ningún pago | **Tengo una pregunta**; en una compra ya avisada, **Escribirle a {nombre}** (D-272) | Contactar, Soporte, Ayuda —la ayuda es otra cosa (P03)— |
+| Salir de «Realiza tu pago» sin perder nada | **Continuar más tarde** (D-272) | Cancelar, Cerrar, Salir |
+| Las tres etapas dibujadas de una compra | **Pago · Confirmación · Mis boletas**; el conjunto se anuncia **«Etapas de tu compra»** (D-272) | Paso 1, 2 y 3; Progreso |
+| Lo que pasa con las boletas mientras el vendedor revisa un pago avisado | **«Tus boletas siguen protegidas mientras se revisa tu pago»**. **Reserva** queda para los minutos de antes de pagar (D-272) | Bloqueadas, retenidas, congeladas, «reserva extendida» |
+| Ese plazo, en la ficha de la rifa | **Horas para revisar un pago** (D-272) | Tiempo de validación, SLA, ventana de revisión |
+| Que el comprador deshaga una compra que aún no ha pagado | **Cancelar compra**; no hacerlo, **Conservar compra**; hecha, **Cancelada** (D-272) | Anular —es del personal y de boletas y pagos—, Eliminar, y «Cancelar» a secas en el botón que **cierra** el diálogo |
+| Volver a pedir las boletas de una compra vencida | **Volver a intentarlo**; mientras trabaja, **«Revisando disponibilidad…»** (D-272) | Reactivar, Recuperar, Renovar la reserva |
+| Avisar de un abono a una boleta ya confirmada | **Realizar un abono**; avisado, **«Indicaste un abono de esta boleta»** (D-272) | Pagar boleta, Abonar ahora, Registrar abono —registrar es del vendedor— |
+| Cada boleta dentro de una compra | **Reservada · Sin reserva · Confirmada · No asignada** (D-272) | Pendiente, Rechazada, Aprobada |
+| Las tres secciones del portal del comprador | **Comprar · Mis boletas · Mi cuenta** (D-272; antes, Mis boletas · Mis carritos · Mis solicitudes · Mi cuenta) | Inicio, Catálogo, Perfil, Pedidos |
 | Persona que vende | **Vendedor** | Colaborador, usuario, asesor |
 | Persona dueña de la organización | **Dueño** | Owner, propietario, titular |
 | Persona con permisos administrativos | **Administrador** | Admin, gestor, supervisor |
@@ -2007,6 +2027,48 @@ existe en local y con el portal encendido (BR-Y30); estas son sus reglas propias
   anuncio dice cuántas quedan y el total: «Quitaste la boleta 0102 / 2002. Queda 1 boleta, $120.000 en total.». Con
   el carrito vacío no hay «Crear cuenta y continuar»: no se ofrece seguir con nada.
 
+**La compra del comprador dice en qué etapa está y qué le toca** (D-272, BR-Y46..BR-Y58). Desde Purchase & Sales
+Experience V2, para quien compra ya no hay «solicitudes»: hay **compras**, con una etapa, una frase y una acción
+principal. Solo en local, como el resto del portal. Sus reglas:
+
+* **Una etapa, una frase, una acción.** El título de la compra es su etapa —«Pendiente de pago»—; debajo, qué
+  hacer —«Realiza el pago y envíale el comprobante a Laura.»— y un solo botón principal. Las seis etiquetas viven en
+  `PURCHASE_STAGE_LABELS` y no se escriben sueltas.
+* **Se nombra al vendedor, no «tu vendedora».** El prototipo lo escribía así; la aplicación no infiere el género de
+  nadie y además el nombre dice a quién escribirle.
+* **Avisar de un pago no es pagar, y se dice con «indicaste».** «Indicaste que realizaste un pago. Laura tiene que
+  verificarlo.» y «tu saldo cambia cuando lo registre». Nunca «pago recibido», «pago enviado» ni «pagado» por haber
+  tocado un botón. Junto al botón: **«Abrir WhatsApp no envía nada por ti ni registra tu pago.»** (BR-W08, BR-S14).
+* **El mensaje del comprobante habla por el comprador.** «Realicé un pago para mi compra de boletas… Adjunto el
+  comprobante para que puedas verificar el pago.» Lo dice él, en primera persona, y lo puede cambiar antes de enviar.
+  El de «Tengo una pregunta» no habla de pagos.
+* **«Protegidas» no es «reservadas».** La **reserva** son los minutos de antes de pagar, con su hora: «Tus boletas
+  están reservadas hasta las 3:40 p. m.». Con el pago avisado se dice **«siguen protegidas mientras se revisa tu
+  pago»**, con su fecha; y vencido ese plazo, que siguen protegidas mientras se resuelve. Con el catálogo del
+  vendedor cerrado **no se dice**: «El catálogo de Laura ya no recibe compras. Escríbele para revisar tu pago.»,
+  porque si dejó de vender sus reservas se cerraron (V2-P-14). No se promete una
+  confirmación ni una hora.
+* **«Requiere atención» no culpa a nadie.** «Laura todavía no ha confirmado tu pago. Escríbele para revisarlo.» No
+  se escribe que el pago «no se encontró»: nadie lo ha dicho todavía (V2-P-04).
+* **Una compra vencida dice qué pasó y cómo seguir.** «La reserva terminó sin un pago y las boletas volvieron al
+  catálogo.», con **«Volver a intentarlo»**. Y lo único que la pantalla no enseña: «¿Pagaste después de que venciera
+  la reserva? Escríbele a Laura: si la boleta ya es de otra persona, no se puede recuperar.»
+* **Cancelar dice la consecuencia y sus botones no se confunden.** «Tu boleta volverá al catálogo y otra persona
+  podrá comprarla. No se puede deshacer.» —con su plural y su número—, **«Cancelar compra»** y **«Conservar
+  compra»**: «Cancelar» a secas, que en los demás diálogos cierra sin hacer nada, aquí haría dudar.
+* **Cada tarjeta de boleta dice solo lo suyo** (BR-Y57): pagada, su valor; abonada, valor, abonado y **falta**; sin
+  pagar, su **saldo pendiente**. El prototipo decía «Faltante»: aquí es «Falta» (Anexo A).
+* **«Sin cuentas» y «no pudimos cargarlas» siguen siendo dos frases** (D-267), y sin cuentas no se ofrece el
+  comprobante: se ofrece preguntarle al vendedor.
+* **La pista de la tarjeta dice qué toca**: «Falta tu pago», «En revisión», «Revisa tu pago». «Acción pendiente»
+  no dice cuál.
+* **Al dueño se le dice qué pasa cuando el plazo vence**, en la ficha de la rifa: «Pasado ese plazo no se liberan
+  solas: el vendedor recibe un aviso para revisar esa compra.»
+
+Lo que este párrafo **sustituye** de los anteriores, solo para el comprador: «¡Solicitud enviada!» es ahora «Tu
+compra quedó guardada y tus boletas están reservadas.»; «Enviar solicitud», «Continuar al pago»; y el bloque «Cómo
+pagar», la pantalla «Realiza tu pago». En «Carritos» del vendedor nada de eso cambia todavía.
+
 **La boleta promocional dice lo que tiene la rifa y lo que tiene el cliente, nada más** (D-268, BR-Y35..BR-Y39). Es una
 imagen que lee el cliente, así que valen sus reglas:
 
@@ -2261,6 +2323,13 @@ imagen que lee el cliente, así que valen sus reglas:
 | Lo que se dice al guardar una solicitud —«Operación guardada» y sus recuentos, la respuesta perdida y «Actualizando la solicitud…»— | `SELLER_REQUEST_COPY.result`, en `src/features/buyer-requests/copy.ts` (D-269). Lo pinta `RequestShareCoordinator` |
 | Las frases que rechazan un texto de la boleta promocional | `src/features/promo-posters/rules.ts` (`PROMO_TEXT_MESSAGES`). **Viven también en SQL**, en `promo_text_problem` de la `0089`, y una prueba de base las compara (PP-05) |
 | Lo que responde la base al crear, editar, subir o activar una versión | Los `raise` de la `0089`: «No encontramos esta rifa.», «Esta versión ya se usó y no se cambia. Duplícala para hacer cambios.», «La boleta promocional de esta rifa cambió mientras la revisabas. Vuelve a cargar la página.», «No pudimos leer la imagen. Elige un archivo PNG o JPG.» |
+| Todos los textos de la compra del comprador: «Mis boletas» como centro, la tarjeta de cada compra, la frase y las acciones de cada etapa, las etapas dibujadas, «¿Cómo funciona mi compra?», el detalle, cancelar, volver a intentarlo, «Realiza tu pago», «Realizar un abono», los tres mensajes de WhatsApp y los estados de carga y de error | `src/features/buyers/copy.ts` (`BUYER_COPY.purchase`), **todos juntos** (D-272). Sustituyen a `BUYER_COPY.payment` y `BUYER_COPY.submitted`, de los que quedan los rótulos de cada cuenta y los botones de copiar |
+| Las seis etiquetas de la etapa de una compra y su tono | `src/lib/constants.ts` (`PURCHASE_STAGE_LABELS`, `PURCHASE_STAGE_TONES`, D-272). Las pinta `PurchaseStageBadge` |
+| Qué frase, qué etapa dibujada y qué acciones corresponden a cada etapa | `src/features/buyers/purchase-status.ts` (`purchasePhrase`, `purchaseStepIndex`, `purchaseActions`), que las **compone** de `BUYER_COPY.purchase`; las pinta `PurchaseStatus.tsx` (D-272) |
+| «Comprar», «Mis boletas», «Mi cuenta» y «Secciones de tu cuenta» | `BUYER_COPY.nav`; los pinta `BuyerHeader`, arriba y en la barra inferior del teléfono (D-272) |
+| Los cuatro avisos del vendedor de una compra —pago avisado, plazo de revisión vencido, compra cancelada y abono avisado— | `src/features/notifications/text.ts`, con los demás; los del teléfono, en `src/features/push/messages.ts`, sin nombres ni importes (BR-V05, D-272) |
+| Lo que responde la base al declarar, cancelar o llegar a un límite | Declarar y cancelar devuelven un **resultado** —`expired`, `limit`, `declared`…— y la frase vive en `BUYER_COPY.purchase` (`outcome`); los límites al iniciar una compra son `raise` de `buyer_requests_guard_limits` en la `0091`, con la salida: terminar o cancelar alguna, o escribirle al vendedor |
+| «Horas para revisar un pago», su ayuda y las dos frases de la ficha de la rifa | `RESERVATION_SETTINGS_COPY`, en `src/features/buyer-requests/copy.ts` (D-272). Fuera de rango, el formulario lo dice en horas —«…debe estar entre 1 y 168 horas.»— y la base, que guarda minutos, «…entre 1 hora y 7 días.» |
 
 Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extrae.
 
@@ -2295,6 +2364,12 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | La versión en uso de la boleta promocional podría llamarse «activa», y «Activo» es el estado de una cuenta de persona (BR-E14) | Se dice **«En uso»** en la insignia y en los avisos; el verbo sigue siendo **Activar**, que no se confunde porque va con su objeto: «Activar la versión 3» (D-268) |
 | «Versión» es, a secas, el código nuevo de un despliegue (Anexo A) | Como la lista general (D-237), se escribe **siempre junto a «Boleta promocional»** o con su número dentro de esa pantalla; el aviso de actualización de la aplicación sigue siendo el único que dice «versión» a secas |
 | El Anexo A llama **«Teléfono»** al campo del número de Nequi o Daviplata, y el encargo de D-267 pide **«Copiar celular»** | En el portal del comprador la palabra es **Celular** —la de su registro y su ingreso (BR-Y03)— y así se dice en «Cómo pagar»; el formulario del vendedor sigue diciendo «Teléfono». Si algún día se unifican, se cambian las dos a la vez |
+| El Anexo A prohíbe «cancelar» como sinónimo de **anular**, y D03 pide que el comprador **cancele** su compra | Son dos actos: **anular** es del personal, sobre una boleta o un pago, y no vuelve; **cancelar** es del comprador, sobre una compra que aún no ha pagado, y devuelve las boletas al catálogo. «Cancelada» es solo la etapa de una compra. Y el botón que cierra ese diálogo dice **«Conservar compra»**, no «Cancelar» (D-272) |
+| El Anexo A prohíbe «Pagar», «Checkout» y «Finalizar compra» para seguir desde el carrito, y el prototipo de V2 lleva a pagar | El botón dice **«Continuar al pago»** y el tercer paso, **«Pago»**: dicen a dónde se va. «Pagar» como botón sigue fuera: Rifas no cobra, el dinero va directo al vendedor (D-272) |
+| «Solicitud» era el nombre del carrito ya enviado, y D04 aprueba **compra** para el comprador | Las dos conviven hasta P02: el comprador lee **compra** y el vendedor, **solicitud**, en «Carritos». Es la misma fila, y ninguna pantalla enseña las dos palabras. Los dos textos legales provisionales siguen diciendo «solicitudes»: no se tocan sin revisión legal (BR-Y04) |
+| BR-Y32 decía que el mensaje de WhatsApp «no dice que se pagó», y el del comprobante empieza por «Realicé un pago» | Lo dice el comprador, en su mensaje y en primera persona: es su aviso (BR-Y47). La aplicación sigue sin decir que hubo un pago: dice «Indicaste que realizaste un pago» (D-272) |
+| Los prototipos de V2 escriben «tu vendedora», «Faltante», «Acción pendiente», «Contactar a mi vendedora» y «No se encontró el pago» | Se escribe el nombre del vendedor; **Falta**; «Falta tu pago»; «Escribirle a {nombre}»; y «{nombre} todavía no ha confirmado tu pago», porque nadie ha dicho que no se encontró (V2-P-04). El registro completo está en `docs/purchase-sales-v2/VISUAL_VALIDATION.md` §6 |
+| El prototipo dibuja **«Ayuda»** como tercera sección del comprador, y la aplicación dice **«Mi cuenta»** | «Mi cuenta» ya existía y no puede quedarse sin entrada; la ayuda en contexto es de P03. Mientras tanto, «¿Cómo funciona mi compra?» vive dentro de cada compra (D-272, V2-D-12) |
 
 ## Anexo D — Estado de aplicación
 

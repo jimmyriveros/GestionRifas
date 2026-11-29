@@ -1,0 +1,1235 @@
+/**
+ * Purchase & Sales Experience V2, P01: la experiencia del comprador en la base
+ * (D-272, 0091, BR-Y46..BR-Y58).
+ *
+ * Con SESIONES REALES, como `buyer-portal.test.ts`: compradores creados como los
+ * crea el registro, vendedores del seed y compras enviadas por el comprador.
+ * `pg` como superusuario solo prepara, mueve el reloj y comprueba (D-043).
+ *
+ * DATOS PROPIOS. Una rifa «(pruebas v2)» en «Rifas Demo» y otra en «Rifas
+ * Control», sus boletas, dos catálogos, una cuenta de pago por vendedor y tres
+ * compradores. Todo se borra al final en una transacción (I-059).
+ */
+import { Client as PgClient } from 'pg'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import {
+  BUYER_CONSENT_VERSIONS,
+  PURCHASE_STAGES,
+  purchaseStage,
+  type PurchaseStage,
+} from '../../src/features/buyers/rules'
+import {
+  anonClient,
+  DB_URL,
+  loadSeedContext,
+  serviceClient,
+  signInAs,
+  USERS,
+  type Client,
+} from './helpers'
+
+const RIFA = 'Rifa Compra V2 (pruebas v2)'
+const RIFA_CTL = 'Rifa Compra V2 Control (pruebas v2)'
+const SLUG = 'pruebas-v2-uno'
+const SLUG_CTL = 'pruebas-v2-control'
+const SLUGS = [SLUG, SLUG_CTL]
+const EMAIL_DOMAIN = '@compra-v2-pruebas.test'
+const PASSWORD = 'CompraV2Pruebas2026'
+const LABEL = 'Etiqueta privada pruebas v2'
+const PRICE = 120000
+
+type Buyer = { client: Client; authId: string; accountId: string; email: string }
+
+let db: PgClient
+let ctx: Awaited<ReturnType<typeof loadSeedContext>>
+let seller1: Client
+let otherOrgSeller: Client
+let owner: Client
+let raffleId: string
+let raffleCtlId: string
+let ana: Buyer
+let beto: Buyer
+let caro: Buyer
+let seq = 0
+/** El siguiente número diario libre: cada prueba usa boletas propias. */
+let nextDaily = 1
+const svc = serviceClient()
+
+// ---------------------------------------------------------------------------
+// Preparación
+// ---------------------------------------------------------------------------
+
+async function crearComprador(nombre: string, phone: string): Promise<Buyer> {
+  seq += 1
+  const email = `v2-${Date.now()}-${seq}${EMAIL_DOMAIN}`
+  const created = await svc.auth.admin.createUser({
+    email,
+    password: PASSWORD,
+    email_confirm: false,
+    user_metadata: { rifas_account: 'buyer', full_name: nombre },
+  })
+  if (created.error || !created.data.user) throw new Error(created.error?.message)
+  const authId = created.data.user.id
+  const registered = await svc.rpc('buyer_register_account', {
+    p_auth_user_id: authId,
+    p_full_name: nombre,
+    p_phone: phone,
+    p_phone_country: 'CO',
+    p_terms_version: BUYER_CONSENT_VERSIONS.terms,
+    p_privacy_version: BUYER_CONSENT_VERSIONS.privacy,
+    p_marketing: false,
+  })
+  if (registered.error) throw new Error(registered.error.message)
+  const confirmed = await svc.auth.admin.updateUserById(authId, { email_confirm: true })
+  if (confirmed.error) throw new Error(confirmed.error.message)
+  const client = anonClient()
+  const login = await client.auth.signInWithPassword({ email, password: PASSWORD })
+  if (login.error) throw new Error(login.error.message)
+  return { client, authId, accountId: registered.data as string, email }
+}
+
+async function nuevaRifa(orgId: string, nombre: string, createdBy: string) {
+  const { rows } = await db.query(
+    `insert into raffles (organization_id, name, ticket_price, status, start_date, end_date, created_by,
+                          number_group_count, first_group_name, first_group_digits,
+                          second_group_name, second_group_digits)
+     values ($1, $2, $4, 'active', current_date, current_date + 60, $3, 2, 'Diario', 4, 'Semanal', 4)
+     returning id`,
+    [orgId, nombre, createdBy, PRICE],
+  )
+  return rows[0].id as string
+}
+
+async function boletas(
+  raffle: string,
+  orgId: string,
+  sellerId: string,
+  createdBy: string,
+  n: number,
+) {
+  await db.query(
+    `insert into tickets (organization_id, raffle_id, seller_id, created_by, daily_number,
+                          weekly_number, inventory_status)
+     select $1, $2, $3, $4, lpad(n::text, 4, '0'), '0001', 'available'
+       from generate_series(1, $5::int) n`,
+    [orgId, raffle, sellerId, createdBy, n],
+  )
+}
+
+async function catalogo(sellerId: string, orgId: string, slug: string, raffle: string) {
+  await db.query(
+    `update memberships
+        set public_slug = $3, public_catalog_enabled = true, public_whatsapp_number = '573001112233',
+            public_raffle_id = $4
+      where profile_id = $1 and organization_id = $2`,
+    [sellerId, orgId, slug, raffle],
+  )
+}
+
+/** `cantidad` números diarios que ninguna otra prueba ha usado. */
+function diarios(cantidad: number): string[] {
+  const out: string[] = []
+  for (let i = 0; i < cantidad; i += 1) {
+    out.push(String(nextDaily).padStart(4, '0'))
+    nextDaily += 1
+  }
+  return out
+}
+
+/** Agrega boletas y envía el carrito: la compra queda en proceso. */
+async function compra(buyer: Buyer, numeros: string[], slug = SLUG) {
+  let cartId: string | null = null
+  for (const daily of numeros) {
+    const { data, error } = await buyer.client.rpc('buyer_cart_add', {
+      p_slug: slug,
+      p_daily: daily,
+      p_weekly: '0001',
+    })
+    if (error) throw new Error(error.message)
+    const row = data![0] as { outcome: string; cart_id: string | null }
+    if (row.outcome !== 'added') throw new Error(`No se agregó ${daily}: ${row.outcome}`)
+    cartId = row.cart_id
+  }
+  const { data, error } = await buyer.client.rpc('buyer_submit_cart', {
+    p_cart_id: cartId!,
+    p_request_key: crypto.randomUUID(),
+  })
+  if (error) throw new Error(error.message)
+  const row = data![0] as { outcome: string; request_id: string | null }
+  if (row.outcome !== 'submitted' || !row.request_id) throw new Error(`Envío: ${row.outcome}`)
+  return row.request_id
+}
+
+async function lineas(requestId: string) {
+  const { rows } = await db.query<{ id: string }>(
+    'select id from buyer_request_lines where request_id = $1 order by position',
+    [requestId],
+  )
+  return rows.map((r) => r.id)
+}
+
+async function atender(
+  seller: Client,
+  requestId: string,
+  lines: { line_id: string; action: 'assign' | 'return'; amount?: number }[],
+) {
+  const assigns = lines.some((l) => l.action === 'assign')
+  const { rows: fijado } = await db.query<{ client_id: string | null }>(
+    'select client_id from buyer_requests where id = $1',
+    [requestId],
+  )
+  const { rows: vinculo } = await db.query<{ client_id: string }>(
+    `select k.client_id from buyer_client_links k
+       join buyer_requests r on r.buyer_account_id = k.buyer_account_id and r.seller_id = k.seller_id
+      where r.id = $1 and k.status = 'active'`,
+    [requestId],
+  )
+  const linked = fijado[0]?.client_id ?? vinculo[0]?.client_id
+  return seller.rpc('seller_process_buyer_request', {
+    p_request_id: requestId,
+    p_operation_id: crypto.randomUUID(),
+    p_lines: lines,
+    p_client_mode: assigns ? (linked ? 'linked' : 'new') : undefined,
+    p_client_id: assigns && linked ? linked : undefined,
+    p_payment_method: 'transfer',
+  })
+}
+
+/** El vendedor devuelve lo que quede pendiente: la compra deja de contar para los límites. */
+async function devolverPendientes(requestId: string) {
+  const { rows } = await db.query<{ id: string }>(
+    "select id from buyer_request_lines where request_id = $1 and status = 'pending'",
+    [requestId],
+  )
+  if (rows.length === 0) return
+  const { error } = await atender(
+    seller1,
+    requestId,
+    rows.map((l) => ({ line_id: l.id, action: 'return' as const })),
+  )
+  if (error) throw new Error(error.message)
+}
+
+async function progreso(buyer: Client, requestId: string) {
+  const { data, error } = await buyer.rpc('buyer_purchase_progress', { p_request_id: requestId })
+  if (error) throw new Error(error.message)
+  return data?.[0]
+}
+
+async function declarar(buyer: Client, requestId: string, key = crypto.randomUUID()) {
+  const { data, error } = await buyer.rpc('buyer_declare_payment', {
+    p_request_id: requestId,
+    p_report_key: key,
+  })
+  if (error) throw new Error(error.message)
+  return data![0]!
+}
+
+async function cancelar(buyer: Client, requestId: string) {
+  const { data, error } = await buyer.rpc('buyer_cancel_request', { p_request_id: requestId })
+  if (error) throw new Error(error.message)
+  return data![0]!
+}
+
+/** Vence la reserva de una compra, como lo haría el reloj. */
+async function vencer(requestId: string) {
+  await db.query(
+    `update ticket_holds h set started_at = now() - interval '2 hours', expires_at = now() - interval '1 minute'
+       from buyer_request_lines l where l.request_id = $1 and h.id = l.hold_id and h.ended_at is null`,
+    [requestId],
+  )
+  await db.query(
+    `update buyer_requests set submitted_at = now() - interval '2 hours', expires_at = now() - interval '1 minute'
+      where id = $1`,
+    [requestId],
+  )
+}
+
+/** Vence el plazo de revisión de una compra con el pago declarado. */
+async function vencerRevision(requestId: string) {
+  await db.query(
+    `update buyer_requests
+        set submitted_at = now() - interval '3 days',
+            payment_declared_at = now() - interval '2 days',
+            review_due_at = now() - interval '1 minute',
+            expires_at = now() - interval '1 minute'
+      where id = $1`,
+    [requestId],
+  )
+}
+
+async function avisos(requestId: string, kind: string) {
+  const { rows } = await db.query<{ n: string }>(
+    'select count(*) n from notifications where entity_id = $1 and kind = $2',
+    [requestId, kind],
+  )
+  return Number(rows[0]!.n)
+}
+
+async function dinero() {
+  const { rows } = await db.query<{ pagos: string; asignaciones: string; abonado: string }>(
+    `select (select count(*) from payments) pagos,
+            (select count(*) from payment_allocations) asignaciones,
+            (select coalesce(sum(paid_amount), 0) from tickets) abonado`,
+  )
+  return rows[0]
+}
+
+/** Si una boleta sale hoy en el catálogo público. */
+async function enCatalogo(daily: string, slug = SLUG) {
+  const { data, error } = await svc.rpc('public_catalog_tickets', {
+    p_slug: slug,
+    p_search: daily,
+  })
+  if (error) throw new Error(error.message)
+  return (data ?? []).some((t) => t.daily_number === daily)
+}
+
+async function limpiar() {
+  const { rows } = await db.query<{ id: string }>(
+    'select id from raffles where name = any($1::text[])',
+    [[RIFA, RIFA_CTL]],
+  )
+  const rifas = rows.map((row) => row.id)
+  const { rows: compradores } = await db.query<{ id: string; auth_user_id: string }>(
+    `select b.id, b.auth_user_id from buyer_accounts b
+       join auth.users u on u.id = b.auth_user_id
+      where u.email like '%' || $1`,
+    [EMAIL_DOMAIN],
+  )
+  const buyerIds = compradores.map((c) => c.id)
+  const authIds = compradores.map((c) => c.auth_user_id)
+  const { rows: requests } = await db.query<{ id: string }>(
+    'select id from buyer_requests where buyer_account_id = any($1::uuid[]) or raffle_id = any($2::uuid[])',
+    [buyerIds, rifas],
+  )
+  const requestIds = requests.map((r) => r.id)
+  const sellers = [ctx.ids.seller1, ctx.ids.otherOrgSeller]
+
+  await db.query('begin')
+  try {
+    await db.query(
+      `update memberships set public_slug = null, public_catalog_enabled = false,
+              public_whatsapp_number = null, public_raffle_id = null
+        where public_slug = any($1::text[]) or public_raffle_id = any($2::uuid[])`,
+      [SLUGS, rifas],
+    )
+    await db.query(
+      `delete from push_outbox where notification_id in
+         (select id from notifications where entity_id = any($1::uuid[])
+             or entity_id in (select id from tickets where raffle_id = any($2::uuid[])))`,
+      [requestIds, rifas],
+    )
+    await db.query(
+      `delete from notifications where entity_id = any($1::uuid[])
+          or entity_id in (select id from tickets where raffle_id = any($2::uuid[]))`,
+      [requestIds, rifas],
+    )
+    await db.query('delete from buyer_payment_reports where buyer_account_id = any($1::uuid[])', [
+      buyerIds,
+    ])
+    await db.query(
+      'delete from buyer_purchases where buyer_account_id = any($1::uuid[]) or raffle_id = any($2::uuid[])',
+      [buyerIds, rifas],
+    )
+    await db.query('delete from buyer_client_links where buyer_account_id = any($1::uuid[])', [
+      buyerIds,
+    ])
+    await db.query('delete from buyer_request_operations where request_id = any($1::uuid[])', [
+      requestIds,
+    ])
+    await db.query('delete from buyer_request_lines where request_id = any($1::uuid[])', [
+      requestIds,
+    ])
+    await db.query('delete from buyer_requests where id = any($1::uuid[])', [requestIds])
+    await db.query(
+      'delete from buyer_cart_items where cart_id in (select id from buyer_carts where buyer_account_id = any($1::uuid[]))',
+      [buyerIds],
+    )
+    await db.query('delete from buyer_carts where buyer_account_id = any($1::uuid[])', [buyerIds])
+    for (const tabla of ['buyer_consents', 'buyer_account_events', 'buyer_identifiers']) {
+      await db.query(`delete from ${tabla} where buyer_account_id = any($1::uuid[])`, [buyerIds])
+    }
+    await db.query('delete from buyer_accounts where id = any($1::uuid[])', [buyerIds])
+    if (rifas.length > 0) {
+      await db.query('delete from ticket_holds where raffle_id = any($1::uuid[])', [rifas])
+      const { rows: pagos } = await db.query<{ id: string }>(
+        `select distinct payment_id as id from payment_allocations where ticket_id in
+           (select id from tickets where raffle_id = any($1::uuid[]))`,
+        [rifas],
+      )
+      const paymentIds = pagos.map((p) => p.id)
+      await db.query('delete from payment_allocations where payment_id = any($1::uuid[])', [
+        paymentIds,
+      ])
+      await db.query('delete from payments where id = any($1::uuid[])', [paymentIds])
+      await db.query(
+        `delete from audit_logs where entity_id = any($1::uuid[])
+            or entity_id in (select id from tickets where raffle_id = any($2::uuid[]))`,
+        [paymentIds, rifas],
+      )
+      await db.query('delete from tickets where raffle_id = any($1::uuid[])', [rifas])
+      await db.query(
+        'delete from raffle_public_reservation_settings where raffle_id = any($1::uuid[])',
+        [rifas],
+      )
+      await db.query('delete from commission_ledger where raffle_id = any($1::uuid[])', [rifas])
+      await db.query('delete from seller_commissions where raffle_id = any($1::uuid[])', [rifas])
+      await db.query('delete from raffles where id = any($1::uuid[])', [rifas])
+    }
+    const { rows: clientes } = await db.query<{ id: string }>(
+      `select id from clients where email like '%' || $1`,
+      [EMAIL_DOMAIN],
+    )
+    const clientIds = clientes.map((c) => c.id)
+    await db.query('delete from clients where id = any($1::uuid[])', [clientIds])
+    await db.query(
+      `delete from audit_logs where entity_id = any($1::uuid[])
+          or (entity_type in ('buyer_request', 'buyer_client_link', 'ticket')
+              and (new_values ->> 'buyer_account_id') = any($2::text[]))
+          or new_values ->> 'raffle_id' = any($3::text[])
+          or (entity_type = 'payment_account' and entity_id in
+                (select id from seller_payment_accounts where seller_id = any($4::uuid[])))`,
+      [[...requestIds, ...rifas, ...clientIds], buyerIds, rifas, sellers],
+    )
+    await db.query('delete from seller_payment_accounts where seller_id = any($1::uuid[])', [
+      sellers,
+    ])
+    await db.query('commit')
+  } catch (error) {
+    await db.query('rollback')
+    throw error
+  }
+  for (const id of authIds) await svc.auth.admin.deleteUser(id)
+}
+
+beforeAll(async () => {
+  db = new PgClient({ connectionString: DB_URL })
+  await db.connect()
+  ctx = await loadSeedContext()
+  await db.query("select set_app_feature_flag('buyer_portal', true)")
+  await limpiar()
+
+  ;[seller1, otherOrgSeller, owner] = await Promise.all([
+    signInAs(USERS.seller1),
+    signInAs(USERS.otherOrgSeller),
+    signInAs(USERS.owner),
+  ])
+
+  raffleId = await nuevaRifa(ctx.demoOrg.id, RIFA, ctx.ids.owner)
+  const { rows: ctlOwner } = await db.query(
+    "select m.profile_id from memberships m where m.organization_id = $1 and m.role = 'owner'",
+    [ctx.controlOrg.id],
+  )
+  raffleCtlId = await nuevaRifa(ctx.controlOrg.id, RIFA_CTL, ctlOwner[0].profile_id)
+  await boletas(raffleId, ctx.demoOrg.id, ctx.ids.seller1, ctx.ids.owner, 200)
+  await boletas(raffleCtlId, ctx.controlOrg.id, ctx.ids.otherOrgSeller, ctlOwner[0].profile_id, 20)
+  await catalogo(ctx.ids.seller1, ctx.demoOrg.id, SLUG, raffleId)
+  await catalogo(ctx.ids.otherOrgSeller, ctx.controlOrg.id, SLUG_CTL, raffleCtlId)
+
+  for (const seller of [seller1, otherOrgSeller]) {
+    const { error } = await seller.rpc('create_seller_payment_account', {
+      p_kind: 'nequi',
+      p_holder_name: 'Titular Pruebas V2',
+      p_phone: '300 123 4567',
+      p_label: LABEL,
+    })
+    if (error) throw new Error(error.message)
+  }
+
+  ana = await crearComprador('Ana Compra V2', '+573105552101')
+  beto = await crearComprador('Beto Compra V2', '+573105552202')
+  caro = await crearComprador('Caro Compra V2', '+573105552303')
+}, 120_000)
+
+afterAll(async () => {
+  await db.query("select set_app_feature_flag('buyer_portal', true)")
+  await limpiar()
+  await db.end()
+}, 120_000)
+
+// ---------------------------------------------------------------------------
+// La etapa visible
+// ---------------------------------------------------------------------------
+describe('La etapa de una compra (BR-Y46)', () => {
+  it('PV-01: la función de la base y su espejo en TypeScript dicen lo mismo en todos los casos', async () => {
+    const tiempos = { pasado: "now() - interval '1 hour'", futuro: "now() + interval '1 hour'" }
+    const casos: {
+      lines: number
+      assigned: number
+      returned: number
+      expires: keyof typeof tiempos
+      declared: boolean
+      due: keyof typeof tiempos
+    }[] = []
+    for (const [assigned, returned] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+      [3, 0],
+      [0, 3],
+      [2, 1],
+    ] as const) {
+      for (const expires of ['pasado', 'futuro'] as const) {
+        for (const declared of [false, true]) {
+          for (const due of ['pasado', 'futuro'] as const) {
+            casos.push({ lines: 3, assigned, returned, expires, declared, due })
+          }
+        }
+      }
+    }
+    const vistos = new Set<string>()
+    for (const caso of casos) {
+      const { rows } = await db.query<{
+        stage: PurchaseStage
+        now: Date
+        expires: Date
+        due: Date
+      }>(
+        `select buyer_request_stage($1, $2, $3, ${tiempos[caso.expires]},
+                                    ${caso.declared ? "now() - interval '2 hours'" : 'null'},
+                                    ${caso.declared ? tiempos[caso.due] : 'null'}) stage,
+                now() now, ${tiempos[caso.expires]} expires, ${tiempos[caso.due]} due`,
+        [caso.lines, caso.assigned, caso.returned],
+      )
+      const row = rows[0]!
+      const espejo = purchaseStage(
+        {
+          lineCount: caso.lines,
+          assignedCount: caso.assigned,
+          returnedCount: caso.returned,
+          expiresAt: row.expires.toISOString(),
+          paymentDeclaredAt: caso.declared
+            ? new Date(row.now.getTime() - 7_200_000).toISOString()
+            : null,
+          reviewDueAt: caso.declared ? row.due.toISOString() : null,
+        },
+        row.now.getTime(),
+      )
+      expect(espejo, JSON.stringify(caso)).toBe(row.stage)
+      vistos.add(row.stage)
+    }
+    expect([...vistos].sort()).toEqual([...PURCHASE_STAGES].sort())
+  })
+
+  it('PV-02: una compra recién iniciada está pendiente de pago; se puede declarar y cancelar', async () => {
+    const id = await compra(ana, diarios(2))
+    const p = await progreso(ana.client, id)
+    expect(p).toMatchObject({
+      stage: 'awaiting_payment',
+      pending_count: 2,
+      pending_value: 2 * PRICE,
+      can_declare: true,
+      can_cancel: true,
+      catalog_open: true,
+      payment_declared_at: null,
+    })
+    await cancelar(ana.client, id)
+  })
+
+  it('PV-03: una compra anterior a la 0091 —sin declaración ni cancelación— tiene una etapa coherente', async () => {
+    const id = await compra(ana, diarios(1))
+    await vencer(id)
+    expect((await progreso(ana.client, id))?.stage).toBe('expired')
+    // El estado de siempre no cambia: «Carritos» lo sigue viendo vencida.
+    const { data } = await ana.client.rpc('buyer_request_detail', { p_request_id: id })
+    expect(data?.[0]?.state).toBe('expired')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Declarar el pago
+// ---------------------------------------------------------------------------
+describe('Declarar el pago (BR-Y47..BR-Y50)', () => {
+  it('PV-04: declara una vez, protege las boletas, avisa una vez y no mueve dinero', async () => {
+    const numeros = diarios(2)
+    const id = await compra(ana, numeros)
+    const antes = await dinero()
+
+    const r = await declarar(ana.client, id)
+    expect(r.outcome).toBe('declared')
+    const minutos =
+      (new Date(r.review_due_at!).getTime() - new Date(r.payment_declared_at!).getTime()) / 60_000
+    expect(minutos).toBe(1440)
+
+    const p = await progreso(ana.client, id)
+    expect(p).toMatchObject({ stage: 'reported', can_declare: false, can_cancel: false })
+
+    const { rows: holds } = await db.query<{ infinito: boolean; ended: boolean }>(
+      `select h.expires_at = 'infinity' infinito, h.ended_at is not null ended
+         from buyer_request_lines l join ticket_holds h on h.id = l.hold_id where l.request_id = $1`,
+      [id],
+    )
+    expect(holds).toHaveLength(2)
+    expect(holds.every((h) => h.infinito && !h.ended)).toBe(true)
+
+    const { rows: solicitud } = await db.query(
+      'select expires_at = review_due_at igual, reservation_minutes from buyer_requests where id = $1',
+      [id],
+    )
+    expect(solicitud[0]).toMatchObject({ igual: true, reservation_minutes: 15 })
+
+    expect(await avisos(id, 'buyer_request.payment_reported')).toBe(1)
+    expect(await dinero()).toEqual(antes)
+    expect(await enCatalogo(numeros[0]!)).toBe(false)
+
+    // «Carritos» del vendedor la sigue viendo abierta, y la hora que enseña es real.
+    const { data: delVendedor } = await seller1.rpc('seller_buyer_request_detail', {
+      p_request_id: id,
+    })
+    expect(delVendedor?.[0]?.state).toBe('new')
+    const { rows: boleta } = await db.query<{ id: string }>(
+      'select ticket_id id from buyer_request_lines where request_id = $1 limit 1',
+      [id],
+    )
+    const { data: reservas } = await seller1.rpc('seller_ticket_reservations', {
+      p_ticket_ids: [boleta[0]!.id],
+    })
+    expect(reservas).toHaveLength(1)
+    expect(Number.isFinite(new Date(reservas![0]!.expires_at).getTime())).toBe(true)
+    await devolverPendientes(id)
+  })
+
+  it('PV-05: volver a declarar —con la misma clave o con otra— no reinicia el plazo ni avisa otra vez', async () => {
+    const id = await compra(ana, diarios(1))
+    const key = crypto.randomUUID()
+    const primera = await declarar(ana.client, id, key)
+    const misma = await declarar(ana.client, id, key)
+    const otra = await declarar(ana.client, id)
+    expect(misma.outcome).toBe('already_declared')
+    expect(otra.outcome).toBe('already_declared')
+    expect(misma.review_due_at).toBe(primera.review_due_at)
+    expect(otra.payment_declared_at).toBe(primera.payment_declared_at)
+    expect(await avisos(id, 'buyer_request.payment_reported')).toBe(1)
+    const { rows } = await db.query(
+      'select count(*)::int n, max(reopened_count) reabierta from buyer_payment_reports where request_id = $1',
+      [id],
+    )
+    expect(rows[0]).toMatchObject({ n: 1, reabierta: 2 })
+    await devolverPendientes(id)
+  })
+
+  it('PV-06: dos declaraciones a la vez dejan una sola', async () => {
+    const id = await compra(ana, diarios(1))
+    const [a, b] = await Promise.all([declarar(ana.client, id), declarar(ana.client, id)])
+    expect([a.outcome, b.outcome].sort()).toEqual(['already_declared', 'declared'])
+    expect(await avisos(id, 'buyer_request.payment_reported')).toBe(1)
+    await devolverPendientes(id)
+  })
+
+  it('PV-07: con la reserva vencida no declara ni protege nada; la boleta ya puede ser de otro', async () => {
+    const numeros = diarios(1)
+    const id = await compra(ana, numeros)
+    await vencer(id)
+    const r = await declarar(ana.client, id)
+    expect(r.outcome).toBe('expired')
+    expect((await progreso(ana.client, id))?.stage).toBe('expired')
+    expect(await avisos(id, 'buyer_request.payment_reported')).toBe(0)
+    expect(await enCatalogo(numeros[0]!)).toBe(true)
+
+    // Otro comprador la pide: ya es suya, y la primera compra no la recupera.
+    const deBeto = await compra(beto, numeros)
+    expect((await declarar(ana.client, id)).outcome).toBe('expired')
+    expect((await progreso(beto.client, deBeto))?.stage).toBe('awaiting_payment')
+    await cancelar(beto.client, deBeto)
+  })
+
+  it('PV-08: vencido el plazo de revisión, requiere atención; nada se libera y el vendedor recibe UN recordatorio', async () => {
+    const numeros = diarios(2)
+    const id = await compra(ana, numeros)
+    await declarar(ana.client, id)
+    await vencerRevision(id)
+
+    expect((await progreso(ana.client, id))?.stage).toBe('attention')
+    expect(await enCatalogo(numeros[0]!)).toBe(false)
+    // Nadie más la puede pedir.
+    const intento = await beto.client.rpc('buyer_cart_add', {
+      p_slug: SLUG,
+      p_daily: numeros[0]!,
+      p_weekly: '0001',
+    })
+    expect((intento.data![0] as { outcome: string }).outcome).toBe('unavailable')
+
+    await db.query('select process_due_payment_reviews()')
+    await db.query('select process_due_payment_reviews()')
+    expect(await avisos(id, 'buyer_request.review_overdue')).toBe(1)
+
+    // El vendedor la resuelve: asigna una con su dinero y devuelve la otra.
+    const [l1, l2] = await lineas(id)
+    const { error } = await atender(seller1, id, [
+      { line_id: l1!, action: 'assign', amount: PRICE },
+      { line_id: l2!, action: 'return' },
+    ])
+    expect(error).toBeNull()
+    expect((await progreso(ana.client, id))?.stage).toBe('confirmed')
+    const { rows } = await db.query(
+      'select resolution from buyer_payment_reports where request_id = $1',
+      [id],
+    )
+    expect(rows[0]?.resolution).toBe('attended')
+    expect(await enCatalogo(numeros[1]!)).toBe(true)
+  })
+
+  it('PV-09: atendida en parte, sigue por confirmar lo que queda', async () => {
+    const id = await compra(caro, diarios(2))
+    await declarar(caro.client, id)
+    const [l1] = await lineas(id)
+    const { error } = await atender(seller1, id, [{ line_id: l1!, action: 'assign', amount: 0 }])
+    expect(error).toBeNull()
+    const p = await progreso(caro.client, id)
+    expect(p).toMatchObject({ stage: 'reported', pending_count: 1, can_cancel: false })
+    const { rows } = await db.query(
+      'select resolved_at from buyer_payment_reports where request_id = $1',
+      [id],
+    )
+    expect(rows[0]?.resolved_at).toBeNull()
+    const [, l2] = await lineas(id)
+    await atender(seller1, id, [{ line_id: l2!, action: 'return' }])
+  })
+
+  it('PV-10: el plazo de revisión es el de la rifa, y lo cambia quien cambia la reserva', async () => {
+    const denegado = await seller1.rpc('set_raffle_payment_review_minutes', {
+      p_raffle_id: raffleId,
+      p_review_minutes: 120,
+    })
+    expect(denegado.error).not.toBeNull()
+    const fuera = await owner.rpc('set_raffle_payment_review_minutes', {
+      p_raffle_id: raffleId,
+      p_review_minutes: 30,
+    })
+    expect(fuera.error?.message).toContain('entre 1 hora y 7 días')
+
+    const cambio = await owner.rpc('set_raffle_payment_review_minutes', {
+      p_raffle_id: raffleId,
+      p_review_minutes: 120,
+    })
+    expect(cambio.error).toBeNull()
+    expect(cambio.data?.[0]).toMatchObject({ review_minutes: 120, is_default: false })
+
+    const id = await compra(beto, diarios(1))
+    const r = await declarar(beto.client, id)
+    const minutos =
+      (new Date(r.review_due_at!).getTime() - new Date(r.payment_declared_at!).getTime()) / 60_000
+    expect(minutos).toBe(120)
+    const [l1] = await lineas(id)
+    await atender(seller1, id, [{ line_id: l1!, action: 'return' }])
+    await db.query('delete from raffle_public_reservation_settings where raffle_id = $1', [
+      raffleId,
+    ])
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Cancelar
+// ---------------------------------------------------------------------------
+describe('Cancelar una compra (BR-Y51)', () => {
+  it('PV-11: pendiente de pago se cancela; las boletas vuelven al catálogo y queda la traza', async () => {
+    const numeros = diarios(2)
+    const id = await compra(ana, numeros)
+    expect(await enCatalogo(numeros[0]!)).toBe(false)
+
+    const r = await cancelar(ana.client, id)
+    expect(r).toMatchObject({ outcome: 'cancelled', released_count: 2 })
+    const p = await progreso(ana.client, id)
+    expect(p).toMatchObject({ stage: 'cancelled', cancelled_by: 'buyer', can_cancel: false })
+    expect(await enCatalogo(numeros[0]!)).toBe(true)
+    expect(await enCatalogo(numeros[1]!)).toBe(true)
+
+    const { rows } = await db.query(
+      `select (select count(*)::int from buyer_request_lines where request_id = $1 and status = 'returned') devueltas,
+              (select count(*)::int from ticket_holds h join buyer_request_lines l on l.hold_id = h.id
+                where l.request_id = $1 and h.end_reason = 'returned') cerrados,
+              (select count(*)::int from audit_logs where entity_id = $1 and action = 'buyer_request.cancel') auditoria,
+              (select returned_count from buyer_requests where id = $1) contador`,
+      [id],
+    )
+    expect(rows[0]).toEqual({ devueltas: 2, cerrados: 2, auditoria: 1, contador: 2 })
+    expect(await avisos(id, 'buyer_request.cancelled')).toBe(1)
+
+    expect((await cancelar(ana.client, id)).outcome).toBe('already_cancelled')
+    expect(await avisos(id, 'buyer_request.cancelled')).toBe(1)
+  })
+
+  it('PV-12: con el pago declarado, con algo asignado o vencida, no se cancela', async () => {
+    const declarada = await compra(ana, diarios(1))
+    await declarar(ana.client, declarada)
+    expect((await cancelar(ana.client, declarada)).outcome).toBe('declared')
+    expect((await progreso(ana.client, declarada))?.stage).toBe('reported')
+
+    const parcial = await compra(beto, diarios(2))
+    const [l1] = await lineas(parcial)
+    await atender(seller1, parcial, [{ line_id: l1!, action: 'assign', amount: 0 }])
+    expect((await cancelar(beto.client, parcial)).outcome).toBe('has_assigned')
+
+    const vencida = await compra(caro, diarios(1))
+    await vencer(vencida)
+    expect((await cancelar(caro.client, vencida)).outcome).toBe('expired')
+
+    for (const [vendedor, id] of [
+      [seller1, declarada],
+      [seller1, parcial],
+    ] as const) {
+      const { rows } = await db.query<{ id: string }>(
+        "select id from buyer_request_lines where request_id = $1 and status = 'pending'",
+        [id],
+      )
+      await atender(
+        vendedor,
+        id,
+        rows.map((l) => ({ line_id: l.id, action: 'return' as const })),
+      )
+    }
+  })
+
+  it('PV-13: cancelar y confirmar a la vez dejan la compra en UN estado coherente', async () => {
+    for (let ronda = 0; ronda < 4; ronda += 1) {
+      const id = await compra(ana, diarios(1))
+      const [l1] = await lineas(id)
+      const [cancelada, atendida] = await Promise.all([
+        cancelar(ana.client, id),
+        atender(seller1, id, [{ line_id: l1!, action: 'assign', amount: PRICE }]),
+      ])
+      const { rows } = await db.query<{
+        status: string
+        assigned_count: number
+        returned_count: number
+        cancelled: boolean
+        vendida: boolean
+      }>(
+        `select l.status, r.assigned_count, r.returned_count, r.cancelled_at is not null cancelled,
+                t.inventory_status = 'assigned' vendida
+           from buyer_requests r
+           join buyer_request_lines l on l.request_id = r.id
+           join tickets t on t.id = l.ticket_id
+          where r.id = $1`,
+        [id],
+      )
+      const row = rows[0]!
+      if (cancelada.outcome === 'cancelled') {
+        expect(atendida.error).not.toBeNull()
+        expect(row).toMatchObject({
+          status: 'returned',
+          returned_count: 1,
+          cancelled: true,
+          vendida: false,
+        })
+      } else {
+        expect(atendida.error).toBeNull()
+        expect(row).toMatchObject({
+          status: 'assigned',
+          assigned_count: 1,
+          cancelled: false,
+          vendida: true,
+        })
+      }
+    }
+  })
+
+  it('PV-14: cancelar y declarar a la vez: gana uno, y el otro lo dice', async () => {
+    const id = await compra(beto, diarios(1))
+    const [cancelada, declarada] = await Promise.all([
+      cancelar(beto.client, id),
+      declarar(beto.client, id),
+    ])
+    const etapa = (await progreso(beto.client, id))?.stage
+    if (cancelada.outcome === 'cancelled') {
+      expect(declarada.outcome).toBe('closed')
+      expect(etapa).toBe('cancelled')
+    } else {
+      expect(cancelada.outcome).toBe('declared')
+      expect(declarada.outcome).toBe('declared')
+      expect(etapa).toBe('reported')
+      const [l1] = await lineas(id)
+      await atender(seller1, id, [{ line_id: l1!, action: 'return' }])
+    }
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Las cuentas para pagar y el abono posterior
+// ---------------------------------------------------------------------------
+describe('Las cuentas del vendedor y el abono de una boleta (BR-Y54, BR-Y55)', () => {
+  it('PV-15: da las cuentas mientras la compra tiene boletas pendientes, también atendida en parte', async () => {
+    const id = await compra(ana, diarios(2))
+    const cuentas = async () =>
+      (await ana.client.rpc('buyer_payable_accounts', { p_request_id: id })).data ?? []
+
+    expect(await cuentas()).toHaveLength(1)
+    expect(JSON.stringify(await cuentas())).not.toContain(LABEL)
+    expect(Object.keys((await cuentas())[0]!)).not.toContain('id')
+
+    const [l1, l2] = await lineas(id)
+    await atender(seller1, id, [{ line_id: l1!, action: 'assign', amount: 20000 }])
+    expect(await cuentas()).toHaveLength(1)
+    // La de la 0088 no cambió: atendida en parte, no da ninguna.
+    const vieja = await ana.client.rpc('buyer_request_payment_accounts', { p_request_id: id })
+    expect(vieja.data).toHaveLength(0)
+
+    await declarar(ana.client, id)
+    expect(await cuentas()).toHaveLength(1)
+
+    await atender(seller1, id, [{ line_id: l2!, action: 'return' }])
+    expect(await cuentas()).toHaveLength(0)
+
+    // Sin contexto, o con los dos, no da nada.
+    expect((await ana.client.rpc('buyer_payable_accounts', {})).data).toHaveLength(0)
+  })
+
+  it('PV-16: una boleta confirmada con saldo da las cuentas; declarar su abono avisa una vez y un abono real lo resuelve', async () => {
+    const id = await compra(beto, diarios(1))
+    const [l1] = await lineas(id)
+    await atender(seller1, id, [{ line_id: l1!, action: 'assign', amount: 20000 }])
+    const { rows: compras } = await db.query<{ id: string; ticket_id: string; client_id: string }>(
+      'select id, ticket_id, client_id from buyer_purchases where request_line_id = $1',
+      [l1],
+    )
+    const purchase = compras[0]!
+
+    const cuentas = await beto.client.rpc('buyer_payable_accounts', { p_purchase_id: purchase.id })
+    expect(cuentas.data).toHaveLength(1)
+
+    const antes = await dinero()
+    const d1 = await beto.client.rpc('buyer_declare_installment', {
+      p_purchase_id: purchase.id,
+      p_report_key: crypto.randomUUID(),
+    })
+    expect(d1.data?.[0]?.outcome).toBe('declared')
+    const d2 = await beto.client.rpc('buyer_declare_installment', {
+      p_purchase_id: purchase.id,
+      p_report_key: crypto.randomUUID(),
+    })
+    expect(d2.data?.[0]?.outcome).toBe('already_declared')
+    expect(await dinero()).toEqual(antes)
+    expect(await avisos(purchase.ticket_id, 'buyer_purchase.payment_reported')).toBe(1)
+    const abierto = await beto.client.rpc('buyer_purchase_report', { p_purchase_id: purchase.id })
+    expect(abierto.data).toHaveLength(1)
+
+    // El vendedor registra el dinero con el motor de siempre.
+    const pago = await seller1.rpc('create_payment', {
+      p_client_id: purchase.client_id,
+      p_total_amount: PRICE - 20000,
+      p_allocations: [{ ticket_id: purchase.ticket_id, amount: PRICE - 20000 }],
+      p_payment_method: 'transfer',
+    })
+    expect(pago.error).toBeNull()
+    const resuelto = await beto.client.rpc('buyer_purchase_report', { p_purchase_id: purchase.id })
+    expect(resuelto.data).toHaveLength(0)
+
+    // Pagada: ni cuentas ni otra declaración.
+    const pagada = await beto.client.rpc('buyer_payable_accounts', { p_purchase_id: purchase.id })
+    expect(pagada.data).toHaveLength(0)
+    const d3 = await beto.client.rpc('buyer_declare_installment', {
+      p_purchase_id: purchase.id,
+      p_report_key: crypto.randomUUID(),
+    })
+    expect(d3.data?.[0]?.outcome).toBe('paid')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Lo que lee «Mis boletas»
+// ---------------------------------------------------------------------------
+describe('Las lecturas de «Mis boletas»', () => {
+  it('PV-17: compras en proceso por prioridad, y el resumen con el saldo real', async () => {
+    const pendiente = await compra(caro, diarios(1))
+    const reportada = await compra(caro, diarios(1))
+    await declarar(caro.client, reportada)
+    const atencion = await compra(caro, diarios(1))
+    await declarar(caro.client, atencion)
+    await vencerRevision(atencion)
+
+    const { data, error } = await caro.client.rpc('buyer_purchases_in_process')
+    expect(error).toBeNull()
+    const mias = (data ?? []).filter((r) => [pendiente, reportada, atencion].includes(r.request_id))
+    expect(mias.map((r) => r.stage)).toEqual(['attention', 'awaiting_payment', 'reported'])
+    expect(mias[0]).toMatchObject({
+      seller_id: ctx.ids.seller1,
+      pending_count: 1,
+      ticket_price: PRICE,
+    })
+
+    const resumen = await caro.client.rpc('buyer_tickets_summary')
+    const { rows } = await db.query<{ n: string; saldo: string }>(
+      `select count(*) n, coalesce(sum(greatest(t.sale_price - t.paid_amount, 0)), 0) saldo
+         from buyer_purchases p join tickets t on t.id = p.ticket_id
+        where p.buyer_account_id = $1 and p.ended_at is null`,
+      [caro.accountId],
+    )
+    expect(resumen.data?.[0]).toEqual({
+      confirmed_count: Number(rows[0]!.n),
+      pending_amount: Number(rows[0]!.saldo),
+    })
+
+    const catalogos = await caro.client.rpc('buyer_catalogs')
+    expect(catalogos.data?.map((c) => c.catalog_slug)).toEqual([SLUG])
+
+    for (const id of [reportada, atencion]) {
+      const [l1] = await lineas(id)
+      await atender(seller1, id, [{ line_id: l1!, action: 'return' }])
+    }
+    await cancelar(caro.client, pendiente)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Límites
+// ---------------------------------------------------------------------------
+describe('Límites contra el abuso (BR-Y52)', () => {
+  it('PV-18: a la cuarta compra en revisión con el mismo vendedor, no declara', async () => {
+    const ids: string[] = []
+    for (let i = 0; i < 4; i += 1) ids.push(await compra(ana, diarios(1)))
+    const resultados: string[] = []
+    for (const id of ids) resultados.push((await declarar(ana.client, id)).outcome)
+    expect(resultados).toEqual(['declared', 'declared', 'declared', 'limit'])
+    const { rows } = await db.query<{ n: string }>(
+      `select count(*) n from buyer_requests
+        where buyer_account_id = $1 and seller_id = $2 and payment_declared_at is not null
+          and assigned_count + returned_count < line_count`,
+      [ana.accountId, ctx.ids.seller1],
+    )
+    expect(Number(rows[0]!.n)).toBe(3)
+    // La que no se pudo declarar sigue pendiente de pago, con su reserva de siempre.
+    const sinDeclarar = ids[resultados.indexOf('limit')]!
+    expect((await progreso(ana.client, sinDeclarar))?.stage).toBe('awaiting_payment')
+  })
+
+  it('PV-19: con diez compras en proceso con un vendedor, la siguiente no se inicia', async () => {
+    const { rows } = await db.query<{ n: string }>(
+      `select count(*) n from buyer_requests r
+        where r.buyer_account_id = $1 and r.seller_id = $2
+          and buyer_request_stage(r.line_count, r.assigned_count, r.returned_count, r.expires_at,
+                                  r.payment_declared_at, r.review_due_at)
+              in ('awaiting_payment', 'reported', 'attention')`,
+      [beto.accountId, ctx.ids.seller1],
+    )
+    const faltan = 10 - Number(rows[0]!.n)
+    for (let i = 0; i < faltan; i += 1) await compra(beto, diarios(1))
+    await expect(compra(beto, diarios(1))).rejects.toThrow(/compras en proceso con este vendedor/)
+  })
+
+  it('PV-25: tras veinte compras vencidas sin pago en un día con un vendedor, la siguiente no se inicia', async () => {
+    const vencidasHoy = async () => {
+      const { rows } = await db.query<{ n: string }>(
+        `select count(*) n from buyer_requests r
+          where r.buyer_account_id = $1 and r.seller_id = $2
+            and r.payment_declared_at is null and r.assigned_count = 0 and r.cancelled_at is null
+            and r.assigned_count + r.returned_count < r.line_count
+            and r.expires_at <= now() and r.expires_at > now() - interval '24 hours'`,
+        [caro.accountId, ctx.ids.seller1],
+      )
+      return Number(rows[0]!.n)
+    }
+    const faltan = 20 - (await vencidasHoy())
+    for (let i = 0; i < faltan; i += 1) await vencer(await compra(caro, diarios(1)))
+    expect(await vencidasHoy()).toBe(20)
+    const numeros = diarios(1)
+    await expect(compra(caro, numeros)).rejects.toThrow(/vencieron sin pago hoy/)
+    // Negarse no reserva nada: la boleta sigue en el catálogo.
+    expect(await enCatalogo(numeros[0]!)).toBe(true)
+
+    // No es para siempre: solo cuentan las últimas 24 horas.
+    await db.query(
+      `update buyer_requests set submitted_at = submitted_at - interval '25 hours',
+              expires_at = expires_at - interval '25 hours'
+        where buyer_account_id = $1 and seller_id = $2 and payment_declared_at is null
+          and assigned_count = 0 and cancelled_at is null and expires_at <= now()`,
+      [caro.accountId, ctx.ids.seller1],
+    )
+    // La boleta del intento rechazado sigue en su carrito: la compra nueva la lleva también.
+    const otra = await compra(caro, diarios(1))
+    expect((await progreso(caro.client, otra))?.pending_count).toBe(2)
+    expect((await progreso(caro.client, otra))?.stage).toBe('awaiting_payment')
+    expect((await cancelar(caro.client, otra)).outcome).toBe('cancelled')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Aislamiento y privilegios
+// ---------------------------------------------------------------------------
+describe('Aislamiento', () => {
+  it('PV-20: lo ajeno responde igual que lo inexistente, en todas las funciones', async () => {
+    const id = await compra(caro, diarios(1))
+    const inexistente = crypto.randomUUID()
+    for (const objetivo of [id, inexistente]) {
+      expect((await declarar(beto.client, objetivo)).outcome).toBe('not_found')
+      expect((await cancelar(beto.client, objetivo)).outcome).toBe('not_found')
+      expect(await progreso(beto.client, objetivo)).toBeUndefined()
+      const cuentas = await beto.client.rpc('buyer_payable_accounts', { p_request_id: objetivo })
+      expect(cuentas.data).toHaveLength(0)
+    }
+    expect((await progreso(caro.client, id))?.stage).toBe('awaiting_payment')
+    const delOtro = await beto.client.rpc('buyer_purchases_in_process')
+    expect((delOtro.data ?? []).some((r) => r.request_id === id)).toBe(false)
+    await cancelar(caro.client, id)
+  })
+
+  it('PV-21: cada compra trae las cuentas de SU vendedor, también en otra organización', async () => {
+    const { data: agregado } = await caro.client.rpc('buyer_cart_add', {
+      p_slug: SLUG_CTL,
+      p_daily: '0001',
+      p_weekly: '0001',
+    })
+    const cartId = (agregado![0] as { cart_id: string }).cart_id
+    const { data: enviado } = await caro.client.rpc('buyer_submit_cart', {
+      p_cart_id: cartId,
+      p_request_key: crypto.randomUUID(),
+    })
+    const id = (enviado![0] as { request_id: string }).request_id
+    const { rows } = await db.query<{ seller_id: string }>(
+      'select seller_id from buyer_requests where id = $1',
+      [id],
+    )
+    expect(rows[0]!.seller_id).toBe(ctx.ids.otherOrgSeller)
+    const cuentas = await caro.client.rpc('buyer_payable_accounts', { p_request_id: id })
+    expect(cuentas.data).toHaveLength(1)
+    // El vendedor de la otra organización no puede declarar ni cancelar por ella.
+    const ajeno = await seller1.rpc('buyer_cancel_request', { p_request_id: id })
+    expect(ajeno.error).not.toBeNull()
+    await cancelar(caro.client, id)
+  })
+
+  it('PV-22: sin sesión no se ejecuta ninguna, y con el portal apagado no responden', async () => {
+    const anon = anonClient()
+    const llamadas = [
+      anon.rpc('buyer_declare_payment', {
+        p_request_id: crypto.randomUUID(),
+        p_report_key: crypto.randomUUID(),
+      }),
+      anon.rpc('buyer_cancel_request', { p_request_id: crypto.randomUUID() }),
+      anon.rpc('buyer_purchases_in_process'),
+      anon.rpc('buyer_tickets_summary'),
+      anon.rpc('buyer_purchase_progress', { p_request_id: crypto.randomUUID() }),
+      anon.rpc('buyer_catalogs'),
+      anon.rpc('buyer_payable_accounts', { p_request_id: crypto.randomUUID() }),
+      anon.rpc('buyer_declare_installment', {
+        p_purchase_id: crypto.randomUUID(),
+        p_report_key: crypto.randomUUID(),
+      }),
+      anon.rpc('buyer_purchase_report', { p_purchase_id: crypto.randomUUID() }),
+    ]
+    for (const r of await Promise.all(llamadas)) expect(r.error).not.toBeNull()
+
+    await db.query("select set_app_feature_flag('buyer_portal', false)")
+    try {
+      const apagado = await ana.client.rpc('buyer_purchases_in_process')
+      expect(apagado.error).not.toBeNull()
+      const declarar2 = await ana.client.rpc('buyer_declare_payment', {
+        p_request_id: crypto.randomUUID(),
+        p_report_key: crypto.randomUUID(),
+      })
+      expect(declarar2.error).not.toBeNull()
+    } finally {
+      await db.query("select set_app_feature_flag('buyer_portal', true)")
+    }
+  })
+
+  it('PV-23: privilegios exactos, search_path fijo y la tabla cerrada', async () => {
+    const { rows } = await db.query<{ name: string; anon: boolean; auth: boolean; fijo: boolean }>(
+      `select p.proname name,
+              has_function_privilege('anon', p.oid, 'execute') anon,
+              has_function_privilege('authenticated', p.oid, 'execute') auth,
+              coalesce(p.proconfig::text, '') like '%search_path=public, pg_temp%' fijo
+         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public'
+          and p.proname in ('buyer_declare_payment', 'buyer_cancel_request', 'buyer_purchases_in_process',
+                            'buyer_tickets_summary', 'buyer_purchase_progress', 'buyer_catalogs',
+                            'buyer_payable_accounts', 'buyer_declare_installment', 'buyer_purchase_report',
+                            'buyer_request_stage', 'buyer_notify_payment_report',
+                            'process_due_payment_reviews', 'buyer_requests_guard_limits')
+        order by 1`,
+    )
+    const internas = [
+      'buyer_request_stage',
+      'buyer_notify_payment_report',
+      'process_due_payment_reviews',
+      'buyer_requests_guard_limits',
+    ]
+    expect(rows).toHaveLength(13)
+    for (const row of rows) {
+      expect(row.anon, row.name).toBe(false)
+      expect(row.fijo, row.name).toBe(true)
+      expect(row.auth, row.name).toBe(!internas.includes(row.name))
+    }
+    const directa = await ana.client.from('buyer_payment_reports').select('id').limit(1)
+    expect(directa.error).not.toBeNull()
+  })
+
+  it('PV-24: el personal no tiene ninguna lectura de las declaraciones', async () => {
+    const lectura = await owner.from('buyer_payment_reports').select('id').limit(1)
+    expect(lectura.error).not.toBeNull()
+    const funcion = await owner.rpc('buyer_purchases_in_process')
+    expect(funcion.error).not.toBeNull()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// El catálogo cerrado y el vendedor desactivado
+// ---------------------------------------------------------------------------
+describe('Con el catálogo cerrado o el vendedor desactivado (BR-Y54, I-226)', () => {
+  it('PV-26: con el catálogo cerrado no hay cuentas; la reserva sigue y se puede cancelar', async () => {
+    const dani = await crearComprador('Dani Compra V2', '+573105552404')
+    const numeros = diarios(1)
+    const id = await compra(dani, numeros)
+    const cuentas = async () =>
+      (await dani.client.rpc('buyer_payable_accounts', { p_request_id: id })).data ?? []
+    expect((await cuentas()).length).toBeGreaterThan(0)
+
+    await db.query(
+      'update memberships set public_catalog_enabled = false where profile_id = $1 and public_slug = $2',
+      [ctx.ids.seller1, SLUG],
+    )
+    try {
+      const p = await progreso(dani.client, id)
+      expect(p?.stage).toBe('awaiting_payment')
+      expect(p?.catalog_open).toBe(false)
+      expect(await cuentas()).toEqual([])
+      // Cerrar el catálogo no cierra la reserva: el comprador todavía puede cancelarla.
+      expect((await cancelar(dani.client, id)).outcome).toBe('cancelled')
+    } finally {
+      await db.query(
+        'update memberships set public_catalog_enabled = true where profile_id = $1 and public_slug = $2',
+        [ctx.ids.seller1, SLUG],
+      )
+    }
+    expect(await enCatalogo(numeros[0]!)).toBe(true)
+  })
+
+  it('PV-27: desactivar al vendedor cierra sus reservas, también la de un pago declarado; la compra queda por resolver y no mueve dinero', async () => {
+    const eva = await crearComprador('Eva Compra V2', '+573105552505')
+    const id = await compra(eva, diarios(1))
+    expect((await declarar(eva.client, id)).outcome).toBe('declared')
+    const antes = await dinero()
+
+    await db.query(
+      'update memberships set is_active = false where profile_id = $1 and public_slug = $2',
+      [ctx.ids.seller1, SLUG],
+    )
+    try {
+      // BR-I26: quien deja de vender deja sus apartados, y el del pago declarado no es excepción.
+      const { rows } = await db.query<{ end_reason: string | null; abierto: boolean }>(
+        `select h.end_reason, h.ended_at is null abierto
+           from ticket_holds h join buyer_request_lines l on l.hold_id = h.id
+          where l.request_id = $1`,
+        [id],
+      )
+      expect(rows).toEqual([{ end_reason: 'seller_inactive', abierto: false }])
+
+      // La compra no pasa a pagada, ni a cancelada, ni desaparece: sigue por confirmar.
+      const p = await progreso(eva.client, id)
+      expect(p?.stage).toBe('reported')
+      expect(p?.catalog_open).toBe(false)
+      expect((await eva.client.rpc('buyer_payable_accounts', { p_request_id: id })).data).toEqual(
+        [],
+      )
+      expect((await cancelar(eva.client, id)).outcome).toBe('declared')
+      expect(await dinero()).toEqual(antes)
+    } finally {
+      await db.query(
+        'update memberships set is_active = true where profile_id = $1 and public_slug = $2',
+        [ctx.ids.seller1, SLUG],
+      )
+    }
+  })
+})
