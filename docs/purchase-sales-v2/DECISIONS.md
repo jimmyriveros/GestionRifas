@@ -36,6 +36,17 @@ Las cinco decisiones que bloqueaban P01. **Son reglas aprobadas**; su redacción
 | V2-P-05 — glosario | Aprobado: **Carrito** (solo durante la selección y revisión previa) · **Mis boletas** · **Compras en proceso** · **Boletas confirmadas** · **Ventas pendientes** · Pendiente de pago · Por confirmar · Compra confirmada · Requiere atención · Vencida · Cancelada · Pagada · Abonada · Sin pagar. Se actualiza `UX_COPY_GUIDELINES.md`. Una sola capa de presentación de estados. **No se renombran entidades, tablas, endpoints ni enums internos** |
 | V2-P-08 — entorno de pruebas | Aprobada una **segunda base local exclusiva para QA automatizado**: reutilizar lo que exista, respaldo verificado de la base habitual recuperado en un entorno desechable, datos sintéticos, protecciones para que los scripts de QA no corran contra producción, Supabase remoto ni la base habitual, y documentación de comandos. Hecho: D-271 |
 
+## 0.c Resuelto por el dueño el 2026-11-29 («P01: preparación de revisión local y decisiones pendientes»)
+
+P01 sigue en `READY_FOR_REVIEW`: **no** está `VERIFIED` ni se autoriza P02.
+
+| Tema | Lo que el dueño resolvió |
+|---|---|
+| Base local habitual | Autorizado aplicar la `0091` **solo** a ella, con respaldo completo y verificable —Auth incluida—, recuperación probada en un entorno aislado, estado previo registrado y comprobación de que nada más cambia. Sin suites destructivas ni siembras de QA sobre ella. Hecho: D-273, `docs/TEST_RESULTS.md` |
+| V2-P-14 — desactivación de vendedores | **No se aprueba** que desactivar a un vendedor cierre y libere reservas de compras con pago declarado o dinero por verificar. **Dirección aprobada** (BR-Y59 a BR-Y62): impide compras nuevas; las pendientes de pago, sin declaración ni dinero, pueden cancelarse y liberar; las de pago declarado o en Requiere atención conservan sus boletas; lo confirmado, los pagos y los historiales no se tocan; con compras financieras sin resolver se impide la desactivación normal; el administrador ve una explicación y solo la cantidad; hay además una suspensión inmediata por seguridad que quita el acceso sin liberar; y nada de esto abre clientes, comprobantes, abonos ni saldos al personal |
+| Implementación de V2-P-14 | **Sin autorizar todavía.** Pidió auditar el encaje con la desactivación actual y las invariantes, y proponer la implementación mínima y reutilizable: [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md), **pendiente de su revisión**, con seis preguntas abiertas (§8) |
+| Las demás pendientes | Pidió verlas explicadas: [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md). Siguen pendientes |
+
 ## 1. Decisiones técnicas mías (`V2-D`)
 
 | Id | Decisión | Por qué | Alternativa descartada |
@@ -64,6 +75,7 @@ Las cinco decisiones que bloqueaban P01. **Son reglas aprobadas**; su redacción
 | V2-D-22 | Composición de tablet y PC: dos columnas desde 768 px en pago, abono, compra y detalle de boleta; contenido centrado a 1152 px | Es lo que mide el prototipo de tablet y PC; el ancho máximo evita líneas de 1500 px a 1600 | Dos columnas solo desde 1024 (así estaba hasta la comparación) |
 | V2-D-23 | Las etiquetas del vendedor para las seis etapas no entran en `constants.ts` hasta P02 | Son una propuesta (`ARCHITECTURE.md` §4.2): una constante sin pantalla se lee como aprobada | Dejarlas preparadas |
 | V2-D-24 | El rendimiento de P01 se mide en modo desarrollo, antes y después, con las mismas pantallas y datos | Sirve para comparar; la medición con compilación de producción contra Supabase local queda para P04 | No medir hasta P04 |
+| V2-D-25 | El respaldo de la base habitual es la **copia física de su volumen**, probada arrancándola en un contenedor aislado y sin red, más un volcado lógico; el antes y el después de una migración se comparan con una huella por tabla | Recupera todo de una vez y la prueba no toca la habitual ni necesita la pila de QA. Un recuento igual no demuestra que los datos sean los mismos | El volcado lógico solo, restaurado sobre un esquema reconstruido (el camino de D-263): depende de rehacer el esquema exacto |
 
 ## 2. Decisiones pendientes del dueño (`V2-P`)
 
@@ -84,7 +96,7 @@ Las cinco decisiones que bloqueaban P01. **Son reglas aprobadas**; su redacción
 | V2-P-11 | ¿Se enseñan las cuentas para un abono posterior con el catálogo cerrado? | Hoy «Cómo pagar» se apaga con el catálogo cerrado | Sí, mientras el vendedor esté activo y la rifa activa: la boleta ya es suya y debe poder pagarla | P01 eligió lo que menos abre (V2-D-18): con el catálogo cerrado no se enseñan. **Sigue pendiente** |
 | V2-P-13 | Escalamiento de una compra en «Requiere atención»: si el vendedor no la resuelve, ¿quién y cuándo? | El dueño pidió documentarlo como pendiente y no liberar nada solo | Recordatorio único al vencer el plazo (hecho); un segundo aviso y la visibilidad para el vendedor a cargo —sin datos del cliente— quedan por decidir | P02 / P03 |
 | V2-P-12 | ¿Tope de compras en proceso por comprador? | Regla comercial; hoy no hay ninguno (R-01) | Tope configurable por rifa de boletas reservadas a la vez por comprador y vendedor | P01 puso límites fijos por comprador y vendedor (V2-D-16, BR-Y52). **Sigue pendiente** si deben ser configurables por rifa, y un tope de boletas |
-| V2-P-14 | Compras en proceso de un vendedor que se **desactiva**: ¿quién las resuelve y qué ve el comprador? | Al desactivarlo se cierran sus reservas, también la de un pago declarado (BR-I26); la compra queda «Por confirmar» y luego «Requiere atención», sin nadie que pueda confirmarla. Puede haber dinero real | Que pase a su vendedor a cargo o al dueño para resolverla —sin datos del cliente para el personal—, y que el comprador lea a quién escribirle | P02 |
+| V2-P-14 | Desactivación segura de vendedores | Al desactivarlo se cierran **todas** sus reservas, también la de un pago declarado (BR-I26); la compra queda sin nadie que pueda confirmarla y la boleta, libre. Puede haber dinero real | **Dirección aprobada por el dueño el 2026-11-29** (§0.c; BR-Y59 a BR-Y62). La implementación mínima está propuesta en [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md): una función que cuenta, una guarda, el cierre de reservas que distingue y una suspensión con motivo | **Implementación pendiente de revisión.** Seis preguntas abiertas (§8 de ese documento). Recomiendo resolverla antes de P02 |
 
 ## 3. Discrepancias entre fuentes
 

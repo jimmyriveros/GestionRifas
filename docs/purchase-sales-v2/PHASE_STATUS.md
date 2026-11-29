@@ -84,7 +84,7 @@ revisó la fase**.
 | Archivos modificados | `supabase/migrations/0091_…`, `supabase/recovery/0091_a_0090.sql`; `src/features/buyers/*` (cuatro componentes y tres módulos nuevos; `BuyerHeader`, `BuyerTicketCard`, `copy`, `rules`, `queries` ampliados; tres componentes retirados); las rutas de `src/app/(comprador)/comprador/(portal)/`; `src/features/buyer-requests/` (plazo de revisión); `lib/constants.ts`, `notifications/text.ts`, `push/messages.ts`, `types/database.types.ts`; pruebas en `tests/{db,unit,e2e}`; `eslint.config.mjs`, `.prettierignore`. Lista completa: `git show --stat` del commit de P01 |
 | Componentes reutilizados | [`ARCHITECTURE.md`](ARCHITECTURE.md) §9.1: `buyer_submit_cart`, apartados públicos, `seller_process_buyer_request`, `buyer_cart_merge`, `PaymentAccountCard`, `useClipboard`, `PaymentProgressBar`, `PaymentStatusBadge`, `TicketNumbers`, `ReservationCountdown`, `CatalogRefreshOnFocus`, `ConfirmDialog`, `Notice`, `BuyerFilters`, `BuyerLinkProposals`, el diálogo de la reserva, `notifications` y `push_outbox` |
 | Componentes nuevos | `PurchaseStatus` (insignia, héroe, etapas, ayuda), `PurchaseControls` (declarar, cancelar, reintentar), `PurchaseHome` (resumen, tarjeta de compra, grupos), `PayableAccounts`; `purchase-status.ts`, `purchase-queries.ts`, `purchase-actions.ts`; `buyer_payment_reports` y las funciones de `DATA_MODEL` §4.32 |
-| Migraciones | **`0091_purchase_experience_v2_buyer.sql`**, solo en la pila de QA: la base habitual sigue en la `0090`. Reverso ensayado: `supabase/recovery/0091_a_0090.sql` |
+| Migraciones | **`0091_purchase_experience_v2_buyer.sql`**, en la pila de QA y, desde el 2026-11-29 con autorización del dueño, en la base local habitual (D-273). Reverso ensayado: `supabase/recovery/0091_a_0090.sql` |
 | Decisiones | Del dueño: D01 a D05 ([`DECISIONS.md`](DECISIONS.md) §0.b). **D-272**. Mías: V2-D-12 y V2-D-14 a V2-D-24. Pendientes: V2-P-04, 06, 07, 09 a 13 y **V2-P-14** (nueva) |
 | Pruebas ejecutadas | `npm run verify`; `npm run test:db`; E2E completa; las suites nuevas; el reverso de la migración; rendimiento antes y después; comparación con los dos prototipos |
 | Resultados | `verify` ✅ (127 archivos, **2.477** unitarias; lint 0 errores; compilación). `test:db` ✅ **72 archivos, 1.772 + 1 omitida** (primera pasada, 1.771: una lista de la prueba sin actualizar). E2E completa ⚠️ **1.129/1.134**: cinco fallos de pantallas que P01 no tocó —I-090, I-148, I-222, **I-227** (nueva; con el código anterior falla más) y `pausa-publicacion:185`, que exige la migración en un commit: después del commit `06a4de4`, **4/4**—. Suites nuevas: base **27/27**, E2E **21/21**. Reverso de la `0091`: ensayado. Detalle en `docs/TEST_RESULTS.md`, «P01» |
@@ -118,6 +118,19 @@ revisó la fase**.
    pierde el clic, anterior a P01), I-219, I-220 e I-223; los riesgos abiertos de
    [`DECISIONS.md`](DECISIONS.md) §4.
 6. **Qué revisar antes de empezar P02:** [`HANDOFF.md`](HANDOFF.md) §3.
+
+### Revisión local de P01 (2026-11-29, D-273)
+
+P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
+
+| Campo | Registro |
+|---|---|
+| Qué se hizo | La `0091` se aplicó a la **base local habitual**, autorizada por el dueño, con un respaldo físico probado en un entorno aislado. La aplicación local quedó arriba contra esa base |
+| Resultado | Respaldo restaurado: **0 diferencias** en 145 líneas de estado. Migración: solo las cinco diferencias previstas; ninguna tabla de datos cambió. Esquema idéntico al de una base recién migrada. Dinero, boletas, clientes, compradores y Auth, iguales. Detalle en `docs/TEST_RESULTS.md` |
+| Respaldo | `build/purchase-sales-v2/habitual-0091/` (fuera de Git): volumen de la base, volcado lógico, roles, sumas y `LEEME.md` con la recuperación |
+| No se hizo | Ninguna suite de base ni de navegador, ninguna siembra y ninguna operación comercial sobre la habitual |
+| Decisiones | `V2-P-14`: dirección aprobada, implementación propuesta ([`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md)). Las nueve pendientes, explicadas en [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md) |
+| Próxima acción | La revisión manual del dueño y sus decisiones. **P02 no se empieza sin su autorización** |
 
 ## P02 — Experiencia unificada del vendedor
 

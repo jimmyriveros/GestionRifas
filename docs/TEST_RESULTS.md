@@ -20171,3 +20171,79 @@ composición, que no añaden lecturas.
 - **La comparación de I-148 e I-222 con el código anterior:** no se repitió; sus tasas con el código de entonces están en sus entradas de `KNOWN_ISSUES`.
 - **La E2E completa después de añadir las once funciones a la lista de `catalog.test.ts`:** no hace falta; ese cambio es de una prueba de base y no toca `src/`.
 
+---
+
+## P01 de V2 — la `0091` en la base local habitual, para la revisión del dueño (2026-11-29, D-273)
+
+Autorizado por el dueño: aplicar la `0091` **solo** a su base local habitual, con respaldo verificado, para revisar
+P01 con sus datos. **Sin push, sin despliegue, sin Supabase remoto, sin reiniciar ni sembrar la habitual, y sin
+ninguna suite de base o de navegador contra ella.** Evidencia en `build/purchase-sales-v2/habitual-0091/` (fuera de
+Git).
+
+### a. Identificación del destino
+
+| Comprobación | Resultado |
+|---|---|
+| Qué pila corre | `npm run qa:status`: la **habitual** (`Rifas`). La de QA, detenida |
+| Contenedor que publica el puerto 54322 | `supabase_db_Rifas`, con el volumen `supabase_db_Rifas`. Se comprueba otra vez en la misma orden que aplica la migración |
+| Migraciones antes | **90**, la más alta `0090`. `supabase migration list --local`: pendiente solo la `0091` |
+| Organizaciones | «Rifas Demo» y «Rifas Control», las de los datos de revisión |
+| Remoto | Ninguna orden lleva `--linked` ni lee `.env.local` |
+
+### b. Respaldo y prueba de recuperación
+
+| Paso | Resultado |
+|---|---|
+| Estado previo (`estado.sql`): recuento y huella de **cada tabla** de `public`, `auth`, `storage`, `cron`, `vault`, `net`, `realtime` y las de migraciones, más los totales de dinero | 145 líneas (`estado-A-…txt`) |
+| Volcado lógico completo (`pg_dump -Fc`, todos los esquemas) y roles (`pg_dumpall --globals-only`) | 2,4 MB y 7 KB |
+| Copia **física** del volumen de la base, con la pila detenida, y del volumen de almacenamiento (vacío: 0 objetos) | `volumen-supabase_db_Rifas.tgz`, 20,9 MB, 2.585 entradas. `SHA256SUMS` |
+| **Recuperación en un entorno aislado:** volumen nuevo, contenedor de la misma imagen de Postgres **sin red** y con las tareas programadas apagadas; arranca y se le pasa `estado.sql` | ✅ **0 diferencias** con el estado previo, en las 145 líneas: todas las tablas, `auth` incluida |
+| El volcado lógico, restaurado en una base aparte del mismo contenedor | ✅ **0 diferencias** en 140 líneas. Lo único que no restaura es `pg_cron` —esa extensión solo vive en la base `postgres`—: 19 errores, todos de `cron` |
+| Entorno aislado | Retirado: ni contenedor ni volumen |
+| La pila habitual, arrancada de nuevo | Igual que antes; solo cambian dos filas de `_realtime`, que ese servicio reescribe al arrancar |
+
+### c. La migración
+
+| Paso | Resultado |
+|---|---|
+| `npx supabase migration up --local`, tras comprobar el contenedor | ✅ «Migrations applied»: `0091_purchase_experience_v2_buyer.sql` |
+| Estado inmediatamente antes y después | **Cinco diferencias, todas de la migración:** el registro de migraciones (90 → 91), la tarea programada `buyer-payment-reviews-due`, la tabla nueva `buyer_payment_reports` (vacía) y sus dos líneas de resumen. **Ninguna otra tabla cambió de recuento ni de huella** |
+| Las columnas nuevas | Nulas en las 7 solicitudes; ninguna rifa con plazo propio; 0 declaraciones |
+| El esquema `public` contra el de una base recién migrada a la `0091` | ✅ Idéntico (32.437 líneas, permisos incluidos) |
+
+### d. Integridad, de solo lectura (`integridad.sql`, dentro de una transacción que termina en `ROLLBACK`)
+
+| Comprobación | Resultado |
+|---|---|
+| Pagos vigentes y anulados | 6 por $860.000 y 1 por $20.000: iguales antes y después |
+| Asignaciones de pagos vigentes | 10 por $860.000; ningún pago cuya suma no cuadre |
+| Boletas vendidas | 14: $1.680.000 de precio, $860.000 abonados, $820.000 de saldo. Ninguna con más abonado que su precio ni con un abonado distinto al de sus pagos |
+| Boletas por estado | 125: 5 pagadas, 5 abonadas, 4 sin pagar, 106 disponibles, 3 borradores, 2 pendientes de aprobación |
+| Personas | 2 dueños, 1 administrador y 5 vendedores, todos activos; 12 usuarios y 12 identidades en Auth |
+| Clientes, rifas | 8 clientes activos; 4 rifas activas |
+| Compradores | 6 cuentas, 7 solicitudes (3 confirmadas, 4 vencidas, según la etapa nueva), 6 boletas vigentes |
+| Cada comprador, con su sesión simulada | Lee sus boletas y su saldo, iguales a las tablas, en los seis. Portal encendido |
+| Cada vendedor, con su sesión simulada | Lee sus boletas y sus clientes, iguales a las tablas, en los cinco; «Carritos» responde |
+| Sin sesión | Las lecturas del comprador se rechazan |
+| Vistas de dinero | `v_ticket_balances` coincide con las tablas |
+| La bandera `buyer_portal` | Encendida (ya lo estaba) |
+
+### e. Pruebas no destructivas y la aplicación
+
+| Comando | Resultado |
+|---|---|
+| `npm run typecheck` | ✅ |
+| `npm test` (unitarias: no tocan la base) | ✅ 127 archivos, 2.477 |
+| `npm run dev:local` contra la habitual | ✅ `/login`, `/comprador/ingresar`, `/comprador/registro` y los tres catálogos publicados responden 200; los catálogos ofrecen «Agregar al carrito»; las rutas con sesión redirigen al ingreso |
+| Ingreso real, una vez, con una cuenta de vendedor de la siembra | ✅ Panel del vendedor con sus cifras, «Carritos» con sus siete solicitudes y «Mis boletas» del portal del comprador. Sin errores en el servidor |
+| Estado final | Respecto al de después de migrar cambian solo las tablas de sesión de Auth —ese ingreso— y el historial de tareas programadas. **Ninguna tabla de negocio** |
+
+**No se ejecutó contra la habitual:** `test:db`, la E2E, `seed:local`, `seed-buyer-demo` ni `db:reset` (se niegan a
+correr ahí, y no se forzaron). **No se hizo ninguna operación comercial:** ni ventas, ni abonos, ni declaraciones.
+**No se probó** el ingreso de las cuentas de comprador del dueño: sus contraseñas son suyas.
+
+**Errores encontrados:** dos consultas de mis propios scripts de comprobación agrupaban por una expresión con un
+recuento dentro; corregidas antes de usarlas como evidencia. Al arrancar el contenedor aislado, Postgres hizo una
+recuperación de fin de registro: lo más probable es que `supabase stop` no espere a un apagado limpio de la base
+(hipótesis, sin comprobar). La copia es coherente, y lo demuestra la comparación fila por fila.
+

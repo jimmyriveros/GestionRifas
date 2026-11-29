@@ -17831,3 +17831,23 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
   configurable), V2-P-13 (escalar «Requiere atención») y V2-P-14 (compras en proceso de un vendedor que se desactiva).
 
 ---
+
+## D-273 — La `0091` se aplica a la base local habitual con un respaldo físico probado, y la desactivación segura de vendedores queda aprobada en su dirección
+
+- **Fecha:** 2026-11-29 · **Estado:** aceptada · **Origen:** encargo del dueño («P01: preparación de revisión local y decisiones pendientes») · **Sin migración, sin push, sin despliegue**
+- **Contexto:** P01 está `READY_FOR_REVIEW`. El dueño quiere revisarla a mano con sus datos de revisión, que viven en la base local habitual, y esa base estaba en la `0090`. Además resolvió la dirección de `V2-P-14`.
+
+| Decisión | Quién | Por qué |
+|---|---|---|
+| Aplicar la `0091` **solo** a la base local habitual | Dueño | Para revisar P01 con sus datos. No autoriza producción ni P02 |
+| El respaldo principal es la **copia física del volumen** de la base, con la pila detenida, y se prueba **arrancándola** en un contenedor aislado, sin red | Mía | Es lo único que recupera todo de una vez —`public`, `auth`, tareas programadas, roles— sin depender de reconstruir el esquema. La prueba no necesita la pila de QA ni toca la habitual |
+| Se conserva además un volcado lógico completo | Mía | Sirve si cambia la versión de Postgres. No restaura `pg_cron` fuera de la base `postgres`: se dice |
+| «Antes» y «después» se comparan con una **huella por tabla**, quitando solo las columnas que añade la migración | Mía | Un recuento igual no prueba que los datos sean los mismos; la huella sí |
+| Contra la habitual solo corren lecturas, la verificación de tipos y las unitarias | Dueño | Sus datos no se reinician, no se siembran y no reciben suites destructivas |
+| **Desactivación segura de vendedores (`V2-P-14`): dirección aprobada** —A1 a A8 de `purchase-sales-v2/SAFE_DEACTIVATION.md` §1 y BR-Y59 a BR-Y62— | Dueño | Desactivar no puede liberar boletas de un pago declarado |
+| La **implementación** de esa dirección queda como propuesta, sin implementar | Dueño | Pidió revisarla antes de cualquier cambio complejo de desactivación o facultad administrativa nueva |
+
+- **Consecuencias:** la base habitual está en la `0091` desde el 2026-11-29; el respaldo de antes está en `build/purchase-sales-v2/habitual-0091/` (fuera de Git, en el mismo disco). Una migración posterior **tampoco** llega sola a la habitual: se aplica con el mismo procedimiento. BR-I26 queda enmendada **en la regla, no en el código**: hoy desactivar sigue cerrando la reserva de un pago declarado.
+- **Pendiente:** la revisión del dueño de P01; `V2-P-04`, `06`, `07`, `09` a `13`, y las seis preguntas de `SAFE_DEACTIVATION.md` §8.
+
+---

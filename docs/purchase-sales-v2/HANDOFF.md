@@ -24,7 +24,7 @@ Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general d
 | Trampa | Qué hacer |
 |---|---|
 | **Hay dos pilas locales de Supabase** (D-271): la **habitual** (`Rifas`), con los datos de revisión del dueño, y la de **QA** (`RifasQA`), desechable. Mismos puertos: nunca a la vez | `npm run qa:status` dice cuál corre. Todo lo que reinicia, siembra o prueba va contra QA: `qa:start` → `qa:reset` → pruebas → `qa:stop` |
-| **La habitual sigue en la `0090`** | La `0091` solo está en QA. Para revisar P01 a mano con los datos del dueño hay que aplicarla ahí (`supabase migration up`, que no borra): **es decisión del dueño**. Con la habitual sin migrar y el código de P01, el portal del comprador falla al leer |
+| **La habitual está en la `0091` desde el 2026-11-29** (D-273) | Se aplicó con autorización del dueño y un respaldo probado: `build/purchase-sales-v2/habitual-0091/`, con `LEEME.md`. **Una migración nueva tampoco llega sola a ella:** se aplica con el mismo procedimiento —identificar el contenedor, respaldar, probar la recuperación, comparar la huella antes y después— y solo con su autorización. Nunca se reinicia ni se siembra |
 | `qa:reset` y `qa:migrate` copian `supabase/migrations/` **del árbol de trabajo** | Una migración a medio escribir se aplica. La línea base de navegador y de rendimiento de P00 se tomó, sin querer, con la `0091` ya aplicada (`docs/TEST_RESULTS.md`, P01) |
 | No editar `src/` con una E2E en curso | `next dev` recarga en caliente dentro de la suite |
 | Cambios sin commit del dueño: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` | No tocarlos, no añadirlos a un commit de V2. `designs/` contiene los prototipos y **no está en Git** (V2-P-10) |
@@ -67,5 +67,7 @@ allí.
 
 ## 5. Siguiente acción exacta
 
-Esperar la revisión de P01. Con autorización para P02 y sus decisiones resueltas: empezar por la línea base (§3,
-paso 5) y por «Ventas pendientes» sobre `buyer_request_stage`.
+Esperar la revisión manual de P01 y las decisiones del dueño ([`PENDING_DECISIONS.md`](PENDING_DECISIONS.md) y
+[`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md) §8). Si aprueba la desactivación segura, es lo primero, con la
+migración `0092`. Con autorización para P02 y sus decisiones resueltas: empezar por la línea base (§3, paso 5) y por
+«Ventas pendientes» sobre `buyer_request_stage`.

@@ -154,6 +154,8 @@ Ante «Continúa con P0X de Purchase & Sales Experience V2»:
 | [`VISUAL_VALIDATION.md`](VISUAL_VALIDATION.md) | Protocolo visual, referencias y evidencias |
 | [`HANDOFF.md`](HANDOFF.md) | Relevo operativo de V2: última sesión y siguiente acción |
 | [`NOTION_SYNC.md`](NOTION_SYNC.md) | Lo que falta llevar a Notion, mientras no haya acceso de escritura |
+| [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md) | Las decisiones pendientes del dueño, explicadas sin código: problema, hoy, propuesta, alternativas, recomendación, impacto y qué fase bloquean |
+| [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md) | Desactivación segura de vendedores (V2-P-14): lo aprobado, la auditoría de hoy y la propuesta de implementación, **sin revisar** |
 
 **Una sola fuente por tema.** Las reglas de negocio aprobadas viven en `docs/BUSINESS_RULES.md` y las decisiones
 aceptadas en `docs/DECISIONS.md`; esta carpeta guarda el plan, las **propuestas** y lo **pendiente**. Cuando una

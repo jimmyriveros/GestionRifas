@@ -3,7 +3,15 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-29, al final — **P01 de «Purchase & Sales Experience V2»: la experiencia unificada del
+- **Actualizado:** 2026-11-29, después del cierre — **Revisión local de P01: la `0091` en la base local habitual, y la
+  dirección de la desactivación segura** (encargo del dueño; D-273; sin migración nueva, push ni despliegue). **El
+  producto no cambió** respecto a la entrada siguiente y **P01 sigue a la espera de la revisión del dueño**. La base
+  habitual pasó de la `0090` a la `0091` con un respaldo físico probado en un entorno aislado y sin que cambiara
+  ningún dato (`TEST_RESULTS`, «la `0091` en la base local habitual»). El dueño aprobó la dirección de `V2-P-14`
+  —BR-Y59 a BR-Y62, **sin implementar**—; la propuesta (`purchase-sales-v2/SAFE_DEACTIVATION.md`) y las decisiones
+  pendientes explicadas (`purchase-sales-v2/PENDING_DECISIONS.md`) esperan su revisión. Local habitual, `0001`–`0091`;
+  producción, `0001`–`0084`.
+- **Antes:** 2026-11-29, al final — **P01 de «Purchase & Sales Experience V2»: la experiencia unificada del
   comprador, SOLO EN LOCAL** (encargo del dueño, autorizado al cerrar P00; D-272; migración `0091`; sin push ni
   despliegue, y sin fase ni etiqueta del plan original). Estado: **a la espera de la revisión del dueño**. Los seis
   puntos de `CLAUDE.md` §34.3, en corto; el registro completo vive en

@@ -103,9 +103,38 @@ texto deja de ser la referencia.
 > **Dónde está el detalle.** `docs/purchase-sales-v2/` (estado de fases, arquitectura §9, validación visual) y, en la
 > documentación general, las reglas BR-Y46 a BR-Y58 y la decisión D-272.
 
+## 2.c Texto para añadir a la sección 17 — después del cierre de P01, 29/11/2026
+
+> **Revisión local de P01.** P01 sigue pendiente de la revisión del dueño; no está verificada y P02 no está
+> autorizada.
+>
+> **Base local habitual.** Con autorización del dueño se aplicó la migración `0091` a su base local de revisión.
+> Antes se tomó un respaldo completo —la copia del volumen de la base, con Auth, más un volcado lógico— y se probó
+> su recuperación en un entorno aislado: 0 diferencias. Después de migrar no cambió ningún dato: mismos pagos
+> ($860.000 vigentes), mismas 125 boletas, mismos clientes, compradores y usuarios. No se ejecutó ninguna suite ni
+> siembra sobre esa base.
+>
+> **Decisión del dueño — desactivación segura de vendedores (V2-P-14).** Desactivar a un vendedor no puede liberar
+> boletas de un pago declarado. Aprobado: impide compras nuevas; las compras sin pago se cancelan y liberan; las de
+> pago declarado o en «Requiere atención» conservan sus boletas; con compras financieras sin resolver no se puede
+> desactivar de la forma normal; el administrador ve solo la cantidad; existe una suspensión inmediata por
+> seguridad que quita el acceso sin liberar; y nada abre datos privados del vendedor al personal.
+> **Sin implementar:** la propuesta técnica espera la revisión del dueño.
+>
+> **Decisiones que siguen pendientes:** «No encuentro el pago» (V2-P-04), «Ventas pendientes» en el teléfono
+> (V2-P-06), «Mis ventas» (V2-P-07), avisos del comprador (V2-P-09), los prototipos en Git (V2-P-10), cuentas para
+> abonar con el catálogo cerrado (V2-P-11), topes contra el abuso (V2-P-12), escalar «Requiere atención»
+> (V2-P-13) y seis preguntas de la desactivación segura (V2-P-14).
+>
+> **Evidencias de P01:** 84 capturas en siete anchos; pruebas de base 72 archivos y 1.772; unitarias 2.477;
+> navegador 1.129 de 1.134, con los cinco fallos ajenos a P01 y clasificados; reverso de la migración ensayado.
+
+La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVATION.md`, en esta carpeta.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
 |---|---|---|
 | 2026-11-29 | Sección 16 (P00) | **Sin sincronizar**: lectura sí, escritura no |
 | 2026-11-29 | Sección 17 (P01), texto de §2.b | **Sin sincronizar**: sigue sin acceso de escritura |
+| 2026-11-29 | Añadido a la sección 17 (revisión local y V2-P-14), texto de §2.c | **Sin sincronizar**: sigue sin acceso de escritura |
