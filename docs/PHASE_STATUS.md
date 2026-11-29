@@ -9,7 +9,7 @@ las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican 
   [`purchase-sales-v2/PHASE_STATUS.md`](purchase-sales-v2/PHASE_STATUS.md). **(1) Funcionalidades:** «Ventas pendientes»
   con contador; el editor de pago y una confirmación atómica; el cliente resuelto solo; «No encuentro el pago» y el
   reenvío del comprobante; cuentas para abonar con el catálogo cerrado; límites en una política (BR-Y68..BR-Y78).
-  **(2) Pruebas:** `verify` ✅ (2.505 unitarias); `test:db` ✅ 72 archivos, 1.783 + 1 omitida; E2E completa 1.145/1.147 —`ventas-por-fecha:163`, tope fijo de la prueba, corregido; `pausa-publicacion:185`, que exige el commit—; reverso de la `0093` ensayado. Detalle y errores en `TEST_RESULTS.md`. **(3) Migraciones:** `0093_purchase_experience_v2_seller`. QA, `0001`–`0093`; local
+  **(2) Pruebas:** `verify` ✅ (2.505 unitarias); `test:db` ✅ 72 archivos, 1.783 + 1 omitida; E2E completa 1.145/1.147 —`ventas-por-fecha:163`, tope fijo de la prueba, corregido; `pausa-publicacion:185`, que exige el commit: repetida después del commit `849a6d1`: **4/4**—; reverso de la `0093` ensayado. Detalle y errores en `TEST_RESULTS.md`. **(3) Migraciones:** `0093_purchase_experience_v2_seller`. QA, `0001`–`0093`; local
   habitual, `0001`–`0091`; producción, `0001`–`0084`. **(4) Variables de entorno:** ninguna nueva. **(5) Problemas que
   permanecen:** I-229 (nueva), I-228, I-227, I-224; R-04. **(6) Antes de empezar:** `purchase-sales-v2/HANDOFF.md`.
 - **Antes:** 2026-11-29, cierre de P01 — **P01 de «Purchase & Sales Experience V2», `VERIFIED`: aprobada por el

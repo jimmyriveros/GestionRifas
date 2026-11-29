@@ -11,10 +11,10 @@ Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general d
 | Archivos | [`ARCHITECTURE.md`](ARCHITECTURE.md) §10.1; `git show --stat` de los commits de la sesión |
 | Reutilización | La de §10.1: la transacción de confirmar, la acción, el coordinador de compartir, el selector de cliente, las etiquetas de etapa y el refresco al volver no cambiaron |
 | Decisiones | Del dueño: [`DECISIONS.md`](DECISIONS.md) §0.c y §0.d. D-273, D-274, D-275. Mías: V2-D-25 a V2-D-32 |
-| Verificación | Todo en la pila de QA. `npm run verify` ✅ (2.505 unitarias, `next build`); `npm run test:db` ✅ 1.783 + 1 omitida; E2E completa 1.145/1.147, con las dos explicadas en `TEST_RESULTS.md` (un tope fijo de `ventas-por-fecha`, corregido, y la pausa, que exige el commit). **No verificado:** dispositivo físico; rendimiento de las pantallas del vendedor (R-04, diferido); la comparación con los prototipos es estructural, no píxel a píxel; la `0092` y la `0093` sobre la base habitual |
+| Verificación | Todo en la pila de QA. `npm run verify` ✅ (2.505 unitarias, `next build`); `npm run test:db` ✅ 1.783 + 1 omitida; E2E completa 1.145/1.147, con las dos explicadas en `TEST_RESULTS.md` (un tope fijo de `ventas-por-fecha`, corregido, y la pausa, que exige el commit: repetida después del commit `849a6d1`: **4/4**). **No verificado:** dispositivo físico; rendimiento de las pantallas del vendedor (R-04, diferido); la comparación con los prototipos es estructural, no píxel a píxel; la `0092` y la `0093` sobre la base habitual |
 | Advertencias | Ver §2 |
 | Pendiente | Revisión del dueño de P02; `V2-P-15`; R-04; Notion (§4); pruebas en dispositivo físico |
-| Git | `feature/portal-comprador`. Commits: `6a1ba3f` (cierre de P01 y `0092`) y el de P02. Sin push |
+| Git | `feature/portal-comprador`. Commits: `6a1ba3f` (cierre de P01 y `0092`) y `849a6d1` (P02 y `0093`). Sin push |
 
 **P00** quedó `VERIFIED` el 2026-11-29 (`90e0b6e`, `c07e66a`) y **P01**, el mismo día (`06a4de4`, `6a1ba3f`); sus
 registros están en [`PHASE_STATUS.md`](PHASE_STATUS.md).
