@@ -436,6 +436,9 @@ export const BUYER_COPY = {
       confirmed: 'Tus boletas ya están en «Mis boletas».',
       attention: (seller: string) =>
         `${seller} todavía no ha confirmado tu pago. Escríbele para revisarlo.`,
+      // El vendedor marcó «No encuentro el pago» (BR-Y70): se dice sin culpar a nadie.
+      attentionNotFound: (seller: string) =>
+        `${seller} no encuentra tu pago. Revisa tu comprobante y vuelve a enviárselo.`,
       expired: 'La reserva terminó sin un pago y las boletas volvieron al catálogo.',
       cancelledByBuyer: 'Cancelaste esta compra. Las boletas volvieron al catálogo.',
       // El vendedor dejó de vender antes de que hubiera un pago (BR-Y59).
@@ -489,6 +492,8 @@ export const BUYER_COPY = {
         `Tus boletas están protegidas mientras se revisa tu pago. ${seller} tiene plazo para revisarlo hasta el ${date}`,
       reviewOverdue:
         'El plazo de revisión terminó. Tus boletas siguen protegidas mientras se resuelve.',
+      notFound:
+        'Tus boletas siguen protegidas. Comprueba que la transferencia salió de tu cuenta y a la cuenta correcta; al reenviar el comprobante, tu compra vuelve a quedar por confirmar.',
       // Con el catálogo cerrado la protección SIGUE: desde la 0092 ni desactivar ni
       // suspender al vendedor libera la reserva de un pago avisado (BR-Y59).
       reviewCatalogClosed: (seller: string) =>
@@ -514,6 +519,7 @@ export const BUYER_COPY = {
       retrying: 'Revisando disponibilidad…',
       backToPurchase: 'Volver a la compra',
       backToTickets: 'Volver a Mis boletas',
+      resendReceipt: 'Reenviar comprobante por WhatsApp',
     },
     cancel: {
       title: 'Cancelar compra',

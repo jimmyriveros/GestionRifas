@@ -3,7 +3,16 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-29, cierre de P01 — **P01 de «Purchase & Sales Experience V2», `VERIFIED`: aprobada por el
+- **Actualizado:** 2026-11-29, P02 de V2 — **P02 de «Purchase & Sales Experience V2»: la experiencia unificada del
+  vendedor, SOLO EN LOCAL** (encargo del dueño; D-275; migración `0093`, **solo en la pila de QA**; sin push ni
+  despliegue). Estado: **a la espera de la revisión del dueño**. El registro completo vive en
+  [`purchase-sales-v2/PHASE_STATUS.md`](purchase-sales-v2/PHASE_STATUS.md). **(1) Funcionalidades:** «Ventas pendientes»
+  con contador; el editor de pago y una confirmación atómica; el cliente resuelto solo; «No encuentro el pago» y el
+  reenvío del comprobante; cuentas para abonar con el catálogo cerrado; límites en una política (BR-Y68..BR-Y78).
+  **(2) Pruebas:** `verify` ✅ (2.505 unitarias); `test:db` ✅ 72 archivos, 1.783 + 1 omitida; E2E completa 1.145/1.147 —`ventas-por-fecha:163`, tope fijo de la prueba, corregido; `pausa-publicacion:185`, que exige el commit—; reverso de la `0093` ensayado. Detalle y errores en `TEST_RESULTS.md`. **(3) Migraciones:** `0093_purchase_experience_v2_seller`. QA, `0001`–`0093`; local
+  habitual, `0001`–`0091`; producción, `0001`–`0084`. **(4) Variables de entorno:** ninguna nueva. **(5) Problemas que
+  permanecen:** I-229 (nueva), I-228, I-227, I-224; R-04. **(6) Antes de empezar:** `purchase-sales-v2/HANDOFF.md`.
+- **Antes:** 2026-11-29, cierre de P01 — **P01 de «Purchase & Sales Experience V2», `VERIFIED`: aprobada por el
   dueño tras su prueba manual, con el seguimiento tras avisar del pago y la desactivación segura de vendedores**
   (D-274; migración `0092`, **solo en la pila de QA**; sin push ni despliegue). **(1) Funcionalidades:** tras «Enviar
   comprobante por WhatsApp» el comprador queda en el detalle de su compra, que dice «¿Qué sucede ahora?» (BR-Y67).

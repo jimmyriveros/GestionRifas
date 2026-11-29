@@ -288,23 +288,21 @@ test('el vendedor la ve en «Carritos» y la atiende: una pagada y otra devuelta
   expect(requestId, 'la prueba anterior envió la solicitud').toBeTruthy()
   await loginAs(page, ACCOUNTS.otherSeller)
   await page.goto('/seller/carritos')
-  await page
-    .getByRole('link', { name: new RegExp(`^Abrir la solicitud S[0-9A-Z]{6} de ${NOMBRE}$`) })
-    .tap()
+  await page.getByRole('link', { name: new RegExp(`^Abrir la compra de ${NOMBRE}, `) }).tap()
   await page.waitForURL(`**/seller/carritos/${requestId}`)
-  await expect(page.getByText(NOMBRE)).toBeVisible()
+  await expect(page.getByRole('complementary').getByText(NOMBRE, { exact: true })).toBeVisible()
 
-  await page.getByRole('radio', { name: /Cliente nuevo con los datos de la solicitud/ }).tap()
-  const primera = page.getByRole('listitem').filter({ hasText: etiqueta(BOLETAS[0]) })
-  await primera.getByRole('radio', { name: 'Asignar' }).tap()
-  await primera.getByRole('button', { name: 'Pago completo' }).tap()
+  // P02 (D-275): el cliente se resuelve solo y cada boleta llega lista para asignar.
+  await expect(page.getByText('Se agregará a tus clientes al confirmar la venta.')).toBeVisible()
+  await page.getByRole('button', { name: 'Marcar todas como pagadas' }).tap()
   const segunda = page.getByRole('listitem').filter({ hasText: etiqueta(BOLETAS[1]) })
-  await segunda.getByRole('radio', { name: 'Devolver al catálogo' }).tap()
+  await segunda.getByRole('button', { name: /^Más opciones de la boleta/ }).tap()
+  await page.getByRole('menuitemradio', { name: 'Devolver al catálogo' }).tap()
   expect(await desborde(page)).toBeLessThanOrEqual(0)
 
-  await page.getByRole('button', { name: 'Revisar y guardar' }).tap()
-  const resumen = page.getByRole('dialog', { name: 'Revisa antes de guardar' })
-  await expect(resumen.getByText('1 pagada')).toBeVisible()
+  await page.getByRole('button', { name: 'Confirmar venta' }).tap()
+  const resumen = page.getByRole('dialog', { name: 'Revisa antes de confirmar' })
+  await expect(resumen.getByText('1 boleta pagada')).toBeVisible()
   await expect(resumen.getByText('1 boleta vuelve a tu catálogo')).toBeVisible()
   await resumen.getByRole('button', { name: 'Confirmar y guardar' }).tap()
 
@@ -313,7 +311,7 @@ test('el vendedor la ve en «Carritos» y la atiende: una pagada y otra devuelta
   await expect(guardado).toContainText('Operación guardada')
   await expect(guardado).toContainText(`1 boleta asignada a ${NOMBRE}.`)
   await expect(guardado).toContainText('1 boleta devuelta al catálogo.')
-  await expect(page.getByText('Atendida', { exact: true })).toBeVisible()
+  await expect(page.getByRole('main').getByText('Compra confirmada', { exact: true })).toBeVisible()
 
   // La devuelta vuelve a publicarse; la vendida, no.
   await page.goto(`/catalogo/${SLUG}?q=${DIARIO}`)

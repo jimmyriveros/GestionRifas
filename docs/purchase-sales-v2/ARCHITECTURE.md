@@ -275,3 +275,37 @@ Lo que se implementó y en qué se apartó de las secciones de arriba, que se co
 - Las etiquetas del vendedor de §4.2 —«Esperando al cliente», «Pago reportado», «Revisar pago»— siguen siendo una
   **propuesta**: no están en `constants.ts` ni en ninguna pantalla.
 - Sin decidir: V2-P-04, V2-P-06, V2-P-07 y V2-P-13.
+
+## 10. P02 tal como quedó (2026-11-29, D-275)
+
+### 10.1 Piezas
+
+| Capacidad | Clase | Qué se hizo |
+|---|---|---|
+| Ventas pendientes (S1) | REFACTOR + NEW | `/seller/carritos` lee `seller_pending_sales` (nueva) y se ordena por lo que le toca al vendedor; sin filtros. Secciones: Por confirmar, Abonos por registrar, Pendientes de pago y, plegadas, las cerradas hace poco |
+| Entrada y contador (S2) | EXTEND | `NavItem` gana `badge` y `badgeLabel`; `NavBadge` (nuevo) en las tres barras. «Ventas» sustituye a «Pagos» en la barra inferior |
+| Purchase Status compartido | REUSE | `PurchaseStageBadge` y `PURCHASE_STAGE_LABELS`, los del comprador |
+| Customer Resolution (S3) | REUSE + REFACTOR | Los tres modos de `seller_process_buyer_request`; `ClientChooser` separado del formulario anterior y enseñado solo cuando hay algo que elegir |
+| Smart Payment Editor (S4) | NEW sobre piezas existentes | `payment-editor.ts` (lógica pura) y `SalePaymentEditor.tsx`, con `MoneyInput`, `PaymentStatusBadge`, `PaymentProgressBar` y `useHydrated` |
+| Confirmación (S5) | REUSE | `processBuyerRequest` y `seller_process_buyer_request`, sin cambios de contrato; revalida además clientes, pagos y panel |
+| Excepciones (S6) | REUSE + NEW | Devolver y dejar pendiente, por boleta; «No encuentro el pago» (`seller_flag_buyer_request`, nueva) |
+| Compartir (S8) | REUSE | `RequestShareCoordinator` y `PromoShareView`, tal cual |
+| Sincronización (S9) | REUSE | `CatalogRefreshOnFocus` en la lista y en el detalle |
+| Cuentas para abonar (V2-P-11) y límites (V2-P-12) | EXTEND | `buyer_payable_accounts` y `buyer_abuse_policy` |
+
+### 10.2 En qué se apartó del plan
+
+| Plan | Lo hecho | Por qué |
+|---|---|---|
+| Etiquetas propias del vendedor (§4.2) | Las del comprador, con una frase | D04: una capa de presentación |
+| Menú «···» en la cabecera | Botón «Opciones de la compra» bajo «Confirmar venta», y un menú por boleta | Un botón con texto se entiende sin adivinar; el de cada boleta sí es un menú |
+| Protección de reintento de `create_payment` (S7) | **No hecha** | Cambia el registro de abonos de toda la aplicación: R-04, para P04 |
+| Aviso al comprador tras un abono (S7) | **No hecho** | Los avisos del comprador son de P03 (V2-P-09) |
+| La RPC `seller_buyer_requests` devuelve la etapa | Función nueva `seller_pending_sales`; la anterior queda sin uso en pantalla | No se toca lo que D-263 dejó probado |
+
+### 10.3 Lo que P03 recibe
+
+- La marca de atención con motivo (`attention_reason`) y los recuentos de `seller_pending_sales_count`: son la base del escalamiento por recuentos (V2-P-13).
+- `NavBadge` y el patrón `badge`/`badgeLabel`, para el centro de avisos del comprador.
+- `buyer_notify_payment_report` ya inserta en `notifications` y `push_outbox`: el motor del comprador debe reutilizarlo, no duplicarlo (V2-P-09).
+- Sin decidir: `V2-P-15`.

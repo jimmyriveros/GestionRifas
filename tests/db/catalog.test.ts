@@ -417,6 +417,16 @@ describe('funciones privilegiadas', () => {
       // declaraciones `_unlocked`, el candado y las guardas NO estan aqui (I-078).
       'member_deactivation_blockers',
       'suspend_member',
+      // 0093 (D-275): «Ventas pendientes». Las cinco lecturas y la marca de «No
+      // encuentro el pago» exigen ser el vendedor de la compra —`auth.uid()` y
+      // `has_org_role`— y no hacen nada con el portal apagado. La política de
+      // límites (`buyer_abuse_policy`) NO está aquí: es interna (I-078).
+      'seller_flag_buyer_request',
+      'seller_installment_reports',
+      'seller_pending_sales',
+      'seller_pending_sales_count',
+      'seller_purchase_progress',
+      'seller_recent_closed_sales',
       'extend_ticket_hold',
       'raffle_hold_settings_for',
       'return_ticket_hold',

@@ -81,6 +81,8 @@ export type PurchaseProgress = {
   canDeclare: boolean
   canCancel: boolean
   catalogOpen: boolean
+  /** Por qué requiere atención: `payment_not_found` si el vendedor no encontró el pago. */
+  attentionReason: string | null
   serverNow: string
 }
 
@@ -103,6 +105,7 @@ export async function getPurchaseProgress(requestId: string): Promise<PurchasePr
     canDeclare: row.can_declare,
     canCancel: row.can_cancel,
     catalogOpen: row.catalog_open,
+    attentionReason: row.attention_reason,
     serverNow: row.server_now,
   }
 }

@@ -17876,3 +17876,30 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
 - **Pendiente del dueño:** `V2-P-15`, el procedimiento excepcional para resolver las compras de un vendedor que debe seguir suspendido.
 
 ---
+
+## D-275 — Purchase & Sales Experience V2, P02: la experiencia unificada del vendedor
+
+- **Fecha:** 2026-11-29 · **Estado:** aceptada · **Origen:** encargo del dueño («Cierre de P01 y autorización de P02») · **Migración `0093`, solo en la pila de QA** · sin push ni despliegue
+- **Contexto:** con P01 verificada y la desactivación segura hecha, el dueño autorizó P02 con sus decisiones sobre V2-P-04, 06, 07, 11, 12 y 13.
+
+| Decisión | Quién | Por qué |
+|---|---|---|
+| «Carritos» pasa a ser **«Ventas pendientes»**, ordenada por lo que le toca al vendedor; la ruta `/seller/carritos` se conserva | Dueño (nombre, V2-P-06); mía (ruta, V2-D-03) | Los avisos y los enlaces guardados la usan |
+| La etapa del vendedor usa **las mismas etiquetas del comprador** (`PURCHASE_STAGE_LABELS`), con una frase propia de lo que le toca | Mía | El dueño pidió una sola capa de presentación (D04). Las del prototipo —«Esperando al cliente», «Pago reportado», «Revisar pago»— nunca se aprobaron: viven como frases, no como estados |
+| El contador suma compras con pago avisado y **abonos avisados** | Mía | Los dos esperan una acción del vendedor; una compra que espera al comprador, no |
+| «No encuentro el pago» da por cumplido el plazo de revisión (`review_due_at`) y guarda la marca con su motivo | Mía | La etapa sigue saliendo de la misma función, sin tocar su firma ni su espejo; el motivo deja reutilizarla |
+| Reenviar el comprobante de una compra marcada abre un plazo nuevo y avisa una vez | Mía, sobre V2-P-04 | El dueño pidió que el comprador pudiera reenviar; el ciclo lo abre el vendedor al marcar, así que no se puede repetir a voluntad |
+| El editor **sustituye** a `RequestLinesProcessor`; el selector de cliente se conserva en su propio archivo | Mía | REFACTOR sobre lo existente: misma acción, misma transacción, mismo coordinador de compartir |
+| Cada boleta llega lista para asignar con $0; «dejar pendiente» y «devolver» pasan a un menú | Encargo (prototipo) | Confirmar es lo habitual; lo demás, la excepción. El resumen dice cuántas quedan sin abono antes de guardar |
+| El reparto es por igual con topes (`splitEvenly`), distinto del llenado secuencial de los abonos (`distributeAmount`, D-052), que no cambia | Mía (V2-D-02) | Es lo que dibuja el prototipo; el formulario de abonos conserva el suyo |
+| La clave de la operación sale de una huella de lo que se va a guardar | Mía | Corrige R-08: antes solo cambiaba al tocar ciertas cosas |
+| El editor no acepta nada hasta que la página termina de cargar | Mía | Lo escrito antes se perdía (I-204) |
+| Los límites contra el abuso se reúnen en `buyer_abuse_policy()`; las cuatro funciones de antes la leen | Dueño (V2-P-12); mía (forma) | Una política, sin cambiar quien las llama |
+| Las cuentas para un abono no exigen el catálogo abierto | Dueño (V2-P-11) | Cerrar el catálogo no es dejar de cobrar |
+| **No** se añade protección de reintento a `create_payment` | Mía | Cambia el contrato del registro de abonos de toda la aplicación; queda como riesgo R-04 para P04 |
+| El segundo recordatorio y el escalamiento por recuentos quedan para P03 | Dueño (V2-P-13) | P02 entrega la resolución; el motor es de P03 |
+
+- **Consecuencias:** `buyer_purchase_progress` devuelve además `attention_reason`; `buyer_declare_payment` puede responder `resent`. La base habitual del dueño sigue en la `0091`: **ni la `0092` ni la `0093` se le aplican sin su autorización**. Reverso: `supabase/recovery/0093_a_0092.sql`, ensayado.
+- **Pendiente:** `V2-P-15`; R-04; pruebas en dispositivo físico.
+
+---

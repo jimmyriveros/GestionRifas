@@ -9,6 +9,7 @@ import { isNavItemActive } from '@/components/layout/nav-active'
 import type { NavItem } from '@/components/layout/nav-items'
 import { tourTarget } from '@/features/tour/tours'
 import { cn } from '@/lib/utils'
+import { NavBadge } from '@/components/layout/NavBadge'
 
 type BottomNavProps = {
   items: NavItem[]
@@ -103,7 +104,10 @@ export function BottomNav({ items }: BottomNavProps) {
                     isActive ? 'bg-navigation-indicator' : 'bg-transparent',
                   )}
                 />
-                <BottomNavIcon icon={item.icon} />
+                <span className="relative">
+                  <BottomNavIcon icon={item.icon} />
+                  <NavBadge count={item.badge} label={null} className="absolute -end-3 -top-1.5" />
+                </span>
                 <span
                   className={cn(
                     // `leading-4` y no `leading-none`: `truncate` recorta lo que
@@ -114,6 +118,10 @@ export function BottomNav({ items }: BottomNavProps) {
                   )}
                 >
                   {item.shortLabel ?? item.label}
+                  {/* El recuento se dice DESPUÉS del nombre: «Ventas, 2 por atender». */}
+                  {item.badge && item.badge > 0 ? (
+                    <span className="sr-only">{`, ${item.badgeLabel ?? item.badge}`}</span>
+                  ) : null}
                 </span>
               </Link>
             </li>

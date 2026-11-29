@@ -157,6 +157,37 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 >
 > **Referencias visuales:** `designs/index-mobile.html` y `designs/index-tablet-pc.html`, en el disco del dueño.
 
+## 2.e Texto para la sección 18 — P02, 29/11/2026
+
+> **P02 — Experiencia unificada del vendedor. Terminada en local, pendiente de revisión.**
+>
+> **Ventas pendientes.** Sustituye a «Carritos». Primero lo que le toca al vendedor —compras con el pago avisado y
+> abonos avisados—; después las que esperan al comprador. Lo confirmado, vencido y cancelado sale solo. En el teléfono
+> ocupa en la barra inferior el lugar de «Pagos», que sigue en el menú general, con un contador de lo que requiere
+> acción.
+>
+> **Editor de pago.** Cada boleta llega lista para asignar. «Marcar todas como pagadas»; «Monto total recibido» y
+> «Distribuir», que reparte por igual sin pasar del precio de ninguna; monto por boleta; estado derivado (Sin pagar,
+> Abonada, Pagada). Un resumen antes de guardar y una sola confirmación, que guarda todo o nada. La venta sin abono
+> sigue permitida.
+>
+> **Cliente.** Se resuelve solo: «Ya forma parte de tus clientes» o «Se agregará a tus clientes al confirmar la venta».
+>
+> **«No encuentro el pago».** La compra pasa a Requiere atención, conserva sus boletas y no registra ningún pago. El
+> comprador lee que revise y reenvíe el comprobante; al reenviarlo vuelve a Por confirmar.
+>
+> **Decisiones visuales.** El vendedor lee las mismas etapas que el comprador (una sola capa de estados). No se creó
+> «Mis ventas». El menú «···» del prototipo es un botón «Opciones de la compra». El prototipo impedía confirmar con
+> $0; la aplicación lo permite.
+>
+> **Además.** Las cuentas para abonar una boleta ya adquirida se enseñan aunque el catálogo esté cerrado. Los límites
+> contra el abuso viven en una sola política.
+>
+> **Pendiente.** Avisos del comprador, segundo recordatorio y escalamiento (P03). Protección de reintento del
+> registro de abonos. V2-P-15. Pruebas en dispositivo físico.
+>
+> **Evidencias:** 28 capturas del vendedor en siete anchos.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -165,3 +196,4 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 | 2026-11-29 | Sección 17 (P01), texto de §2.b | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-29 | Añadido a la sección 17 (revisión local y V2-P-14), texto de §2.c | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-29 | Añadido a la sección 17 (cierre de P01 y decisiones), texto de §2.d | **Sin sincronizar**: sigue sin acceso de escritura |
+| 2026-11-29 | Sección 18 (P02), texto de §2.e | **Sin sincronizar**: sigue sin acceso de escritura |

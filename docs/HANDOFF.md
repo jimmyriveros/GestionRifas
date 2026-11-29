@@ -12,12 +12,12 @@ D-269 con la `0090`; §1.a)**. Compartir no se probó en un teléfono ni en What
 publicación.
 
 **Purchase & Sales Experience V2, 2026-11-29:** la evolución del recorrido de compra y venta se trabaja por fases
-P00–P04, con su documentación en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) (D-270). **P00 está
-`VERIFIED` y P01 —la experiencia unificada del comprador, D-272, migración `0091`— está terminada y a la espera de la
-revisión del dueño (§1.a). P02 no se empieza sin su autorización.** **La base local habitual tiene datos de revisión
-del dueño: no se reinicia ni se siembra. Está en la `0091` desde el 2026-11-29, aplicada con su autorización y un
-respaldo probado (D-273). Las pruebas corren contra la pila de QA**
-(`npm run qa:start`, D-271, `TESTING.md` §2.a).
+P00–P04, con su documentación en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) (D-270). **P00 y P01 están
+`VERIFIED`; P02 —la experiencia unificada del vendedor, D-275, migración `0093`— está terminada y a la espera de la
+revisión del dueño (§1.a). P03 no se empieza sin su autorización.** **La base local habitual tiene datos de revisión
+del dueño: no se reinicia ni se siembra. Está en la `0091` (D-273): la `0092` y la `0093` solo están en la pila de QA
+y no se le aplican sin su autorización. Las pruebas corren contra la pila de QA** (`npm run qa:start`, D-271,
+`TESTING.md` §2.a).
 
 ## 0. Cómo entregar el relevo
 
@@ -238,7 +238,20 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — P01 de Purchase & Sales Experience V2: la experiencia unificada del comprador, SOLO EN LOCAL (2026-11-29, migración `0091`)
+## 1.a Último relevo significativo — P02 de Purchase & Sales Experience V2: la experiencia unificada del vendedor, SOLO EN LOCAL (2026-11-29, migración `0093`)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo del dueño: cerrar P01, hacer la desactivación segura y, verificado eso, **P02**. «Carritos» es ahora **«Ventas pendientes»**: primero lo que le toca al vendedor, con contador en el menú y, en el teléfono, en la barra inferior en lugar de «Pagos». El **editor de pago** confirma una venta de una vez —todas pagadas, monto global repartido por igual, monto por boleta, estado derivado, venta sin abono—; el cliente se resuelve solo; **«No encuentro el pago»** pasa la compra a Requiere atención sin liberar ni registrar nada, y el comprador puede reenviar el comprobante. **Deliberadamente fuera:** ayuda, avisos del comprador, segundo recordatorio y escalamiento (P03); producción |
+| Archivos | Base: `supabase/migrations/0093_purchase_experience_v2_seller.sql` y `supabase/recovery/0093_a_0092.sql`. Vendedor: `features/buyer-requests/{payment-editor,sales-copy}.ts`, `components/{SalePaymentEditor,ClientChooser}.tsx`, `queries.ts`, `actions.ts`; `app/(protected)/seller/carritos/` y `seller/layout.tsx`; `components/layout/NavBadge.tsx` y las tres barras. Comprador: la marca de atención en `features/buyers/`. **Retirado:** `RequestLinesProcessor` (queda `ClientChooser`) |
+| Reutilización | `seller_process_buyer_request` y `processBuyerRequest` sin cambios de contrato; `RequestShareCoordinator`; `PurchaseStageBadge` y las etiquetas de etapa del comprador; `MoneyInput`, `PaymentStatusBadge`, `PaymentProgressBar`, `useHydrated`, `CatalogRefreshOnFocus`. Detalle: `purchase-sales-v2/ARCHITECTURE.md` §10 |
+| Decisiones | **D-275**, con BR-Y68 a BR-Y78. Del dueño: V2-P-04, 06, 07, 11, 12 y 13. Mías: `V2-D-26` a `V2-D-32`. **Pendiente del dueño:** `V2-P-15` |
+| Verificación | Todo en la pila de QA. `npm run verify` ✅ (2.505 unitarias, `next build`); `npm run test:db` ✅ 1.783 + 1 omitida; E2E completa 1.145/1.147, con las dos explicadas en `TEST_RESULTS.md` (un tope fijo de `ventas-por-fecha`, corregido, y la pausa, que exige el commit). **No verificado:** dispositivo físico; rendimiento de las pantallas del vendedor (R-04, diferido); la comparación con los prototipos es estructural, no píxel a píxel; la `0092` y la `0093` sobre la base habitual |
+| Advertencias | **La base habitual sigue en la `0091`:** ni la `0092` ni la `0093` se le aplican sin autorización; con este código, «Ventas pendientes» y el diálogo de «Desactivar» fallan allí. El vendedor lee la etapa con las etiquetas del comprador: no añadir estados propios (D04). El reparto del editor (`splitEvenly`) **no** es el de los abonos (`distributeAmount`): no unificarlos. Una función SQL que use columnas que la migración añade al final debe ser `plpgsql`. No formatear `src` entero: `prettier --write` sobre carpetas reformatea archivos ajenos. Una captura de Playwright tomada antes de que la página termine de cargar produce un aviso de hidratación que no es del producto |
+| Pendiente | Revisión del dueño. **I-229** (lo que P02 deja), **I-228** y R-04. Sin probar en un dispositivo físico. **Notion, sin sincronizar** |
+| Git | `feature/portal-comprador`. Commit local; sin push. Sin tocar: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` |
+
+## 1.a.0 Relevo anterior — P01 de Purchase & Sales Experience V2: la experiencia unificada del comprador, SOLO EN LOCAL (2026-11-29, migración `0091`)
 
 | Campo | Entrega |
 |---|---|

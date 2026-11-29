@@ -1,6 +1,6 @@
 # MODELO DE DATOS
 
-- **Versión:** 2.45 · **Estado:** implementado · **Actualizado:** 2026-11-29 (**§4.33 nueva**: la desactivación segura de vendedores, `0092`, D-274. Antes, ese día: **§4.32 nueva**: la compra del comprador —etapa, pago declarado, cancelación y abonos—, D-272, migración `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.31 nueva**: `seller_client_portal_status`, si un cliente propio tiene cuenta de comprador vinculada —D-269, migración `0090`, **solo en local**—). Antes, ese mismo día, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
+- **Versión:** 2.46 · **Estado:** implementado · **Actualizado:** 2026-11-29 (**§4.34 nueva**: la experiencia del vendedor, `0093`, D-275. Antes, ese día: **§4.33 nueva**: la desactivación segura de vendedores, `0092`, D-274. Antes, ese día: **§4.32 nueva**: la compra del comprador —etapa, pago declarado, cancelación y abonos—, D-272, migración `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.31 nueva**: `seller_client_portal_status`, si un cliente propio tiene cuenta de comprador vinculada —D-269, migración `0090`, **solo en local**—). Antes, ese mismo día, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
   las cuentas del vendedor de una solicitud del comprador, D-267, migración `0088`, **solo en local**). Antes, 2026-11-05 (§4.29: un correo, una cuenta de
   comprador, con las restricciones que ya existían, y el grupo `pending` de `buyer_requests_list`, D-265, migración
   `0087`, **solo en local**). Antes, 2026-10-26 (**§4.29 nueva**: el portal del
@@ -1840,6 +1840,25 @@ Sin tablas ni columnas nuevas.
 | `app_capability_catalog()` | Añade `members.suspend` (solo el Dueño) |
 
 Reverso: `supabase/recovery/0092_a_0091.sql`.
+
+### 4.34 La experiencia del vendedor: Ventas pendientes y «No encuentro el pago» (`0093`, BR-Y68..BR-Y78, D-275; **solo en local**)
+
+| Objeto | Qué es |
+|---|---|
+| `buyer_requests.attention_flagged_at`, `attention_reason`, `attention_flagged_by` | La marca de «No encuentro el pago». Las tres van juntas, solo con pago declarado, y el motivo hoy es `payment_not_found` |
+| `seller_flag_buyer_request(compra, motivo)` | Marca una compra con pago avisado: da por cumplido `review_due_at`, no toca apartados ni dinero, y escribe `buyer_request.flag`. Resultados: `flagged`, `already_flagged`, `not_declared`, `closed`, `not_found` |
+| `buyer_declare_payment` | Además: con la compra marcada responde `resent`, borra la marca, abre un plazo nuevo y avisa (`buyer_request.payment_resent`) |
+| `buyer_purchase_progress` | Devuelve además `attention_reason` |
+| `seller_pending_sales(límite, desplazamiento)` | Las compras del vendedor con boletas por atender y etapa `attention`, `reported` o `awaiting_payment`, en ese orden |
+| `seller_pending_sales_count()` | `needs_action`, `awaiting_buyer`, `installment_reports` |
+| `seller_recent_closed_sales(límite)` | Vencidas o canceladas en los últimos 7 días |
+| `seller_installment_reports(límite)` | Abonos avisados sin registrar, con su boleta y su cliente |
+| `seller_purchase_progress(compra)` | Etapa, motivo, por atender, valor, y si se puede marcar |
+| `buyer_payable_accounts` | Para un abono ya no exige el catálogo abierto: vendedor activo y rifa `active` o `closed` |
+| `buyer_abuse_policy()` | **Interna.** Los cuatro límites en una fila; las cuatro funciones de la `0091` la leen |
+| `notifications_kind_check` | Admite `buyer_request.payment_resent` |
+
+`seller_process_buyer_request`, `buyer_request_stage` y `buyer_request_state` **no cambian**. Reverso: `supabase/recovery/0093_a_0092.sql`.
 
 ## 5. Índices
 

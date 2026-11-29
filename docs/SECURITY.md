@@ -1,6 +1,6 @@
 # SEGURIDAD
 
-- **Versión:** 2.50 · **Estado:** implementado · **Actualizado:** 2026-11-29 (**§4.34 nueva**: la desactivación segura de vendedores, `0092`, D-274. Antes, ese día: **§4.33 nueva**: declarar, cancelar y abonar desde el portal del comprador, D-272, `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.32 nueva**: compartir la boleta promocional —el enlace al portal no concede acceso, el ingreso conserva la consulta y `seller_client_portal_status` solo para el vendedor del cliente—, D-269, `0090`, **solo en local**). Antes, ese mismo día, más tarde (**§4.31 y §5.3.b nuevas**: la boleta promocional —capacidad `raffles.promo.manage`, tres tablas solo por funciones, imágenes re-codificadas, afiche real solo del vendedor del cliente y dos rutas con caché privada—, D-268, `0089`, **solo en local**). Antes, ese mismo día (§4.30: «Cómo pagar» lee las cuentas
+- **Versión:** 2.51 · **Estado:** implementado · **Actualizado:** 2026-11-29 (**§4.35 nueva**: la experiencia del vendedor, `0093`, D-275. Antes, ese día: **§4.34 nueva**: la desactivación segura de vendedores, `0092`, D-274. Antes, ese día: **§4.33 nueva**: declarar, cancelar y abonar desde el portal del comprador, D-272, `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.32 nueva**: compartir la boleta promocional —el enlace al portal no concede acceso, el ingreso conserva la consulta y `seller_client_portal_status` solo para el vendedor del cliente—, D-269, `0090`, **solo en local**). Antes, ese mismo día, más tarde (**§4.31 y §5.3.b nuevas**: la boleta promocional —capacidad `raffles.promo.manage`, tres tablas solo por funciones, imágenes re-codificadas, afiche real solo del vendedor del cliente y dos rutas con caché privada—, D-268, `0089`, **solo en local**). Antes, ese mismo día (§4.30: «Cómo pagar» lee las cuentas
   del vendedor por la solicitud del comprador, sin abrir la tabla y sin la etiqueta privada, D-267, `0088`, **solo en
   local**). Antes, 2026-11-05 (§4.30: el correo de otra persona y un
   correo, una cuenta de comprador, D-265, **solo en local**). Antes, 2026-10-26 (**§4.30 nueva**: el **portal del
@@ -1748,6 +1748,22 @@ pasa por funciones que la autorizan dentro; las tablas no tienen ni una polític
 | Reactivar por error | No hay reactivación automática ni temporal: es el `UPDATE` de siempre, del personal, y queda en `audit_memberships` |
 
 **Sin resolver:** las compras de un vendedor que sigue suspendido (I-228, `V2-P-15`).
+
+### 4.35 La experiencia del vendedor (`0093`; BR-Y68..BR-Y78; D-275; **solo en local**)
+
+| Riesgo | Control |
+|---|---|
+| Ver las ventas pendientes de otro | Cada lectura filtra por `auth.uid()` y `has_org_role(…, seller)`: otro vendedor, otra organización y el personal reciben vacío; un anónimo, error (SV-01, SV-03) |
+| Marcar «No encuentro el pago» en una compra ajena, o que la marque el comprador | `seller_flag_buyer_request` exige ser el vendedor de la compra: responde `not_found` (SV-02) |
+| Que la marca libere boletas o registre dinero | No toca apartados ni pagos: reservas sin vencimiento y dinero, iguales antes y después (SV-02, E2E) |
+| Retener boletas reenviando el comprobante sin fin | El reenvío solo abre un plazo nuevo si el vendedor marcó antes; sin marca, `already_declared` y nada cambia (SV-02) |
+| Confirmar dos veces | La clave de la operación es la misma en un reintento idéntico; `seller_process_buyer_request` responde `already_processed`. Doble clic: un pago (E2E) |
+| Un monto manipulado desde el navegador | El editor no es la autoridad: la base vuelve a comprobar cada tope en la transacción de siempre |
+| El editor presenta como guardado algo que no lo está | Sin interfaz optimista: el resultado se pinta con la respuesta de la base y la página se vuelve a leer |
+| Las cuentas del vendedor se enseñan a quien no debe | Solo a un comprador con una boleta vigente y con saldo de ese vendedor; con el vendedor inactivo o la rifa anulada, ninguna (SV-03) |
+| La política de límites se cambia desde la aplicación | `buyer_abuse_policy` no es ejecutable por `authenticated` (SV-04) |
+
+**Sin resolver:** el registro de abonos (`create_payment`) sigue sin clave de reintento (R-04); el escalamiento de lo que nadie atiende es de P03.
 
 ## 5. Protección de Server Actions y Route Handlers
 

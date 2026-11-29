@@ -29,4 +29,11 @@ export type NavItem = {
    * el mismo, se le quita el «Mis» que ahi no cabe.
    */
   shortLabel?: string
+  /**
+   * Cuántas cosas esperan una acción en esa sección (D-275, BR-Y69). Con cero o
+   * sin definir no se pinta nada. `badgeLabel` dice QUÉ cuenta, para quien
+   * escucha la pantalla: «3 por atender».
+   */
+  badge?: number
+  badgeLabel?: string
 }

@@ -128,6 +128,7 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
             stage={stage}
             sellerName={sellerShort}
             cancelledBy={progress.cancelledBy}
+            attentionReason={progress.attentionReason}
           />
           <PurchaseSteps stage={stage} />
           {stage === 'reported' ? <PurchaseNextStep sellerName={sellerShort} /> : null}
@@ -151,7 +152,9 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
             </p>
           ) : null}
           {stage === 'attention' && progress.catalogOpen ? (
-            <Notice tone="warning">{D.reviewOverdue}</Notice>
+            <Notice tone="warning">
+              {progress.attentionReason === 'payment_not_found' ? D.notFound : D.reviewOverdue}
+            </Notice>
           ) : null}
           {open && request.assignedCount > 0 ? (
             <Notice tone="info">{D.partial(request.assignedCount, progress.pendingCount)}</Notice>
@@ -284,7 +287,11 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
                 href={receiptUrl}
                 target={{ requestId }}
                 alreadyDeclared
-                label={C.actions.contact(sellerShort)}
+                label={
+                  progress.attentionReason === 'payment_not_found'
+                    ? C.actions.resendReceipt
+                    : C.actions.contact(sellerShort)
+                }
               />
             ) : null}
             {stage === 'attention' ? (

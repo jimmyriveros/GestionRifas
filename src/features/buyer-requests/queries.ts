@@ -1,6 +1,13 @@
 import 'server-only'
 
-import type { BuyerLineStatus, BuyerRequestState, RaffleStatus } from '@/lib/constants'
+import { cache } from 'react'
+
+import type {
+  BuyerLineStatus,
+  BuyerRequestState,
+  PurchaseStage,
+  RaffleStatus,
+} from '@/lib/constants'
 import { createClient } from '@/lib/supabase/server'
 import { numberFormatFromRow, type RaffleNumberFormat } from '@/lib/ticket-number-format'
 
@@ -180,6 +187,20 @@ export async function listSellerRequestLines(
   }
 }
 
+/**
+ * TODAS las boletas por atender de una compra, hasta las 100 que caben en una
+ * operación (`BUYER_OPERATION_MAX_LINES`). El editor de pago reparte y confirma
+ * sobre el conjunto entero, no sobre la página que se esté viendo (R-09).
+ */
+export async function listPendingRequestLines(
+  requestId: string,
+): Promise<{ lines: SellerRequestLine[]; total: number }> {
+  const first = await listSellerRequestLines(requestId, { status: 'pending', page: 1 })
+  if (first.total <= first.lines.length) return first
+  const second = await listSellerRequestLines(requestId, { status: 'pending', page: 2 })
+  return { lines: [...first.lines, ...second.lines], total: first.total }
+}
+
 export type LinkedClientOption = { id: string; name: string; phone: string }
 
 export async function listSellerRequestClients(requestId: string): Promise<LinkedClientOption[]> {
@@ -246,5 +267,178 @@ export async function getReservationSettings(
     maxExtensions: row.max_extensions,
     isDefault: row.is_default,
     canManage: row.can_manage,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Ventas pendientes (D-275, 0093): lo que el vendedor tiene por atender.
+// ---------------------------------------------------------------------------
+
+export type PendingSale = {
+  id: string
+  reference: string
+  buyerName: string
+  raffleName: string
+  stage: PurchaseStage
+  attentionReason: string | null
+  lineCount: number
+  assignedCount: number
+  pendingCount: number
+  pendingValue: number
+  paymentDeclaredAt: string | null
+  reviewDueAt: string | null
+  submittedAt: string
+  expiresAt: string
+  serverNow: string
+}
+
+export async function listPendingSales(
+  page: number,
+): Promise<{ sales: PendingSale[]; total: number }> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('seller_pending_sales', {
+    p_limit: SELLER_REQUESTS_PAGE_SIZE,
+    p_offset: (Math.max(page, 1) - 1) * SELLER_REQUESTS_PAGE_SIZE,
+  })
+  if (error) throw error
+  const rows = data ?? []
+  return {
+    sales: rows.map((row) => ({
+      id: row.request_id,
+      reference: row.reference,
+      buyerName: row.buyer_name,
+      raffleName: row.raffle_name,
+      stage: row.stage as PurchaseStage,
+      attentionReason: row.attention_reason,
+      lineCount: row.line_count,
+      assignedCount: row.assigned_count,
+      pendingCount: row.pending_count,
+      pendingValue: Number(row.pending_value),
+      paymentDeclaredAt: row.payment_declared_at,
+      reviewDueAt: row.review_due_at,
+      submittedAt: row.submitted_at,
+      expiresAt: row.expires_at,
+      serverNow: row.server_now,
+    })),
+    total: Number(rows[0]?.total_count ?? 0),
+  }
+}
+
+export type PendingSalesCount = {
+  /** Compras con el pago avisado: le toca al vendedor. */
+  needsAction: number
+  /** Compras que esperan al comprador. No cuentan para el contador. */
+  awaitingBuyer: number
+  /** Abonos avisados sin registrar: también le tocan. */
+  installmentReports: number
+}
+
+/**
+ * El contador del menú: SOLO lo que requiere una acción del vendedor (BR-Y69).
+ * Memorizado por petición: lo leen el menú y la pantalla. Con el portal apagado
+ * o un fallo de lectura no inventa una cifra: cero, y el menú no enseña nada.
+ */
+export const countPendingSales = cache(async (): Promise<PendingSalesCount> => {
+  const empty = { needsAction: 0, awaitingBuyer: 0, installmentReports: 0 }
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('seller_pending_sales_count')
+  if (error) return empty
+  const row = data?.[0]
+  if (!row) return empty
+  return {
+    needsAction: row.needs_action,
+    awaitingBuyer: row.awaiting_buyer,
+    installmentReports: row.installment_reports,
+  }
+})
+
+export type ClosedSale = {
+  id: string
+  reference: string
+  buyerName: string
+  raffleName: string
+  stage: PurchaseStage
+  cancelledBy: string | null
+  lineCount: number
+  closedAt: string
+}
+
+export async function listRecentClosedSales(): Promise<ClosedSale[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('seller_recent_closed_sales', { p_limit: 20 })
+  if (error) throw error
+  return (data ?? []).map((row) => ({
+    id: row.request_id,
+    reference: row.reference,
+    buyerName: row.buyer_name,
+    raffleName: row.raffle_name,
+    stage: row.stage as PurchaseStage,
+    cancelledBy: row.cancelled_by,
+    lineCount: row.line_count,
+    closedAt: row.closed_at,
+  }))
+}
+
+export type InstallmentReport = {
+  id: string
+  ticketId: string
+  clientId: string | null
+  clientName: string | null
+  raffleName: string
+  dailyNumber: string
+  weeklyNumber: string | null
+  groupCount: 1 | 2
+  pendingAmount: number
+  declaredAt: string
+}
+
+export async function listInstallmentReports(): Promise<InstallmentReport[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('seller_installment_reports', { p_limit: 50 })
+  if (error) throw error
+  return (data ?? []).map((row) => ({
+    id: row.report_id,
+    ticketId: row.ticket_id,
+    clientId: row.client_id,
+    clientName: row.client_name,
+    raffleName: row.raffle_name,
+    dailyNumber: row.daily_number,
+    weeklyNumber: row.weekly_number,
+    groupCount: row.group_count === 1 ? 1 : 2,
+    pendingAmount: Number(row.pending_amount),
+    declaredAt: row.declared_at,
+  }))
+}
+
+export type SellerPurchaseProgress = {
+  stage: PurchaseStage
+  attentionReason: string | null
+  pendingCount: number
+  pendingValue: number
+  paymentDeclaredAt: string | null
+  reviewDueAt: string | null
+  cancelledBy: string | null
+  canFlag: boolean
+}
+
+export async function getSellerPurchaseProgress(
+  requestId: string,
+): Promise<SellerPurchaseProgress | null> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('seller_purchase_progress', {
+    p_request_id: requestId,
+  })
+  if (error) throw error
+  const row = data?.[0]
+  if (!row) return null
+  return {
+    stage: row.stage as PurchaseStage,
+    attentionReason: row.attention_reason,
+    pendingCount: row.pending_count,
+    pendingValue: Number(row.pending_value),
+    paymentDeclaredAt: row.payment_declared_at,
+    reviewDueAt: row.review_due_at,
+    cancelledBy: row.cancelled_by,
+    canFlag: row.can_flag,
   }
 }

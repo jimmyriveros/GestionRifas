@@ -8,8 +8,8 @@ revisó la fase**.
 |---|---|---|---|---|
 | P00 | Auditoría y preparación | **VERIFIED** | 2026-11-29 | — |
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
-| P02 | Experiencia unificada del vendedor | IN_PROGRESS | 2026-11-29 | — (autorizada por el dueño; V2-P-04, 06, 07, 11, 12 y 13 resueltas). Migraciones desde la `0093` |
-| P03 | Motores transversales y automatización | NOT_STARTED | — | P02; V2-P-09 |
+| P02 | Experiencia unificada del vendedor | **READY_FOR_REVIEW** | 2026-11-29 | — (a la espera de la revisión del dueño) |
+| P03 | Motores transversales y automatización | NOT_STARTED | — | La revisión de P02; `V2-P-15`. Migraciones desde la `0094` |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03 |
 
 ---
@@ -148,9 +148,42 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 
 | Campo | Registro |
 |---|---|
-| Estado | `NOT_STARTED` |
-| Requisitos previos | P01 `VERIFIED`; V2-P-04, 06 y 07 |
-| Migración prevista | `0092` |
+| Objetivo | La experiencia del vendedor sobre la compra del catálogo, conservando la transacción y la integridad financiera |
+| Alcance | [`MASTER_PLAN.md`](MASTER_PLAN.md) §4 P02. **Fuera:** ayuda, avisos del comprador, segundo recordatorio y escalamiento (P03); protección de reintento de los abonos (R-04, P04); producción |
+| Fecha | 2026-11-29 |
+| Estado | **`READY_FOR_REVIEW`**: implementada y probada en local; pasa a `VERIFIED` cuando el dueño la revise. Resultado propuesto: **apto con observaciones** |
+| Cambios realizados | «Ventas pendientes» con su contador (BR-Y68, BR-Y69); el editor de pago —todas pagadas, monto global repartido por igual, monto por boleta, estado derivado— (BR-Y71, BR-Y72); una confirmación atómica con resumen y venta sin abono (BR-Y73); el cliente resuelto solo (BR-Y74); excepciones por boleta y «No encuentro el pago» con reenvío del comprador (BR-Y70, BR-Y75); refresco al volver en las dos partes (BR-Y76); sin «Mis ventas» (BR-Y77); cuentas para abonar con el catálogo cerrado y límites en una política (BR-Y78) |
+| Archivos modificados | `supabase/migrations/0093_…`, `supabase/recovery/0093_a_0092.sql`; `src/features/buyer-requests/` (`payment-editor.ts`, `sales-copy.ts`, `SalePaymentEditor.tsx`, `ClientChooser.tsx`, consultas y acción); `src/app/(protected)/seller/carritos/` y `seller/layout.tsx`; `src/components/layout/` (`NavBadge`, las tres barras); lado del comprador para la marca de atención; avisos; tipos; pruebas |
+| Componentes reutilizados | [`ARCHITECTURE.md`](ARCHITECTURE.md) §10.1 |
+| Componentes nuevos | `SalePaymentEditor`, `NavBadge`, `payment-editor.ts`, `sales-copy.ts`; seis funciones de base |
+| Migraciones | **`0093_purchase_experience_v2_seller.sql`**, solo en QA. Reverso ensayado |
+| Decisiones | Del dueño: [`DECISIONS.md`](DECISIONS.md) §0.d. **D-275**. Mías: V2-D-26 a V2-D-32. Pendiente: `V2-P-15` |
+| Pruebas ejecutadas | `npm run verify`; `npm run test:db`; E2E completa; las suites nuevas; el reverso de la migración; comparación con los dos prototipos |
+| Resultados | `verify` ✅ (`tsc`; lint 0 errores y las 2 advertencias de siempre; **2.505** unitarias en 129 archivos; `next build`). `test:db` ✅ **72 archivos, 1.783 + 1 omitida**, sobre `qa:reset`. E2E completa ❌ **1.145/1.147** → las dos explicadas: `ventas-por-fecha:163`, un tope fijo de la prueba (corregido, 18/18), y `pausa-publicacion:185`, que exige la migración en un commit (se repite después del commit). I-090, I-148, I-222 e I-227 pasaron esta vez. Suites nuevas: `purchase-v2` 38/38, `payment-editor` 18, `ventas-pendientes` 6/6 y `ventas-pendientes-movil` 2/2. Reverso `0093_a_0092.sql` ✅ 0 diferencias |
+| Evidencias | 28 capturas en `build/purchase-sales-v2/p02/capturas/`; [`VISUAL_VALIDATION.md`](VISUAL_VALIDATION.md) |
+| Bloqueos | Ninguno |
+| Próxima acción | Revisión del dueño. **P03 no se empieza sin su autorización** |
+
+### Observaciones de P02
+
+| # | Observación | Dónde |
+|---|---|---|
+| 1 | El registro de abonos de siempre sigue sin protección de reintento | I-229 (1), R-04 |
+| 2 | Sin segundo recordatorio ni escalamiento; sin avisos al comprador | P03 |
+| 3 | Las compras de un vendedor que sigue suspendido no tienen quién las resuelva | I-228, `V2-P-15` |
+| 4 | Nada probado en un dispositivo físico | `TESTING.md` §4.26 |
+| 5 | Ni la `0092` ni la `0093` están en la base habitual del dueño: para revisar P02 a mano hay que aplicarlas, con su autorización | D-273 |
+| 6 | El rendimiento de las pantallas del vendedor no se midió | P04 |
+| 7 | Notion sin sincronizar | [`NOTION_SYNC.md`](NOTION_SYNC.md) |
+
+### Los seis puntos de `CLAUDE.md` §34.3
+
+1. **Funcionalidades implementadas:** las de «Cambios realizados», BR-Y68 a BR-Y78.
+2. **Pruebas y resultados:** los de la tabla. Errores encontrados y corregidos: los de `docs/TEST_RESULTS.md`, «P02», §b.
+3. **Migraciones:** `0093` (nueva). Anteriores de V2: `0091` y `0092`.
+4. **Variables de entorno:** sin cambios.
+5. **Problemas reales que permanecen:** I-229 (nueva), I-228, I-227, I-224, I-219, I-220 e I-223.
+6. **Qué revisar antes de empezar P03:** [`HANDOFF.md`](HANDOFF.md) §3.
 
 ## P03 — Motores transversales y automatización
 

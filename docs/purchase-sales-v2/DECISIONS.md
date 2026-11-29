@@ -96,6 +96,13 @@ verificadas la mejora de P01 y la desactivación segura; P03 no.
 | V2-D-23 | Las etiquetas del vendedor para las seis etapas no entran en `constants.ts` hasta P02 | Son una propuesta (`ARCHITECTURE.md` §4.2): una constante sin pantalla se lee como aprobada | Dejarlas preparadas |
 | V2-D-24 | El rendimiento de P01 se mide en modo desarrollo, antes y después, con las mismas pantallas y datos | Sirve para comparar; la medición con compilación de producción contra Supabase local queda para P04 | No medir hasta P04 |
 | V2-D-25 | El respaldo de la base habitual es la **copia física de su volumen**, probada arrancándola en un contenedor aislado y sin red, más un volcado lógico; el antes y el después de una migración se comparan con una huella por tabla | Recupera todo de una vez y la prueba no toca la habitual ni necesita la pila de QA. Un recuento igual no demuestra que los datos sean los mismos | El volcado lógico solo, restaurado sobre un esquema reconstruido (el camino de D-263): depende de rehacer el esquema exacto |
+| V2-D-26 | El vendedor lee la etapa con las etiquetas del comprador y una frase propia (`SELLER_SALES_COPY.hint`) | Una sola capa de presentación (D04); las etiquetas del prototipo no estaban aprobadas | Tres estados propios del vendedor en `constants.ts` |
+| V2-D-27 | «No encuentro el pago» cumple el plazo de revisión y guarda marca y motivo en `buyer_requests` | `buyer_request_stage` y su espejo no cambian de firma | Una tabla de incidencias: de más para un motivo |
+| V2-D-28 | El contador del menú suma pagos avisados y abonos avisados | Los dos piden una acción; nada más | Contar también las que esperan al comprador |
+| V2-D-29 | El editor reemplaza al procesador de solicitudes; `ClientChooser` queda en su archivo | REFACTOR sin segunda capa; la acción y la transacción no cambian | Mantener los dos formularios |
+| V2-D-30 | La clave de la operación sale de una huella de lo que se va a guardar (`operationFingerprint`) | Cualquier cambio es otra operación; un reintento idéntico no duplica (R-08) | Renovar la clave a mano en cada `setState` |
+| V2-D-31 | Las lecturas que usan columnas nuevas son `plpgsql` | Un cuerpo SQL se valida al crearse y las columnas se añaden al final de la migración | Añadir las columnas al principio, alargando el bloqueo de la tabla |
+| V2-D-32 | La protección de reintento de `create_payment` (R-04) no se hace en P02 | Toca el registro de abonos de toda la aplicación | Hacerla aquí, fuera del alcance del vendedor del catálogo |
 
 ## 2. Decisiones pendientes del dueño (`V2-P`)
 

@@ -89,6 +89,28 @@ Las de la tabla de arriba se previeron en P00; las marcadas **P01** se confirmar
 | **P01** · Columna lateral de 286 px a 768 y ~38 % desde 1024 | 19 rem (304 px) a 768 y 24 a 26 rem desde 1024 | Anchos fijos para que el resumen y sus botones no cambien de tamaño con el contenido de la izquierda |
 | **P01** · Detalle de boleta: «Información del sorteo», «Historial de pagos» e «Información de la compra» en la columna principal | Rifa, vendedor y referencia en una tarjeta; los abonos dentro de «Estado del pago»; y «Coincidencias con resultados» | Son las piezas de D-263, con sus datos reales; no hay «información del sorteo» que enseñar al comprador |
 
+### P02 — el vendedor (2026-11-29, D-275)
+
+Comparado con los dos prototipos, vista «Vendedor», escenarios 04, 05, 06, 08, 10 y 12, navegando la aplicación local en los siete anchos.
+
+| Elemento | Prototipo | Aplicación | Por qué |
+|---|---|---|---|
+| Lista | «Ventas pendientes · Gestiona las compras de tus clientes», secciones Por confirmar y Pendientes de pago, tarjeta con iniciales, nombre, boletas, etiqueta e importe; vacío «Todo al día» | Igual en estructura. Añade «Abonos por registrar» y, plegadas, las cerradas hace poco | D02 y BR-Y55 |
+| Etiquetas de la tarjeta | Esperando al cliente · Pago reportado · Revisar pago | Pendiente de pago · Por confirmar · Requiere atención, y debajo la frase de lo que toca | D04 |
+| «N boletas · Ahora» | Tiempo relativo | La fecha y la hora | Un «ahora» fijo miente al rato |
+| Barra del vendedor | Ventas pendientes · Mis ventas · Ayuda | Panel · Boletas · Ventas · Clientes | V2-P-06, V2-P-07; `AppShell` |
+| Editor | Cliente → valor → Marcar todas → Monto total + Distribuir → boletas → totales → Confirmar venta → ayuda | El mismo orden. El valor y el contacto van en la columna lateral desde 1024 px, y al final en el teléfono | El editor ocupa la columna principal |
+| «···» de la cabecera | Menú con «No encuentro el pago» y «Cancelar compra sin pago» | Botón «Opciones de la compra» con «No encuentro el pago» y «Devolver todas al catálogo», y un menú por boleta | Texto visible; «cancelar» es del comprador |
+| Confirmar con $0 | Lo impide | Lo permite, y el resumen lo dice | BR-Y22 |
+| Resumen antes de guardar | No existe | Diálogo «Revisa antes de confirmar» | Regla del proyecto: las acciones sensibles se confirman |
+| Precio de venta por boleta, forma de pago, fecha y nota | No existen | Plegados | BR-P y el registro de abonos de siempre |
+
+**Evidencia:** 28 capturas en `build/purchase-sales-v2/p02/capturas/` —lista, editor, editor con abonos y resumen, en 320, 375, 390, 768, 1024, 1360 y 1600 px—, sin desbordes ni errores de consola. Revisadas a ojo: editor con abonos a 390 y 1360 px.
+
+**Corregido al comparar:** las tarjetas de la lista desbordaban a 320 px; el nombre «Ventas pendientes» se recortaba junto al contador en el menú lateral (el contador pasó sobre el icono); y una frase terminaba en dos puntos seguidos tras la hora.
+
+**No hecho en P02:** comparación píxel a píxel; ningún dispositivo físico.
+
 ## 7. Registro de evidencias
 
 | Fecha | Fase | Pantalla y escenario | Rol | Ancho | Tema | Resultado | Archivo |

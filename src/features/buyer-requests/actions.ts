@@ -84,6 +84,11 @@ export async function processBuyerRequest(
   revalidatePath('/seller/carritos')
   revalidatePath(`/seller/carritos/${data.requestId}`)
   revalidatePath('/seller/tickets')
+  // Confirmar una venta mueve también la cartera y el dinero (BR-Y76): quien
+  // vaya después a sus clientes, sus pagos o su panel los encuentra al día.
+  revalidatePath('/seller/clients')
+  revalidatePath('/seller/payments')
+  revalidatePath('/seller/dashboard')
 
   return {
     ok: true,
@@ -159,4 +164,37 @@ export async function saveReservationSettings(input: unknown): Promise<ActionRes
   if (review.error) return { error: mapPgError(review.error) }
   revalidatePath(`/owner/raffles/${parsed.data.raffleId}`)
   return { ok: true }
+}
+
+const flagSchema = z.object({ requestId: z.uuid() })
+
+/**
+ * «No encuentro el pago» (BR-Y70, D-275): el vendedor marca una compra con el
+ * pago avisado. La base la pasa a Requiere atención, conserva sus boletas y no
+ * registra ni libera nada; el comprador lee que revise o reenvíe el comprobante.
+ * Devuelve lo que de verdad pasó: si entre tanto se cerró o ya estaba marcada,
+ * se dice eso.
+ */
+export async function flagBuyerRequest(
+  input: unknown,
+): Promise<ActionResultWith<{ outcome: string }>> {
+  if (!buyerPortalEnabled())
+    return { error: 'Las compras desde el catálogo todavía no están disponibles.' }
+  const auth = await authorizeAction(['seller'])
+  if ('error' in auth) return auth
+
+  const parsed = flagSchema.safeParse(input)
+  if (!parsed.success) return { error: 'No encontramos esta compra.' }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('seller_flag_buyer_request', {
+    p_request_id: parsed.data.requestId,
+  })
+  if (error) return { error: mapPgError(error) }
+  const outcome = data?.[0]?.outcome
+  if (!outcome) return { error: 'Ocurrió un error. Intenta de nuevo.' }
+
+  revalidatePath('/seller/carritos')
+  revalidatePath(`/seller/carritos/${parsed.data.requestId}`)
+  return { ok: true, data: { outcome } }
 }

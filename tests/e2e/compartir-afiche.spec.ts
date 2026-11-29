@@ -91,9 +91,30 @@ function vista(page: Page): Locator {
   return page.getByRole('heading', { name: 'Boleta promocional para compartir' })
 }
 
+/** El menú «Más opciones» de una boleta del editor de pago (P02, D-275). */
+async function opcion(
+  page: Page,
+  diario: string,
+  nombre: 'Devolver al catálogo' | 'Dejar pendiente' | 'Asignar en esta venta',
+) {
+  await linea(page, diario)
+    .getByRole('button', { name: /^Más opciones de la boleta/ })
+    .click()
+  await page.getByRole('menuitemradio', { name: nombre }).click()
+}
+
+/** Lo recibido por una boleta: su precio entero. */
+async function pagoCompleto(page: Page, diario: string) {
+  await linea(page, diario)
+    .getByLabel(/^Recibido por la boleta/)
+    .fill(String(precio))
+}
+
+const BOTON_CONFIRMAR = /^(Confirmar venta|Devolver boletas)$/
+
 async function confirmar(page: Page) {
-  await page.getByRole('button', { name: 'Revisar y guardar' }).click()
-  const resumen = page.getByRole('dialog', { name: 'Revisa antes de guardar' })
+  await page.getByRole('button', { name: BOTON_CONFIRMAR }).click()
+  const resumen = page.getByRole('dialog', { name: 'Revisa antes de confirmar' })
   await resumen.getByRole('button', { name: 'Confirmar y guardar' }).click()
   return resumen
 }
@@ -114,9 +135,10 @@ test('confirmar una parte con una devuelta: dice lo guardado, deja seguir y prep
 }) => {
   r1 = await crearSolicitud(ctx.ana.email, ctx.diarios.slice(0, 3))
   await abrirComoVendedor(page, r1)
-  await page.getByRole('radio', { name: /Cliente nuevo con los datos de la solicitud/ }).click()
-  await linea(page, ctx.diarios[0]!).getByRole('radio', { name: 'Asignar' }).click()
-  await linea(page, ctx.diarios[1]!).getByRole('radio', { name: 'Devolver al catálogo' }).click()
+  // El cliente es nuevo y se resuelve solo; cada boleta llega lista para asignar.
+  await expect(page.getByText('Se agregará a tus clientes al confirmar la venta.')).toBeVisible()
+  await opcion(page, ctx.diarios[1]!, 'Devolver al catálogo')
+  await opcion(page, ctx.diarios[2]!, 'Dejar pendiente')
   await confirmar(page)
 
   // Lo guardado, arriba y con el foco: lo de ESTA operación.
@@ -125,9 +147,9 @@ test('confirmar una parte con una devuelta: dice lo guardado, deja seguir y prep
   await expect(resultado(page)).toContainText(`1 boleta asignada a ${anaName}.`)
   await expect(resultado(page)).toContainText('1 boleta devuelta al catálogo.')
   await expect(resultado(page)).toContainText('Sin abono.')
-  await expect(resultado(page)).toContainText('Queda 1 boleta por atender en esta solicitud.')
+  await expect(resultado(page)).toContainText('Queda 1 boleta por atender en esta compra.')
   // Se puede seguir atendiendo la que quedó.
-  await expect(linea(page, ctx.diarios[2]!).getByRole('radio', { name: 'Asignar' })).toBeVisible()
+  await expect(linea(page, ctx.diarios[2]!).getByLabel(/^Recibido por la boleta/)).toBeVisible()
   expect(await rastro(r1)).toMatchObject({ operations: 1, sold: 1, payments: 0, assignAudits: 1 })
 
   const acciones = contarAcciones(page)
@@ -221,15 +243,15 @@ test('la última boleta, con pago completo: la lista se va y la propuesta sigue'
 }) => {
   await abrirComoVendedor(page, r1)
   const ultima = linea(page, ctx.diarios[2]!)
-  await ultima.getByRole('radio', { name: 'Asignar' }).click()
-  await ultima.getByRole('button', { name: 'Pago completo' }).click()
+  await expect(ultima).toBeVisible()
+  await pagoCompleto(page, ctx.diarios[2]!)
   await confirmar(page)
 
   await expect(resultado(page)).toContainText(`1 boleta asignada a ${anaName}.`)
   await expect(resultado(page)).toContainText(`Recibiste ${formatCOP(precio)}.`)
-  await expect(resultado(page)).toContainText('Ya no quedan boletas por atender en esta solicitud.')
+  await expect(resultado(page)).toContainText('Ya no quedan boletas por atender en esta compra.')
   // La lista ya no tiene nada que atender: el formulario se desmontó.
-  await expect(page.getByRole('button', { name: 'Revisar y guardar' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: BOTON_CONFIRMAR })).toHaveCount(0)
   await resultado(page)
     .getByRole('button', { name: /^Preparar para compartir/ })
     .click()
@@ -256,9 +278,8 @@ test('compras anteriores y una respuesta perdida: se recupera sin repetir nada y
   r2 = await crearSolicitud(ctx.ana.email, ctx.diarios.slice(3, 6))
   await abrirComoVendedor(page, r2)
   // El cliente vinculado ya es la opción elegida.
-  await linea(page, ctx.diarios[3]!).getByRole('radio', { name: 'Asignar' }).click()
-  await linea(page, ctx.diarios[4]!).getByRole('radio', { name: 'Asignar' }).click()
-  await linea(page, ctx.diarios[5]!).getByRole('radio', { name: 'Devolver al catálogo' }).click()
+  await expect(page.getByText('Ya forma parte de tus clientes.')).toBeVisible()
+  await opcion(page, ctx.diarios[5]!, 'Devolver al catálogo')
 
   // La respuesta se pierde DESPUÉS de llegar al servidor.
   let perdida = false
@@ -355,14 +376,11 @@ test('doble clic: se guarda una vez; dejar pendientes o solo devolver no propone
 }) => {
   const r3 = await crearSolicitud(ctx.beto.email, [ctx.diarios[6]!])
   await abrirComoVendedor(page, r3)
-  await page.getByRole('radio', { name: /Cliente nuevo con los datos de la solicitud/ }).click()
-  const boleta = linea(page, ctx.diarios[6]!)
-  await boleta.getByRole('radio', { name: 'Asignar' }).click()
-  await boleta.getByRole('button', { name: 'Pago completo' }).click()
-  await page.getByRole('button', { name: 'Revisar y guardar' }).click()
+  await pagoCompleto(page, ctx.diarios[6]!)
+  await page.getByRole('button', { name: BOTON_CONFIRMAR }).click()
   const acciones = contarAcciones(page)
   await page
-    .getByRole('dialog', { name: 'Revisa antes de guardar' })
+    .getByRole('dialog', { name: 'Revisa antes de confirmar' })
     .getByRole('button', { name: 'Confirmar y guardar' })
     .dblclick()
   await expect(resultado(page)).toContainText('Operación guardada')
@@ -378,10 +396,12 @@ test('doble clic: se guarda una vez; dejar pendientes o solo devolver no propone
 
   const r4 = await crearSolicitud(ctx.beto.email, [ctx.diarios[7]!])
   await page.goto(`/seller/carritos/${r4}`)
-  // Sin elegir nada no se guarda nada ni se propone nada.
-  await page.getByRole('button', { name: 'Revisar y guardar' }).click()
+  // Con todo pendiente no se guarda nada ni se propone nada: se dice qué falta.
+  await opcion(page, ctx.diarios[7]!, 'Dejar pendiente')
+  await page.getByRole('button', { name: BOTON_CONFIRMAR }).click()
+  await expect(page.getByText(/Todas las boletas quedan pendientes/)).toBeVisible()
   await expect(resultado(page)).toHaveCount(0)
-  await linea(page, ctx.diarios[7]!).getByRole('radio', { name: 'Devolver al catálogo' }).click()
+  await opcion(page, ctx.diarios[7]!, 'Devolver al catálogo')
   await confirmar(page)
   await expect(resultado(page)).toContainText('1 boleta devuelta al catálogo.')
   await expect(page.getByRole('button', { name: /Preparar para compartir/ })).toHaveCount(0)

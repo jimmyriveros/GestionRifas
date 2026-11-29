@@ -14,6 +14,7 @@ import type { ReactNode } from 'react'
 
 import { AppShell } from '@/components/layout/AppShell'
 import type { NavItem } from '@/components/layout/nav-items'
+import { countPendingSales } from '@/features/buyer-requests/queries'
 import { ClientCreatedProvider } from '@/features/whatsapp/components/ClientCreatedProvider'
 import { requireRole } from '@/lib/auth/guards'
 import { buyerPortalEnabled } from '@/lib/buyer-portal'
@@ -22,6 +23,9 @@ import { buyerPortalEnabled } from '@/lib/buyer-portal'
 // del telefono cada opcion dispone de unos 72 px, asi que las cuatro primarias
 // llevan `shortLabel` sin el posesivo: el termino del glosario sigue siendo el
 // mismo —boleta, cliente, pago—, solo se cae el «Mis» que ahi no cabe.
+const SALES_HREF = '/seller/carritos'
+const PAYMENTS_HREF = '/seller/payments'
+
 const NAV_ITEMS: NavItem[] = [
   {
     href: '/seller/dashboard',
@@ -40,9 +44,15 @@ const NAV_ITEMS: NavItem[] = [
   // No es `primary`: la barra inferior sigue con sus cuatro (D-106); en el
   // telefono se llega desde el menu de usuario y desde «Mis boletas».
   { href: '/seller/inventory', label: 'Inventario común', icon: <BoxesIcon /> },
-  // Las solicitudes que llegan desde su catalogo publico (D-263). Solo con el
-  // portal del comprador encendido; tampoco es `primary` (D-106).
-  { href: '/seller/carritos', label: 'Carritos', icon: <ShoppingCartIcon /> },
+  // Las compras que llegan desde su catalogo publico (D-263), que desde P02 de V2
+  // son «Ventas pendientes» (D-275, BR-Y69). Solo con el portal del comprador
+  // encendido. La ruta se conserva: los avisos y los enlaces guardados la usan.
+  {
+    href: SALES_HREF,
+    label: 'Ventas pendientes',
+    shortLabel: 'Ventas',
+    icon: <ShoppingCartIcon />,
+  },
   {
     href: '/seller/clients',
     label: 'Mis clientes',
@@ -72,6 +82,28 @@ const NAV_ITEMS: NavItem[] = [
 export default async function SellerLayout({ children }: { children: ReactNode }) {
   const membership = await requireRole(['seller'])
 
+  // Con el portal encendido, «Ventas pendientes» ocupa en la barra inferior el
+  // sitio de «Pagos», que sigue en el menu general (V2-P-06). El contador dice
+  // SOLO lo que espera una accion del vendedor: compras con el pago avisado y
+  // abonos avisados sin registrar. Con el portal apagado, el menu de siempre.
+  const portal = buyerPortalEnabled()
+  const pending = portal ? await countPendingSales() : null
+  const waiting = pending ? pending.needsAction + pending.installmentReports : 0
+  const navItems: NavItem[] = portal
+    ? NAV_ITEMS.map((item) =>
+        item.href === SALES_HREF
+          ? {
+              ...item,
+              primary: true,
+              badge: waiting,
+              badgeLabel: waiting === 1 ? '1 por atender' : `${waiting} por atender`,
+            }
+          : item.href === PAYMENTS_HREF
+            ? { ...item, primary: false }
+            : item,
+      )
+    : NAV_ITEMS.filter((item) => item.href !== SALES_HREF)
+
   return (
     <AppShell
       orgName={membership.organizationName}
@@ -79,11 +111,7 @@ export default async function SellerLayout({ children }: { children: ReactNode }
       profileId={membership.profileId}
       fullName={membership.fullName}
       email={membership.email}
-      navItems={
-        buyerPortalEnabled()
-          ? NAV_ITEMS
-          : NAV_ITEMS.filter((item) => item.href !== '/seller/carritos')
-      }
+      navItems={navItems}
     >
       {/*
         El dialogo de exito al crear un cliente vive AQUI y no dentro de la

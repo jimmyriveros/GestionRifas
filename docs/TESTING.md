@@ -1,6 +1,6 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.56 · **Actualizado:** 2026-11-29 (**§4.25 nueva**, D-274: la desactivación segura y el cierre de P01. Antes, ese día: **§4.24 nueva**, D-272, **solo en local**: la compra del comprador de Purchase & Sales Experience V2 —27 de base, 28 unitarias y 21 E2E nuevas; dos suites retiradas y tres ajustadas—; y §2.a, la pila de QA, D-271). Antes, 2026-11-23, al final (**§4.23 nueva**, D-269, **solo en local**: compartir la boleta promocional —7 de base, 41 unitarias nuevas, 11 E2E y los pasos en un teléfono de verdad—). Antes, ese mismo día (§4.21, D-267, **solo en local**: «Cómo pagar» —16 pruebas de
+- **Versión:** 2.57 · **Actualizado:** 2026-11-29 (**§4.26 nueva**, D-275: la experiencia del vendedor de V2. Antes, ese día: **§4.25 nueva**, D-274: la desactivación segura y el cierre de P01. Antes, ese día: **§4.24 nueva**, D-272, **solo en local**: la compra del comprador de Purchase & Sales Experience V2 —27 de base, 28 unitarias y 21 E2E nuevas; dos suites retiradas y tres ajustadas—; y §2.a, la pila de QA, D-271). Antes, 2026-11-23, al final (**§4.23 nueva**, D-269, **solo en local**: compartir la boleta promocional —7 de base, 41 unitarias nuevas, 11 E2E y los pasos en un teléfono de verdad—). Antes, ese mismo día (§4.21, D-267, **solo en local**: «Cómo pagar» —16 pruebas de
   base, 23 unitarias y 15 E2E nuevas—). Antes, 2026-11-05, más tarde (§4.21, D-266, **solo en local**: el carrito de quien
   todavía no ingresó —12 unitarias y 10 E2E nuevas—). Antes, ese mismo día (§4.21, D-265, **solo en local**: el correo del registro y los dos
   filtros del comprador —4 pruebas de base, 6 unitarias y 6 E2E nuevas—). Antes, 2026-10-26 (**§4.21 nueva**, D-263 y D-264, **solo en local**: el portal del
@@ -1836,6 +1836,21 @@ barra inferior, y un lector de pantalla sobre las etapas.
 **Reverso de la `0092`:** ensayado en QA; el esquema que deja es idéntico al de la `0091` y volver a aplicarla deja el de una base recién migrada. **No se ensayó** su negativa con compras canceladas por la salida de un vendedor.
 
 **Pendiente de prueba física, sin cambios:** WhatsApp real desde «Enviar comprobante por WhatsApp» en iPhone y Android —ahora también que, al volver, la pestaña esté en el detalle de la compra—, el teclado en pantalla sobre la barra inferior y un lector de pantalla sobre las etapas y el bloque «¿Qué sucede ahora?».
+
+### 4.26 La experiencia del vendedor: Purchase & Sales Experience V2, P02 (BR-Y68..BR-Y78; D-275, `0093`)
+
+| Archivo | Pruebas | Qué demuestra |
+|---|---|---|
+| `tests/db/purchase-v2.test.ts`, bloque SV | **4**, SV-01..SV-04 | El orden de «Ventas pendientes» y quién la ve; el contador cuenta solo lo que requiere acción; lo cerrado hace poco no incluye lo confirmado. «No encuentro el pago»: solo con pago avisado y solo su vendedor, pasa a Requiere atención, conserva las reservas, no mueve dinero y no se le recuerda a sí mismo; reenviar abre un plazo nuevo y avisa una vez. Un abono avisado aparece solo para su vendedor; las cuentas se enseñan con el catálogo cerrado y no con la rifa anulada. Los límites salen de una política interna |
+| `tests/unit/payment-editor.test.ts` | **18** | El reparto por igual: exacto, con el residuo en orden, sin pasar ningún tope, devolviendo lo que sobra y **mil combinaciones** sin perder ni inventar un peso. El estado derivado y los montos que no sirven. Marcar todas, distribuir y totales. La huella de la operación cambia con cualquier cambio. Los textos no presentan un aviso como un pago |
+| `tests/e2e/ventas-pendientes.spec.ts` | **6**, escritorio, en serie | «Todo al día»; el orden de las secciones y el contador; pago completo con el dinero comprobado en la base; abono global repartido, un monto de más que no cambia nada, montos por boleta, una devuelta y doble clic con **un** pago; venta sin abono sin crear ningún pago; «No encuentro el pago» y el reenvío del comprador; y **28 capturas** en los siete anchos sin desbordes ni errores de consola |
+| `tests/e2e/ventas-pendientes-movil.spec.ts` | **2**, teléfono | «Ventas» en la barra inferior con su recuento y «Mis pagos» en el menú general; controles de 44 px, el menú de una boleta con el dedo y el resumen alcanzable |
+| `tests/e2e/compartir-afiche.spec.ts`, `portal-comprador-movil.spec.ts`, `navegacion-movil.spec.ts` | Ajustadas | Las mismas comprobaciones de D-269 y D-263 con el editor nuevo; la barra inferior del vendedor |
+| `tests/db/catalog.test.ts` | Ajustada | Las seis funciones nuevas en la lista permitida; `buyer_abuse_policy` fuera |
+
+**Reverso de la `0093`:** ensayado en QA; esquema idéntico al de la `0092`, y al de una base recién migrada al reaplicarla.
+
+**Pendiente de prueba física:** el editor con el teclado numérico de un teléfono, WhatsApp real desde «Escribirle por WhatsApp» y un lector de pantalla sobre el menú de cada boleta y el resumen.
 
 ## 5. Pruebas unitarias clave
 

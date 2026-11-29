@@ -20268,3 +20268,25 @@ Encargo del dueño («Cierre de P01 y autorización de P02»). **Todo en la pila
 **No se ejecutó:** la E2E completa (1,1 h): se corre entera al cerrar P02. **No se probó:** nada en un dispositivo físico; la `0092` sobre la base habitual.
 
 **Un error mío de herramienta, sin efecto en el producto:** dos ediciones hechas con `node -e` desde la terminal fallaron por el escapado de barras y no cambiaron nada; se repitieron con la herramienta de edición.
+
+---
+
+## P02 de V2 — la experiencia unificada del vendedor (2026-11-29, D-275, `0093`)
+
+Encargo del dueño («Cierre de P01 y autorización de P02»). **Todo en la pila de QA**; la base habitual, detenida con su volumen, sigue en la `0091` y no recibió ni la `0092` ni la `0093`. Sin push ni despliegue.
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npm run qa:reset` | ✅ 93 migraciones | La primera versión de la `0093` no aplicaba: dos funciones en lenguaje SQL leían columnas que la migración añade al final. Pasaron a `plpgsql` |
+| `tests/db/purchase-v2.test.ts` | ✅ **38/38** (34 anteriores y SV-01..SV-04) | SV-01 afirmaba un recuento exacto de compras cerradas; la consulta tiene tope y se afirma lo que promete |
+| Reverso `0093_a_0092.sql`, y volver a aplicar la `0093` | ✅ Esquema idéntico al de la `0092` (0 líneas distintas) y, reaplicada, al de una base recién migrada | Los cuerpos anteriores los copia un script de la `0091` y la `0092`: no se escribieron a mano |
+| `npm run test:db`, sobre `qa:reset` | ✅ **72 archivos, 1.783 + 1 omitida** | Antes de la pasada final: `catalog.test.ts` exige en su lista las seis funciones nuevas que llama la aplicación (I-078) |
+| `npx vitest run` | ✅ **129 archivos, 2.505** (+18, `payment-editor`) | — |
+| E2E `ventas-pendientes` (escritorio) y `ventas-pendientes-movil` | ❌ → ✅ **6/6** y **2/2** | Todos de la prueba o de detalle visual, corregidos: la huella comparaba la bitácora y no solo pagos y repartos; «Volver» coincidía con «Devolver…»; la lista se desbordaba a 320 px (`grid-cols-1`, `min-w-0`); una frase terminaba en «p. m..»; la captura se tomaba antes de la hidratación y React avisaba de un atributo distinto —ahora se espera al botón activo, y el formulario llega desactivado hasta entonces—; el contador tapaba el nombre en la barra lateral y abría el nombre accesible en la inferior |
+| E2E completa, sobre `qa:reset` (1,1 h) | ❌ **1.145/1.147** | (1) `ventas-por-fecha.spec.ts:163`: la pantalla decía la cifra correcta (55, la de la base); fallaba una segunda afirmación **de la prueba**, que daba por hecho menos de 26 ventas de hoy, y las suites nuevas venden más. Ahora compara con el total de la base. Repetida: **18/18**. (2) `pausa-publicacion.spec.ts:185`: exige que la última migración esté en un commit; se repite después del commit, como en P01. **I-090, I-148, I-222 e I-227 pasaron en esta pasada** |
+| `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; 2.505 unitarias; `next build` correcto | — |
+| Capturas | ✅ 28 en `build/purchase-sales-v2/p02/capturas/` (4 pantallas, 7 anchos), con comprobación de desborde y de errores de consola | — |
+
+**No se ejecutó ni se probó:** nada en un dispositivo físico; el rendimiento de las pantallas del vendedor (R-04, diferido); la `0092` y la `0093` sobre la base habitual. La comparación con los dos prototipos es de estructura, contenido y medidas, **no píxel a píxel**.
+
+**Errores míos de herramienta, sin efecto en el producto:** un formateo lanzado sobre todo `src` reformateó 61 archivos ajenos a P02; se devolvieron a su estado con `git restore` antes de seguir, tras comprobar que solo tenían ese cambio. Varias ediciones hechas desde la terminal fallaron por el escapado y se repitieron con la herramienta de edición.

@@ -36,18 +36,18 @@ nueva.
 
 | # | Escenario | U | DB | E2E | V | M | Fase |
 |---|---|---|---|---|---|---|---|
-| 01 | Recorrido completo: elegir → continuar al pago → cuentas → comprobante → confirmar → Mis boletas | 🟡 | 🟡 | 🟡 | 🟡 | ⬜ WhatsApp real | P01–P02 |
+| 01 | Recorrido completo: elegir → continuar al pago → cuentas → comprobante → confirmar → Mis boletas | ✅ | ✅ | ✅ | ✅ | ⬜ WhatsApp real | P01–P02 |
 | 02 | Compra pendiente de pago («Esperando al cliente») | ✅ | ✅ | ✅ | ✅ | — | P01 |
 | 03 | Pago reportado: una sola declaración, un solo aviso, ningún saldo cambia | ✅ | ✅ | ✅ | ✅ | — | P01 |
-| 04 | Pago completo: marcar todas → confirmar | ⬜ | ⬜ | ⬜ | ⬜ | — | P02 |
-| 05 | Abono global repartido, residuo determinista | ⬜ | ⬜ | ⬜ | ⬜ | — | P02 |
-| 06 | Pagos individuales, estado y saldo en vivo | ⬜ | ⬜ | ⬜ | ⬜ | — | P02 |
-| 07 | Boletas confirmadas (pagada, abonada, sin pagar) y abono posterior | 🟡 | 🟡 | 🟡 | 🟡 | — | P01–P02 |
-| 08 | Cliente existente, sin elegir | ⬜ | ⬜ | ⬜ | ⬜ | — | P02 |
+| 04 | Pago completo: marcar todas → confirmar | ✅ | ✅ | ✅ | ✅ | — | P02 |
+| 05 | Abono global repartido, residuo determinista | ✅ | ✅ | ✅ | ✅ | — | P02 |
+| 06 | Pagos individuales, estado y saldo en vivo | ✅ | ✅ | ✅ | ✅ | — | P02 |
+| 07 | Boletas confirmadas (pagada, abonada, sin pagar) y abono posterior | ✅ | ✅ | ✅ | ✅ | — | P01–P02 |
+| 08 | Cliente existente, sin elegir | ✅ | ✅ | ✅ | ✅ | — | P02 |
 | 09 | Vendedor sin cuentas: contacto, sin inducir transferencia | ✅ | ✅ | ✅ | ✅ | — | P01 |
-| 10 | Requiere atención («No encuentro el pago») | 🟡 | 🟡 | 🟡 | 🟡 | — | P02 |
+| 10 | Requiere atención («No encuentro el pago») | ✅ | ✅ | ✅ | ✅ | — | P02 |
 | 11 | Vencida o cancelada | ✅ | ✅ | ✅ | ✅ | — | P01 |
-| 12 | Fallo al guardar: datos conservados, reintento sin duplicar | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ sin red real | P02 |
+| 12 | Fallo al guardar: datos conservados, reintento sin duplicar | ✅ | ✅ | ✅ | ✅ | ⬜ sin red real | P02 |
 | 13 | Help Engine: elegibilidad, descarte, volver a consultar | ⬜ | — | ⬜ | ⬜ | ⬜ lector de pantalla | P03 |
 | 14 | Varias compras: agrupación por vendedor y compra | ✅ | ✅ | ✅ | ✅ | — | P01 |
 
@@ -56,6 +56,8 @@ vendedor (P02). `DB` = `tests/db/purchase-v2.test.ts` (PV-01 a PV-27); `U` = `te
 `E2E` = `compra-v2.spec.ts`, `compra-v2-movil.spec.ts` y `portal-comprador-movil.spec.ts`; `V` = las 84 capturas en
 los siete anchos. 01: de elegir a «Por confirmar». 07: las tres tarjetas y la declaración del abono; registrarlo es
 del vendedor. 10: la etapa por el plazo vencido (D01); «No encuentro el pago» sigue sin decidir (V2-P-04).
+
+**P02 (2026-11-29), lado del vendedor.** `DB` = bloque SV de `tests/db/purchase-v2.test.ts`; `U` = `tests/unit/payment-editor.test.ts`; `E2E` = `ventas-pendientes.spec.ts`, su gemela móvil y `compartir-afiche.spec.ts`; `V` = las 28 capturas del vendedor. 12: la respuesta perdida y el doble clic se demuestran en `compartir-afiche` y `ventas-pendientes`; un corte de red real sigue sin probar.
 
 ## 3. Escenarios reales que los prototipos no tienen
 

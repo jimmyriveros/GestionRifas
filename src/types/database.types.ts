@@ -5280,6 +5280,7 @@ export type Database = {
       buyer_purchase_progress: {
         Args: { p_request_id: string }
         Returns: {
+          attention_reason: string | null
           can_cancel: boolean
           can_declare: boolean
           cancelled_by: string
@@ -7024,6 +7025,56 @@ export type Database = {
           weekly_number: string
         }[]
       }
+      seller_flag_buyer_request: {
+        Args: { p_reason?: string; p_request_id: string }
+        Returns: { outcome: string; review_due_at: string | null }[]
+      }
+      seller_installment_reports: {
+        Args: { p_limit?: number }
+        Returns: {
+          client_id: string | null
+          client_name: string | null
+          daily_number: string
+          declared_at: string
+          group_count: number
+          pending_amount: number
+          purchase_id: string
+          raffle_name: string
+          report_id: string
+          ticket_id: string
+          weekly_number: string | null
+        }[]
+      }
+      seller_pending_sales: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          assigned_count: number
+          attention_reason: string | null
+          buyer_name: string
+          expires_at: string
+          line_count: number
+          payment_declared_at: string | null
+          pending_count: number
+          pending_value: number
+          raffle_id: string
+          raffle_name: string
+          reference: string
+          request_id: string
+          review_due_at: string | null
+          server_now: string
+          stage: string
+          submitted_at: string
+          total_count: number
+        }[]
+      }
+      seller_pending_sales_count: {
+        Args: never
+        Returns: {
+          awaiting_buyer: number
+          installment_reports: number
+          needs_action: number
+        }[]
+      }
       seller_process_buyer_request: {
         Args: {
           p_client_id?: string
@@ -7043,6 +7094,33 @@ export type Database = {
           pending_count: number
           received_total: number
           returned_count: number
+        }[]
+      }
+      seller_purchase_progress: {
+        Args: { p_request_id: string }
+        Returns: {
+          attention_reason: string | null
+          can_flag: boolean
+          cancelled_by: string | null
+          payment_declared_at: string | null
+          pending_count: number
+          pending_value: number
+          review_due_at: string | null
+          server_now: string
+          stage: string
+        }[]
+      }
+      seller_recent_closed_sales: {
+        Args: { p_limit?: number }
+        Returns: {
+          buyer_name: string
+          cancelled_by: string | null
+          closed_at: string
+          line_count: number
+          raffle_name: string
+          reference: string
+          request_id: string
+          stage: string
         }[]
       }
       seller_promo_client_raffles: {

@@ -390,7 +390,7 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Las compras que todavía no terminan, en «Mis boletas» | **Compras en proceso** (D-272) | Solicitudes pendientes, Pedidos, En curso |
 | Las que terminaron sin boletas —vencidas o canceladas—, durante 7 días | **Compras cerradas hace poco** (D-272) | Historial, Rechazadas, Fallidas |
 | Las boletas que el vendedor ya asignó al comprador | **Boletas confirmadas** (D-272) | Compradas, Mis números, Adquiridas |
-| Las compras por atender, para el vendedor | **Ventas pendientes** (D-272, aprobado; llega a la pantalla en P02. Hasta entonces, «Carritos») | Pedidos, Órdenes, Bandeja |
+| Las compras por atender, para el vendedor | **Ventas pendientes** (D-272, D-275: en pantalla desde P02; antes, «Carritos»); en la barra inferior del teléfono, **Ventas** | Pedidos, Órdenes, Bandeja, Carritos |
 | La pantalla con el total y las cuentas del vendedor | **Realiza tu pago**, con **«Total de la compra»** y **«¿A dónde transfiero?»** (D-272) | Checkout, Pasarela, Pagar ahora, «Cómo pagar» —su nombre hasta D-272— |
 | Avisar del pago y abrir WhatsApp con el mensaje | **Enviar comprobante por WhatsApp**; ya avisado, **Abrir WhatsApp otra vez**. Lo que quedó se dice **«Indicaste que realizaste un pago»** (D-272) | Ya pagué, Confirmar pago, Reportar pago, Pagado; y «enviado», que Rifas no sabe (BR-W08) |
 | Escribirle al vendedor sin avisar de ningún pago | **Tengo una pregunta**; en una compra ya avisada, **Escribirle a {nombre}** (D-272) | Contactar, Soporte, Ayuda —la ayuda es otra cosa (P03)— |
@@ -621,6 +621,20 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Una persona sin acceso con operaciones protegidas, en su ficha (D-274) | **«Suspendido · 2 operaciones por resolver»** | Bloqueado, congelado, «pendiente de liquidar» |
 | Lo que impide desactivar a un vendedor, dicho al personal (D-274) | **«N compras con un pago por verificar»** y **«N abonos avisados sin registrar»**; en el mensaje de la base, **«operaciones con dinero por verificar»** | Deudas, pendientes financieros, y cualquier nombre, importe o referencia: el personal solo lee cantidades (BR-Y62) |
 | El motivo que se escribe al suspender (D-274) | **Motivo de la suspensión**, con «Queda guardado en el historial de la organización.» | Justificación, causa, observación |
+| La pantalla donde el vendedor atiende una compra (D-275) | **Confirmar venta**; cerrada, **Compra** | Solicitud, Detalle del pedido, Procesar |
+| Lo que le toca al vendedor en cada etapa, junto a la insignia (D-275) | **«Avisó de su pago: revísalo»**, **«El plazo para revisarlo venció»**, **«Marcaste que no encuentras el pago»**, **«Esperando el pago del cliente»**. La etapa se sigue llamando como para el comprador | «Pago reportado», «Revisar pago» y «Esperando al cliente» como **estados**: son del prototipo y no están aprobados |
+| Poner a cada boleta su precio de un toque (D-275) | **Marcar todas como pagadas** | Pago total, Liquidar, Saldar |
+| Repartir un monto entre las boletas (D-275) | **Monto total recibido** y **Distribuir**; hecho, «$150.000 repartidos entre 3 boletas.» | Prorratear, Aplicar, Asignar monto |
+| Lo recibido por una boleta, en el editor (D-275) | **Recibido por la boleta 1234 / 5678**; el título de la sección, **Pago recibido** | Valor recibido —su nombre hasta P02—, Abono, Importe |
+| Las tres cifras del editor (D-275) | **Valor de las boletas · Total recibido · Saldo que queda** | Subtotal, Neto, Deuda |
+| El botón que abre el resumen, y el que guarda (D-275) | **Confirmar venta** y **Confirmar y guardar**; solo con devoluciones, **Devolver boletas** | Revisar y guardar —su nombre hasta P02—, Procesar, Finalizar |
+| El vendedor dice que no ve el dinero (D-275) | **No encuentro el pago**; al comprador, **«{vendedor} no encuentra tu pago. Revisa tu comprobante y vuelve a enviárselo.»** | Rechazar pago, Pago inválido, «No se encontró el pago» —pasivo y sin sujeto—, Disputa |
+| Lo que se hace cuando no se puede confirmar (D-275) | **Opciones de la compra**; por boleta, **Asignar en esta venta · Dejar pendiente · Devolver al catálogo** | Excepciones, Incidencias, Más |
+| Volver a mandar el comprobante de una compra marcada (D-275) | **Reenviar comprobante por WhatsApp** | Reintentar pago, Volver a pagar |
+| Los abonos que un comprador avisó y el vendedor no ha registrado (D-275) | **Abonos por registrar** | Abonos pendientes —«pendiente» es el saldo—, Pagos por validar |
+| Nada por atender (D-275) | **Todo al día** | Sin datos, Bandeja vacía |
+| El contador de una opción del menú, dicho en voz alta (D-275) | **«2 por atender»**, después del nombre | Notificaciones, Pendientes, un número a secas |
+| El cliente de una compra, resuelto solo (D-275) | **«Ya forma parte de tus clientes.»** y **«Se agregará a tus clientes al confirmar la venta.»**; la salida, **«¿Ya lo tienes como cliente?»** | Cliente existente / Cliente nuevo como interruptor; vincular, fusionar |
 
 **«Rebaja», no «descuento» (D-099).** Un vendedor puede vender una boleta más barata, y en pantalla
 eso se llama **rebajar**: «Puedes rebajarlo hasta $60.000», «rebaja de $20.000». *Descuento* se evita
@@ -2138,6 +2152,17 @@ El cierre de cuentas pendiente va en un aviso aparte y **no** se presenta como u
 
 **Al comprador se le dice lo que sí pasa.** Una compra sin pago de un vendedor que salió: «{vendedor} ya no recibe compras, así que esta compra se canceló. No tienes que pagar por ella.» Una con el pago avisado: «Tus boletas siguen protegidas. {vendedor} no está recibiendo compras nuevas en este momento: escríbele para revisar tu pago.» —hasta la `0092` esa protección no se podía prometer, y no se prometía—.
 
+**«Ventas pendientes» le dice al vendedor qué le toca, y el editor no deja suponer un pago** (D-275, BR-Y68..BR-Y78). Solo en local. Sus reglas:
+
+* **Primero lo suyo.** La lista abre con «Por confirmar» —«Avisaron de su pago. Compruébalo en tu cuenta y confirma la venta.»— y deja para después «Pendientes de pago» —«Todavía no han avisado de un pago. No tienes que hacer nada.»—. Sin nada: **«Todo al día»**.
+* **Un aviso de pago no es un pago, y se dice donde se confirma:** «Compruébalo en tu cuenta antes de confirmar: el aviso no es un pago.» y, en el resumen, «Un comprobante que te envíen no registra el pago.»
+* **El estado se lee, no se elige.** Al escribir lo recibido la boleta dice Sin pagar, Abonada o Pagada, con su barra y «$50.000 de $120.000 · Falta $70.000».
+* **Un monto que no sirve se dice, no se corrige:** «No puede pasar de $120.000, el precio de la boleta.»; y el global, «Ese monto supera el valor de las boletas ($360.000). Escribe $360.000 o menos.»
+* **El resumen cuenta solo lo que hay** —«1 boleta pagada», «2 boletas abonadas»— y dice las dos cosas que no se ven: «Se guarda todo junto: si algo falla, no se guarda nada.» y, sin dinero, «Sin abono: las boletas se asignan y queda el saldo completo.»
+* **«No encuentro el pago» dice lo que no hace:** «Sus boletas siguen protegidas y no se registra ningún pago.» Al comprador no se le culpa: «{vendedor} no encuentra tu pago. Revisa tu comprobante y vuelve a enviárselo.»
+* **El cliente no se pregunta si no hay duda:** «Ya forma parte de tus clientes.» o «Se agregará a tus clientes al confirmar la venta.»
+* **Mientras la página carga, el botón dice «Preparando el formulario…»**, como los demás formularios (D-247).
+
 ## Anexo B — Dónde vive cada texto
 
 | Tipo de texto | Dónde se escribe |
@@ -2352,6 +2377,11 @@ El cierre de cuentas pendiente va en un aviso aparte y **no** se presenta como u
 | «No se puede desactivar todavía a esta persona: tiene N operaciones con dinero por verificar…» y los rechazos de suspender | Los `raise` de la `0092` (`member_exit_blocked_message`, `suspend_member`). Los dos del motivo usan **las mismas palabras** que `DEACTIVATION_COPY` |
 | «¿Qué sucede ahora?», «Pago reportado», «Volver a Mis boletas» y la frase del plazo de revisión | `BUYER_COPY.purchase` (`next`, `steps.payReported`, `actions.backToTickets`, `detail.reviewUntil`), en `src/features/buyers/copy.ts` (D-274). Qué etapa lleva cada nombre lo decide `purchaseFirstStepLabel` |
 | Lo que lee el comprador cuando su vendedor ya no recibe compras o pagos | `BUYER_COPY.purchase.phrase.cancelledBySellerExit`, `detail.reviewCatalogClosed` y los `outcome.seller_inactive`, ahí mismo (D-274) |
+| Todos los textos de «Ventas pendientes» y del editor de pago: la lista y sus secciones, lo que le toca al vendedor en cada etapa, el cliente resuelto, el editor, el resumen, las opciones de la compra y los accesos después de confirmar | `src/features/buyer-requests/sales-copy.ts` (`SELLER_SALES_COPY`), **todos juntos** (D-275). Los que venían de «Carritos» y siguen valiendo —contacto, datos del abono, lo guardado— siguen en `SELLER_REQUEST_COPY` |
+| El reparto, el estado derivado, los totales y la huella de la operación | `src/features/buyer-requests/payment-editor.ts` (D-275): lógica pura, sin textos |
+| El contador del menú y cómo se oye | `src/components/layout/NavBadge.tsx`; el recuento y su frase los pone el `layout.tsx` del portal (`badge`, `badgeLabel`) (D-275) |
+| «{vendedor} no encuentra tu pago…», su aviso y «Reenviar comprobante por WhatsApp» | `BUYER_COPY.purchase` (`phrase.attentionNotFound`, `detail.notFound`, `actions.resendReceipt`) (D-275) |
+| El aviso de que el comprador reenvió el comprobante | `src/features/notifications/text.ts` (`buyerPaymentResentMessage`), con los demás |
 
 Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extrae.
 
@@ -2394,6 +2424,10 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | El prototipo dibuja **«Ayuda»** como tercera sección del comprador, y la aplicación dice **«Mi cuenta»** | «Mi cuenta» ya existía y no puede quedarse sin entrada; la ayuda en contexto es de P03. Mientras tanto, «¿Cómo funciona mi compra?» vive dentro de cada compra (D-272, V2-D-12) |
 | El Anexo A prohíbe «Reportar pago», y el dueño pide que la primera etapa diga **«Pago reportado»** (D-274) | Las dos valen: lo prohibido es el **botón** —la acción se llama «Enviar comprobante por WhatsApp»—; «Pago reportado» es el nombre de una etapa ya hecha, y dice justo lo que el dueño quiere evitar que se entienda mal: que el pago está avisado, no verificado |
 | «Suspender» no estaba en el glosario y **desactivar** era el único verbo para quitar un acceso | Son dos actos: **desactivar** es la salida normal, que la base impide con dinero por verificar; **suspender** es la urgencia de seguridad, con motivo, solo del Dueño. En la lista, el estado de la persona sigue diciendo «Inactivo» (BR-E14): «suspendido» solo aparece con el recuento de lo que quedó por resolver |
+| El prototipo llama a las etapas del vendedor «Esperando al cliente», «Pago reportado» y «Revisar pago» | El dueño aprobó **una** capa de presentación (D04): el vendedor lee Pendiente de pago, Por confirmar y Requiere atención, como el comprador. Las tres del prototipo quedan como **frases** de lo que le toca, no como estados (D-275) |
+| El prototipo dibuja «Mis ventas» y «Ayuda» en la barra del vendedor | No se crea «Mis ventas» (V2-P-07); la barra conserva Panel, Boletas y Clientes, y «Ventas» sustituye a «Pagos» (V2-P-06). La ayuda es de P03 |
+| El prototipo no deja confirmar con $0 («Registra un monto mayor a cero…») | La venta sin abono está permitida y se dice en el resumen: «Sin abono: las boletas se asignan y queda el saldo completo.» (BR-Y22, BR-Y73) |
+| «Carritos» nombraba la sección del vendedor y «solicitud» su contenido | Para el vendedor ya son **Ventas pendientes** y **compra**. «Solicitud» queda solo en nombres internos y en los textos legales provisionales, que no se tocan sin revisión legal |
 
 ## Anexo D — Estado de aplicación
 

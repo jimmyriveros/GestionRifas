@@ -1,28 +1,31 @@
 import { MailIcon, PhoneIcon } from 'lucide-react'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { DataTablePagination } from '@/components/data/DataTablePagination'
 import { PageHeader } from '@/components/data/PageHeader'
 import { StatusBadge } from '@/components/data/StatusBadge'
-import { UrlSelectFilters } from '@/components/data/UrlSelectFilters'
 import { Notice } from '@/components/feedback/Notice'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { RequestLinesProcessor } from '@/features/buyer-requests/components/RequestLinesProcessor'
 import {
   RequestOperationResult,
   RequestShareCoordinator,
   RequestSharePanel,
 } from '@/features/buyer-requests/components/RequestShareCoordinator'
+import { SalePaymentEditor } from '@/features/buyer-requests/components/SalePaymentEditor'
 import { SELLER_REQUEST_COPY } from '@/features/buyer-requests/copy'
 import {
+  getSellerPurchaseProgress,
   getSellerRequest,
+  listPendingRequestLines,
   listSellerRequestClients,
   listSellerRequestLines,
-  SELLER_REQUEST_LINES_PAGE_SIZE,
 } from '@/features/buyer-requests/queries'
+import { SELLER_SALES_COPY } from '@/features/buyer-requests/sales-copy'
+import { PurchaseStageBadge } from '@/features/buyers/components/PurchaseStatus'
 import { ReservationCountdown } from '@/features/buyers/components/ReservationCountdown'
-import { formatE164 } from '@/features/buyers/rules'
+import { BUYER_OPERATION_MAX_LINES, formatE164 } from '@/features/buyers/rules'
+import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefreshOnFocus'
 import { WhatsappIcon } from '@/features/catalog/components/WhatsappIcon'
 import type { PromoShareTarget } from '@/features/promo-posters/components/PromoShareView'
 import { getClientPortalStatus, listSellerPromoRaffles } from '@/features/promo-posters/queries'
@@ -30,197 +33,269 @@ import { hasPortalAccess, posterFileName } from '@/features/promo-posters/rules'
 import { portalTicketsUrl } from '@/features/promo-posters/share'
 import { requireRole } from '@/lib/auth/guards'
 import { buyerPortalEnabled } from '@/lib/buyer-portal'
-import { BUYER_REQUEST_STATE_LABELS, BUYER_REQUEST_STATE_TONES } from '@/lib/constants'
+import { BUYER_LINE_STATUS_TONES, SELLER_LINE_STATUS_LABELS } from '@/lib/constants'
 import { formatDateTimeEs } from '@/lib/dates'
-import { numberFormatLegend } from '@/lib/ticket-number-format'
+import { formatCOP } from '@/lib/money'
 import { siteUrl } from '@/lib/site-url'
+import { numberFormatLegend } from '@/lib/ticket-number-format'
+import { ticketLabel } from '@/lib/tickets'
 import { whatsappUrl } from '@/lib/whatsapp'
 
-const C = SELLER_REQUEST_COPY
+const OLD = SELLER_REQUEST_COPY
+const C = SELLER_SALES_COPY
+const D = C.detail
 
-export const metadata = { title: 'Solicitud' }
+export const metadata = { title: 'Confirmar venta' }
 
 const UUID = /^[0-9a-f-]{36}$/i
 
-type Props = {
-  params: Promise<{ requestId: string }>
-  searchParams: Promise<{ page?: string; mostrar?: string }>
-}
+type Props = { params: Promise<{ requestId: string }> }
 
 /**
- * Una solicitud del catalogo, vista por su vendedor (D-263, BR-Y20..BR-Y24): quien
- * la envio —con los datos de ese dia—, el plazo de la reserva y sus boletas, que
- * se atienden por paginas y en operaciones atomicas. Solo el vendedor de la
- * solicitud llega aqui: a cualquier otro la base no le devuelve nada.
+ * Una compra, vista por su vendedor (D-275, BR-Y68..BR-Y75): su etapa —la misma
+ * que lee el comprador—, quién compra, y el editor con el que confirma la venta.
+ *
+ * El dinero y las boletas que se ven aquí son los GUARDADOS. Nada cambia hasta
+ * que la base responde a «Confirmar y guardar»; entonces la página se vuelve a
+ * leer y arriba queda dicho lo que se guardó, con la opción de compartir.
  */
-export default async function SellerCartDetailPage({ params, searchParams }: Props) {
+export default async function SellerSaleDetailPage({ params }: Props) {
   if (!buyerPortalEnabled()) notFound()
-  const [{ requestId }, query] = await Promise.all([params, searchParams])
+  const { requestId } = await params
   if (!UUID.test(requestId)) notFound()
-  const page = Math.max(1, Number.parseInt(query.page ?? '1', 10) || 1)
-  const status = query.mostrar === 'todas' ? undefined : 'pending'
 
-  const request = await getSellerRequest(requestId)
-  if (!request) notFound()
+  const [request, progress] = await Promise.all([
+    getSellerRequest(requestId),
+    getSellerPurchaseProgress(requestId),
+  ])
+  if (!request || !progress) notFound()
 
-  const [{ lines, total }, linkedClients, shareTarget] = await Promise.all([
-    listSellerRequestLines(requestId, { status, page }),
+  const stage = progress.stage
+  const open = progress.pendingCount > 0 && stage !== 'expired'
+  const [pending, linkedClients, shareTarget, allLines] = await Promise.all([
+    open ? listPendingRequestLines(requestId) : Promise.resolve({ lines: [], total: 0 }),
     request.clientId ? Promise.resolve([]) : listSellerRequestClients(requestId),
     readShareTarget(request),
+    open
+      ? Promise.resolve(null)
+      : listSellerRequestLines(requestId, { status: undefined, page: 1 }),
   ])
-  const pending = request.lineCount - request.assignedCount - request.returnedCount
+  const groupCount = request.numberFormat.groups.length
   const phoneDigits = request.buyerPhone.replace(/\D/g, '')
+  const resolvedClientId = request.clientId
 
   return (
     <RequestShareCoordinator target={shareTarget} renderedAt={request.serverNow}>
       <div className="space-y-6">
         <PageHeader
-          title={`${C.detailTitle} ${request.reference}`}
-          titleBadge={
-            <StatusBadge tone={BUYER_REQUEST_STATE_TONES[request.state]}>
-              {BUYER_REQUEST_STATE_LABELS[request.state]}
-            </StatusBadge>
-          }
-          description={`${request.raffleName} · ${formatDateTimeEs(request.submittedAt)}`}
+          title={open ? D.title : D.titleClosed}
+          titleBadge={<PurchaseStageBadge stage={stage} />}
+          description={`${request.buyerName} · ${request.raffleName}`}
           backHref="/seller/carritos"
-          backLabel={C.listTitle}
+          backLabel={D.back}
         />
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2 className="text-base font-semibold">{C.contactTitle}</h2>
-              </CardTitle>
-              <CardDescription>{C.contactNote}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p className="font-medium">{request.buyerName}</p>
-              <p className="flex items-center gap-2">
-                <PhoneIcon className="text-muted-foreground size-4" aria-hidden />
-                <a href={`tel:${request.buyerPhone}`} className="underline underline-offset-2">
-                  {formatE164(request.buyerPhone)}
-                </a>
-              </p>
-              <p className="flex items-center gap-2 break-all">
-                <MailIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                {request.buyerEmail}
-              </p>
-              <Button asChild variant="outline" size="touch" className="mt-1 gap-2">
-                <a
-                  href={whatsappUrl(
-                    phoneDigits,
-                    C.buyerWhatsappMessage(request.buyerName, request.reference),
-                  )}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <WhatsappIcon className="size-4" />
-                  {C.callWhatsapp}
-                </a>
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2 className="text-base font-semibold">{C.clientTitle}</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <p>{C.ticketsSummary(request.lineCount, request.assignedCount, pending)}</p>
-              {pending > 0 ? (
-                <ReservationCountdown
-                  expiresAt={request.expiresAt}
-                  serverNow={request.serverNow}
-                  untilLabel={C.reservedUntil}
-                  endedLabel={C.reservationEnded}
-                />
-              ) : null}
-              {request.clientId && request.clientName ? (
-                <>
-                  <p>{C.clientFixed(request.clientName)}</p>
-                  {request.clientLinkStatus === 'proposed' ? (
-                    <Notice tone="info" density="compact">
-                      {C.clientProposed}
-                    </Notice>
-                  ) : request.clientLinkStatus === 'rejected' ? (
-                    <Notice tone="neutral" density="compact">
-                      {C.clientRejected}
-                    </Notice>
-                  ) : null}
-                </>
-              ) : null}
-            </CardContent>
-          </Card>
-        </div>
 
         <RequestOperationResult />
         <RequestSharePanel />
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2 className="text-base font-semibold">{C.linesTitle}</h2>
-            </CardTitle>
-            <CardDescription>{numberFormatLegend(request.numberFormat)}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <UrlSelectFilters
-              clearLabel={C.linePending}
-              filters={[
-                {
-                  param: 'mostrar',
-                  label: C.lineFilter,
-                  allLabel: C.linePending,
-                  options: [{ value: 'todas', label: C.lineAll }],
-                },
-              ]}
-            />
-            {/* Sin nada pendiente, la lista vacia no dice nada: se explica que ya
-              esta todo atendido y donde se ve lo que se hizo. */}
-            {total === 0 && status === 'pending' ? (
-              <p className="text-muted-foreground text-sm">{C.noPendingLines}</p>
-            ) : (
-              <>
-                <RequestLinesProcessor
-                  requestId={request.id}
-                  lines={lines}
-                  groupCount={request.numberFormat.groups.length}
-                  ticketPrice={request.ticketPrice}
-                  minSalePrice={request.minSalePrice}
-                  raffleActive={request.raffleStatus === 'active'}
-                  fixedClient={
-                    request.clientId && request.clientName
-                      ? { id: request.clientId, name: request.clientName }
-                      : null
-                  }
-                  linkedClients={linkedClients}
-                  buyerName={request.buyerName}
-                />
-                <DataTablePagination
-                  total={total}
-                  page={page}
-                  pageSize={SELLER_REQUEST_LINES_PAGE_SIZE}
-                  items="tickets"
-                />
-              </>
-            )}
-          </CardContent>
-        </Card>
+        {/* Después de confirmar no hay «Mis ventas»: lo confirmado está en el
+            cliente y en sus boletas (V2-P-07). */}
+        {!open && stage === 'confirmed' && resolvedClientId ? (
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="touch">
+              <Link href={`/seller/clients/${resolvedClientId}`}>{C.after.viewClient}</Link>
+            </Button>
+            <Button asChild variant="outline" size="touch">
+              <Link href={`/seller/tickets?clientId=${resolvedClientId}`}>
+                {C.after.viewTickets}
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="touch">
+              <Link href="/seller/carritos">{C.after.backToList}</Link>
+            </Button>
+          </div>
+        ) : null}
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
+          <div className="min-w-0 space-y-4 lg:order-1">
+            {stage === 'reported' && progress.paymentDeclaredAt ? (
+              <Notice tone="info">
+                {D.declared(formatDateTimeEs(progress.paymentDeclaredAt))}
+              </Notice>
+            ) : null}
+            {stage === 'attention' ? (
+              <Notice tone="warning">{progress.attentionReason ? D.flagged : D.overdue}</Notice>
+            ) : null}
+            {stage === 'awaiting_payment' ? <Notice tone="neutral">{D.awaiting}</Notice> : null}
+            {!open ? (
+              <Notice tone="neutral">
+                {stage === 'confirmed'
+                  ? D.closedConfirmed
+                  : stage === 'expired'
+                    ? D.closedExpired
+                    : D.closedCancelled}
+              </Notice>
+            ) : null}
+
+            {open ? (
+              <Card>
+                <CardContent className="pt-6">
+                  {pending.total > BUYER_OPERATION_MAX_LINES ? (
+                    <Notice tone="info" density="compact">
+                      {`Esta compra tiene ${pending.total} boletas por atender: se confirman de a ${BUYER_OPERATION_MAX_LINES}.`}
+                    </Notice>
+                  ) : null}
+                  <SalePaymentEditor
+                    // Con cada lectura nueva —otra etapa, otra cantidad por atender— el
+                    // editor parte de lo guardado, no de lo que tenía escrito.
+                    key={`${stage}-${pending.lines.map((line) => line.id).join('.')}`}
+                    requestId={request.id}
+                    lines={pending.lines}
+                    groupCount={groupCount}
+                    ticketPrice={request.ticketPrice}
+                    minSalePrice={request.minSalePrice}
+                    raffleActive={request.raffleStatus === 'active'}
+                    fixedClient={
+                      request.clientId && request.clientName
+                        ? { id: request.clientId, name: request.clientName }
+                        : null
+                    }
+                    linkedClients={linkedClients}
+                    buyerName={request.buyerName}
+                    canFlag={progress.canFlag}
+                  />
+                </CardContent>
+              </Card>
+            ) : allLines ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    <h2 className="text-base font-semibold">{OLD.linesTitle}</h2>
+                  </CardTitle>
+                  <CardDescription>{numberFormatLegend(request.numberFormat)}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ul className="divide-y">
+                    {allLines.lines.map((line) => (
+                      <li
+                        key={line.id}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                      >
+                        <span className="font-mono text-base font-semibold tabular-nums">
+                          {ticketLabel(line, groupCount)}
+                        </span>
+                        <span className="flex items-center gap-2 text-sm">
+                          {line.status === 'assigned' ? (
+                            <span className="text-muted-foreground">
+                              {OLD.assigned(line.receivedAmount ?? 0)}
+                            </span>
+                          ) : null}
+                          <StatusBadge tone={BUYER_LINE_STATUS_TONES[line.status]}>
+                            {SELLER_LINE_STATUS_LABELS[line.status]}
+                          </StatusBadge>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            ) : null}
+          </div>
+
+          <aside className="min-w-0 space-y-4 lg:order-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <h2 className="text-base font-semibold">{OLD.contactTitle}</h2>
+                </CardTitle>
+                <CardDescription>{OLD.contactNote}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                <p className="font-medium">{request.buyerName}</p>
+                <p className="flex items-center gap-2">
+                  <PhoneIcon className="text-muted-foreground size-4" aria-hidden />
+                  <a href={`tel:${request.buyerPhone}`} className="underline underline-offset-2">
+                    {formatE164(request.buyerPhone)}
+                  </a>
+                </p>
+                <p className="flex items-center gap-2 break-all">
+                  <MailIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
+                  {request.buyerEmail}
+                </p>
+                <Button asChild variant="outline" size="touch" className="mt-1 w-full gap-2">
+                  <a
+                    href={whatsappUrl(
+                      phoneDigits,
+                      OLD.buyerWhatsappMessage(request.buyerName, request.reference),
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <WhatsappIcon className="size-4" />
+                    {OLD.callWhatsapp}
+                  </a>
+                </Button>
+                {request.clientLinkStatus === 'proposed' ? (
+                  <Notice tone="info" density="compact">
+                    {OLD.clientProposed}
+                  </Notice>
+                ) : request.clientLinkStatus === 'rejected' ? (
+                  <Notice tone="neutral" density="compact">
+                    {OLD.clientRejected}
+                  </Notice>
+                ) : null}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="space-y-2 pt-6 text-sm">
+                <p className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">
+                    {request.assignedCount > 0 ? D.pendingValue : D.value}
+                  </span>
+                  <span className="text-lg font-semibold tabular-nums">
+                    {formatCOP(
+                      open ? progress.pendingValue : request.lineCount * request.ticketPrice,
+                    )}
+                  </span>
+                </p>
+                <p className="text-muted-foreground">
+                  {OLD.ticketsSummary(
+                    request.lineCount,
+                    request.assignedCount,
+                    progress.pendingCount,
+                  )}
+                </p>
+                {stage === 'awaiting_payment' ? (
+                  <ReservationCountdown
+                    expiresAt={request.expiresAt}
+                    serverNow={request.serverNow}
+                    untilLabel={OLD.reservedUntil}
+                    endedLabel={OLD.reservationEnded}
+                  />
+                ) : null}
+                <p className="text-muted-foreground">
+                  {`${D.reference} `}
+                  <span className="text-foreground font-mono font-medium">{request.reference}</span>
+                  {` · ${formatDateTimeEs(request.submittedAt)}`}
+                </p>
+              </CardContent>
+            </Card>
+          </aside>
+        </div>
       </div>
+
+      {/* Al volver a la pestaña la compra se vuelve a leer: si el comprador avisó
+          de su pago mientras tanto, o la reserva venció, se ve sin recargar. */}
+      {open ? (
+        <CatalogRefreshOnFocus
+          refreshAt={stage === 'awaiting_payment' ? [Date.parse(request.expiresAt)] : undefined}
+        />
+      ) : null}
     </RequestShareCoordinator>
   )
 }
 
-/**
- * La boleta promocional para compartir con el cliente de la solicitud (D-269,
- * BR-Y41..BR-Y45), armada con datos GUARDADOS y autorizados: el cliente fijado en
- * la solicitud, sus boletas de hoy en la rifa —las que cuenta la base— y el
- * enlace a su portal, solo si tiene una cuenta de comprador vinculada. Sin
- * cliente o sin nada asignado, no hay nada que compartir.
- */
 async function readShareTarget(
   request: NonNullable<Awaited<ReturnType<typeof getSellerRequest>>>,
 ): Promise<PromoShareTarget | null> {

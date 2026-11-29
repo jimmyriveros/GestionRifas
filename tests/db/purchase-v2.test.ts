@@ -1408,7 +1408,11 @@ describe('Desactivación segura de vendedores (BR-Y59..BR-Y66)', () => {
 
   it('SD-04: solo quien tiene la capacidad suspende, con motivo; ni el Administrador, ni un vendedor, ni otra organización', async () => {
     const motivo = 'Sospecha de uso indebido de la cuenta'
-    const args = { p_organization_id: ctx.demoOrg.id, p_profile_id: ctx.ids.seller1, p_reason: motivo }
+    const args = {
+      p_organization_id: ctx.demoOrg.id,
+      p_profile_id: ctx.ids.seller1,
+      p_reason: motivo,
+    }
     for (const quien of [admin, seller2, otherOwner, anonClient()]) {
       const r = await quien.rpc('suspend_member', args)
       expect(r.error).not.toBeNull()
@@ -1654,5 +1658,254 @@ describe('Desactivación segura de vendedores (BR-Y59..BR-Y66)', () => {
     } finally {
       await reactivar()
     }
+  })
+})
+
+// ---------------------------------------------------------------------------
+// P02: «Ventas pendientes» y «No encuentro el pago» (0093, BR-Y68..BR-Y78, D-275)
+// ---------------------------------------------------------------------------
+describe('La experiencia del vendedor (BR-Y68..BR-Y78)', () => {
+  let seller2: Client
+  let leo: Buyer
+
+  async function pendientes(client: Client) {
+    const { data, error } = await client.rpc('seller_pending_sales', { p_limit: 100, p_offset: 0 })
+    if (error) throw new Error(error.message)
+    return data ?? []
+  }
+
+  async function contador(client: Client) {
+    const { data, error } = await client.rpc('seller_pending_sales_count')
+    if (error) throw new Error(error.message)
+    return data![0]!
+  }
+
+  async function marcar(client: Client, requestId: string) {
+    const { data, error } = await client.rpc('seller_flag_buyer_request', {
+      p_request_id: requestId,
+    })
+    if (error) throw new Error(error.message)
+    return data![0]!
+  }
+
+  async function reservaViva(requestId: string) {
+    const { rows } = await db.query<{ vivas: string }>(
+      `select count(*) vivas from ticket_holds h join buyer_request_lines l on l.hold_id = h.id
+        where l.request_id = $1 and h.ended_at is null and h.expires_at = 'infinity'`,
+      [requestId],
+    )
+    return Number(rows[0]!.vivas)
+  }
+
+  beforeAll(async () => {
+    seller2 = await signInAs(USERS.seller2)
+    leo = await crearComprador('Leo Compra V2', '+573105552520')
+    // Se parte de cero: lo pendiente del vendedor es lo que cuentan estas pruebas.
+    const { rows } = await db.query<{ id: string }>(
+      'select id from buyer_requests where seller_id = $1 and assigned_count + returned_count < line_count',
+      [ctx.ids.seller1],
+    )
+    for (const row of rows) await devolverPendientes(row.id)
+    await db.query(
+      `update buyer_payment_reports set resolved_at = now(), resolution = 'purchase_ended'
+        where seller_id = $1 and resolved_at is null`,
+      [ctx.ids.seller1],
+    )
+  })
+
+  it('SV-01: Ventas pendientes ordena por lo que le toca al vendedor y solo la ve él', async () => {
+    const espera = await compra(leo, diarios(1))
+    const declarada = await compra(leo, diarios(2))
+    await declarar(leo.client, declarada)
+    const atencion = await compra(leo, diarios(1))
+    await declarar(leo.client, atencion)
+    await vencerRevision(atencion)
+    const confirmada = await compra(leo, diarios(1))
+    const [l] = await lineas(confirmada)
+    await atender(seller1, confirmada, [{ line_id: l!, action: 'assign', amount: PRICE }])
+    const vencida = await compra(leo, diarios(1))
+    await vencer(vencida)
+
+    const filas = await pendientes(seller1)
+    expect(filas.map((f) => [f.request_id, f.stage])).toEqual([
+      [atencion, 'attention'],
+      [declarada, 'reported'],
+      [espera, 'awaiting_payment'],
+    ])
+    const fila = filas.find((f) => f.request_id === declarada)!
+    expect(fila.pending_count).toBe(2)
+    expect(Number(fila.pending_value)).toBe(2 * PRICE)
+    expect(Number(fila.total_count)).toBe(3)
+    // La etapa es la misma que lee el comprador.
+    expect((await progreso(leo.client, declarada))?.stage).toBe(fila.stage)
+
+    // Ni otro vendedor, ni otra organización, ni el personal, ni un anónimo.
+    expect(await pendientes(seller2)).toEqual([])
+    expect(await pendientes(otherOrgSeller)).toEqual([])
+    expect(await pendientes(owner)).toEqual([])
+    expect((await anonClient().rpc('seller_pending_sales')).error).not.toBeNull()
+
+    // El contador: SOLO lo que requiere una acción suya.
+    expect(await contador(seller1)).toEqual({
+      needs_action: 2,
+      awaiting_buyer: 1,
+      installment_reports: 0,
+    })
+    expect(await contador(seller2)).toEqual({
+      needs_action: 0,
+      awaiting_buyer: 0,
+      installment_reports: 0,
+    })
+
+    // Las cerradas hace poco: la vencida, y no la confirmada.
+    const { data: cerradas } = await seller1.rpc('seller_recent_closed_sales', { p_limit: 50 })
+    const ids = (cerradas ?? []).map((c) => c.request_id)
+    // (La lista tiene tope: si las pruebas anteriores ya la llenaron con cierres más
+    // recientes, la vencida puede no caber; lo que nunca entra es una confirmada.)
+    expect(ids.includes(vencida) || ids.length === 50).toBe(true)
+    expect((cerradas ?? []).every((c) => c.stage === 'expired' || c.stage === 'cancelled')).toBe(
+      true,
+    )
+    expect(ids).not.toContain(confirmada)
+    expect((await seller2.rpc('seller_recent_closed_sales', { p_limit: 50 })).data).toEqual([])
+  })
+
+  it('SV-02: «No encuentro el pago» pasa a Requiere atención, conserva las boletas y no mueve dinero', async () => {
+    const sinAviso = await compra(leo, diarios(1))
+    expect((await marcar(seller1, sinAviso)).outcome).toBe('not_declared')
+
+    const id = await compra(leo, diarios(2))
+    await declarar(leo.client, id)
+    const antes = await dinero()
+    const avisosAntes = await avisos(id, 'buyer_request.review_overdue')
+
+    // Ni otro vendedor ni el propio comprador la marcan.
+    expect((await marcar(seller2, id)).outcome).toBe('not_found')
+    expect((await marcar(leo.client, id)).outcome).toBe('not_found')
+
+    expect((await marcar(seller1, id)).outcome).toBe('flagged')
+    const p = await progreso(leo.client, id)
+    expect(p?.stage).toBe('attention')
+    expect(p?.attention_reason).toBe('payment_not_found')
+    expect(await reservaViva(id)).toBe(2)
+    expect(await dinero()).toEqual(antes)
+    expect((await cancelar(leo.client, id)).outcome).toBe('declared')
+    // Repetir no hace nada, y no se le manda a sí mismo el recordatorio del plazo vencido.
+    expect((await marcar(seller1, id)).outcome).toBe('already_flagged')
+    await db.query('select process_due_payment_reviews()')
+    expect(await avisos(id, 'buyer_request.review_overdue')).toBe(avisosAntes)
+    const { rows: bitacora } = await db.query(
+      "select 1 from audit_logs where action = 'buyer_request.flag' and entity_id = $1",
+      [id],
+    )
+    expect(bitacora).toHaveLength(1)
+    const fila = (await pendientes(seller1)).find((f) => f.request_id === id)!
+    expect([fila.stage, fila.attention_reason]).toEqual(['attention', 'payment_not_found'])
+
+    // Reenviar el comprobante la devuelve a Por confirmar, con un plazo nuevo y UN aviso.
+    const reenvio = await declarar(leo.client, id)
+    expect(reenvio.outcome).toBe('resent')
+    const q = await progreso(leo.client, id)
+    expect(q?.stage).toBe('reported')
+    expect(q?.attention_reason).toBeNull()
+    expect(new Date(q!.review_due_at!).getTime()).toBeGreaterThan(Date.now() + 3_600_000)
+    expect(await avisos(id, 'buyer_request.payment_resent')).toBe(1)
+    expect(await reservaViva(id)).toBe(2)
+    // Volver a abrir WhatsApp sin que el vendedor marque otra vez: nada nuevo.
+    expect((await declarar(leo.client, id)).outcome).toBe('already_declared')
+    expect(await avisos(id, 'buyer_request.payment_resent')).toBe(1)
+    expect(await dinero()).toEqual(antes)
+
+    // Marcada y después confirmada: la venta de siempre, y deja de estar pendiente.
+    await marcar(seller1, id)
+    const ls = await lineas(id)
+    const venta = await atender(
+      seller1,
+      id,
+      ls.map((line_id) => ({ line_id, action: 'assign' as const, amount: PRICE })),
+    )
+    expect(venta.error).toBeNull()
+    expect((await progreso(leo.client, id))?.stage).toBe('confirmed')
+    expect((await pendientes(seller1)).some((f) => f.request_id === id)).toBe(false)
+    await devolverPendientes(sinAviso)
+  })
+
+  it('SV-03: un abono avisado aparece para SU vendedor, y las cuentas se enseñan aunque el catálogo esté cerrado', async () => {
+    const id = await compra(leo, diarios(1))
+    const [l] = await lineas(id)
+    await atender(seller1, id, [{ line_id: l!, action: 'assign', amount: 30000 }])
+    const { rows } = await db.query<{ id: string; ticket_id: string }>(
+      'select id, ticket_id from buyer_purchases where request_line_id = $1',
+      [l],
+    )
+    const purchase = rows[0]!
+    const enProceso = await compra(leo, diarios(1))
+
+    await db.query(
+      'update memberships set public_catalog_enabled = false where profile_id = $1 and organization_id = $2',
+      [ctx.ids.seller1, ctx.demoOrg.id],
+    )
+    try {
+      // La boleta ya es suya: puede pagarla aunque el vendedor no reciba compras nuevas.
+      const abono = await leo.client.rpc('buyer_payable_accounts', { p_purchase_id: purchase.id })
+      expect(abono.data?.length).toBeGreaterThan(0)
+      // Una compra en proceso sigue necesitando el catálogo abierto.
+      const compraCerrada = await leo.client.rpc('buyer_payable_accounts', {
+        p_request_id: enProceso,
+      })
+      expect(compraCerrada.data).toEqual([])
+
+      const aviso = await leo.client.rpc('buyer_declare_installment', {
+        p_purchase_id: purchase.id,
+        p_report_key: crypto.randomUUID(),
+      })
+      expect(aviso.data?.[0]?.outcome).toBe('declared')
+    } finally {
+      await db.query(
+        'update memberships set public_catalog_enabled = true where profile_id = $1 and organization_id = $2',
+        [ctx.ids.seller1, ctx.demoOrg.id],
+      )
+    }
+
+    const { data: mios } = await seller1.rpc('seller_installment_reports', { p_limit: 50 })
+    const fila = (mios ?? []).find((r) => r.purchase_id === purchase.id)!
+    expect(fila.ticket_id).toBe(purchase.ticket_id)
+    expect(Number(fila.pending_amount)).toBe(PRICE - 30000)
+    expect((await seller2.rpc('seller_installment_reports', { p_limit: 50 })).data).toEqual([])
+    expect((await owner.rpc('seller_installment_reports', { p_limit: 50 })).data).toEqual([])
+    expect((await contador(seller1)).installment_reports).toBe(1)
+
+    // Con la rifa ANULADA no hay cuentas: esa sí es una restricción real.
+    await db.query("update raffles set status = 'cancelled' where id = $1", [raffleId])
+    try {
+      const anulada = await leo.client.rpc('buyer_payable_accounts', { p_purchase_id: purchase.id })
+      expect(anulada.data).toEqual([])
+    } finally {
+      await db.query("update raffles set status = 'active' where id = $1", [raffleId])
+    }
+    await devolverPendientes(enProceso)
+  })
+
+  it('SV-04: los límites contra el abuso salen de UNA política, y las cuatro funciones de antes la leen', async () => {
+    const { rows } = await db.query(
+      `select p.*, buyer_open_requests_limit() a, buyer_review_limit() b,
+              buyer_expired_requests_limit() c, buyer_installment_reports_limit() d
+         from buyer_abuse_policy() p`,
+    )
+    expect(rows[0]).toEqual({
+      open_requests: 10,
+      in_review: 3,
+      expired_per_day: 20,
+      installment_reports: 5,
+      a: 10,
+      b: 3,
+      c: 20,
+      d: 5,
+    })
+    // La política no es ejecutable desde la aplicación: es interna.
+    const { rows: permiso } = await db.query<{ ok: boolean }>(
+      "select has_function_privilege('authenticated', 'buyer_abuse_policy()', 'EXECUTE') ok",
+    )
+    expect(permiso[0]!.ok).toBe(false)
   })
 })

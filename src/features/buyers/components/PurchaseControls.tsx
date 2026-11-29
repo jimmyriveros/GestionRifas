@@ -76,7 +76,8 @@ export function DeclarePaymentLink({
         return
       }
       const outcome = result.data.outcome
-      if (outcome !== 'declared' && outcome !== 'already_declared') {
+      // `resent`: reenvió el comprobante de una compra que el vendedor había marcado.
+      if (outcome !== 'declared' && outcome !== 'already_declared' && outcome !== 'resent') {
         const messages = 'requestId' in target ? C.checkout.outcome : C.installment.outcome
         setProblem(messages[outcome] ?? BUYER_COPY.errors.generic)
         router.refresh()

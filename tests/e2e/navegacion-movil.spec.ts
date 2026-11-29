@@ -12,7 +12,9 @@ import { ACCOUNTS, loginAs } from './fixtures'
  * ni desborda a lo ancho a 320 px.
  */
 
-const OPCIONES = ['Panel', 'Boletas', 'Clientes', 'Pagos'] as const
+// Con el portal del comprador encendido —así corre `dev:local`—, «Ventas» ocupa el
+// sitio de «Pagos», que queda en el menú general (V2-P-06, D-275).
+const OPCIONES = ['Panel', 'Boletas', 'Ventas', 'Clientes'] as const
 
 /** Los anchos del encargo: telefono pequeno, estandar y grande. */
 const ANCHOS = [320, 375, 390, 430]
@@ -22,7 +24,10 @@ function barra(page: Page) {
 }
 
 function opcion(page: Page, nombre: string) {
-  return barra(page).getByRole('link', { name: nombre, exact: true })
+  // «Ventas» puede llevar su contador: «Ventas 2 por atender». El nombre EMPIEZA igual.
+  return nombre === 'Ventas'
+    ? barra(page).getByRole('link', { name: /^Ventas/ })
+    : barra(page).getByRole('link', { name: nombre, exact: true })
 }
 
 /** La opcion encendida: `aria-current="page"`, no un color. */
@@ -79,9 +84,17 @@ test.describe('Navegación inferior en el teléfono', () => {
     await page.waitForURL('**/seller/clients')
     await expect(activa(page)).toHaveText(/Clientes/)
 
-    await opcion(page, 'Pagos').tap()
+    await opcion(page, 'Ventas').tap()
+    await page.waitForURL('**/seller/carritos')
+    await expect(activa(page)).toHaveText(/Ventas/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Ventas pendientes' })).toBeVisible()
+
+    // «Pagos» no desaparece: se llega desde el menú general.
+    await expect(barra(page).getByRole('link', { name: 'Pagos', exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: /Menú de usuario/ }).tap()
+    await page.getByRole('menuitem', { name: 'Mis pagos' }).tap()
     await page.waitForURL('**/seller/payments')
-    await expect(activa(page)).toHaveText(/Pagos/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Mis pagos' })).toBeVisible()
 
     await opcion(page, 'Panel').tap()
     await page.waitForURL('**/seller/dashboard')

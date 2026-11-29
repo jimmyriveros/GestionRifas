@@ -31,7 +31,16 @@ function revalidatePurchase(requestId?: string) {
 }
 
 export type DeclarePaymentOutcome =
-  'declared' | 'already_declared' | 'expired' | 'closed' | 'limit' | 'not_found'
+  | 'declared'
+  | 'already_declared'
+  // El vendedor había marcado «No encuentro el pago» y el comprador reenvió (BR-Y70).
+  | 'resent'
+  | 'expired'
+  | 'closed'
+  | 'limit'
+  | 'not_found'
+  // El vendedor ya no recibe pagos (BR-Y65).
+  | 'seller_inactive'
 
 /**
  * Declara que el comprador pagó una compra (BR-Y47). No registra dinero ni dice
@@ -91,7 +100,7 @@ export async function cancelPurchase(
 }
 
 export type DeclareInstallmentOutcome =
-  'declared' | 'already_declared' | 'paid' | 'limit' | 'not_found'
+  'declared' | 'already_declared' | 'paid' | 'limit' | 'not_found' | 'seller_inactive'
 
 /** Declara un abono de una boleta ya confirmada (BR-Y55). No cambia el saldo. */
 export async function declareInstallment(

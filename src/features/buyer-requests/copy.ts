@@ -41,11 +41,11 @@ export const SELLER_REQUEST_COPY = {
     `${plural(total, 'boleta', 'boletas')} · ${plural(assigned, 'asignada', 'asignadas')} · ${plural(pending, 'pendiente', 'pendientes')}`,
 
   detailTitle: 'Solicitud',
-  contactTitle: 'Quien la envió',
-  contactNote: 'Son los datos con los que envió la solicitud.',
+  contactTitle: 'Quien compra',
+  contactNote: 'Son los datos con los que inició la compra.',
   callWhatsapp: 'Escribirle por WhatsApp',
   buyerWhatsappMessage: (buyerName: string, reference: string) =>
-    `Hola, ${buyerName.split(' ')[0]}. Recibí tu solicitud ${reference}.`,
+    `Hola, ${buyerName.split(' ')[0]}. Te escribo por tu compra ${reference}.`,
   reservedUntil: 'Reservadas hasta las',
   reservationEnded: 'La reserva terminó. Las boletas pendientes ya se ven otra vez en tu catálogo.',
 
@@ -62,7 +62,7 @@ export const SELLER_REQUEST_COPY = {
     'Le propondremos ver sus compras anteriores contigo. Las verá solo si acepta desde su cuenta.',
   clientSearchEmpty: 'No encontramos clientes con ese nombre o teléfono.',
 
-  linesTitle: 'Boletas de la solicitud',
+  linesTitle: 'Boletas de la compra',
   lineFilter: 'Mostrar',
   linePending: 'Pendientes',
   lineAll: 'Todas',
@@ -145,9 +145,9 @@ export const SELLER_REQUEST_COPY = {
     noPayment: 'Sin abono.',
     pending: (count: number) =>
       count === 1
-        ? 'Queda 1 boleta por atender en esta solicitud.'
-        : `Quedan ${count.toLocaleString('es-CO')} boletas por atender en esta solicitud.`,
-    done: 'Ya no quedan boletas por atender en esta solicitud.',
+        ? 'Queda 1 boleta por atender en esta compra.'
+        : `Quedan ${count.toLocaleString('es-CO')} boletas por atender en esta compra.`,
+    done: 'Ya no quedan boletas por atender en esta compra.',
     shareHint: 'Puedes preparar la imagen y el mensaje para el cliente.',
     /** Mientras llegan los datos de la página recargada: el afiche ya incluye esta operación. */
     preparing: 'Actualizando la solicitud…',
@@ -156,13 +156,13 @@ export const SELLER_REQUEST_COPY = {
   },
   myTicketsNotice: (count: number) =>
     count === 1
-      ? 'Tienes 1 solicitud de compra abierta. Sus boletas están reservadas: atiéndela en «Carritos».'
-      : `Tienes ${count.toLocaleString('es-CO')} solicitudes de compra abiertas. Sus boletas están reservadas: atiéndelas en «Carritos».`,
-  myTicketsNoticeAction: 'Ver carritos',
+      ? 'Tienes 1 compra en proceso desde tu catálogo. Sus boletas están reservadas: atiéndela en «Ventas pendientes».'
+      : `Tienes ${count.toLocaleString('es-CO')} compras en proceso desde tu catálogo. Sus boletas están reservadas: atiéndelas en «Ventas pendientes».`,
+  myTicketsNoticeAction: 'Ver ventas pendientes',
   // El detalle de una boleta reservada por una solicitud: no se vende desde ahí.
   reservedNote: (reference: string) =>
-    `Esta boleta está reservada por la solicitud ${reference}, que te enviaron desde tu catálogo. Atiéndela en «Carritos».`,
-  reservedAction: 'Ver la solicitud',
+    `Esta boleta está reservada por la compra ${reference}, que iniciaron desde tu catálogo. Atiéndela en «Ventas pendientes».`,
+  reservedAction: 'Ver la compra',
 } as const
 
 /**

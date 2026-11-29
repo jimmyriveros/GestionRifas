@@ -3,22 +3,21 @@
 Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general del proyecto sigue en
 `docs/HANDOFF.md`; aquí solo va lo de V2.
 
-## 1. Última sesión — P01, 2026-11-29
+## 1. Última sesión — cierre de P01 y P02, 2026-11-29
 
 | Campo | Contenido |
 |---|---|
-| Resultado | **P01 terminada, a la espera de revisión** (`READY_FOR_REVIEW`). La experiencia unificada del comprador: compra con seis etapas, «Mis boletas» como centro, «Realiza tu pago», declaración de pago con plazo de revisión, cancelación, reintento, abono posterior, límites y navegación de tres secciones. **Deliberadamente fuera:** todo lo del vendedor salvo cuatro avisos nuevos, la ayuda y los avisos del comprador, producción |
-| Archivos | [`ARCHITECTURE.md`](ARCHITECTURE.md) §9.1; `git show --stat` del commit de P01 |
-| Reutilización | La de §9.1. Lo nuevo: la migración `0091`, cuatro componentes y tres módulos en `features/buyers/` |
-| Decisiones | Del dueño: D01 a D05 (§0.b de [`DECISIONS.md`](DECISIONS.md)). D-272. Mías: V2-D-12 y V2-D-14 a V2-D-24 |
-| Verificación | `npm run verify` ✅ (127 archivos, **2.477** unitarias; lint 0 errores; compilación). `npm run test:db` ✅ **72 archivos, 1.772 + 1 omitida**, sobre `qa:reset` —la primera pasada dio 1.771: faltaba declarar las once RPC nuevas en la lista de `catalog.test.ts`—. E2E completa ⚠️ **1.129/1.134** en 1,1 h: los cinco fallos son de pantallas que P01 no tocó —I-090, I-148, I-222, **I-227** (nueva: `back-navigation:127` pierde el clic; con el código de `c07e66a` falla 6 de 16 y con P01, 4 de 16) y `pausa-publicacion:185`, que exige la migración en un commit: **después del commit `06a4de4`, con el servidor reiniciado, 4/4**—. Suites nuevas: base **27/27**, `compra-v2` **15/15**, `compra-v2-movil` **4/4**, `plazo-revision-pago` **2/2**. Reverso de la `0091` ensayado en QA. 84 capturas en siete anchos, sin desbordes. Detalle: `TEST_RESULTS`, «P01» |
+| Resultado | **P01 `VERIFIED`** (aprobada por el dueño tras su prueba manual), con el seguimiento tras avisar del pago y la **desactivación segura** (`0092`). **P02 terminada, a la espera de revisión** (`READY_FOR_REVIEW`): «Ventas pendientes», el editor de pago, «No encuentro el pago», el cliente resuelto solo y el contador (`0093`) |
+| Archivos | [`ARCHITECTURE.md`](ARCHITECTURE.md) §10.1; `git show --stat` de los commits de la sesión |
+| Reutilización | La de §10.1: la transacción de confirmar, la acción, el coordinador de compartir, el selector de cliente, las etiquetas de etapa y el refresco al volver no cambiaron |
+| Decisiones | Del dueño: [`DECISIONS.md`](DECISIONS.md) §0.c y §0.d. D-273, D-274, D-275. Mías: V2-D-25 a V2-D-32 |
+| Verificación | Todo en la pila de QA. `npm run verify` ✅ (2.505 unitarias, `next build`); `npm run test:db` ✅ 1.783 + 1 omitida; E2E completa 1.145/1.147, con las dos explicadas en `TEST_RESULTS.md` (un tope fijo de `ventas-por-fecha`, corregido, y la pausa, que exige el commit). **No verificado:** dispositivo físico; rendimiento de las pantallas del vendedor (R-04, diferido); la comparación con los prototipos es estructural, no píxel a píxel; la `0092` y la `0093` sobre la base habitual |
 | Advertencias | Ver §2 |
-| Pendiente | Revisión del dueño; V2-P-04, 06, 07, 09 a 14; Notion (§4); prueba en dispositivo físico |
-| Git | `feature/portal-comprador`, sobre `c07e66a` (cierre de P00). El commit de P01 es **`06a4de4`**. Sin push |
-| Cierre de P01 (D-274) | El dueño aprobó P01 tras probarla. Hechos: el seguimiento tras avisar del pago (BR-Y67) y la **desactivación segura** (`0092`, BR-Y59..BR-Y66). **La `0092` solo está en QA.** P02, en curso |
+| Pendiente | Revisión del dueño de P02; `V2-P-15`; R-04; Notion (§4); pruebas en dispositivo físico |
+| Git | `feature/portal-comprador`. Commits: `6a1ba3f` (cierre de P01 y `0092`) y el de P02. Sin push |
 
-**P00** —auditoría y plan— quedó `VERIFIED` el 2026-11-29 (`90e0b6e` y `c07e66a`); su registro está en
-[`PHASE_STATUS.md`](PHASE_STATUS.md).
+**P00** quedó `VERIFIED` el 2026-11-29 (`90e0b6e`, `c07e66a`) y **P01**, el mismo día (`06a4de4`, `6a1ba3f`); sus
+registros están en [`PHASE_STATUS.md`](PHASE_STATUS.md).
 
 ## 2. Trampas y precondiciones
 
@@ -45,20 +44,14 @@ Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general d
 | Migraciones | Nuevas desde `0092`; nunca editar `0085`–`0091` una vez en un commit; nunca contra Supabase remoto |
 | Producción | V2 no se publica: I-219 sigue abierta |
 
-## 3. Antes de empezar P02
+## 3. Antes de empezar P03
 
-1. `git status --short --branch` y `git log --oneline -4`: confirmar que la base es el commit de P01 (`06a4de4`) o el de su nota de cierre.
-2. Leer [`MASTER_PLAN.md`](MASTER_PLAN.md) §4 P02, [`PHASE_STATUS.md`](PHASE_STATUS.md), [`ARCHITECTURE.md`](ARCHITECTURE.md)
-   §2.2, §5.2, §5.3 y §9.3, y este archivo.
-3. Preguntar al dueño lo que P02 necesita decidido: **V2-P-04** («No encuentro el pago»), **V2-P-06** (dónde va
-   «Ventas pendientes» en el teléfono), **V2-P-07** («Mis ventas»), **V2-P-14** (compras de un vendedor desactivado)
-   y las etiquetas del vendedor para las etapas.
+1. `git status --short --branch` y `git log --oneline -5`: confirmar que la base es el commit de P02.
+2. Leer [`MASTER_PLAN.md`](MASTER_PLAN.md) §4 P03, [`ARCHITECTURE.md`](ARCHITECTURE.md) §2.3, §5.4, §6 y §10.3, y este archivo.
+3. Preguntar al dueño lo que P03 necesita: **`V2-P-15`** (compras de un vendedor suspendido) y los plazos del segundo recordatorio y del escalamiento (V2-P-13 quedó aprobado en su dirección, sin cifras).
 4. Docker arriba, `npm run qa:start` y `npm run qa:reset`. Nunca reiniciar la habitual.
-5. Línea base de P02: `npm run test:db` y la E2E de `carritos`, `compartir-afiche`, `payments` y `abono`.
-6. Abrir los dos HTML y recorrer los escenarios 04, 05, 06, 08, 10 y 12 en la vista «Vendedor».
-7. Leer en el código, antes de escribir: `src/features/buyer-requests/` entero, `payments/allocation.ts`
-   (su comentario de cabecera no describe lo que hace: R-22), `create_payment` y, de la `0085`,
-   `seller_process_buyer_request` y `seller_buyer_requests`.
+5. Línea base de P03: `npm run test:db` y la E2E de `notifications`, `push`, `compra-v2` y `ventas-pendientes`.
+6. Leer en el código, antes de escribir: `src/features/notifications/`, `src/features/push/`, `buyer_notify_payment_report` (0091), `process_due_payment_reviews` (0091) y el motor de recordatorios de pago (0052), que es el patrón a reutilizar.
 
 ## 4. Notion
 
@@ -69,7 +62,6 @@ allí.
 
 ## 5. Siguiente acción exacta
 
-Esperar la revisión manual de P01 y las decisiones del dueño ([`PENDING_DECISIONS.md`](PENDING_DECISIONS.md) y
-[`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md) §8). Si aprueba la desactivación segura, es lo primero, con la
-migración `0092`. Con autorización para P02 y sus decisiones resueltas: empezar por la línea base (§3, paso 5) y por
-«Ventas pendientes» sobre `buyer_request_stage`.
+Esperar la revisión de P02. Para revisarla a mano con los datos del dueño hay que aplicar la `0092` y la `0093` a la
+base habitual, con su autorización y el procedimiento de D-273. Con autorización para P03 y `V2-P-15` resuelta:
+empezar por la línea base (§3, paso 5) y por los avisos del comprador sobre `notifications`.

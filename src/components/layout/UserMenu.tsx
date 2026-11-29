@@ -18,6 +18,7 @@ import { InstallMenuItem } from '@/features/pwa/components/InstallMenuItem'
 import { TourLauncher } from '@/features/tour/components/TourLauncher'
 import { tourTarget } from '@/features/tour/tours'
 import { ROLE_LABELS, type AppRole } from '@/lib/constants'
+import { NavBadge } from '@/components/layout/NavBadge'
 
 type UserMenuProps = {
   fullName: string
@@ -86,6 +87,7 @@ export function UserMenu({ fullName, email, role, navItems = [] }: UserMenuProps
                   <Link href={item.href} className="[&>svg]:size-4">
                     {item.icon}
                     {item.label}
+                    <NavBadge count={item.badge} label={item.badgeLabel} className="ms-auto" />
                   </Link>
                 </DropdownMenuItem>
               ))}

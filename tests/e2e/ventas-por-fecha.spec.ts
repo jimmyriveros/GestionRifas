@@ -182,8 +182,15 @@ test.describe('Ventas por fecha — portal del vendedor', () => {
       await expect(page.getByRole('table')).toHaveCount(0)
     } else {
       await expect(indicador(page, 'Boletas vendidas')).toContainText(String(esperado))
-      // Y no son TODAS las ventas del vendedor: las de 2019 quedan fuera.
-      expect(esperado).toBeLessThan(VENTAS_DIA_A)
+      // Y no son TODAS las ventas del vendedor: las de 2019 quedan fuera. Se
+      // compara con el total de la base y no con una cifra fija: las demás
+      // suites venden boletas hoy, y con P02 ya pasaban de 26 (D-275).
+      const { count: todas } = await serviceClient()
+        .from('tickets')
+        .select('id', { count: 'exact', head: true })
+        .eq('seller_id', sellerId)
+        .eq('inventory_status', 'assigned')
+      expect(esperado).toBeLessThanOrEqual((todas ?? 0) - VENTAS_DIA_A - VENTAS_DIA_B)
     }
   })
 

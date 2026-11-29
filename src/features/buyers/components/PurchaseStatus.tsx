@@ -56,10 +56,12 @@ export function PurchaseStatusHero({
   stage,
   sellerName,
   cancelledBy,
+  attentionReason = null,
 }: {
   stage: PurchaseStage
   sellerName: string
   cancelledBy: string | null
+  attentionReason?: string | null
 }) {
   const Icon = STAGE_ICONS[stage]
   return (
@@ -75,7 +77,7 @@ export function PurchaseStatusHero({
       </span>
       <h1 className="text-2xl font-semibold">{PURCHASE_STAGE_LABELS[stage]}</h1>
       <p className="text-muted-foreground max-w-md text-sm">
-        {purchasePhrase(stage, sellerName, cancelledBy)}
+        {purchasePhrase(stage, sellerName, cancelledBy, attentionReason)}
       </p>
     </div>
   )

@@ -59,6 +59,7 @@ export function purchasePhrase(
   stage: PurchaseStage,
   sellerName: string,
   cancelledBy: string | null,
+  attentionReason: string | null = null,
 ): string {
   switch (stage) {
     case 'awaiting_payment':
@@ -66,7 +67,9 @@ export function purchasePhrase(
     case 'reported':
       return C.phrase.reported
     case 'attention':
-      return C.phrase.attention(sellerName)
+      return attentionReason === 'payment_not_found'
+        ? C.phrase.attentionNotFound(sellerName)
+        : C.phrase.attention(sellerName)
     case 'confirmed':
       return C.phrase.confirmed
     case 'expired':

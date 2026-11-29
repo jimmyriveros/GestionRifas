@@ -29,6 +29,7 @@ export type NotificationKind =
   | 'buyer_request.submitted'
   | 'buyer_request.payment_reported'
   | 'buyer_request.review_overdue'
+  | 'buyer_request.payment_resent'
   | 'buyer_request.cancelled'
   | 'buyer_purchase.payment_reported'
 
@@ -282,6 +283,19 @@ function buyerReviewOverdueMessage(data: NotificationData): string {
   )
 }
 
+/**
+ * El comprador reenvió el comprobante de una compra que el vendedor había marcado
+ * como «No encuentro el pago» (BR-Y70). Sigue sin ser un pago: se comprueba.
+ */
+function buyerPaymentResentMessage(data: NotificationData): string {
+  const name = text(data, 'buyer_first_name') ?? 'Un comprador'
+  const reference = text(data, 'reference')
+  return (
+    `${name} volvió a enviarte el comprobante${reference ? ` de su compra ${reference}` : ''}.` +
+    ' Revísalo en tu cuenta antes de confirmar.'
+  )
+}
+
 function buyerRequestCancelledMessage(data: NotificationData): string {
   const name = text(data, 'buyer_first_name') ?? 'Un comprador'
   const reference = text(data, 'reference')
@@ -341,7 +355,9 @@ export function notificationHref(kind: string, entityId?: string | null): string
   // D-272: el pago declarado y su recordatorio llevan a la misma compra; el
   // abono declarado, a la boleta donde se registra.
   if (
-    (kind === 'buyer_request.payment_reported' || kind === 'buyer_request.review_overdue') &&
+    (kind === 'buyer_request.payment_reported' ||
+      kind === 'buyer_request.review_overdue' ||
+      kind === 'buyer_request.payment_resent') &&
     entityId
   ) {
     return `/seller/carritos/${entityId}`
@@ -400,6 +416,9 @@ export function notificationMessage(kind: string, data: NotificationData): strin
 
     case 'buyer_request.review_overdue':
       return buyerReviewOverdueMessage(data)
+
+    case 'buyer_request.payment_resent':
+      return buyerPaymentResentMessage(data)
 
     case 'buyer_request.cancelled':
       return buyerRequestCancelledMessage(data)
