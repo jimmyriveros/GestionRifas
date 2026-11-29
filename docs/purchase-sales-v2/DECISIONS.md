@@ -1,0 +1,100 @@
+# V2 — Decisiones, pendientes y riesgos
+
+Registro propio de V2. **No sustituye** a `docs/DECISIONS.md` ni a `docs/BUSINESS_RULES.md`: cuando algo de aquí se
+implementa, se registra allí (`D-271`+, `BR-Y46`+) y aquí queda el enlace.
+
+Tres clases, que no se mezclan:
+
+| Clase | Qué es | Quién decide |
+|---|---|---|
+| **Aprobado** | Lo que el dueño ya pidió o confirmó | El dueño |
+| `V2-D-xx` | Decisión técnica menor, reversible y coherente con las reglas | El agente; se puede objetar |
+| `V2-P-xx` | **Pendiente**: cambio comercial, de privacidad, de glosario o de datos | **El dueño.** Una propuesta nunca se lee como aprobada |
+
+## 0. Aprobado por el encargo (2026-11-29)
+
+| Tema | Lo aprobado |
+|---|---|
+| Dirección | Experiencia unificada: «Mis boletas» para el comprador, «Ventas pendientes» para el vendedor, con los HTML como referencia de estructura, jerarquía, textos e interacción |
+| Estados visibles | Pendiente de pago · Por confirmar · Compra confirmada · Requiere atención · Cancelada · Vencida |
+| WhatsApp | Abrirlo **no** es comprobante recibido, mensaje enviado, transferencia verificada ni pago registrado |
+| Venta sin abono | **No se bloquea** porque el prototipo lo haga (coincide con BR-Y22) |
+| Compartir | Sigue siendo opcional y reutiliza la Entrega 3 (D-269) |
+| Alcance | Solo local; sin push, merge, despliegue ni migraciones remotas sin autorización |
+| Diseño | Tema Catalog para el comprador, Light y Dark para el vendedor; tokens y `StatusBadge` existentes |
+
+## 1. Decisiones técnicas mías (`V2-D`)
+
+| Id | Decisión | Por qué | Alternativa descartada |
+|---|---|---|---|
+| V2-D-01 | La documentación de V2 vive en `docs/purchase-sales-v2/`; las fases se llaman P00–P04, sin etiqueta `fase-N` | Lo pide el encargo y no duplica: aquí van plan, propuestas y pendientes; reglas y decisiones aceptadas siguen en sus documentos (D-270) | Meterlo todo en `HANDOFF` y `PHASE_STATUS`, que ya pasan de 4.000 y 8.000 líneas |
+| V2-D-02 | El editor reparte un monto global **por igual, con topes y residuo en el orden de las boletas**; `distributeAmount` (secuencial) no cambia | Es lo que enseña el prototipo y lo que pide «distribución exacta y determinista»; el formulario de abonos conserva D-052 | Cambiar `distributeAmount`: movería el comportamiento del abono tradicional |
+| V2-D-03 | La ruta `/seller/carritos` se conserva; cambia el nombre visible | Avisos y push ya entregados llevan esa dirección | Renombrar la ruta con redirección: riesgo sin beneficio para el usuario |
+| V2-D-04 | Método, fecha y nota quedan plegados, con transferencia y hoy por omisión, y solo si se recibe dinero | El modelo los exige (`create_payment`); el prototipo no los enseña | Quitarlos (no se puede) o inventar la forma de pago |
+| V2-D-05 | Los avisos del comprador van en una tabla propia (`buyer_notifications`), con el mismo módulo de textos | Un comprador está fuera de toda organización (BR-Y01); relajar las FK de `notifications` debilita el aislamiento del personal | Abrir `notifications` a destinatarios sin membresía |
+| V2-D-06 | Sin tiempo real en P01–P02: refresco al volver, al recuperar conexión y al vencer un plazo conocido. En P03 se evalúa una señal sin datos | No hay infraestructura hoy; las tablas no tienen políticas y `postgres_changes` las necesitaría | Suscribirse a cambios de tablas |
+| V2-D-07 | «Comprar» lleva al último catálogo usado; con varios vendedores, a la lista de sus catálogos publicados; sin ninguno, explica que el enlace lo comparte su vendedor | No existe un catálogo general y no se inventa uno | Un catálogo de toda la organización: rompe BR-K (cada catálogo es de un vendedor) |
+| V2-D-08 | V2 no añade bandera: vive bajo el doble interruptor del portal (BR-Y30) | Todo es local; otra bandera duplica caminos y pruebas | Bandera `purchase_v2` para alternar vistas |
+| V2-D-09 | La memoria de ayudas vive en el navegador, por persona y **versión** | Es el patrón de `tour`, y no guarda nada sensible en la base | Tabla de descartes por usuario (se reconsidera en P03 si hace falta entre dispositivos) |
+| V2-D-10 | La etapa visible es una función **nueva** (`buyer_request_stage`); `buyer_request_state` no se toca | «Carritos», sus filtros y 42 pruebas dependen de los cuatro estados de hoy | Añadir valores al estado existente |
+| V2-D-11 | La numeración de fases es la del encargo (P00–P04), no la de Notion (00–06) | El encargo es la instrucción vigente y más reciente | — |
+| V2-D-12 | «Mi cuenta» sigue en la cabecera del comprador aunque el prototipo no la dibuje | Es funcionalidad existente (perfil, contraseña, autorización comercial) | Quitarla por fidelidad al prototipo |
+
+## 2. Decisiones pendientes del dueño (`V2-P`)
+
+**Bloquean P01:** V2-P-01, 02, 03, 05 y 08. Las demás se pueden resolver al abrir su fase.
+
+| Id | Pregunta | Por qué no la decido yo | Propuesta (no aprobada) | Bloquea |
+|---|---|---|---|---|
+| **V2-P-01** | Cuando el comprador declara que pagó, ¿qué pasa con la reserva? | Cambia una regla comercial (BR-Y11) y toca I-219 | Al declarar, la reserva de esas boletas pasa **una sola vez** a un plazo de revisión (por omisión 24 h, configurable por rifa); el vendedor puede devolverlas antes; con un tope de compras declaradas abiertas por comprador y vendedor (V2-P-12). Sin esto, una boleta puede venderse a otro mientras hay un pago real en revisión | P01 |
+| **V2-P-02** | Una compra que vence **sin** pago declarado, ¿se cierra para el vendedor o sigue pudiendo asignarla (BR-Y21)? | Hoy sigue abierta sin fin; V2 pide que la lista de trabajo no acumule | El comprador la ve **Vencida** y puede volver a comprar; el vendedor la conserva 24 h en un grupo plegado «Vencidas» —desde donde aún puede asignar si la boleta sigue libre— y después sale sola | P01 |
+| **V2-P-03** | ¿Puede el comprador **cancelar** su compra? | No existe hoy y libera inventario | Sí, solo en «Pendiente de pago» (sin declaración y sin nada asignado): devuelve sus boletas al catálogo al momento. Con pago declarado no puede: le escribe al vendedor | P01 |
+| V2-P-04 | «No encuentro el pago»: ¿mantiene la reserva?, ¿cuánto?, ¿qué pasa si nadie responde? | Regla comercial nueva | Mantiene el plazo de revisión vigente; el comprador puede volver a declarar (vuelve a «Por confirmar»); vencido el plazo sin respuesta, el vendedor decide devolver. Sin liberación automática con dinero en disputa | P02 |
+| **V2-P-05** | Glosario: el prototipo dice «compra», «Ventas pendientes», «Pendiente de pago», «Cancelada», «Cliente» (para el comprador), «tu vendedora», «Faltante», «Copiar», «Entendido» | El Anexo A fija «Solicitud», prohíbe «pendiente» y «cancelada» para sus estados y «comprador/cliente» tienen significados distintos; cambiarlo es del dueño (`CLAUDE.md` §35.2.3) | **Adoptar** los nombres de sección y de estado de V2 («Compra», «Ventas pendientes», los seis estados) actualizando antes el glosario. **Conservar** del proyecto: «Abonado», «Falta» / «Saldo pendiente», «Copiar celular / número de cuenta / llave», el nombre del vendedor en lugar de «tu vendedora» (no se infiere el género), y botones que digan la acción. «Cliente» sigue siendo la ficha de la cartera | P01 |
+| V2-P-06 | ¿Dónde va «Ventas pendientes» en el teléfono del vendedor? | La barra inferior tiene cuatro sitios (Panel, Boletas, Clientes, Pagos) y el prototipo dibuja otra navegación | Conservar `AppShell`. «Ventas pendientes» sube a la barra inferior **con contador**, en el lugar de «Pagos», que pasa al menú; alternativa: dejarla en el menú con contador y una tarjeta en el Panel | P02 |
+| V2-P-07 | El prototipo tiene «Mis ventas». ¿Se crea? | Sería una cuarta fuente junto a Mis boletas, Mis clientes y Mis pagos | **No crearla.** Lo confirmado sale de la lista y se consulta donde ya está; desde la confirmación, enlaces directos al cliente y a sus boletas | P02 |
+| **V2-P-08** | ¿Cómo se ejecutan las pruebas de base y de navegador, si la base local tiene tus datos de revisión y el encargo prohíbe reiniciar una base con información? | Es tu regla, y es literal | **Opción A (la de D-265 a D-269):** respaldo verificado → `db:reset` + `seed:local` → pruebas → restauración con 0 diferencias. **Opción B:** una segunda pila local aislada solo para pruebas (más lenta de preparar, cero riesgo para tus datos). Sin tu respuesta **no se reinicia nada** | P01 |
+| V2-P-09 | ¿El comprador recibe push, o solo bandeja dentro del portal? | Alcance y privacidad en pantalla bloqueada; en iPhone exige instalar la aplicación | Bandeja interna siempre; push opcional, pedido en contexto, con texto genérico (BR-V05) | P03 |
+| V2-P-10 | `designs/` no está en Git | Son tus archivos | Versionarlos (son la referencia visual de V2); mientras tanto no se tocan | — |
+| V2-P-11 | ¿Se enseñan las cuentas para un abono posterior con el catálogo cerrado? | Hoy «Cómo pagar» se apaga con el catálogo cerrado | Sí, mientras el vendedor esté activo y la rifa activa: la boleta ya es suya y debe poder pagarla | P01 |
+| V2-P-12 | ¿Tope de compras en proceso por comprador? | Regla comercial; hoy no hay ninguno (R-01) | Tope configurable por rifa de boletas reservadas a la vez por comprador y vendedor | P01 |
+
+## 3. Discrepancias entre fuentes
+
+| Tema | Fuente A | Fuente B | Cómo se trata |
+|---|---|---|---|
+| Fases | Encargo: P00–P04 | Notion §12: 00–06 | Manda el encargo (V2-D-11) |
+| Venta sin abono | Prototipo: bloqueada | BR-Y22 y encargo: permitida | Permitida |
+| Textos | Encargo §4: conservar los textos de los HTML | `UX_COPY_GUIDELINES` y Anexo A | V2-P-05; mientras tanto, §35.2.4: prevención de errores, comprensión, claridad |
+| Paleta | Notion §11: paleta provisional (`#15803D`…); verde `#176b45` del prototipo | Tokens de `globals.css`; los HTML ya usan los valores del sistema | Mandan los tokens existentes (encargo §5) |
+| Precio de ejemplo | $100.000 | `raffles.ticket_price`; por omisión $120.000 (D-098) | El de la rifa |
+| Abrir WhatsApp | Prototipo: cambia el estado | Encargo: no es un pago | Se registra una **declaración** con su propia acción; el dinero no cambia |
+| «Mis ventas» y navegación del vendedor | Prototipo | `AppShell` real | V2-P-06 y V2-P-07 |
+| `0090` | El nombre del archivo (`0090_client_portal_access`) sugiere una tabla de accesos | No crea ninguna: solo la lectura `seller_client_portal_status` | Manda el código |
+
+## 4. Registro de riesgos
+
+| Id | Riesgo | Origen | Impacto | Tratamiento |
+|---|---|---|---|---|
+| R-01 | Una cuenta confirmada puede reservar todo un catálogo cada 15 minutos; no hay tope | Existente | Bloqueo del inventario de un vendedor | V2-P-12; registrado como I-224 |
+| R-02 | Con pago declarado y vencimiento perezoso, la boleta vuelve al catálogo y otro la compra | V2 | Dinero real por una boleta perdida | V2-P-01 |
+| R-03 | El comprador no puede recibir avisos (FK a perfil y membresía) | Existente | Sin «compra confirmada» ni «abono registrado» | V2-D-05, P03 |
+| R-04 | `create_payment` no tiene protección de reintento; el formulario solo desactiva el botón | Existente | Abono duplicado ante doble envío | P02 (S7) |
+| R-05 | `team.sale` se emite una vez por boleta | Existente | 100 avisos por operación | P03 |
+| R-06 | El modo `new` no busca parecidos; tras un vínculo rechazado, crea otro cliente | Existente | Clientes duplicados en la cartera | §5.3 de `ARCHITECTURE.md`, P02 |
+| R-07 | `buyer_request_lines.received_amount` es una foto: no cambia al corregir el abono | Existente | «Asignada con $X» desfasado | P02: leer lo abonado en vivo |
+| R-08 | Tras una respuesta perdida, cambiar método, fecha o nota y reconfirmar da «ya se registró con otros datos» | Existente | Error confuso | P02: clave nueva ante cualquier cambio |
+| R-09 | Las acciones en lote solo cubren la página visible (50) | Existente | «Marcar todas» no sería todas | P02 |
+| R-10 | Las pruebas de navegador navegan por «Mis solicitudes» y «Carritos» | V2 | Hay que reescribirlas, no solo ajustarlas | Presupuestado en P01 y P02 |
+| R-11 | Enlaces ya enviados por WhatsApp y avisos ya entregados | V2 | Enlaces rotos | Rutas y parámetros conservados (C2, V2-D-03) |
+| R-12 | El portal no tiene `loading.tsx` ni `error.tsx`; una lectura fallida tumba la pantalla | Existente | Más fuentes en una pantalla = más frágil | C17 |
+| R-13 | El celular no está verificado (BR-Y02) | Existente | Unir por teléfono asignaría compras a quien no es | Nunca se une solo |
+| R-14 | Reiniciar la base local borraría los datos de revisión | Operativo | Pérdida de trabajo del dueño | V2-P-08 |
+| R-15 | Push web en iPhone exige la aplicación instalada | Plataforma | El comprador puede no recibir nada | Bandeja interna como canal base (V2-P-09) |
+| R-16 | El disparador de la reserva dice «Atiéndela en «Carritos»» | Existente | Texto viejo tras renombrar | Migración en P02 |
+| R-17 | La fecha de pago no se valida en la base | Existente | Fechas futuras por la API | P02 |
+| R-18 | `designs/` sin seguimiento en Git | Operativo | Se pierde la referencia visual | V2-P-10 |
+| R-19 | Desactivar a un vendedor cierra sus reservas públicas (`seller_inactive`) sin avisar al comprador | Existente | Compra en proceso que se queda sin explicación | Estado «Requiere atención» o «Cancelada» con motivo, P01 |
+| R-20 | I-219 sigue abierta: textos legales en borrador, reserva sin validar, portal apagado en producción | Existente | V2 no puede publicarse aunque esté terminada | Fuera de V2; se recuerda en P04 |
+| R-21 | Abrir WhatsApp después de una acción de servidor puede bloquearse como ventana emergente en el teléfono | V2 | El botón principal «no hace nada» | P01: enlace real + registro que no bloquea la navegación; probar en teléfono |
+| R-22 | El comentario de cabecera de `payments/allocation.ts` describe un reparto por igual que la función no hace | Existente | Lleva a error al reutilizar | Corregir al tocar el archivo (P02) |

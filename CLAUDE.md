@@ -1235,6 +1235,25 @@ commit local. Nunca se hace push sin autorización.
 
 ---
 
+## 34.5 Purchase & Sales Experience V2
+
+La evolución del recorrido de compra y venta del catálogo se trabaja por fases **P00–P04**, solo en local
+(D-270). Su documentación maestra vive en `docs/purchase-sales-v2/`.
+
+Ante una instrucción como «Continúa con P02 de Purchase & Sales Experience V2»:
+
+1. Lee este archivo y revisa Git, como en §34.1.
+2. Lee `docs/purchase-sales-v2/MASTER_PLAN.md` y, en esa carpeta, `PHASE_STATUS.md` y `HANDOFF.md`.
+3. Comprueba el entorno y **qué datos tiene la base local antes de reiniciarla**.
+4. Identifica la última fase `VERIFIED` y confirma que las decisiones `V2-P-*` que bloquean la fase pedida están
+   resueltas.
+5. Ejecuta solo esa fase y, al cerrarla, actualiza esa carpeta y los documentos globales que cambien.
+
+Esa carpeta guarda el plan, las propuestas y lo pendiente; las reglas aprobadas siguen en `BUSINESS_RULES` y las
+decisiones aceptadas en `DECISIONS`. Nada ahí depende del historial de una conversación.
+
+---
+
 # 35. UX WRITING Y REDACCIÓN DE TEXTOS
 
 La guía permanente de redacción es `docs/UX_COPY_GUIDELINES.md` y se importa aquí, de modo que está

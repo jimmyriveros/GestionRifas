@@ -3,6 +3,13 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
+- **Actualizado:** 2026-11-29 — **P00 de «Purchase & Sales Experience V2»: auditoría y plan, solo documentación**
+  (encargo del dueño; D-270; sin migración, push ni despliegue, y sin fase ni etiqueta del plan original). **El
+  producto no cambió:** su estado es el del 2026-11-23, que sigue abajo. El estado de las fases P00–P04, con los
+  seis puntos de `CLAUDE.md` §34.3 para P00, vive en
+  [`purchase-sales-v2/PHASE_STATUS.md`](purchase-sales-v2/PHASE_STATUS.md). Verificación: `npm run verify` ✅ (125
+  archivos, 2.455 unitarias, compilación); `test:db` y E2E **sin ejecutar**, porque la base local tiene datos de
+  revisión del dueño y no se reinicia sin su decisión (`V2-P-08`).
 - **Actualizado:** 2026-11-23, al final — **D-269, SOLO EN LOCAL: compartir la boleta promocional, la Entrega 3 de
   `BUYER_CHECKOUT_DELIVERIES.md`** (encargo del dueño; migración `0090`; sin push ni despliegue, y sin fase ni
   etiqueta nuevas). Los seis puntos de `CLAUDE.md` §34.3:

@@ -11,6 +11,12 @@ maqueta aprobada. **Las tres entregas están implementadas solo en local (D-267 
 D-269 con la `0090`; §1.a)**. Compartir no se probó en un teléfono ni en WhatsApp de verdad. Nada de esto autoriza
 publicación.
 
+**Purchase & Sales Experience V2, 2026-11-29:** la evolución del recorrido de compra y venta se trabaja por fases
+P00–P04, con su documentación en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) (D-270). **P00 —auditoría
+y plan— está hecha y espera revisión; no cambió el producto.** P01 no empieza sin autorización ni sin las decisiones
+pendientes del dueño (`V2-P-01`, `02`, `03`, `05` y `08`). **La base local tiene datos de revisión del dueño: no se
+reinicia sin su decisión.**
+
 ## 0. Cómo entregar el relevo
 
 Después de trabajo significativo, actualiza el bloque §1.a con una sola fotografía vigente:
@@ -35,6 +41,7 @@ No conviertas este archivo en otro historial: el detalle cronológico vive en `T
 
 | | |
 |---|---|
+| **P00 de Purchase & Sales Experience V2: auditoría y plan (2026-11-29; solo documentación; sin migración, push ni despliegue)** | Encargo del dueño. Se auditó el recorrido de compra y venta contra el código, las migraciones `0085`–`0090`, la especificación de Notion y los dos prototipos HTML de `designs/`; quedaron la matriz de reutilización, la arquitectura objetivo, el mapeo de estados, el plan P01–P04, la matriz de pruebas y las decisiones pendientes. Nada del producto cambió. Detalle en §1.a y en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) |
 | **D-269, SOLO EN LOCAL: compartir la boleta promocional, la Entrega 3 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0090`; sin push ni despliegue)** | Encargo del dueño. Al confirmar una solicitud, el vendedor ve lo guardado y, si asignó algo, prepara la imagen con las boletas que el cliente tiene hoy, un mensaje de ese envío y el enlace a su portal —solo con cuenta de comprador vinculada—, y lo comparte, descarga o copia; lo mismo desde la ficha del cliente. Nada de esto toca la venta ni el cobro. Detalle en §1.a |
 | **D-268, SOLO EN LOCAL: la boleta promocional, la Entrega 2 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0089`; sin push ni despliegue)** | Encargo del dueño. Cada rifa tiene su boleta promocional en versiones: el Dueño elige la plantilla, la duplica, cambia tres textos y tres imágenes, la previsualiza con datos de ejemplo y activa una versión; el vendedor prepara y descarga la imagen real de cada cliente suyo. La real no la genera el personal (D-198). Detalle en §1.a |
 | **D-267, SOLO EN LOCAL: «Cómo pagar», la Entrega 1 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0088`; sin push ni despliegue)** | Encargo del dueño. El detalle de la solicitud del comprador enseña las cuentas activas del vendedor con un botón de copiar por cuenta, mientras la solicitud está Nueva y el catálogo abierto; en los demás estados, confirmar antes de pagar, revisar sus boletas o nada que pagar. La base da las cuentas por la solicitud, sin abrir la tabla y sin la etiqueta privada. Detalle en §1.a |
@@ -229,7 +236,20 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — D-269: compartir la boleta promocional, SOLO EN LOCAL (2026-11-23, migración `0090`)
+## 1.a Último relevo significativo — P00 de Purchase & Sales Experience V2: auditoría y plan (2026-11-29, solo documentación)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo del dueño (prompt maestro «Unified Purchase & Sales Experience V2»): **solo la fase P00**. Auditoría del recorrido de compra y venta —comprador, vendedor, base y motores—, recorrido de los 14 escenarios de los dos prototipos, lectura de la especificación de Notion, y plan de P01 a P04. **Deliberadamente fuera:** cualquier funcionalidad de V2, cualquier migración, cualquier escritura en la base local, producción |
+| Archivos | Nuevos: `docs/purchase-sales-v2/` — `MASTER_PLAN`, `CURRENT_STATE_AUDIT`, `ARCHITECTURE`, `DECISIONS`, `PHASE_STATUS`, `TEST_MATRIX`, `VISUAL_VALIDATION`, `HANDOFF` y `NOTION_SYNC`. Ajustados: `CLAUDE.md` (§34.5), `AGENTS.md` (§3), este archivo, `PHASE_STATUS.md`, `DECISIONS.md` (D-270), `KNOWN_ISSUES.md` (I-224) y `TEST_RESULTS.md`. **Ningún archivo de `src/`, `supabase/` ni `tests/`** |
+| Reutilización | La matriz clasifica 37 capacidades (`purchase-sales-v2/ARCHITECTURE.md` §2). Se reutilizan sin cambios `buyer_submit_cart`, `seller_process_buyer_request`, los apartados públicos, el vínculo comprador–cliente, el motor de pagos y compartir (D-269). Lo nuevo es acotado: declaración de pago, cancelación del comprador, cuentas por compra, marca de atención, avisos del comprador y registro de ayudas |
+| Decisiones | **D-270** (dónde vive V2 y cómo se nombran sus fases). `V2-D-01..12`, mías. **`V2-P-01..12`, pendientes del dueño**; bloquean P01 las `01` (reserva con pago declarado), `02` (compras vencidas), `03` (cancelación del comprador), `05` (glosario) y `08` (cómo probar sin reiniciar la base de revisión) |
+| Verificación | `npm run verify` ✅ — `tsc`, lint 0 errores y las 2 advertencias de siempre, **125 archivos y 2.455 unitarias**, `next build`. **`test:db` y E2E no se ejecutaron**: exigen `db:reset` y la base local tiene datos de revisión del dueño; el encargo prohíbe reiniciar una base con información (`V2-P-08`). Base local consultada en solo lectura: 90 migraciones, 4 rifas, 125 boletas, 6 cuentas de comprador, 7 solicitudes |
+| Advertencias | **No reiniciar la base local** hasta `V2-P-08`. `designs/` —los prototipos— **no está en Git** (`V2-P-10`). El `.next` que deja `verify` lleva la dirección de producción: no servirlo. «Compra», «Ventas pendientes», «Pendiente de pago» y «Cancelada» chocan con el Anexo A de la guía de textos: no se escriben en pantalla hasta `V2-P-05`. La venta sin abono sigue permitida (BR-Y22), aunque el prototipo la bloquee |
+| Pendiente | Revisión de P00 por el dueño y sus respuestas. Riesgo encontrado y registrado: **I-224**, sin tope de reservas por comprador. Sin medir: tiempos de respuesta de referencia (se toman al abrir P01). **Notion, sin sincronizar:** las páginas se leyeron por enlace, sin sesión, y no se pudo escribir; el texto está en `purchase-sales-v2/NOTION_SYNC.md` |
+| Git | `feature/portal-comprador`, base `4c04e80`. Commit local solo de documentación; sin push. Sin tocar: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` |
+
+## 1.a.0 Relevo anterior — D-269: compartir la boleta promocional, SOLO EN LOCAL (2026-11-23, migración `0090`)
 
 | Campo | Entrega |
 |---|---|
@@ -3223,6 +3243,11 @@ combinaciones de números que la de «Rifas Demo».
 El núcleo es obligatorio para ambos agentes, pero los documentos acumulativos se consultan por sus
 secciones actuales y por los identificadores relacionados; no hace falta releer cada snapshot
 histórico en una tarea sin relación.
+
+**Purchase & Sales Experience V2 (D-270):** quien trabaje una fase P00–P04 lee además
+[`purchase-sales-v2/MASTER_PLAN.md`](purchase-sales-v2/MASTER_PLAN.md) y, en esa carpeta, `PHASE_STATUS.md` y
+`HANDOFF.md`. Esa carpeta tiene el plan, las propuestas y lo pendiente; las reglas y decisiones aceptadas siguen
+en sus documentos de siempre.
 
 ### 5.1 Núcleo común
 

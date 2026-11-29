@@ -17705,3 +17705,36 @@ el resto de la ficha sigue. **Mía.**
   en las E2E. Los pasos para hacerlo están en `TESTING.md` §4.23.
 
 ---
+
+## D-270 — «Purchase & Sales Experience V2» se trabaja por fases P00–P04, con su documentación en `docs/purchase-sales-v2/`
+
+**Fecha:** 2026-11-29 · **Estado:** aceptada — **el dueño encargó** las fases, su orden, sus estados y la carpeta
+(«por ejemplo `docs/purchase-sales-v2/`, únicamente si encaja y no duplica»); la forma concreta es mía y se puede
+cambiar · **Solo documentación**: sin código, migración, push ni despliegue
+
+**Contexto.** El dueño encargó evolucionar el recorrido de compra y venta del catálogo (D-263 a D-269) con un prompt
+maestro de cinco fases y pidió que cualquier sesión nueva pueda continuarlo sin el historial de la conversación.
+`HANDOFF` y `PHASE_STATUS` ya pasan de 4.000 y 8.000 líneas.
+
+**Decisión.**
+
+- Las fases se llaman **P00–P04** y **no** son fases del plan original de nueve: no llevan etiqueta `fase-N`
+  (`CLAUDE.md` §34.2). Sus estados son `NOT_STARTED`, `IN_PROGRESS`, `BLOCKED`, `READY_FOR_REVIEW` y `VERIFIED`.
+- Su documentación vive en `docs/purchase-sales-v2/`: `MASTER_PLAN`, `CURRENT_STATE_AUDIT`, `ARCHITECTURE`,
+  `DECISIONS`, `PHASE_STATUS`, `TEST_MATRIX`, `VISUAL_VALIDATION` y `HANDOFF`; y `NOTION_SYNC`, con lo que falta
+  llevar a Notion mientras no haya acceso de escritura.
+- **Una sola fuente por tema.** Esa carpeta guarda el plan, las **propuestas** (`V2-D-*`, del agente) y lo
+  **pendiente** (`V2-P-*`, del dueño). Una regla aprobada se escribe en `BUSINESS_RULES` (`BR-Y46`+) y una decisión
+  aceptada aquí (`D-271`+) **cuando se implementa**; la carpeta enlaza, no repite.
+- `CLAUDE.md` §34.5 y `AGENTS.md` §3 apuntan a la carpeta; `HANDOFF` §1.a resume la última sesión.
+- La numeración de fases es la del encargo; la de la especificación de Notion (00–06) queda mapeada en
+  `MASTER_PLAN` §2.
+
+**Alternativas descartadas.** Escribirlo todo en `HANDOFF` y `PHASE_STATUS`: los haría ilegibles y mezclaría
+propuestas con estado del producto. Un documento único como `BUYER_CHECKOUT_DELIVERIES.md`: el encargo pide ocho
+temas con su propio ritmo de cambio.
+
+**Consecuencia.** Una propuesta de esa carpeta **no es una regla**: nadie la implementa como aprobada hasta que el
+dueño la resuelva. P00 quedó hecha el 2026-11-29 sin cambiar el producto.
+
+---

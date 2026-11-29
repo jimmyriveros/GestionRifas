@@ -20015,3 +20015,27 @@ pantalla; no se investigó.
 verdad**: el menú del sistema se sustituyó por un doble de `navigator.share` y el chat por la dirección `wa.me`
 comprobada; los pasos para hacerlo están en `TESTING.md` §4.23; un lector de pantalla real (se comprobaron nombres
 accesibles, foco y el orden del teclado).
+
+---
+
+## P00 de Purchase & Sales Experience V2 — auditoría y plan, solo documentación (2026-11-29)
+
+Encargo del dueño (D-270). **Sin cambios de producto, sin migración, sin tocar la base local y sin leer producción.**
+Rama `feature/portal-comprador`, base `4c04e80`, con los cambios sin commit del dueño (`next.config.ts` y archivos sin
+seguimiento). Antes de ejecutar nada: Docker arriba, ningún `next dev` escuchando, y la base local consultada **en
+solo lectura** —90 migraciones aplicadas; 2 organizaciones, 4 rifas (dos «Revisión Comprador … (ficticia)»), 125
+boletas, 8 clientes, 7 pagos, 6 cuentas de comprador, 7 solicitudes y 6 compras—: son los datos de revisión del dueño.
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npm run verify` | ✅ `tsc` sin errores; lint **0 errores** y las 2 advertencias de siempre («Compilation Skipped: Use of incompatible library»); **125 archivos, 2.455 unitarias**; `next build` compilado | — |
+| `npm run test:db` | ⏸ **No ejecutada** | Exige `db:reset` + `seed:local`, y el encargo prohíbe reiniciar una base con información. Queda a decisión del dueño cómo ejecutarla (`purchase-sales-v2/DECISIONS.md`, `V2-P-08`): respaldo y restauración verificados, como en D-265 a D-269, o una pila local aparte |
+| E2E | ⏸ **No ejecutada** | La misma razón |
+| Los dos prototipos de `designs/` en el navegador integrado | Los 14 escenarios ejercitados en el móvil (390 px) —flujo completo, reparto, validación de sobrepago, fallo y reintento, abono posterior, ayudas—; el de tablet y PC, a 1360 px, en los escenarios 02, 05 y 14 | — |
+
+**Referencia para P01.** El último resultado registrado de `test:db` y de la E2E completa sobre este mismo commit es
+el de «D-269», arriba. No se repitió y **no se presenta como ejecutado hoy**.
+
+**Lo que no se comprobó:** la aplicación en el navegador —la auditoría salió del código—; los tiempos de respuesta
+de referencia (se toman al abrir P01, con una base sembrada); los anchos 320, 375, 768, 1024 y 1600 de los
+prototipos uno por uno; ningún dispositivo físico; producción.

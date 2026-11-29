@@ -1,0 +1,233 @@
+# V2 — Arquitectura objetivo (P00)
+
+**Propuesta de P00, del 2026-11-29.** Nada de esto está implementado. Lo marcado con `V2-P-xx` depende de una
+decisión del dueño ([`DECISIONS.md`](DECISIONS.md) §2); lo demás son decisiones técnicas mías, reversibles
+(`V2-D-xx`, §1 del mismo documento). El inventario que la sustenta está en
+[`CURRENT_STATE_AUDIT.md`](CURRENT_STATE_AUDIT.md).
+
+## 1. Principios
+
+| Principio | Consecuencia |
+|---|---|
+| Se conservan las entidades | Carrito, solicitud, línea, operación, compra y vínculo siguen como están, con sus identificadores, historiales y funciones. V2 cambia **cómo se presentan** y añade lo que falta |
+| Tres estados que no se mezclan | **Inventario** (la boleta), **compra** (el recorrido) y **dinero** (lo verificado por el vendedor) se calculan por separado y se muestran por separado (§4) |
+| La base decide | Estado visible, disponibilidad, montos y permisos salen de funciones `SECURITY DEFINER`; TypeScript solo refleja reglas que ya están en SQL, con una prueba que compara las dos |
+| Sin tablas abiertas | Se mantiene el patrón de D-264: RLS forzada sin políticas y acceso solo por funciones |
+| Aditivo y compatible | Migraciones `0091`+ que solo añaden; el código vigente sigue funcionando con la base nueva |
+| Sin capas nuevas | Ni `services/` ni `repositories/`: `features/<dominio>/{queries,actions,rules,copy,components}` como hoy |
+
+## 2. Matriz de reutilización
+
+`REUSE` sin cambios significativos · `EXTEND` se amplía · `REFACTOR` se reorganiza · `NEW` no existe · `DEFER` se
+aplaza.
+
+### 2.1 Comprador
+
+| # | Capacidad | Pieza existente | Clase | Qué se hace | Fase |
+|---|---|---|---|---|---|
+| C1 | Catálogo y selección | `features/catalog`, `CatalogCart*`, `local-cart.ts`, `buyer_cart_*` | REUSE | Nada. Agregar sigue sin reservar | — |
+| C2 | Carrito técnico | `buyer_carts`, `/comprador/carritos/*` | REUSE | Sale del menú; las rutas siguen abriendo (deep links §3.2 de la auditoría) | P01 |
+| C3 | Inicio formal de la compra | `buyer_submit_cart` (todo o nada, `request_key`) | REUSE | «Continuar al pago» la invoca; no se añade otra confirmación | P01 |
+| C4 | Pantalla de envío | `CartSubmitPanel`, `CartSteps` | REFACTOR | Pasa a ser el paso «Revisar y continuar al pago»; conserva la clave `rifas:solicitud:{cartId}` | P01 |
+| C5 | Navegación | `BuyerHeader` (`ITEMS`) | REFACTOR | Comprar · Mis boletas · Mi cuenta (y Ayuda en P03). Cabecera superior en ancho, barra inferior en teléfono | P01 |
+| C6 | «Mis boletas» unificada | `/comprador/boletas`, `buyer_tickets`, `buyer_requests_list` | EXTEND | Lecturas nuevas: resumen (confirmadas, saldo) y compras en proceso con su etapa; agrupación por vendedor y compra | P01 |
+| C7 | Smart Ticket Card | `BuyerTicketCard`, `PaymentProgressBar`, `PaymentStatusBadge`, `TicketNumbers` | EXTEND | Variantes por estado de pago (§5.1); una sola tarjeta para comprador y para el resumen del vendedor | P01 |
+| C8 | Purchase Status | `buyer_request_state`, `BUYER_REQUEST_STATE_LABELS`, `requestPaymentView` | EXTEND + NEW | Función SQL `buyer_request_stage` + espejo en `buyers/rules.ts`; etiquetas en `constants.ts`; componentes de etapa (§4) | P01 |
+| C9 | Indicador de etapas | `CartSteps` | REFACTOR | Componente de pasos genérico (los suyos y Pago → Confirmación → Mis boletas) | P01 |
+| C10 | «Realiza tu pago» | `RequestPaymentPanel`, `PaymentAccountCard`, `useClipboard`, `buyer_request_payment_accounts` | EXTEND | La misma pieza con la compra como contexto; cuentas también con la compra atendida en parte (cierra I-220 punto 8) | P01 |
+| C11 | Mensaje de WhatsApp | `RequestWhatsappButton`, `BUYER_COPY.requests.whatsappMessage`, `lib/whatsapp.ts` | EXTEND | Añade vendedor, valor y la instrucción de adjuntar; dos intenciones: **comprobante** y **pregunta** | P01 |
+| C12 | Declaración de pago | — | **NEW** | Tabla `buyer_payment_reports` + `buyer_declare_payment` (idempotente) + aviso al vendedor (§6) | P01 |
+| C13 | Reserva | `ticket_holds` (`public`), `raffle_public_reservation_settings`, `ReservationCountdown`, `use-now` | REUSE / EXTEND | Sin cambios al agregar ni al enviar. Con pago declarado: plazo de revisión (**V2-P-01**) | P01 |
+| C14 | Cancelar la compra | — | **NEW** | `buyer_cancel_request`: devuelve las líneas pendientes si no hay pago declarado (**V2-P-03**) | P01 |
+| C15 | Detalle de boleta | `/comprador/boletas/[purchaseId]`, `buyer_ticket_*` | EXTEND | «Realizar un abono»: cuentas por compra (`buyer_purchase_payment_accounts`, NEW) y declaración de abono | P01 |
+| C16 | Compras anteriores | `BuyerLinkProposals`, `buyer_respond_link` | REUSE | Sigue arriba de «Mis boletas» | — |
+| C17 | Carga, error y vacío | `Notice`, `EmptyState`, `RetryButton`, `Skeleton` | EXTEND + NEW | `loading.tsx` y `error.tsx` propios del portal, dentro del tema Catalog; lecturas secundarias que fallan sin tumbar la pantalla (patrón de `loadPaymentAccounts`) | P01 |
+| C18 | Refresco al volver | `CatalogRefreshOnFocus` | EXTEND | Se generaliza (nombre neutro) y se monta en «Mis boletas» y en la compra en proceso; también al recuperar conexión | P01 / P03 |
+| C19 | «Comprar» | `CatalogHeader`, `buyer_filter_options`, `buyer_cart_list` | EXTEND | No hay catálogo general: lleva al último catálogo usado o a la lista de catálogos publicados de sus vendedores (V2-D-07) | P01 |
+
+### 2.2 Vendedor
+
+| # | Capacidad | Pieza existente | Clase | Qué se hace | Fase |
+|---|---|---|---|---|---|
+| S1 | Ventas pendientes | `/seller/carritos`, `seller_buyer_requests`, `SELLER_REQUEST_COPY` | REFACTOR + EXTEND | La lista se ordena por prioridad de etapa y pierde los filtros; la RPC devuelve la etapa. La ruta se conserva (V2-D-03) | P02 |
+| S2 | Entrada y contador | `NavItem`, `countOpenSellerRequests` | EXTEND | `NavItem` admite insignia; ubicación en el teléfono: **V2-P-06** | P02 |
+| S3 | Customer Resolution | Modos `linked` · `new` · `existing` de `seller_process_buyer_request`, `seller_buyer_request_clients`, `suggested_client_*` | REUSE (base) / REFACTOR (pantalla) | Sin elegir cuando es inequívoco; vía segura para lo ambiguo (§5.3) | P02 |
+| S4 | Smart Payment Editor | `MoneyInput`, `previewPaymentStatus`, `buyer_payment_problem` + `buyers/rules.ts`, `RequestLinesProcessor` | EXTEND + NEW | Componente nuevo sobre piezas existentes; reparto por igual nuevo junto a `distributeAmount` (§5.2) | P02 |
+| S5 | Confirmación transaccional | `seller_process_buyer_request`, `buyer_request_operations`, `processBuyerRequest` | REUSE | Sin cambios de contrato. Se amplía: cierra la declaración abierta y deja el evento de confirmación (§6) | P02 |
+| S6 | Excepciones | Acciones `return` y «dejar pendiente» | REUSE + NEW | Menú «···»: devolver, dejar pendiente y **«No encuentro el pago»** (`seller_flag_buyer_request`, NEW; **V2-P-04**) | P02 |
+| S7 | Abonos posteriores | `create_payment`, `PaymentForm`, `distributeAmount` | REUSE + EXTEND | Mismo motor; se le añade protección de reintento (R-04) y el aviso al comprador | P02 |
+| S8 | Compartir boletas | D-269: `RequestShareCoordinator`, `PromoShareView`, `/api/promo-poster/client` | REUSE | Tal cual, opcional | — |
+| S9 | Sincronización | `revalidatePath` + `router.refresh()` | REUSE + EXTEND | Refresco al volver en Ventas pendientes; revalidar también clientes y pagos tras confirmar | P02 |
+| S10 | Venta manual, clientes, pagos, inventario, cierres, comisiones | Todo lo existente | REUSE | No se toca; entra en la regresión de P04 | — |
+
+### 2.3 Motores transversales
+
+| # | Capacidad | Pieza existente | Clase | Qué se hace | Fase |
+|---|---|---|---|---|---|
+| M1 | Avisos al vendedor | `notifications`, `notifications/text.ts`, `notificationHref` | EXTEND | `kind` nuevos: pago declarado y abono declarado; enlaces profundos | P01 (pago) / P03 |
+| M2 | Avisos al comprador | — (la tabla exige perfil y membresía) | **NEW** dentro del dominio | Tabla `buyer_notifications` con la misma forma y el mismo módulo de textos; campana en `BuyerHeader` (V2-D-05) | P03 |
+| M3 | Push | `push_subscriptions`, `push_outbox`, despachador con reintentos | EXTEND | Suscripción de comprador y cola común; textos sin datos sensibles (BR-V05). Alcance: **V2-P-09** | P03 |
+| M4 | Help Engine | `features/tour` (definiciones, overlay accesible, memoria), `Sheet`, `Notice` | EXTEND | Registro central con los campos del encargo; `ui/popover` nuevo (Radix ya está); memoria con versión (§5.4) | P03 (base mínima en P01) |
+| M5 | Actualización dinámica | `CatalogRefreshOnFocus`, `OfflineRetry`, `use-now` | EXTEND | Refresco por visibilidad, foco, reconexión y vencimiento conocido | P03 |
+| M6 | Tiempo real | Ninguna | **DEFER** | No se introduce en P01–P02. Se evalúa en P03 una **señal sin datos** por canal privado; solo si el refresco al volver no basta (V2-D-06) | P03 |
+| M7 | Interruptores | `RIFAS_BUYER_PORTAL` + `app_feature_flags.buyer_portal` | REUSE | V2 vive bajo el mismo doble interruptor; sin bandera nueva (V2-D-08) | — |
+| M8 | Auditoría | `audit_logs`, `buyer_account_events` | REUSE | Cada operación nueva deja su rastro | P01–P02 |
+
+## 3. Organización física
+
+No se crean módulos con los nombres conceptuales del encargo cuando ya hay un sitio natural.
+
+| Concepto | Dónde vive | Por qué |
+|---|---|---|
+| Purchase Status | Regla: SQL `buyer_request_stage` + espejo en `src/features/buyers/rules.ts`. Etiquetas y tonos: `src/lib/constants.ts`. Componentes: `src/features/buyers/components/` (`PurchaseStatus*`), consumidos también por `buyer-requests` | Es donde ya viven las reglas en espejo y las etiquetas de estado (§27, §35.2.5 de `CLAUDE.md`) |
+| Smart Ticket Card | `src/features/buyers/components/BuyerTicketCard.tsx` (ampliada) | Ya es la tarjeta de boleta del comprador |
+| Smart Payment Editor | `src/features/payments/editor/` (reglas puras + `SmartPaymentEditor.tsx`); lo monta `RequestLinesProcessor` | El dinero es de `payments`; así lo puede adoptar después `PaymentForm` |
+| Customer Resolution | `src/features/buyer-requests/` (`client-resolution.ts` puro + tarjeta) | La autoridad es la RPC; aquí solo se decide qué enseñar |
+| Notification Engine | `src/features/notifications/`, `src/features/push/` | Ya son el motor |
+| Help Engine | `src/features/help/` (registro y componentes); `features/tour` sigue y se registra como un tipo de ayuda | Evita reescribir los recorridos |
+| Textos | `buyers/copy.ts`, `buyer-requests/copy.ts`, y los nuevos en su módulo | Anexo B de la guía de textos |
+
+## 4. Mapeo de estados: actual → V2
+
+### 4.1 Tres capas
+
+| Capa | Pregunta | Fuente | Valores |
+|---|---|---|---|
+| Inventario | ¿Dónde está la boleta? | `tickets.inventory_status` + apartado vigente | Disponible · Reservada · Asignada (· Anulada) |
+| Compra | ¿En qué va el recorrido? | **`buyer_request_stage`** (derivada) | Tabla 4.2 |
+| Dinero | ¿Cuánto se ha verificado? | `tickets.payment_status` (columna generada) | Sin pagar · Abonada · Pagada |
+
+Una compra **nunca** se muestra «pagada» por una declaración: el dinero solo cambia cuando el vendedor guarda.
+
+### 4.2 Etapa de la compra (derivación propuesta)
+
+Hechos nuevos que la sustentan: **declaración abierta** (`buyer_payment_reports`), **marca de atención** del
+vendedor y **motivo de cierre**. Sea `pendientes = líneas − asignadas − devueltas`.
+
+| Orden | Condición | Etapa interna | Comprador ve | Vendedor ve | Hoy sería |
+|---|---|---|---|---|---|
+| 1 | `pendientes = 0` y `asignadas > 0` | `confirmed` | **Compra confirmada** (sale de «Compras en proceso»; sus boletas están en «Boletas confirmadas») | Sale de la lista | Atendida |
+| 2 | `pendientes = 0` y `asignadas = 0` | `cancelled` | **Cancelada**, con quién y por qué | Sale de la lista | Atendida (todas devueltas) |
+| 3 | Hay pendientes y marca de atención abierta | `attention` | **Requiere atención** + explicación + contacto | **Revisar pago** | No existe |
+| 4 | Hay pendientes y declaración abierta | `reported` | **Por confirmar** | **Pago reportado** (primero en la lista) | No existe |
+| 5 | Hay pendientes y reserva vigente | `awaiting_payment` | **Pendiente de pago** | **Esperando al cliente** | Nueva / Atendida en parte |
+| 6 | Hay pendientes y reserva vencida, sin declaración | `expired` | **Vencida** | Según **V2-P-02** | Reserva vencida |
+
+- **Atención en parte** (hay asignadas y pendientes): las asignadas ya son boletas confirmadas; la compra sigue en
+  proceso por lo que queda, con la etapa de las filas 3 a 6. Dentro de la compra, cada boleta dice la suya:
+  Reservada, Asignada o No asignada.
+- **Reserva vencida con pago declarado** (fila 4 antes que la 6): no se presenta como vencida; qué pasa con el
+  inventario es **V2-P-01**.
+- Los cuatro valores de `buyer_request_state` **no se tocan**: «Carritos», sus filtros y sus pruebas siguen
+  funcionando mientras se construye P02.
+
+### 4.3 Etapas para el indicador
+
+| Etapa interna | Pago | Confirmación | Mis boletas |
+|---|---|---|---|
+| `awaiting_payment` | actual | — | — |
+| `reported`, `attention` | hecho | actual | — |
+| `confirmed` | hecho | hecho | actual |
+| `cancelled`, `expired` | Sin indicador | | |
+
+## 5. Componentes
+
+### 5.1 Smart Ticket Card
+
+| Estado de pago | Muestra | No muestra |
+|---|---|---|
+| Pagada | Números (con el nombre y las cifras de su rifa, ceros incluidos), rifa, valor, insignia | Abonado igual al total, saldo cero, barra al 100 % |
+| Abonada | Valor, abonado, falta, barra, «Realizar un abono» | — |
+| Sin pagar | Valor y saldo; «Realizar un abono» | Barra vacía |
+| Ya no es tuya | Números, rifa y motivo (BR-Y27) | Dinero |
+
+### 5.2 Smart Payment Editor
+
+| Elemento | Regla |
+|---|---|
+| Entrada | Líneas `{id, números, precio de venta, tope}`; salida `{id, monto}` y totales. Enteros en COP |
+| Marcar todas como pagadas | Cada monto = su precio de venta |
+| Monto global → Distribuir | **Reparto por igual con topes** (V2-D-02): se reparte `⌊resto / filas sin tope alcanzado⌋` a cada fila sin pasar de su precio; lo que una fila no puede recibir se reparte entre las demás; el residuo se asigna de a $1 **en el orden de las boletas**. Mismo resultado para la misma entrada. Con precios iguales coincide con el prototipo salvo el lado del residuo |
+| Monto por boleta | Editable siempre; estado, falta y totales en vivo |
+| Estado | Derivado: 0 = Sin pagar; entre 0 y el precio = Abonada; igual = Pagada. Sin selector |
+| Validación | Rechaza negativos, decimales, no numéricos y sobrepago, **sin truncar**; mismas frases que `buyer_payment_problem` |
+| Venta sin abono | **Permitida** (BR-Y22): con todo en 0 se puede confirmar; el resumen dice «Sin abono» |
+| Método, fecha y nota | Solo si lo recibido es mayor que cero; por omisión transferencia y hoy; plegados (V2-D-04) |
+| Rebaja | El precio de venta por boleta sigue editable, dentro de «más opciones» |
+| Más de una página | El editor trabaja sobre **todas** las líneas pendientes de la operación (hasta 100), no solo las visibles (R-09) |
+| Confirmar | Un botón; resumen previo; `operation_id` nuevo ante **cualquier** cambio (corrige R-08) |
+
+`distributeAmount` (llenado secuencial, D-052) **no cambia**: sigue siendo el reparto del formulario de abonos.
+
+### 5.3 Customer Resolution
+
+| Situación | Qué decide el sistema | Qué ve el vendedor |
+|---|---|---|
+| La solicitud ya tiene cliente | Ese | «Ya forma parte de tus clientes» |
+| Un vínculo `active` con esa cuenta | Ese (`linked`) | Lo mismo |
+| Varios vínculos `active` | Ninguno solo | Elegir entre ellos (excepción) |
+| Sin vínculo y sin parecidos | `new` | «Se agregará a tus clientes al confirmar la venta» |
+| Sin vínculo y con un cliente de la cartera cuyo teléfono normalizado coincide | **No se une solo**: el celular no está verificado (BR-Y02) | «Se agregará…» + «¿Ya lo tienes como cliente?» → `existing`, que crea un vínculo **propuesto** que el comprador acepta (BR-Y17) |
+| Vínculo `rejected` | `new` no debe duplicar en silencio | Aviso y elección explícita (R-06) |
+
+Nunca se fusionan clientes; nunca se cruza una cartera con otra; el personal sigue sin ver nada (BR-Q01, D-198).
+
+### 5.4 Help Engine (definición de una ayuda)
+
+`id` estable · rol · pantalla · componente · condición · tipo (integrada, bajo demanda, tip, guía, centro) ·
+prioridad · frecuencia · idioma · versión · acción relacionada · persistencia. Un registro en código, sin
+administración de contenidos. Memoria en el navegador por persona **y versión** (V2-D-09). Una sola ayuda a la vez;
+hoja inferior en teléfono (`Sheet`), popover en ancho; nunca depende de pasar el cursor; lo crítico va escrito en la
+pantalla.
+
+## 6. Contratos de eventos
+
+Todos se escriben **en la misma transacción** que el hecho (fila propia o fila de aviso) y se entregan después; un
+fallo de entrega no revierte nada.
+
+| Evento | Lo produce | Persistencia | Deduplicación | Lo consume | Fase |
+|---|---|---|---|---|---|
+| Compra iniciada | `buyer_submit_cart` (existe) | `notifications` `buyer_request.submitted` + `push_outbox` | `(destinatario, solicitud)` ✔ | Campana y push del vendedor | Existe |
+| Pago declarado | `buyer_declare_payment` | `buyer_payment_reports` + aviso `buyer_request.payment_reported` | Una declaración abierta por compra; aviso por `(destinatario, declaración)` | Vendedor: campana, push, prioridad en la lista | P01 |
+| Abono declarado | `buyer_declare_payment` (contexto: compra confirmada) | Igual, con la boleta | Una abierta por boleta | Vendedor | P01 |
+| Compra confirmada | `seller_process_buyer_request` | Operación (existe) + aviso al comprador | `(comprador, operación)` | Comprador: «Mis boletas», campana, push | P02 (hecho) / P03 (aviso) |
+| Abono registrado | `create_payment` | Pago (existe) + aviso al comprador | `(comprador, pago)` | Comprador | P02 / P03 |
+| Requiere atención | `seller_flag_buyer_request` | Marca + aviso al comprador | `(comprador, marca)` | Comprador | P02 / P03 |
+| Cancelada | `buyer_cancel_request` o devolver todo | Motivo de cierre + aviso a la otra parte | `(destinatario, solicitud)` | Los dos | P01 / P03 |
+| Vencida | No hay tarea programada | Derivado en la lectura; aviso solo si se adopta un cierre activo | — | Comprador | **V2-P-02** |
+
+Mientras P03 no exista, el comprador ve cada cambio **por lectura** (la etapa se deriva): ningún evento crítico
+depende de un aviso para ser cierto.
+
+## 7. Estrategia de migración, compatibilidad y rollback
+
+| Tema | Regla |
+|---|---|
+| Numeración | `0091` (P01), `0092` (P02), `0093` (P03); comprobar el número libre al empezar. **No se editan `0085`–`0090`** |
+| Forma | Solo objetos nuevos y `create or replace` de funciones. Cambiar el tipo de retorno de una lectura = función nueva con otro nombre, no `drop`. Lo que toca tablas vivas (`tickets`, `notifications`), al final, en un bloque `do` (convención de `0085`) |
+| Datos existentes | Las solicitudes y compras de hoy no se migran: sin declaración ni marca, su etapa sale de lo que ya tienen |
+| Compatibilidad | Código viejo + base nueva funciona (lo nuevo se ignora). Por eso el orden de una publicación futura sería base primero, código después |
+| Rollback local | Cada migración trae su reverso probado en `supabase/rollback/` (solo `drop` de lo que añadió). Las tablas nuevas no guardan nada irrecuperable mientras V2 sea local |
+| Rollback futuro en producción | Volver al despliegue anterior de la aplicación; los objetos añadidos se quedan sin uso. No hay paso destructivo |
+| Tipos y guardas | Regenerar tipos; actualizar las matrices de privilegios y las guardas de funciones y acciones (`server-actions-guard`, pruebas de `grant`) |
+| Datos locales | **V2-P-08** antes de cualquier `db:reset` |
+| Producción | Fuera de V2 hasta resolver I-219 y con el procedimiento de `RUNBOOK` |
+
+### 7.1 Objetos previstos (orientativo; se confirma en cada fase)
+
+| Migración | Objetos |
+|---|---|
+| `0091` | `buyer_payment_reports`; `buyer_declare_payment`; `buyer_request_stage`; `buyer_home_summary`; `buyer_open_purchases`; `buyer_purchase_payment_accounts`; ampliación de `buyer_request_payment_accounts`; `kind` `buyer_request.payment_reported`; si se aprueban: `buyer_cancel_request` (V2-P-03), plazo de revisión (V2-P-01) y tope de reservas (V2-P-12) |
+| `0092` | `seller_pending_sales` (lista con etapa y prioridad); `seller_flag_buyer_request` (V2-P-04); reintento seguro de `create_payment`; texto del disparador que hoy dice «Carritos» |
+| `0093` | `buyer_notifications` y sus lecturas; suscripción push del comprador; avisos de compra confirmada, abono registrado, atención y cierre |
+
+## 8. Seguridad y privacidad (sin cambios de modelo)
+
+| Regla | Cómo se mantiene |
+|---|---|
+| Comprador ↔ comprador | Toda función nueva empieza por `require_buyer()` y filtra por su cuenta; lo ajeno responde como inexistente |
+| Vendedor ↔ vendedor | `seller_id = auth.uid()` + rol; nunca se confía en un `sellerId` del navegador |
+| Personal | Sigue sin ninguna función de compras, declaraciones ni avisos del comprador (BR-Q01, D-198) |
+| Datos en avisos | El push no lleva nombres, números ni importes (BR-V05); el aviso del comprador vive fuera de toda organización |
+| Declaración | No lleva monto ni comprobante; no cambia saldos; no confirma envío ni recepción (BR-W08, BR-Y23) |
+| Tiempo real (si llega) | Señal sin datos, canal privado por destinatario, autorización en la base |
