@@ -40,6 +40,9 @@ import type { AppRole } from '@/lib/constants'
  *     duplicar, editar y activar sus versiones (D-268, BR-Y33). SOLO el Dueño
  *     por defecto, como la anterior: el encargo la pide para el y delimita los
  *     permisos antes de abrirla a otros roles.
+ *   * `members.suspend`         — la suspensión inmediata de una persona por
+ *     seguridad (D-274, BR-Y61). SOLO el Dueño por defecto: el dueño la pidió
+ *     para sí, respetando la jerarquía de permisos.
  */
 export const APP_CAPABILITIES = [
   'raffles.prizes.manage',
@@ -47,6 +50,7 @@ export const APP_CAPABILITIES = [
   'settlements.manage',
   'raffles.holds.manage',
   'raffles.promo.manage',
+  'members.suspend',
 ] as const
 
 export type AppCapability = (typeof APP_CAPABILITIES)[number]

@@ -47,6 +47,26 @@ P01 sigue en `READY_FOR_REVIEW`: **no** está `VERIFIED` ni se autoriza P02.
 | Implementación de V2-P-14 | **Sin autorizar todavía.** Pidió auditar el encaje con la desactivación actual y las invariantes, y proponer la implementación mínima y reutilizable: [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md), **pendiente de su revisión**, con seis preguntas abiertas (§8) |
 | Las demás pendientes | Pidió verlas explicadas: [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md). Siguen pendientes |
 
+## 0.d Resuelto por el dueño el 2026-11-29 («Cierre de P01 y autorización de P02»)
+
+**P01 aprobada funcionalmente tras su prueba manual** en la base local habitual. P02 queda autorizada una vez
+verificadas la mejora de P01 y la desactivación segura; P03 no.
+
+| Era | Lo que el dueño aprobó | Dónde se hace |
+|---|---|---|
+| Mejora de P01 | Tras avisar del pago se llega al detalle de la compra; «¿Qué sucede ahora?»; «Pago reportado»; tres acciones (BR-Y67) | Hecha, D-274 |
+| V2-P-04 | El vendedor puede indicar que **no encuentra el pago**: la compra pasa a Requiere atención, conserva las boletas y le dice al comprador que revise o reenvíe el comprobante. Sin registrar pagos ni liberar nada solo. La transición se reutiliza para otras incidencias | P02 |
+| V2-P-06 | **Ventas pendientes** entra en la barra inferior del teléfono en lugar de Pagos, que queda en el menú general. Contador de compras que **requieren acción**, sin contar cerradas. Se respeta `AppShell` | P02 |
+| V2-P-07 | **No** se crea «Mis ventas». Tras confirmar, accesos al cliente y a sus boletas | P02 |
+| V2-P-09 | Avisos del comprador con la infraestructura existente: bandeja interna siempre; push opcional y sin datos privados | P03 |
+| V2-P-10 | Los HTML se quedan donde están; sus rutas quedan registradas como referencia visual. `designs/` no entra en Git sin autorización | — |
+| V2-P-11 | El comprador consulta las cuentas del vendedor para **abonar boletas ya adquiridas aunque el catálogo no esté publicado**. Se valida el estado del vendedor y de la rifa; que la rifa no venda no impide un abono legítimo; con una restricción real, explicación y contacto | P02 |
+| V2-P-12 | Los límites se conservan, **centralizados** en la política existente, con su justificación, y se revisan antes de producción. Nunca liberan reservas de pagos declarados | P02 (centralizar); P04 (revisar) |
+| V2-P-13 | Segundo recordatorio y escalamiento por **recuentos**, visibles al vendedor a cargo o al dueño solo si sus permisos lo permiten, sin nombres, comprobantes, saldos ni abonos. Sin sistema de avisos paralelo | P02 (resolución); P03 (motor) |
+| V2-P-14 | Implementar la desactivación segura antes de P02, con las once precisiones de BR-Y59 a BR-Y66 | Hecha, D-274, `0092` |
+
+**Queda pendiente del dueño:** `V2-P-15` (§2).
+
 ## 1. Decisiones técnicas mías (`V2-D`)
 
 | Id | Decisión | Por qué | Alternativa descartada |
@@ -86,17 +106,18 @@ P01 sigue en `READY_FOR_REVIEW`: **no** está `VERIFIED` ni se autoriza P02.
 | ~~V2-P-01~~ | **Resuelta por el dueño el 2026-11-29**: §0.b | — | — | — |
 | ~~V2-P-02~~ | **Resuelta por el dueño el 2026-11-29**: §0.b | — | — | — |
 | ~~V2-P-03~~ | **Resuelta por el dueño el 2026-11-29**: §0.b | — | — | — |
-| V2-P-04 | «No encuentro el pago»: ¿mantiene la reserva?, ¿cuánto?, ¿qué pasa si nadie responde? | Regla comercial nueva | Mantiene el plazo de revisión vigente; el comprador puede volver a declarar (vuelve a «Por confirmar»); vencido el plazo sin respuesta, el vendedor decide devolver. Sin liberación automática con dinero en disputa | P02 |
+| V2-P-04 | «No encuentro el pago»: ¿mantiene la reserva?, ¿cuánto?, ¿qué pasa si nadie responde? | Regla comercial nueva | Mantiene el plazo de revisión vigente; el comprador puede volver a declarar (vuelve a «Por confirmar»); vencido el plazo sin respuesta, el vendedor decide devolver. Sin liberación automática con dinero en disputa | **Resuelta por el dueño el 2026-11-29** (§0.d) |
 | ~~V2-P-05~~ | **Resuelta por el dueño el 2026-11-29**: §0.b | — | — | — |
-| V2-P-06 | ¿Dónde va «Ventas pendientes» en el teléfono del vendedor? | La barra inferior tiene cuatro sitios (Panel, Boletas, Clientes, Pagos) y el prototipo dibuja otra navegación | Conservar `AppShell`. «Ventas pendientes» sube a la barra inferior **con contador**, en el lugar de «Pagos», que pasa al menú; alternativa: dejarla en el menú con contador y una tarjeta en el Panel | P02 |
-| V2-P-07 | El prototipo tiene «Mis ventas». ¿Se crea? | Sería una cuarta fuente junto a Mis boletas, Mis clientes y Mis pagos | **No crearla.** Lo confirmado sale de la lista y se consulta donde ya está; desde la confirmación, enlaces directos al cliente y a sus boletas | P02 |
+| V2-P-06 | ¿Dónde va «Ventas pendientes» en el teléfono del vendedor? | La barra inferior tiene cuatro sitios (Panel, Boletas, Clientes, Pagos) y el prototipo dibuja otra navegación | Conservar `AppShell`. «Ventas pendientes» sube a la barra inferior **con contador**, en el lugar de «Pagos», que pasa al menú; alternativa: dejarla en el menú con contador y una tarjeta en el Panel | **Resuelta por el dueño el 2026-11-29** (§0.d) |
+| V2-P-07 | El prototipo tiene «Mis ventas». ¿Se crea? | Sería una cuarta fuente junto a Mis boletas, Mis clientes y Mis pagos | **No crearla.** Lo confirmado sale de la lista y se consulta donde ya está; desde la confirmación, enlaces directos al cliente y a sus boletas | **Resuelta por el dueño el 2026-11-29** (§0.d) |
 | ~~V2-P-08~~ | **Resuelta por el dueño el 2026-11-29**: §0.b | — | — | — |
-| V2-P-09 | ¿El comprador recibe push, o solo bandeja dentro del portal? | Alcance y privacidad en pantalla bloqueada; en iPhone exige instalar la aplicación | Bandeja interna siempre; push opcional, pedido en contexto, con texto genérico (BR-V05) | P03 |
-| V2-P-10 | `designs/` no está en Git | Son tus archivos | Versionarlos (son la referencia visual de V2); mientras tanto no se tocan | — |
-| V2-P-11 | ¿Se enseñan las cuentas para un abono posterior con el catálogo cerrado? | Hoy «Cómo pagar» se apaga con el catálogo cerrado | Sí, mientras el vendedor esté activo y la rifa activa: la boleta ya es suya y debe poder pagarla | P01 eligió lo que menos abre (V2-D-18): con el catálogo cerrado no se enseñan. **Sigue pendiente** |
-| V2-P-13 | Escalamiento de una compra en «Requiere atención»: si el vendedor no la resuelve, ¿quién y cuándo? | El dueño pidió documentarlo como pendiente y no liberar nada solo | Recordatorio único al vencer el plazo (hecho); un segundo aviso y la visibilidad para el vendedor a cargo —sin datos del cliente— quedan por decidir | P02 / P03 |
-| V2-P-12 | ¿Tope de compras en proceso por comprador? | Regla comercial; hoy no hay ninguno (R-01) | Tope configurable por rifa de boletas reservadas a la vez por comprador y vendedor | P01 puso límites fijos por comprador y vendedor (V2-D-16, BR-Y52). **Sigue pendiente** si deben ser configurables por rifa, y un tope de boletas |
-| V2-P-14 | Desactivación segura de vendedores | Al desactivarlo se cierran **todas** sus reservas, también la de un pago declarado (BR-I26); la compra queda sin nadie que pueda confirmarla y la boleta, libre. Puede haber dinero real | **Dirección aprobada por el dueño el 2026-11-29** (§0.c; BR-Y59 a BR-Y62). La implementación mínima está propuesta en [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md): una función que cuenta, una guarda, el cierre de reservas que distingue y una suspensión con motivo | **Implementación pendiente de revisión.** Seis preguntas abiertas (§8 de ese documento). Recomiendo resolverla antes de P02 |
+| V2-P-09 | ¿El comprador recibe push, o solo bandeja dentro del portal? | Alcance y privacidad en pantalla bloqueada; en iPhone exige instalar la aplicación | Bandeja interna siempre; push opcional, pedido en contexto, con texto genérico (BR-V05) | **Resuelta por el dueño el 2026-11-29** (§0.d) |
+| V2-P-10 | `designs/` no está en Git | Son tus archivos | Versionarlos (son la referencia visual de V2); mientras tanto no se tocan | **Resuelta por el dueño el 2026-11-29** (§0.d) |
+| V2-P-11 | ¿Se enseñan las cuentas para un abono posterior con el catálogo cerrado? | Hoy «Cómo pagar» se apaga con el catálogo cerrado | Sí, mientras el vendedor esté activo y la rifa activa: la boleta ya es suya y debe poder pagarla | **Resuelta por el dueño el 2026-11-29** (§0.d) |
+| V2-P-13 | Escalamiento de una compra en «Requiere atención»: si el vendedor no la resuelve, ¿quién y cuándo? | El dueño pidió documentarlo como pendiente y no liberar nada solo | Recordatorio único al vencer el plazo (hecho); un segundo aviso y la visibilidad para el vendedor a cargo —sin datos del cliente— quedan por decidir | **Resuelta por el dueño el 2026-11-29** (§0.d) |
+| V2-P-12 | ¿Tope de compras en proceso por comprador? | Regla comercial; hoy no hay ninguno (R-01) | Tope configurable por rifa de boletas reservadas a la vez por comprador y vendedor | **Resuelta por el dueño el 2026-11-29** (§0.d) |
+| V2-P-14 | Desactivación segura de vendedores | Al desactivarlo se cierran **todas** sus reservas, también la de un pago declarado (BR-I26); la compra queda sin nadie que pueda confirmarla y la boleta, libre. Puede haber dinero real | **Dirección aprobada por el dueño el 2026-11-29** (§0.c; BR-Y59 a BR-Y62). La implementación mínima está propuesta en [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md): una función que cuenta, una guarda, el cierre de reservas que distingue y una suspensión con motivo | **Resuelta por el dueño el 2026-11-29** (§0.d) |
+| V2-P-15 | Procedimiento excepcional para resolver las compras de un vendedor que **debe seguir suspendido** | El dueño decidió no reactivarlo de forma automática ni temporal y no dar permisos financieros a nadie más: hasta que decida, esas compras quedan protegidas y contadas, sin quien las confirme | Opciones en [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md) §4. Sin recomendación nueva: es una decisión de negocio | P03 (escalamiento) |
 
 ## 3. Discrepancias entre fuentes
 

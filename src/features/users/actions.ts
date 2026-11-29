@@ -8,13 +8,16 @@ import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { passwordLinkRedirectTo } from '@/lib/site-url'
 import { createClient } from '@/lib/supabase/server'
-import type { ActionResult } from '@/lib/action-result'
+import type { ActionResult, ActionResultWith } from '@/lib/action-result'
 
 import { inviteMember } from './invite'
+import type { DeactivationBlockers } from './deactivation'
 import {
   createUserSchema,
+  deactivationBlockersSchema,
   resendInvitationSchema,
   setUserActiveSchema,
+  suspendUserSchema,
   updateUserSchema,
 } from './schemas'
 
@@ -204,4 +207,83 @@ export async function resendInvitation(input: unknown): Promise<ActionResult> {
   if (error) return { error: mapPgError(error) }
 
   return { ok: true }
+}
+
+/**
+ * Lo que una persona tiene pendiente, en CANTIDADES, para explicarlo antes de
+ * desactivarla (BR-Y60, D-274). La función de la base solo responde al personal
+ * de esa organización y no devuelve clientes, importes ni boletas (BR-Y62).
+ */
+export async function getDeactivationBlockers(
+  input: unknown,
+): Promise<ActionResultWith<DeactivationBlockers>> {
+  const auth = await authorizeAction(['owner', 'admin'])
+  if ('error' in auth) return auth
+
+  const parsed = deactivationBlockersSchema.safeParse(input)
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'Revisa los datos ingresados.' }
+  }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('member_deactivation_blockers', {
+    p_organization_id: auth.membership.organizationId,
+    p_profile_id: parsed.data.profileId,
+  })
+  if (error) return { error: mapPgError(error) }
+  const row = data?.[0]
+  if (!row) return { error: 'No tienes permiso para consultar a este usuario.' }
+
+  return {
+    ok: true,
+    data: {
+      isActive: row.is_active,
+      awaitingPayment: row.awaiting_payment,
+      paymentReview: row.payment_review,
+      installmentReports: row.installment_reports,
+      settlementOpen: row.settlement_open,
+      canSuspend: row.can_suspend,
+    },
+  }
+}
+
+/**
+ * La suspensión inmediata por seguridad (BR-Y61, D-274). Solo con la capacidad
+ * `members.suspend` y con motivo; la base la vuelve a exigir. Quita el acceso
+ * sin liberar lo protegido por un pago declarado.
+ */
+export async function suspendUser(
+  input: unknown,
+): Promise<ActionResultWith<{ paymentReview: number; installmentReports: number }>> {
+  const auth = await authorizeCapability('members.suspend', {
+    roles: ['owner', 'admin'],
+    deniedMessage: 'No tienes permiso para suspender a esta persona.',
+  })
+  if ('error' in auth) return auth
+
+  const parsed = suspendUserSchema.safeParse(input)
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'Revisa los datos ingresados.' }
+  }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('suspend_member', {
+    p_organization_id: auth.membership.organizationId,
+    p_profile_id: parsed.data.profileId,
+    p_reason: parsed.data.reason,
+  })
+  if (error) return { error: mapPgError(error) }
+  const row = data?.[0]
+
+  revalidatePath('/owner/users')
+  revalidatePath('/owner/sellers')
+  revalidatePath(`/owner/sellers/${parsed.data.profileId}`)
+  revalidatePath('/owner/dashboard')
+  return {
+    ok: true,
+    data: {
+      paymentReview: row?.payment_review ?? 0,
+      installmentReports: row?.installment_reports ?? 0,
+    },
+  }
 }

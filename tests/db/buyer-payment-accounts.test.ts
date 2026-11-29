@@ -812,6 +812,16 @@ describe('Según el estado de la solicitud', () => {
       )
     }
 
-    expect((await cuentas(ana.client, requestId)).data?.length).toBe(5)
+    // Desde la 0092 (BR-Y59) desactivar al vendedor CANCELA una compra pendiente
+    // de pago y libera sus boletas: al reactivarlo no vuelve, así que tampoco hay
+    // cuentas que enseñar. Otra compra, ya con el vendedor activo, sí las tiene.
+    expect((await cuentas(ana.client, requestId)).data).toEqual([])
+    const { rows } = await db.query<{ cancelled_by: string | null }>(
+      'select cancelled_by from buyer_requests where id = $1',
+      [requestId],
+    )
+    expect(rows[0]!.cancelled_by).toBe('seller_inactive')
+    const otra = await solicitud(ana, SLUG_V1, ['0011'])
+    expect((await cuentas(ana.client, otra)).data?.length).toBe(5)
   })
 })

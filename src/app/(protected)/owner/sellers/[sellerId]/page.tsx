@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 
 import { MetricCard } from '@/components/data/MetricCard'
 import { PageHeader } from '@/components/data/PageHeader'
+import { Notice } from '@/components/feedback/Notice'
 import { AccountStatusBadge } from '@/components/data/StatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,8 +17,9 @@ import { readAdminSellerPrizeTotals } from '@/features/prize-awards/queries'
 import { listRaffleOptions } from '@/features/raffles/queries'
 import { getSellerWithInventory } from '@/features/sellers/queries'
 import { readAdminTicketInventory } from '@/features/tickets/admin-queries'
-import { listOrgMembers } from '@/features/users/queries'
+import { listOrgMembers, readPendingAfterExit } from '@/features/users/queries'
 import { UserRowActions } from '@/features/users/components/UserRowActions'
+import { DEACTIVATION_COPY } from '@/features/users/deactivation'
 import { hasCapability } from '@/lib/auth/capability-resolver'
 import { requireStaff } from '@/lib/auth/guards'
 import { formatDateEs } from '@/lib/dates'
@@ -68,6 +70,12 @@ export default async function SellerDetailPage({
       hasCapability(membership, 'sellers.earnings.manage'),
     ])
 
+  // Inactivo y con operaciones protegidas: es una suspensión con pendientes, y
+  // el personal lee CUÁNTAS son, nunca de quién ni por cuánto (BR-Y60, BR-Y62).
+  const pendingAfterExit = seller.isActive
+    ? 0
+    : await readPendingAfterExit(membership.organizationId, sellerId)
+
   const team = orgSellers.filter((member) => member.parentSellerId === sellerId)
   const parent = seller.parentSellerId
     ? (orgSellers.find((member) => member.profileId === seller.parentSellerId) ?? null)
@@ -103,6 +111,15 @@ export default async function SellerDetailPage({
           />
         }
       />
+
+      {pendingAfterExit > 0 ? (
+        <Notice tone="warning">
+          <strong className="font-semibold">
+            {DEACTIVATION_COPY.pendingBadge(pendingAfterExit)}.
+          </strong>{' '}
+          {DEACTIVATION_COPY.pendingExplained}
+        </Notice>
+      ) : null}
 
       <Card>
         <CardHeader>

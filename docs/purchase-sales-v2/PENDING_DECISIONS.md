@@ -1,5 +1,9 @@
 # V2 — Decisiones pendientes del dueño, explicadas
 
+**Estado al cierre de P01 (2026-11-29): el dueño resolvió las nueve.** Lo que aprobó está en
+[`DECISIONS.md`](DECISIONS.md) §0.d; solo queda pendiente `V2-P-15`. Este documento se conserva como la explicación
+con la que decidió.
+
 Preparado el 2026-11-29, al cerrar P01, para decidir sin leer código. **Todo lo que aquí se llama «propone» o
 «recomiendo» es una propuesta: nada está aprobado hasta que el dueño lo diga.** El registro corto de cada una sigue
 en [`DECISIONS.md`](DECISIONS.md) §2; cuando se resuelva, pasa a su §0.

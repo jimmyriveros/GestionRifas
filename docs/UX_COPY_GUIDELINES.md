@@ -613,6 +613,14 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Mandar la imagen y el mensaje por el menú del teléfono | **Compartir imagen y mensaje**; si el teléfono no deja el texto, **Compartir imagen** | Enviar, enviar por WhatsApp, publicar |
 | Abrir el chat del cliente con el mensaje escrito | **Abrir WhatsApp** | Enviar por WhatsApp, escribir al cliente, «Avisarle» |
 | Volver a pedir la imagen | **Reintentar imagen** si falló; **Volver a preparar la imagen** si se quiere al día | Regenerar, recargar, refrescar |
+| La primera etapa dibujada de una compra con el pago avisado y sin verificar (D-274) | **Pago reportado**; antes de avisar y ya confirmada, **Pago** | «Pago» a secas ya tachado, que se lee como verificado. Y sigue prohibido **«Reportar pago»** como botón: la acción es «Enviar comprobante por WhatsApp» |
+| El bloque de «Por confirmar» que dice qué sigue (D-274) | **¿Qué sucede ahora?**, con «{vendedor} verificará tu pago. Cuando lo confirme, tus boletas aparecerán en Mis boletas y tu saldo se actualizará automáticamente.» y **«Por ahora, solo debes esperar su confirmación.»** | Próximos pasos, Estado, «Qué sigue» |
+| La acción principal de «Por confirmar» (D-274) | **Volver a Mis boletas** | Continuar, Listo, Aceptar |
+| El plazo de revisión, dicho al comprador (D-274) | **«Tus boletas están protegidas mientras se revisa tu pago. {vendedor} tiene plazo para revisarlo hasta el …»** | «protegidas hasta el…», que sugiere que después se liberan: no se liberan solas (BR-Y49) |
+| Quitar el acceso a un vendedor por una urgencia (D-274) | **Suspender de inmediato**; el botón que guarda, **Suspender acceso**; hecho, **«Acceso suspendido.»** | Bloquear, banear, expulsar, dar de baja. **Desactivar** sigue siendo la salida normal |
+| Una persona sin acceso con operaciones protegidas, en su ficha (D-274) | **«Suspendido · 2 operaciones por resolver»** | Bloqueado, congelado, «pendiente de liquidar» |
+| Lo que impide desactivar a un vendedor, dicho al personal (D-274) | **«N compras con un pago por verificar»** y **«N abonos avisados sin registrar»**; en el mensaje de la base, **«operaciones con dinero por verificar»** | Deudas, pendientes financieros, y cualquier nombre, importe o referencia: el personal solo lee cantidades (BR-Y62) |
+| El motivo que se escribe al suspender (D-274) | **Motivo de la suspensión**, con «Queda guardado en el historial de la organización.» | Justificación, causa, observación |
 
 **«Rebaja», no «descuento» (D-099).** Un vendedor puede vender una boleta más barata, y en pantalla
 eso se llama **rebajar**: «Puedes rebajarlo hasta $60.000», «rebaja de $20.000». *Descuento* se evita
@@ -2120,6 +2128,16 @@ imagen que lee el cliente, así que valen sus reglas:
   no se repite la venta.».
 * **Nunca «enviado», «entregado», «pagado» ni «paz y salvo»** (BR-S14, BR-W08). Una prueba unitaria barre los textos.
 
+**La desactivación segura le dice al personal cuánto hay pendiente, y nunca de quién** (D-274, BR-Y59..BR-Y66). Al pulsar «Desactivar» en un vendedor, el diálogo pregunta primero a la base y dice una de tres cosas:
+
+* **Nada lo impide:** la consecuencia de siempre —«dejará de poder ingresar de inmediato…»— y, si tiene compras sin pago, que se cancelarán: «2 compras pendientes de pago se cancelarán y sus boletas volverán a quedar disponibles.»
+* **Todavía no se puede:** el título lo dice —«Todavía no se puede desactivar»— y la frase cuenta: «Julián tiene 2 compras con un pago por verificar y 1 abono avisado sin registrar. Pídele que las resuelva y vuelve a intentarlo: mientras tanto, las boletas de esas compras siguen protegidas.» Debajo, **«Aquí solo se ven las cantidades. Los clientes, comprobantes y abonos son de su vendedor.»**: es lo que evita que alguien busque un detalle que no existe.
+* **Urgencia de seguridad:** a quien puede, «Suspender de inmediato», que dice lo que **no** pasa —«Las boletas protegidas por un pago avisado NO se liberan, y nadie más ve a sus clientes ni su dinero»— y pide el motivo. A quien no puede, a quién pedírselo: «el Dueño puede suspender el acceso de inmediato.»
+
+El cierre de cuentas pendiente va en un aviso aparte y **no** se presenta como un impedimento. Ningún texto promete que alguien resolverá lo que quedó: «Quedarán por resolver hasta que se le reactive o se decida otro procedimiento.»
+
+**Al comprador se le dice lo que sí pasa.** Una compra sin pago de un vendedor que salió: «{vendedor} ya no recibe compras, así que esta compra se canceló. No tienes que pagar por ella.» Una con el pago avisado: «Tus boletas siguen protegidas. {vendedor} no está recibiendo compras nuevas en este momento: escríbele para revisar tu pago.» —hasta la `0092` esa protección no se podía prometer, y no se prometía—.
+
 ## Anexo B — Dónde vive cada texto
 
 | Tipo de texto | Dónde se escribe |
@@ -2330,6 +2348,10 @@ imagen que lee el cliente, así que valen sus reglas:
 | Los cuatro avisos del vendedor de una compra —pago avisado, plazo de revisión vencido, compra cancelada y abono avisado— | `src/features/notifications/text.ts`, con los demás; los del teléfono, en `src/features/push/messages.ts`, sin nombres ni importes (BR-V05, D-272) |
 | Lo que responde la base al declarar, cancelar o llegar a un límite | Declarar y cancelar devuelven un **resultado** —`expired`, `limit`, `declared`…— y la frase vive en `BUYER_COPY.purchase` (`outcome`); los límites al iniciar una compra son `raise` de `buyer_requests_guard_limits` en la `0091`, con la salida: terminar o cancelar alguna, o escribirle al vendedor |
 | «Horas para revisar un pago», su ayuda y las dos frases de la ficha de la rifa | `RESERVATION_SETTINGS_COPY`, en `src/features/buyer-requests/copy.ts` (D-272). Fuera de rango, el formulario lo dice en horas —«…debe estar entre 1 y 168 horas.»— y la base, que guarda minutos, «…entre 1 hora y 7 días.» |
+| Todos los textos de la desactivación segura del personal: el diálogo, lo que impide desactivar, el aviso del cierre de cuentas, la suspensión y su motivo, y la marca de la ficha | `src/features/users/deactivation.ts` (`DEACTIVATION_COPY`), **todos juntos** (D-274). Los pinta `DeactivateMemberDialog`, que no escribe ninguno |
+| «No se puede desactivar todavía a esta persona: tiene N operaciones con dinero por verificar…» y los rechazos de suspender | Los `raise` de la `0092` (`member_exit_blocked_message`, `suspend_member`). Los dos del motivo usan **las mismas palabras** que `DEACTIVATION_COPY` |
+| «¿Qué sucede ahora?», «Pago reportado», «Volver a Mis boletas» y la frase del plazo de revisión | `BUYER_COPY.purchase` (`next`, `steps.payReported`, `actions.backToTickets`, `detail.reviewUntil`), en `src/features/buyers/copy.ts` (D-274). Qué etapa lleva cada nombre lo decide `purchaseFirstStepLabel` |
+| Lo que lee el comprador cuando su vendedor ya no recibe compras o pagos | `BUYER_COPY.purchase.phrase.cancelledBySellerExit`, `detail.reviewCatalogClosed` y los `outcome.seller_inactive`, ahí mismo (D-274) |
 
 Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extrae.
 
@@ -2370,6 +2392,8 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | BR-Y32 decía que el mensaje de WhatsApp «no dice que se pagó», y el del comprobante empieza por «Realicé un pago» | Lo dice el comprador, en su mensaje y en primera persona: es su aviso (BR-Y47). La aplicación sigue sin decir que hubo un pago: dice «Indicaste que realizaste un pago» (D-272) |
 | Los prototipos de V2 escriben «tu vendedora», «Faltante», «Acción pendiente», «Contactar a mi vendedora» y «No se encontró el pago» | Se escribe el nombre del vendedor; **Falta**; «Falta tu pago»; «Escribirle a {nombre}»; y «{nombre} todavía no ha confirmado tu pago», porque nadie ha dicho que no se encontró (V2-P-04). El registro completo está en `docs/purchase-sales-v2/VISUAL_VALIDATION.md` §6 |
 | El prototipo dibuja **«Ayuda»** como tercera sección del comprador, y la aplicación dice **«Mi cuenta»** | «Mi cuenta» ya existía y no puede quedarse sin entrada; la ayuda en contexto es de P03. Mientras tanto, «¿Cómo funciona mi compra?» vive dentro de cada compra (D-272, V2-D-12) |
+| El Anexo A prohíbe «Reportar pago», y el dueño pide que la primera etapa diga **«Pago reportado»** (D-274) | Las dos valen: lo prohibido es el **botón** —la acción se llama «Enviar comprobante por WhatsApp»—; «Pago reportado» es el nombre de una etapa ya hecha, y dice justo lo que el dueño quiere evitar que se entienda mal: que el pago está avisado, no verificado |
+| «Suspender» no estaba en el glosario y **desactivar** era el único verbo para quitar un acceso | Son dos actos: **desactivar** es la salida normal, que la base impide con dinero por verificar; **suspender** es la urgencia de seguridad, con motivo, solo del Dueño. En la lista, el estado de la persona sigue diciendo «Inactivo» (BR-E14): «suspendido» solo aparece con el recuento de lo que quedó por resolver |
 
 ## Anexo D — Estado de aplicación
 

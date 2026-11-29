@@ -5984,6 +5984,17 @@ export type Database = {
         Args: { p_code: Database["public"]["Enums"]["lottery_code"] }
         Returns: number
       }
+      member_deactivation_blockers: {
+        Args: { p_organization_id: string; p_profile_id: string }
+        Returns: {
+          awaiting_payment: number
+          can_suspend: boolean
+          installment_reports: number
+          is_active: boolean
+          payment_review: number
+          settlement_open: number
+        }[]
+      }
       mark_profile_activated: { Args: never; Returns: undefined }
       mark_push_outbox_failed: {
         Args: { p_id: string; p_reason: string; p_retryable?: boolean }
@@ -7724,6 +7735,14 @@ export type Database = {
           void_reason: string
           voided_at: string
           voided_by_name: string
+        }[]
+      }
+      suspend_member: {
+        Args: { p_organization_id: string; p_profile_id: string; p_reason: string }
+        Returns: {
+          cancelled_requests: number
+          installment_reports: number
+          payment_review: number
         }[]
       }
       sync_lottery_schedules: {

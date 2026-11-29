@@ -17851,3 +17851,28 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
 - **Pendiente:** la revisión del dueño de P01; `V2-P-04`, `06`, `07`, `09` a `13`, y las seis preguntas de `SAFE_DEACTIVATION.md` §8.
 
 ---
+
+## D-274 — Cierre de P01: el seguimiento tras avisar del pago, la desactivación segura (`0092`) y las decisiones que abren P02
+
+- **Fecha:** 2026-11-29 · **Estado:** aceptada · **Origen:** encargo del dueño («Cierre de P01 y autorización de P02») · **Migración `0092`, solo en la pila de QA** · sin push ni despliegue
+- **Contexto:** el dueño probó P01 a mano en su base local y la **aprobó funcionalmente**, con una mejora; resolvió V2-P-04, 06, 07 y 09 a 14; autorizó implementar la desactivación segura antes de P02, y P02 sin nueva autorización si lo anterior queda verificado.
+
+| Decisión | Quién | Por qué |
+|---|---|---|
+| Tras «Enviar comprobante por WhatsApp», la pestaña va al detalle de la compra **solo si la declaración quedó registrada**; «Por confirmar» dice «¿Qué sucede ahora?» y su primera etapa, «Pago reportado» (BR-Y67) | Dueño | Volver a la compra a mano era un paso de más; «Pago» ya tachado se leía como verificado |
+| «Escribirle a {vendedor}» en «Por confirmar» es un mensaje sin declaración; reenviar el comprobante queda en las instrucciones de pago | Mía | El dueño pidió no reiniciar ni duplicar al reabrir WhatsApp: escribirle no debe parecer un aviso de pago |
+| El plazo se dice «{vendedor} tiene plazo para revisarlo hasta el…», sin «hasta» sobre la protección | Mía | El dueño pidió no sugerir que las boletas se liberan al terminar la revisión |
+| La desactivación segura se implementa **en la base**: una función de recuento, una guarda, el cierre de apartados que distingue y la suspensión con motivo (BR-Y59..BR-Y66) | Dueño (dirección); mía (forma) | Desactivar es un `UPDATE` directo: una guarda en la pantalla se saltaría por la API |
+| Una compra atendida en parte bloquea solo si tiene **pago declarado**; sin él, se libera lo que falte | Dueño | Lo ya confirmado tiene su dinero registrado; lo que falta no tiene ninguno |
+| Suspender exige la capacidad nueva `members.suspend`, solo del Dueño | Mía, sobre «el dueño debe poder suspender» | Respeta la jerarquía: el Administrador desactiva de la forma normal y no recibe una facultad nueva |
+| Declarar y comprar toman un candado compartido sobre la membresía del vendedor, y lo primero | Mía | Sin él, una declaración y una desactivación simultáneas pasarían las dos. Medido con dos conexiones (SD-07) |
+| Las dos declaraciones de la `0091` pasan a ser el interior de una envoltura (`…_unlocked`) | Mía | Añadir el candado al principio sin reescribir sus cuerpos |
+| No se añade columna de «suspendido»: inactivo con operaciones protegidas *es* la suspensión con pendientes | Mía | Una sola fuente; la ficha lo dice con el recuento |
+| El cierre de cuentas pendiente es un aviso aparte en el diálogo | Dueño | No debe volverse un bloqueo comercial nuevo |
+| **P01 queda `VERIFIED`**, con las pruebas físicas declaradas como pendientes | Dueño (aprobación manual) | Criterios del plan maestro cumplidos; nada se oculta |
+| V2-P-04, 06, 07, 09, 10, 11, 12 y 13: resueltas como en `purchase-sales-v2/DECISIONS.md` §0.d | Dueño | Abren P02 y fijan el alcance de P03 y P04 |
+
+- **Consecuencias:** `buyer_declare_payment` y `buyer_declare_installment` devuelven además `seller_inactive`. La base habitual del dueño sigue en la `0091`: **la `0092` no se le aplica sin su autorización**, y con este código el diálogo de desactivar del personal falla allí hasta entonces. Reverso: `supabase/recovery/0092_a_0091.sql`, ensayado (esquema idéntico al de la `0091`).
+- **Pendiente del dueño:** `V2-P-15`, el procedimiento excepcional para resolver las compras de un vendedor que debe seguir suspendido.
+
+---

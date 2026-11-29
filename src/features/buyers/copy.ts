@@ -431,24 +431,37 @@ export const BUYER_COPY = {
     value: 'Valor de la compra',
     phrase: {
       awaiting_payment: (seller: string) => `Realiza el pago y envíale el comprobante a ${seller}.`,
-      reported: (seller: string) =>
-        `Indicaste que realizaste un pago. ${seller} tiene que verificarlo.`,
+      // Lo que sigue lo dice el bloque «¿Qué sucede ahora?», justo debajo de las etapas.
+      reported: 'Ya indicaste que realizaste un pago.',
       confirmed: 'Tus boletas ya están en «Mis boletas».',
       attention: (seller: string) =>
         `${seller} todavía no ha confirmado tu pago. Escríbele para revisarlo.`,
       expired: 'La reserva terminó sin un pago y las boletas volvieron al catálogo.',
       cancelledByBuyer: 'Cancelaste esta compra. Las boletas volvieron al catálogo.',
+      // El vendedor dejó de vender antes de que hubiera un pago (BR-Y59).
+      cancelledBySellerExit: (seller: string) =>
+        `${seller} ya no recibe compras, así que esta compra se canceló. No tienes que pagar por ella.`,
       cancelledBySeller: (seller: string) =>
         `${seller} no te asignó las boletas de esta compra, así que no tienes que pagar por ellas.`,
     },
     steps: {
       label: 'Etapas de tu compra',
       pay: 'Pago',
+      // Con el pago avisado y sin verificar: la etapa hecha no dice «Pago», que se
+      // leería como una transferencia comprobada.
+      payReported: 'Pago reportado',
       confirm: 'Confirmación',
       tickets: 'Mis boletas',
       done: 'Hecho',
       current: 'Etapa actual',
       upcoming: 'Pendiente',
+    },
+    // El bloque de «Por confirmar»: qué pasa ahora y qué le toca al comprador (nada).
+    next: {
+      title: '¿Qué sucede ahora?',
+      body: (seller: string) =>
+        `${seller} verificará tu pago. Cuando lo confirme, tus boletas aparecerán en Mis boletas y tu saldo se actualizará automáticamente.`,
+      wait: 'Por ahora, solo debes esperar su confirmación.',
     },
     help: {
       toggle: '¿Cómo funciona mi compra?',
@@ -471,14 +484,15 @@ export const BUYER_COPY = {
       reservedUntil: 'Tus boletas están reservadas hasta las',
       reservationEnded: 'La reserva terminó',
       // La fecha ya termina en «a. m.» o «p. m.»: la frase no lleva otro punto.
-      reviewUntil: (date: string) =>
-        `Tus boletas siguen protegidas mientras se revisa tu pago: hasta el ${date}`,
+      // No dice «hasta»: al terminar el plazo nada se libera solo (BR-Y49).
+      reviewUntil: (seller: string, date: string) =>
+        `Tus boletas están protegidas mientras se revisa tu pago. ${seller} tiene plazo para revisarlo hasta el ${date}`,
       reviewOverdue:
         'El plazo de revisión terminó. Tus boletas siguen protegidas mientras se resuelve.',
-      // Con el catálogo cerrado no se promete la protección: si el vendedor dejó de
-      // vender, sus reservas se cerraron (BR-I26, V2-P-14).
+      // Con el catálogo cerrado la protección SIGUE: desde la 0092 ni desactivar ni
+      // suspender al vendedor libera la reserva de un pago avisado (BR-Y59).
       reviewCatalogClosed: (seller: string) =>
-        `El catálogo de ${seller} ya no recibe compras. Escríbele para revisar tu pago.`,
+        `Tus boletas siguen protegidas. ${seller} no está recibiendo compras nuevas en este momento: escríbele para revisar tu pago.`,
       partial: (assigned: number, pending: number) =>
         `${plural(assigned, 'boleta ya es tuya', 'boletas ya son tuyas')}; ${plural(pending, 'sigue en proceso', 'siguen en proceso')}.`,
       lineStatus: {
@@ -499,6 +513,7 @@ export const BUYER_COPY = {
       retry: 'Volver a intentarlo',
       retrying: 'Revisando disponibilidad…',
       backToPurchase: 'Volver a la compra',
+      backToTickets: 'Volver a Mis boletas',
     },
     cancel: {
       title: 'Cancelar compra',
@@ -571,6 +586,8 @@ export const BUYER_COPY = {
           'Ya tienes varias compras en revisión con este vendedor. Espera a que confirme alguna o escríbele.',
         closed: 'Esta compra ya está cerrada.',
         not_found: 'No encontramos esta compra.',
+        seller_inactive:
+          'Este vendedor no está recibiendo pagos en Rifas en este momento, así que tu aviso no quedó registrado. Escríbele antes de transferir.',
       } as Record<string, string>,
     },
     // Los mensajes de WhatsApp. El del comprobante lo envía el comprador, y dice
@@ -619,6 +636,8 @@ export const BUYER_COPY = {
         limit:
           'Ya tienes varios abonos en revisión con este vendedor. Espera a que registre alguno o escríbele.',
         not_found: 'No encontramos esta boleta.',
+        seller_inactive:
+          'Este vendedor no está recibiendo pagos en Rifas en este momento, así que tu aviso no quedó registrado. Escríbele antes de transferir.',
       } as Record<string, string>,
     },
     ticket: {

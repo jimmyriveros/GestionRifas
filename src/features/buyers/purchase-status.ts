@@ -45,6 +45,15 @@ export function purchaseStepIndex(stage: PurchaseStage): 0 | 1 | 2 | null {
   }
 }
 
+/**
+ * El nombre de la primera etapa dibujada. Con el pago avisado y todavía sin
+ * verificar dice «Pago reportado»: «Pago» a secas, ya tachado, se leería como
+ * una transferencia comprobada.
+ */
+export function purchaseFirstStepLabel(stage: PurchaseStage): string {
+  return stage === 'reported' || stage === 'attention' ? C.steps.payReported : C.steps.pay
+}
+
 /** La frase que acompaña a la etapa: qué pasa y a quién le toca. */
 export function purchasePhrase(
   stage: PurchaseStage,
@@ -55,7 +64,7 @@ export function purchasePhrase(
     case 'awaiting_payment':
       return C.phrase.awaiting_payment(sellerName)
     case 'reported':
-      return C.phrase.reported(sellerName)
+      return C.phrase.reported
     case 'attention':
       return C.phrase.attention(sellerName)
     case 'confirmed':
@@ -63,9 +72,9 @@ export function purchasePhrase(
     case 'expired':
       return C.phrase.expired
     case 'cancelled':
-      return cancelledBy === 'buyer'
-        ? C.phrase.cancelledByBuyer
-        : C.phrase.cancelledBySeller(sellerName)
+      if (cancelledBy === 'buyer') return C.phrase.cancelledByBuyer
+      if (cancelledBy === 'seller_inactive') return C.phrase.cancelledBySellerExit(sellerName)
+      return C.phrase.cancelledBySeller(sellerName)
   }
 }
 

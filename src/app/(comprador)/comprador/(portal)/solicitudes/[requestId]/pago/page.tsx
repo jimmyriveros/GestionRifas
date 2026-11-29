@@ -163,7 +163,7 @@ export default async function BuyerPurchasePaymentPage({ params, searchParams }:
               />
             ) : progress.reviewDueAt && progress.stage === 'reported' && progress.catalogOpen ? (
               <p className="text-muted-foreground">
-                {P.detail.reviewUntil(formatDateTimeEs(progress.reviewDueAt))}
+                {P.detail.reviewUntil(sellerShort, formatDateTimeEs(progress.reviewDueAt))}
               </p>
             ) : null}
           </CardContent>
@@ -184,6 +184,7 @@ export default async function BuyerPurchasePaymentPage({ params, searchParams }:
                 href={receiptUrl}
                 target={{ requestId }}
                 alreadyDeclared={declared}
+                afterDeclareHref={`/comprador/solicitudes/${requestId}`}
               />
               <p className="text-muted-foreground text-xs">{C.receiptNote}</p>
             </>

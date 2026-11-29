@@ -1,6 +1,6 @@
 # MODELO DE DATOS
 
-- **Versión:** 2.44 · **Estado:** implementado · **Actualizado:** 2026-11-29 (**§4.32 nueva**: la compra del comprador —etapa, pago declarado, cancelación y abonos—, D-272, migración `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.31 nueva**: `seller_client_portal_status`, si un cliente propio tiene cuenta de comprador vinculada —D-269, migración `0090`, **solo en local**—). Antes, ese mismo día, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
+- **Versión:** 2.45 · **Estado:** implementado · **Actualizado:** 2026-11-29 (**§4.33 nueva**: la desactivación segura de vendedores, `0092`, D-274. Antes, ese día: **§4.32 nueva**: la compra del comprador —etapa, pago declarado, cancelación y abonos—, D-272, migración `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.31 nueva**: `seller_client_portal_status`, si un cliente propio tiene cuenta de comprador vinculada —D-269, migración `0090`, **solo en local**—). Antes, ese mismo día, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
   las cuentas del vendedor de una solicitud del comprador, D-267, migración `0088`, **solo en local**). Antes, 2026-11-05 (§4.29: un correo, una cuenta de
   comprador, con las restricciones que ya existían, y el grupo `pending` de `buyer_requests_list`, D-265, migración
   `0087`, **solo en local**). Antes, 2026-10-26 (**§4.29 nueva**: el portal del
@@ -1821,6 +1821,25 @@ pierde las declaraciones y quién canceló. Se niega si quedan compras con el pa
 idéntico al de la `0090`, y volver a aplicar la `0091` deja el de una base recién migrada.
 
 ---
+
+### 4.33 La desactivación segura de vendedores (`0092`, BR-Y59..BR-Y66, D-274; **solo en local**)
+
+Sin tablas ni columnas nuevas.
+
+| Objeto | Qué es |
+|---|---|
+| `member_exit_counts(org, perfil)` | **Interna.** Tres recuentos: compras pendientes de pago vigentes, compras con pago declarado y boletas por atender, y avisos de abono sin resolver. La única definición de «lo pendiente» |
+| `memberships_guard_safe_exit`, `profiles_guard_safe_exit` | Disparadores **antes** de `UPDATE`: al quitar el acceso a un vendedor o cambiarle el rol, rechazan si los dos últimos recuentos suman más de cero. La variable de sesión `rifas.member_suspension` salta la guarda, y solo la pone `suspend_member` |
+| `member_exit_release(org, perfil)` | **Interna.** Cancela las compras pendientes de pago vigentes (líneas `returned`, `cancelled_by = 'seller_inactive'`, bitácora `buyer_request.cancel_seller_exit`) y cierra los demás apartados, **menos** los públicos sin vencimiento. La llaman `memberships_end_ticket_holds` y `profiles_end_ticket_holds`, que ya no cierran a ciegas |
+| `seller_receiving_lock(org, vendedor)` | **Interna.** Candado compartido (`FOR SHARE`) sobre la membresía, y si puede recibir |
+| `buyer_declare_payment`, `buyer_declare_installment` | Envolturas que toman ese candado y llaman a `…_unlocked`, el cuerpo de la `0091`. Resultado nuevo: `seller_inactive` |
+| `buyer_requests_require_active_seller` | Disparador antes de insertar una compra: el mismo candado |
+| `member_deactivation_blockers(org, perfil)` | Lo que lee el personal: activo, los tres recuentos, rifas con el cierre de cuentas sin terminar y si quien pregunta puede suspender |
+| `suspend_member(org, perfil, motivo)` | La suspensión: capacidad `members.suspend`, motivo de 10 a 500 caracteres, bitácora `user.suspend` |
+| `buyer_requests_cancelled` | La restricción admite `cancelled_by = 'seller_inactive'` |
+| `app_capability_catalog()` | Añade `members.suspend` (solo el Dueño) |
+
+Reverso: `supabase/recovery/0092_a_0091.sql`.
 
 ## 5. Índices
 

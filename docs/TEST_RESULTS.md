@@ -20247,3 +20247,24 @@ recuento dentro; corregidas antes de usarlas como evidencia. Al arrancar el cont
 recuperación de fin de registro: lo más probable es que `supabase stop` no espere a un apagado limpio de la base
 (hipótesis, sin comprobar). La copia es coherente, y lo demuestra la comparación fila por fila.
 
+---
+
+## Cierre de P01 de V2 — el seguimiento tras avisar del pago y la desactivación segura (2026-11-29, D-274, `0092`)
+
+Encargo del dueño («Cierre de P01 y autorización de P02»). **Todo en la pila de QA**; la base habitual, detenida con su volumen, sigue en la `0091` y no recibió la `0092`. Sin push ni despliegue.
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npm run qa:start` y `qa:reset` | ✅ 92 migraciones | — |
+| `tests/db/purchase-v2.test.ts` | ❌ → ✅ **34/34** (26 de P01 y SD-01..SD-08) | Primera pasada, 7 fallos **de la prueba**: las pruebas anteriores dejan compras por resolver y el recuento no partía de cero; y una comprobación fuera del `try` dejó al vendedor suspendido para las siguientes. La guarda funcionaba desde el principio |
+| Reverso `0092_a_0091.sql`, y volver a aplicar la `0092` | ✅ Esquema idéntico al de la `0091` (0 líneas distintas) y, reaplicada, al de una base recién migrada | No se ensayó la negativa con compras canceladas por la salida de un vendedor |
+| `npm run test:db`, sobre `qa:reset` | ❌ 1.777/1.779 → ✅ **72 archivos, 1.779 + 1 omitida** | (1) `catalog.test.ts` (DB-15) exige la frase «Nota de reversion» en cada migración: la `0092` decía «Reverso». (2) BP-16 daba por hecho que desactivar no cancelaba una compra sin pago: es justo lo que ahora hace; la prueba lo afirma |
+| `npx vitest run` | ✅ **128 archivos, 2.487** (+10, `safe-deactivation`) | Una afirmación de P01 sobre la frase de «Por confirmar», actualizada al texto aprobado |
+| E2E `compra-v2`, `desactivacion-segura`, `plazo-revision-pago`, `portal-comprador-filtros`, `carrito-anonimo` (escritorio) y `compra-v2-movil`, `portal-comprador-movil` (teléfono), sobre `qa:reset` | ✅ **30/30** y **7/7** | Tres ajustes de pruebas: una esperaba seguir en «Realiza tu pago» tras avisar; otra tomaba la ganancia del vendedor por dinero del cliente; otra esperaba el texto anterior del catálogo cerrado |
+| E2E `owner-users`, `security`, `desactivacion-segura`, `compra-v2` | ❌ 49/50 → ✅ | `owner-users:43` buscaba un `alertdialog`: el diálogo nuevo es un `dialog`. La vuelta del foco al botón de acciones (I-152) se conserva y la prueba lo sigue afirmando |
+| `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; 2.487 unitarias; `next build` correcto | — |
+| Capturas | ✅ 84 regeneradas (12 pantallas, 7 anchos); «Por confirmar» revisada a 390 y 1360 px | — |
+
+**No se ejecutó:** la E2E completa (1,1 h): se corre entera al cerrar P02. **No se probó:** nada en un dispositivo físico; la `0092` sobre la base habitual.
+
+**Un error mío de herramienta, sin efecto en el producto:** dos ediciones hechas con `node -e` desde la terminal fallaron por el escapado de barras y no cambiaron nada; se repitieron con la herramienta de edición.

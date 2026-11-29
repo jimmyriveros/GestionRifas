@@ -1,6 +1,6 @@
 # SEGURIDAD
 
-- **Versión:** 2.49 · **Estado:** implementado · **Actualizado:** 2026-11-29 (**§4.33 nueva**: declarar, cancelar y abonar desde el portal del comprador, D-272, `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.32 nueva**: compartir la boleta promocional —el enlace al portal no concede acceso, el ingreso conserva la consulta y `seller_client_portal_status` solo para el vendedor del cliente—, D-269, `0090`, **solo en local**). Antes, ese mismo día, más tarde (**§4.31 y §5.3.b nuevas**: la boleta promocional —capacidad `raffles.promo.manage`, tres tablas solo por funciones, imágenes re-codificadas, afiche real solo del vendedor del cliente y dos rutas con caché privada—, D-268, `0089`, **solo en local**). Antes, ese mismo día (§4.30: «Cómo pagar» lee las cuentas
+- **Versión:** 2.50 · **Estado:** implementado · **Actualizado:** 2026-11-29 (**§4.34 nueva**: la desactivación segura de vendedores, `0092`, D-274. Antes, ese día: **§4.33 nueva**: declarar, cancelar y abonar desde el portal del comprador, D-272, `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.32 nueva**: compartir la boleta promocional —el enlace al portal no concede acceso, el ingreso conserva la consulta y `seller_client_portal_status` solo para el vendedor del cliente—, D-269, `0090`, **solo en local**). Antes, ese mismo día, más tarde (**§4.31 y §5.3.b nuevas**: la boleta promocional —capacidad `raffles.promo.manage`, tres tablas solo por funciones, imágenes re-codificadas, afiche real solo del vendedor del cliente y dos rutas con caché privada—, D-268, `0089`, **solo en local**). Antes, ese mismo día (§4.30: «Cómo pagar» lee las cuentas
   del vendedor por la solicitud del comprador, sin abrir la tabla y sin la etiqueta privada, D-267, `0088`, **solo en
   local**). Antes, 2026-11-05 (§4.30: el correo de otra persona y un
   correo, una cuenta de comprador, D-265, **solo en local**). Antes, 2026-10-26 (**§4.30 nueva**: el **portal del
@@ -1732,6 +1732,22 @@ pasa por funciones que la autorizan dentro; las tablas no tienen ni una polític
 | Cambiar el plazo de revisión sin ser el Dueño | La RPC comprueba la capacidad en la base y deja el cambio en la bitácora; un administrador lo lee y no tiene botón |
 | Privilegios de más | Las funciones internas —límites, etapa, disparadores— no tienen `EXECUTE` para nadie; las del comprador, solo `authenticated`; el cron, solo `service_role`. La tabla nueva tiene RLS forzada sin políticas |
 | Liberar boletas de un pago real | Nada las libera solo (BR-Y49). El guion de recuperación se niega si queda un pago declarado sin atender |
+
+### 4.34 La desactivación segura de vendedores (`0092`; BR-Y59..BR-Y66; D-274; **solo en local**)
+
+| Riesgo | Control |
+|---|---|
+| Desactivar libera la boleta de alguien que ya avisó de su pago | El cierre de apartados excluye la reserva de un pago declarado, reconocida en la propia fila (`expires_at = 'infinity'`); la guarda impide la desactivación normal mientras exista |
+| Saltarse la guarda llamando a la API | La guarda es un disparador de la tabla: vale para la pantalla, PostgREST y un cliente directo. Probado con la sesión del Dueño y del Administrador (SD-01) |
+| Suspender sin permiso | `suspend_member` exige `members.suspend`; ni el Administrador, ni un vendedor, ni otra organización, ni un anónimo (SD-04). No suspende al Dueño ni a uno mismo |
+| La suspensión no corta el acceso | Deja la membresía inactiva: cada acción y cada RPC la comprueban (BR-A04). Probado con una sesión abierta antes (SD-05) |
+| El personal ve la cartera del vendedor al desactivarlo | `member_deactivation_blockers` devuelve seis campos, todos recuentos o banderas; una prueba fija su forma (SD-04). Sin lectura nueva de clientes, comprobantes, abonos ni saldos (BR-Y62) |
+| Declarar un pago justo mientras se desactiva | Candado compartido sobre la membresía, lo primero que toma quien declara. Con dos conexiones: la desactivación espera y se rechaza; o la declaración espera y responde `seller_inactive` (SD-07) |
+| Una compra nueva que se cuela tras desactivar | El disparador de `buyer_requests` toma el mismo candado y rechaza al vendedor inactivo (SD-06) |
+| Cambiar el rol para sacar a alguien de vendedor | La guarda también lo impide con dinero por verificar, y la suspensión no sirve para cambiar el rol |
+| Reactivar por error | No hay reactivación automática ni temporal: es el `UPDATE` de siempre, del personal, y queda en `audit_memberships` |
+
+**Sin resolver:** las compras de un vendedor que sigue suspendido (I-228, `V2-P-15`).
 
 ## 5. Protección de Server Actions y Route Handlers
 

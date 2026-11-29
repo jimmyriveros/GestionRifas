@@ -15,6 +15,7 @@ Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general d
 | Advertencias | Ver §2 |
 | Pendiente | Revisión del dueño; V2-P-04, 06, 07, 09 a 14; Notion (§4); prueba en dispositivo físico |
 | Git | `feature/portal-comprador`, sobre `c07e66a` (cierre de P00). El commit de P01 es **`06a4de4`**. Sin push |
+| Cierre de P01 (D-274) | El dueño aprobó P01 tras probarla. Hechos: el seguimiento tras avisar del pago (BR-Y67) y la **desactivación segura** (`0092`, BR-Y59..BR-Y66). **La `0092` solo está en QA.** P02, en curso |
 
 **P00** —auditoría y plan— quedó `VERIFIED` el 2026-11-29 (`90e0b6e` y `c07e66a`); su registro está en
 [`PHASE_STATUS.md`](PHASE_STATUS.md).
@@ -25,6 +26,7 @@ Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general d
 |---|---|
 | **Hay dos pilas locales de Supabase** (D-271): la **habitual** (`Rifas`), con los datos de revisión del dueño, y la de **QA** (`RifasQA`), desechable. Mismos puertos: nunca a la vez | `npm run qa:status` dice cuál corre. Todo lo que reinicia, siembra o prueba va contra QA: `qa:start` → `qa:reset` → pruebas → `qa:stop` |
 | **La habitual está en la `0091` desde el 2026-11-29** (D-273) | Se aplicó con autorización del dueño y un respaldo probado: `build/purchase-sales-v2/habitual-0091/`, con `LEEME.md`. **Una migración nueva tampoco llega sola a ella:** se aplica con el mismo procedimiento —identificar el contenedor, respaldar, probar la recuperación, comparar la huella antes y después— y solo con su autorización. Nunca se reinicia ni se siembra |
+| **La `0092` (desactivación segura) solo está en QA** | La base habitual sigue en la `0091`: con este código, el diálogo de «Desactivar» del personal falla allí hasta que el dueño autorice aplicarla, con el procedimiento de D-273. `buyer_declare_payment` y `buyer_declare_installment` son ahora envolturas de `…_unlocked`: una migración que las toque debe tocar el interior. Si una prueba deja a un vendedor inactivo, las suites siguientes fallan con «catalog_closed»: se reactiva en un `finally` |
 | `qa:reset` y `qa:migrate` copian `supabase/migrations/` **del árbol de trabajo** | Una migración a medio escribir se aplica. La línea base de navegador y de rendimiento de P00 se tomó, sin querer, con la `0091` ya aplicada (`docs/TEST_RESULTS.md`, P01) |
 | No editar `src/` con una E2E en curso | `next dev` recarga en caliente dentro de la suite |
 | Cambios sin commit del dueño: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` | No tocarlos, no añadirlos a un commit de V2. `designs/` contiene los prototipos y **no está en Git** (V2-P-10) |

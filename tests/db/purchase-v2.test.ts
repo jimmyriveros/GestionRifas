@@ -1195,41 +1195,464 @@ describe('Con el catálogo cerrado o el vendedor desactivado (BR-Y54, I-226)', (
     }
     expect(await enCatalogo(numeros[0]!)).toBe(true)
   })
+})
 
-  it('PV-27: desactivar al vendedor cierra sus reservas, también la de un pago declarado; la compra queda por resolver y no mueve dinero', async () => {
+// ---------------------------------------------------------------------------
+// Desactivación segura de vendedores (0092, BR-Y59..BR-Y66, D-274)
+// ---------------------------------------------------------------------------
+describe('Desactivación segura de vendedores (BR-Y59..BR-Y66)', () => {
+  let admin: Client
+  let otherOwner: Client
+  let seller2: Client
+
+  /** Desactiva o reactiva como lo hace la aplicación: un UPDATE del personal, por la API. */
+  function cambiarAcceso(staff: Client, activo: boolean, profileId = ctx.ids.seller1) {
+    return staff
+      .from('memberships')
+      .update({ is_active: activo })
+      .eq('profile_id', profileId)
+      .eq('organization_id', ctx.demoOrg.id)
+      .select('id, is_active')
+  }
+
+  async function reactivar() {
+    await db.query(
+      'update memberships set is_active = true where profile_id = $1 and organization_id = $2',
+      [ctx.ids.seller1, ctx.demoOrg.id],
+    )
+    // La sesión del vendedor se abrió antes: vuelve a valer en cuanto la membresía está activa.
+  }
+
+  async function apartado(requestId: string) {
+    const { rows } = await db.query<{
+      end_reason: string | null
+      abierto: boolean
+      sin_vencimiento: boolean
+    }>(
+      `select h.end_reason, h.ended_at is null abierto, h.expires_at = 'infinity' sin_vencimiento
+         from ticket_holds h join buyer_request_lines l on l.hold_id = h.id
+        where l.request_id = $1 order by l.position`,
+      [requestId],
+    )
+    return rows
+  }
+
+  async function activo() {
+    const { rows } = await db.query<{ is_active: boolean }>(
+      'select is_active from memberships where profile_id = $1 and organization_id = $2',
+      [ctx.ids.seller1, ctx.demoOrg.id],
+    )
+    return rows[0]!.is_active
+  }
+
+  async function pendientes(staff: Client, profileId = ctx.ids.seller1) {
+    return staff.rpc('member_deactivation_blockers', {
+      p_organization_id: ctx.demoOrg.id,
+      p_profile_id: profileId,
+    })
+  }
+
+  beforeAll(async () => {
+    admin = await signInAs(USERS.admin)
+    otherOwner = await signInAs(USERS.otherOrgOwner)
+    seller2 = await signInAs(USERS.seller2)
+    // Las pruebas anteriores dejan compras por resolver: aquí se cuenta lo pendiente del vendedor,
+    // así que se parte de cero.
+    const { rows } = await db.query<{ id: string }>(
+      `select id from buyer_requests
+        where seller_id = $1 and assigned_count + returned_count < line_count`,
+      [ctx.ids.seller1],
+    )
+    for (const row of rows) await devolverPendientes(row.id)
+    await db.query(
+      `update buyer_payment_reports set resolved_at = now(), resolution = 'purchase_ended'
+        where seller_id = $1 and resolved_at is null`,
+      [ctx.ids.seller1],
+    )
+  })
+
+  it('SD-01: con un pago declarado la desactivación normal se rechaza, dice cuántas son y no cambia nada', async () => {
     const eva = await crearComprador('Eva Compra V2', '+573105552505')
     const id = await compra(eva, diarios(1))
     expect((await declarar(eva.client, id)).outcome).toBe('declared')
     const antes = await dinero()
 
-    await db.query(
-      'update memberships set is_active = false where profile_id = $1 and public_slug = $2',
-      [ctx.ids.seller1, SLUG],
-    )
-    try {
-      // BR-I26: quien deja de vender deja sus apartados, y el del pago declarado no es excepción.
-      const { rows } = await db.query<{ end_reason: string | null; abierto: boolean }>(
-        `select h.end_reason, h.ended_at is null abierto
-           from ticket_holds h join buyer_request_lines l on l.hold_id = h.id
-          where l.request_id = $1`,
-        [id],
+    for (const staff of [owner, admin]) {
+      const r = await cambiarAcceso(staff, false)
+      expect(r.error?.message).toBe(
+        'No se puede desactivar todavía a esta persona: tiene 1 operación con dinero por verificar. Pídele que las resuelva antes, o usa la suspensión inmediata si es una urgencia de seguridad.',
       )
-      expect(rows).toEqual([{ end_reason: 'seller_inactive', abierto: false }])
+    }
+    expect(await activo()).toBe(true)
+    expect(await apartado(id)).toEqual([{ end_reason: null, abierto: true, sin_vencimiento: true }])
+    expect((await progreso(eva.client, id))?.stage).toBe('reported')
+    expect(await dinero()).toEqual(antes)
 
-      // La compra no pasa a pagada, ni a cancelada, ni desaparece: sigue por confirmar.
-      const p = await progreso(eva.client, id)
-      expect(p?.stage).toBe('reported')
-      expect(p?.catalog_open).toBe(false)
-      expect((await eva.client.rpc('buyer_payable_accounts', { p_request_id: id })).data).toEqual(
-        [],
+    // Tampoco se le cambia el rol para sacarlo de vendedor.
+    const rol = await owner
+      .from('memberships')
+      .update({ role: 'admin' })
+      .eq('profile_id', ctx.ids.seller1)
+      .eq('organization_id', ctx.demoOrg.id)
+      .select('id')
+    expect(rol.error?.message).toMatch(/1 operación con dinero por verificar/)
+
+    // Resuelta la compra, la desactivación normal pasa, y se reactiva.
+    await devolverPendientes(id)
+    const ok = await cambiarAcceso(owner, false)
+    expect(ok.error).toBeNull()
+    expect(ok.data).toEqual([expect.objectContaining({ is_active: false })])
+    await reactivar()
+  })
+
+  it('SD-02: «Requiere atención» y un aviso de abono sin registrar también la impiden', async () => {
+    const fabi = await crearComprador('Fabi Compra V2', '+573105552506')
+    const revisada = await compra(fabi, diarios(1))
+    await declarar(fabi.client, revisada)
+    await vencerRevision(revisada)
+    expect((await progreso(fabi.client, revisada))?.stage).toBe('attention')
+
+    const conAbono = await compra(fabi, diarios(1))
+    const [linea] = await lineas(conAbono)
+    await atender(seller1, conAbono, [{ line_id: linea!, action: 'assign', amount: 20000 }])
+    const { rows } = await db.query<{ id: string }>(
+      'select id from buyer_purchases where request_line_id = $1',
+      [linea],
+    )
+    const aviso = await fabi.client.rpc('buyer_declare_installment', {
+      p_purchase_id: rows[0]!.id,
+      p_report_key: crypto.randomUUID(),
+    })
+    expect(aviso.data?.[0]?.outcome).toBe('declared')
+
+    const cuenta = await pendientes(owner)
+    expect(cuenta.data).toEqual([
+      expect.objectContaining({ payment_review: 1, installment_reports: 1, is_active: true }),
+    ])
+    expect((await cambiarAcceso(owner, false)).error?.message).toMatch(
+      /2 operaciones con dinero por verificar/,
+    )
+
+    // Resuelta la compra en revisión, el aviso de abono sigue impidiéndola solo.
+    await devolverPendientes(revisada)
+    expect((await cambiarAcceso(owner, false)).error?.message).toMatch(
+      /1 operación con dinero por verificar/,
+    )
+    expect(await activo()).toBe(true)
+    await db.query(
+      "update buyer_payment_reports set resolved_at = now(), resolution = 'purchase_ended' where purchase_id = $1",
+      [rows[0]!.id],
+    )
+  })
+
+  it('SD-03: una compra pendiente de pago se cancela y libera; lo confirmado y el dinero no se tocan', async () => {
+    const gabi = await crearComprador('Gabi Compra V2', '+573105552507')
+    const [libre, parcialA, parcialB] = diarios(3)
+    const pendiente = await compra(gabi, [libre!])
+    const parcial = await compra(gabi, [parcialA!, parcialB!])
+    const [l1] = await lineas(parcial)
+    await atender(seller1, parcial, [{ line_id: l1!, action: 'assign', amount: 50000 }])
+    const antes = await dinero()
+    const { rows: vendidas } = await db.query<{ n: string }>(
+      "select count(*) n from tickets where seller_id = $1 and inventory_status = 'assigned'",
+      [ctx.ids.seller1],
+    )
+
+    expect((await pendientes(owner)).data).toEqual([
+      expect.objectContaining({ awaiting_payment: 2, payment_review: 0, installment_reports: 0 }),
+    ])
+    const r = await cambiarAcceso(owner, false)
+    expect(r.error).toBeNull()
+    try {
+      expect(await apartado(pendiente)).toEqual([
+        { end_reason: 'seller_inactive', abierto: false, sin_vencimiento: false },
+      ])
+      const { rows } = await db.query<{
+        cancelled_by: string | null
+        returned_count: number
+        assigned_count: number
+      }>(
+        'select cancelled_by, returned_count, assigned_count from buyer_requests where id = any($1) order by line_count',
+        [[pendiente, parcial]],
       )
-      expect((await cancelar(eva.client, id)).outcome).toBe('declared')
+      expect(rows).toEqual([
+        { cancelled_by: 'seller_inactive', returned_count: 1, assigned_count: 0 },
+        { cancelled_by: 'seller_inactive', returned_count: 1, assigned_count: 1 },
+      ])
+      expect((await progreso(gabi.client, pendiente))?.stage).toBe('cancelled')
+      // La atendida en parte conserva lo confirmado: queda confirmada, con su boleta y su abono.
+      expect((await progreso(gabi.client, parcial))?.stage).toBe('confirmed')
       expect(await dinero()).toEqual(antes)
-    } finally {
-      await db.query(
-        'update memberships set is_active = true where profile_id = $1 and public_slug = $2',
-        [ctx.ids.seller1, SLUG],
+      const { rows: despues } = await db.query<{ n: string }>(
+        "select count(*) n from tickets where seller_id = $1 and inventory_status = 'assigned'",
+        [ctx.ids.seller1],
       )
+      expect(despues[0]!.n).toBe(vendidas[0]!.n)
+      // La boleta liberada vuelve a estar disponible, sin apartado.
+      const { rows: boleta } = await db.query<{ libre: boolean }>(
+        `select not exists (select 1 from ticket_holds h where h.ticket_id = t.id and h.ended_at is null) libre
+           from tickets t where t.raffle_id = $1 and t.daily_number = $2`,
+        [raffleId, libre],
+      )
+      expect(boleta[0]!.libre).toBe(true)
+      // Queda la traza de por qué se canceló.
+      const { rows: bitacora } = await db.query(
+        "select 1 from audit_logs where action = 'buyer_request.cancel_seller_exit' and entity_id = $1",
+        [pendiente],
+      )
+      expect(bitacora).toHaveLength(1)
+    } finally {
+      await reactivar()
+    }
+  })
+
+  it('SD-04: solo quien tiene la capacidad suspende, con motivo; ni el Administrador, ni un vendedor, ni otra organización', async () => {
+    const motivo = 'Sospecha de uso indebido de la cuenta'
+    const args = { p_organization_id: ctx.demoOrg.id, p_profile_id: ctx.ids.seller1, p_reason: motivo }
+    for (const quien of [admin, seller2, otherOwner, anonClient()]) {
+      const r = await quien.rpc('suspend_member', args)
+      expect(r.error).not.toBeNull()
+    }
+    expect((await admin.rpc('suspend_member', args)).error?.message).toBe(
+      'No tienes permiso para suspender a esta persona.',
+    )
+    expect((await owner.rpc('suspend_member', { ...args, p_reason: 'corto' })).error?.message).toBe(
+      'Escribe el motivo de la suspensión, con al menos 10 caracteres.',
+    )
+    expect(
+      (await owner.rpc('suspend_member', { ...args, p_profile_id: ctx.ids.owner })).error?.message,
+    ).toBe('No puedes suspender tu propia cuenta.')
+    expect(await activo()).toBe(true)
+
+    // El recuento: el personal lo lee; un vendedor y otra organización, no.
+    expect((await pendientes(admin)).data).toEqual([
+      expect.objectContaining({ can_suspend: false }),
+    ])
+    expect((await pendientes(owner)).data).toEqual([expect.objectContaining({ can_suspend: true })])
+    expect((await pendientes(seller2)).data).toEqual([])
+    expect((await pendientes(otherOwner)).data).toEqual([])
+    // Solo cantidades: ni clientes, ni importes, ni referencias, ni boletas.
+    expect(Object.keys((await pendientes(owner)).data![0]!).sort()).toEqual([
+      'awaiting_payment',
+      'can_suspend',
+      'installment_reports',
+      'is_active',
+      'payment_review',
+      'settlement_open',
+    ])
+  })
+
+  it('SD-05: la suspensión quita el acceso al instante y NO libera lo protegido por un pago declarado', async () => {
+    const hugo = await crearComprador('Hugo Compra V2', '+573105552508')
+    const [protegida, suelta] = diarios(2)
+    const declarada = await compra(hugo, [protegida!])
+    expect((await declarar(hugo.client, declarada)).outcome).toBe('declared')
+    const sinPago = await compra(hugo, [suelta!])
+    const antes = await dinero()
+
+    const r = await owner.rpc('suspend_member', {
+      p_organization_id: ctx.demoOrg.id,
+      p_profile_id: ctx.ids.seller1,
+      p_reason: 'Sospecha de uso indebido de la cuenta',
+    })
+    try {
+      expect(r.error).toBeNull()
+      expect(r.data).toEqual([{ payment_review: 1, installment_reports: 0, cancelled_requests: 1 }])
+      expect(await activo()).toBe(false)
+      // Lo protegido sigue protegido; lo que no tenía pago se canceló.
+      expect(await apartado(declarada)).toEqual([
+        { end_reason: null, abierto: true, sin_vencimiento: true },
+      ])
+      expect((await progreso(hugo.client, declarada))?.stage).toBe('reported')
+      expect((await progreso(hugo.client, sinPago))?.stage).toBe('cancelled')
+      expect(await dinero()).toEqual(antes)
+
+      // El acceso está revocado de verdad: su sesión de antes ya no lee ni atiende.
+      const lectura = await seller1.rpc('seller_buyer_requests', { p_limit: 10, p_offset: 0 })
+      expect(lectura.error !== null || (lectura.data ?? []).length === 0).toBe(true)
+      const [l1] = await lineas(declarada)
+      const intento = await atender(seller1, declarada, [{ line_id: l1!, action: 'return' }])
+      expect(intento.error).not.toBeNull()
+      expect(await apartado(declarada)).toEqual([
+        { end_reason: null, abierto: true, sin_vencimiento: true },
+      ])
+
+      // El personal ve cuántas quedan, y nada más; no hay una segunda suspensión.
+      expect((await pendientes(owner)).data).toEqual([
+        expect.objectContaining({ is_active: false, payment_review: 1, can_suspend: false }),
+      ])
+      const { rows: bitacora } = await db.query<{ new_values: Record<string, unknown> }>(
+        "select new_values from audit_logs where action = 'user.suspend' order by created_at desc limit 1",
+      )
+      expect(bitacora[0]!.new_values).toMatchObject({
+        reason: 'Sospecha de uso indebido de la cuenta',
+        payment_review: 1,
+        cancelled_requests: 1,
+      })
+
+      // A un vendedor suspendido no se le abre una revisión nueva.
+      const otra = await db.query<{ id: string }>(
+        "select id from buyer_requests where id = $1 and cancelled_by = 'seller_inactive'",
+        [sinPago],
+      )
+      expect(otra.rows).toHaveLength(1)
+
+      // Una reactivación legítima le deja terminar lo suyo: nada se perdió.
+      await reactivar()
+      const cierre = await atender(seller1, declarada, [
+        { line_id: l1!, action: 'assign', amount: PRICE },
+      ])
+      expect(cierre.error).toBeNull()
+      expect((await progreso(hugo.client, declarada))?.stage).toBe('confirmed')
+    } finally {
+      await reactivar()
+    }
+  })
+
+  it('SD-06: a un vendedor inactivo no se le declara un pago nuevo, ni se le empieza una compra', async () => {
+    const ines = await crearComprador('Inés Compra V2', '+573105552509')
+    const id = await compra(ines, diarios(1))
+    // Inactivo sin pasar por los disparadores: el caso de una compra que se coló justo antes.
+    await db.query("set session_replication_role = 'replica'")
+    await db.query(
+      'update memberships set is_active = false where profile_id = $1 and organization_id = $2',
+      [ctx.ids.seller1, ctx.demoOrg.id],
+    )
+    await db.query("set session_replication_role = 'origin'")
+    try {
+      expect((await declarar(ines.client, id)).outcome).toBe('seller_inactive')
+      expect(await apartado(id)).toEqual([
+        { end_reason: null, abierto: true, sin_vencimiento: false },
+      ])
+      await expect(
+        db.query(
+          `insert into buyer_requests (reference, buyer_account_id, organization_id, seller_id, raffle_id,
+                                       request_key, buyer_name, buyer_phone, line_count, reservation_minutes,
+                                       submitted_at, expires_at)
+           select 'SZZZZZ9', buyer_account_id, organization_id, seller_id, raffle_id, gen_random_uuid(),
+                  buyer_name, buyer_phone, 1, 15, now(), now() + interval '15 minutes'
+             from buyer_requests where id = $1`,
+          [id],
+        ),
+      ).rejects.toThrow('Este vendedor ya no recibe compras. Busca tus boletas en otro catálogo.')
+    } finally {
+      await reactivar()
+      await devolverPendientes(id)
+    }
+  })
+
+  it('SD-07: declarar y desactivar a la vez se ordenan: gana quien llega primero y nadie queda a medias', async () => {
+    const juan = await crearComprador('Juan Compra V2', '+573105552510')
+    const [uno, dos] = diarios(2)
+    const primera = await compra(juan, [uno!])
+    const segunda = await compra(juan, [dos!])
+    const comoComprador = (c: PgClient) =>
+      c.query(
+        `select set_config('request.jwt.claims', $1, true), set_config('role', 'authenticated', true)`,
+        [JSON.stringify({ sub: juan.authId, role: 'authenticated' })],
+      )
+    const a = new PgClient({ connectionString: DB_URL })
+    const b = new PgClient({ connectionString: DB_URL })
+    await a.connect()
+    await b.connect()
+    try {
+      // 1. La declaración va primero y no ha terminado: la desactivación ESPERA y luego se rechaza.
+      await a.query('begin')
+      await comoComprador(a)
+      const d = await a.query<{ outcome: string }>(
+        'select outcome from buyer_declare_payment($1, gen_random_uuid())',
+        [primera],
+      )
+      expect(d.rows[0]!.outcome).toBe('declared')
+      let resuelta = false
+      const desactivar = b
+        .query(
+          'update memberships set is_active = false where profile_id = $1 and organization_id = $2',
+          [ctx.ids.seller1, ctx.demoOrg.id],
+        )
+        .then(
+          () => 'aplicada',
+          (e: Error) => e.message,
+        )
+        .finally(() => {
+          resuelta = true
+        })
+      await new Promise((r) => setTimeout(r, 400))
+      expect(resuelta).toBe(false)
+      await a.query('commit')
+      expect(await desactivar).toMatch(/1 operación con dinero por verificar/)
+      expect(await activo()).toBe(true)
+      expect(await apartado(primera)).toEqual([
+        { end_reason: null, abierto: true, sin_vencimiento: true },
+      ])
+
+      // 2. La desactivación va primero: no puede, por la compra ya declarada. Se resuelve y se repite
+      //    con la segunda compra, todavía sin pago: la declaración ESPERA y encuentra la compra cerrada.
+      await devolverPendientes(primera)
+      await b.query('begin')
+      await b.query(
+        'update memberships set is_active = false where profile_id = $1 and organization_id = $2',
+        [ctx.ids.seller1, ctx.demoOrg.id],
+      )
+      await a.query('begin')
+      await comoComprador(a)
+      let declarada = false
+      const declarar2 = a
+        .query<{ outcome: string }>(
+          'select outcome from buyer_declare_payment($1, gen_random_uuid())',
+          [segunda],
+        )
+        .finally(() => {
+          declarada = true
+        })
+      await new Promise((r) => setTimeout(r, 400))
+      expect(declarada).toBe(false)
+      await b.query('commit')
+      expect((await declarar2).rows[0]!.outcome).toBe('seller_inactive')
+      await a.query('commit')
+      expect(await apartado(segunda)).toEqual([
+        { end_reason: 'seller_inactive', abierto: false, sin_vencimiento: false },
+      ])
+      const { rows } = await db.query<{ n: string }>(
+        'select count(*) n from buyer_payment_reports where request_id = $1',
+        [segunda],
+      )
+      expect(rows[0]!.n).toBe('0')
+    } finally {
+      await a.query('rollback').catch(() => undefined)
+      await b.query('rollback').catch(() => undefined)
+      await a.end()
+      await b.end()
+      await reactivar()
+    }
+  })
+
+  it('SD-08: cancelar, vencer y desactivar a la vez no dejan una reserva viva ni duplican nada', async () => {
+    const kira = await crearComprador('Kira Compra V2', '+573105552511')
+    const [n1, n2] = diarios(2)
+    const cancelada = await compra(kira, [n1!])
+    const vencida = await compra(kira, [n2!])
+    await vencer(vencida)
+    const [c, d] = await Promise.all([
+      cancelar(kira.client, cancelada),
+      cambiarAcceso(owner, false),
+    ])
+    try {
+      expect(d.error).toBeNull()
+      expect(['cancelled', 'closed', 'already_cancelled']).toContain(c.outcome)
+      for (const id of [cancelada, vencida]) {
+        const filas = await apartado(id)
+        expect(filas.every((f) => !f.abierto)).toBe(true)
+      }
+      const { rows } = await db.query<{ returned_count: number; cancelled_by: string | null }>(
+        'select returned_count, cancelled_by from buyer_requests where id = $1',
+        [cancelada],
+      )
+      expect(rows[0]!.returned_count).toBe(1)
+      // La vencida sigue contando como vencida: no se reescribe su historia.
+      expect((await progreso(kira.client, vencida))?.stage).toBe('expired')
+    } finally {
+      await reactivar()
     }
   })
 })

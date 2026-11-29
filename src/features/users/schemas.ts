@@ -9,6 +9,8 @@ import {
 } from '@/features/commissions/schemas'
 import { PHONE_REGEX } from '@/lib/constants'
 
+import { DEACTIVATION_COPY, SUSPENSION_REASON_MAX, SUSPENSION_REASON_MIN } from './deactivation'
+
 /**
  * Alta y edicion de usuarios de la organizacion.
  *
@@ -55,7 +57,11 @@ export type UserFormInput = z.infer<typeof userFormSchema>
  * administrador no vende.
  */
 export const createUserSchema = userFormSchema
-  .extend({ role: manageableRoleSchema, ...agreementFields, commissionModel: commissionModelSchema.optional() })
+  .extend({
+    role: manageableRoleSchema,
+    ...agreementFields,
+    commissionModel: commissionModelSchema.optional(),
+  })
   .superRefine((values, ctx) => {
     if (values.role !== 'seller') return
     if (!values.commissionModel) {
@@ -96,6 +102,19 @@ export const setUserActiveSchema = z.object({
   isActive: z.boolean(),
 })
 export type SetUserActiveInput = z.infer<typeof setUserActiveSchema>
+
+export const deactivationBlockersSchema = z.object({
+  profileId: z.uuid('Usuario no válido.'),
+})
+
+export const suspendUserSchema = z.object({
+  profileId: z.uuid('Usuario no válido.'),
+  reason: z
+    .string()
+    .trim()
+    .min(SUSPENSION_REASON_MIN, DEACTIVATION_COPY.reasonTooShort)
+    .max(SUSPENSION_REASON_MAX, DEACTIVATION_COPY.reasonTooLong),
+})
 
 export const resendInvitationSchema = z.object({
   profileId: z.uuid('Usuario no válido.'),

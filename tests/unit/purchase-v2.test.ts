@@ -12,6 +12,7 @@ import {
   initialsOf,
   isPurchaseOpen,
   purchaseActions,
+  purchaseFirstStepLabel,
   purchasePhrase,
   purchaseStepIndex,
 } from '@/features/buyers/purchase-status'
@@ -104,6 +105,14 @@ describe('Cómo se presenta', () => {
     expect(purchaseStepIndex('confirmed')).toBe(2)
     expect(purchaseStepIndex('expired')).toBeNull()
     expect(purchaseStepIndex('cancelled')).toBeNull()
+    // Con el pago avisado y sin verificar, la primera etapa no dice «Pago» a secas.
+    expect(purchaseFirstStepLabel('awaiting_payment')).toBe('Pago')
+    expect(purchaseFirstStepLabel('reported')).toBe('Pago reportado')
+    expect(purchaseFirstStepLabel('attention')).toBe('Pago reportado')
+    expect(purchaseFirstStepLabel('confirmed')).toBe('Pago')
+    expect(BUYER_COPY.purchase.next.body('María')).toBe(
+      'María verificará tu pago. Cuando lo confirme, tus boletas aparecerán en Mis boletas y tu saldo se actualizará automáticamente.',
+    )
   })
 
   it('una compra está en proceso mientras le quedan boletas por resolver', () => {
@@ -118,7 +127,7 @@ describe('Cómo se presenta', () => {
     expect(purchasePhrase('awaiting_payment', 'María', null)).toBe(
       'Realiza el pago y envíale el comprobante a María.',
     )
-    expect(purchasePhrase('reported', 'María', null)).toContain('María tiene que verificarlo')
+    expect(purchasePhrase('reported', 'María', null)).toBe('Ya indicaste que realizaste un pago.')
     expect(purchasePhrase('cancelled', 'María', 'buyer')).toBe(
       'Cancelaste esta compra. Las boletas volvieron al catálogo.',
     )
@@ -292,7 +301,10 @@ describe('Los textos del pago (BR-Y47, BR-Y53)', () => {
       for (const patron of prohibidas) expect(texto, texto).not.toMatch(patron)
     }
     // Una frase que termina en una hora no lleva otro punto (D-257).
-    expect(C.detail.reviewUntil('30 de nov de 2026, 10:14 a. m.')).not.toMatch(/\.\./)
+    const plazo = C.detail.reviewUntil('María', '30 de nov de 2026, 10:14 a. m.')
+    expect(plazo).not.toMatch(/\.\./)
+    // Al terminar el plazo nada se libera solo (BR-Y49): la frase no lo insinúa.
+    expect(plazo).not.toMatch(/liber|vence|volver/i)
     expect(C.checkout.receiptNote).toBe('Abrir WhatsApp no envía nada por ti ni registra tu pago.')
   })
 

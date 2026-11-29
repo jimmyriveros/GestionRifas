@@ -131,6 +131,32 @@ texto deja de ser la referencia.
 
 La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVATION.md`, en esta carpeta.
 
+## 2.d Texto para añadir a la sección 17 — cierre de P01, 29/11/2026
+
+> **P01 verificada.** El dueño probó la experiencia del comprador en su entorno local y la aprobó, con una mejora.
+>
+> **Mejora de seguimiento.** Al tocar «Enviar comprobante por WhatsApp» se registra el aviso, se abre WhatsApp y la
+> pantalla queda en el detalle de la compra, en «Por confirmar». Solo si el aviso quedó registrado. La pantalla dice
+> «Ya indicaste que realizaste un pago.» y el bloque «¿Qué sucede ahora?»; la primera etapa se llama «Pago
+> reportado». Acciones: Volver a Mis boletas, Escribirle al vendedor y Ver instrucciones de pago. No se anuncia que
+> las boletas se liberen al terminar el plazo de revisión.
+>
+> **Desactivación segura de vendedores (hecha, migración 0092, solo en QA).** Con compras con pago avisado o abonos
+> avisados sin registrar, no se puede desactivar de la forma normal: el administrador lee cuántas son, nunca de quién.
+> Las compras sin pago se cancelan y liberan sus boletas. El Dueño puede suspender de inmediato, con motivo, sin
+> liberar lo protegido. No hay reactivación automática ni temporal. El cierre de cuentas pendiente es un aviso aparte.
+>
+> **Decisiones resueltas.** «No encuentro el pago» aprobado (P02). «Ventas pendientes» entra en la barra inferior del
+> teléfono en lugar de Pagos, con contador (P02). No se crea «Mis ventas» (P02). Avisos del comprador con bandeja
+> interna y push opcional (P03). Los prototipos siguen fuera de Git. Cuentas para abonar aunque el catálogo esté
+> cerrado (P02). Los límites contra el abuso se conservan y se centralizan; se revisan antes de producción (P04).
+> Segundo recordatorio y escalamiento por recuentos (P02 y P03).
+>
+> **Pendiente.** El procedimiento excepcional para las compras de un vendedor que debe seguir suspendido (V2-P-15).
+> Pruebas físicas de WhatsApp, teclado y lector de pantalla. La 0092 no está aplicada a la base local habitual.
+>
+> **Referencias visuales:** `designs/index-mobile.html` y `designs/index-tablet-pc.html`, en el disco del dueño.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -138,3 +164,4 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 | 2026-11-29 | Sección 16 (P00) | **Sin sincronizar**: lectura sí, escritura no |
 | 2026-11-29 | Sección 17 (P01), texto de §2.b | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-29 | Añadido a la sección 17 (revisión local y V2-P-14), texto de §2.c | **Sin sincronizar**: sigue sin acceso de escritura |
+| 2026-11-29 | Añadido a la sección 17 (cierre de P01 y decisiones), texto de §2.d | **Sin sincronizar**: sigue sin acceso de escritura |

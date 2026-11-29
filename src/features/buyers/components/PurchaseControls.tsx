@@ -39,6 +39,7 @@ export function DeclarePaymentLink({
   target,
   alreadyDeclared,
   label,
+  afterDeclareHref,
   className,
 }: {
   /** El enlace `wa.me` con el mensaje del comprobante ya escrito. */
@@ -47,6 +48,13 @@ export function DeclarePaymentLink({
   alreadyDeclared: boolean
   /** Otro texto para el botón; por omisión, el del comprobante. */
   label?: string
+  /**
+   * A dónde llevar esta pestaña cuando la declaración QUEDÓ registrada: el
+   * seguimiento de la compra. Si falla, no se navega y se dice el problema.
+   * WhatsApp ya se abrió con el toque; esto solo decide qué encuentra el
+   * comprador al volver.
+   */
+  afterDeclareHref?: string
   className?: string
 }) {
   const router = useRouter()
@@ -71,8 +79,11 @@ export function DeclarePaymentLink({
       if (outcome !== 'declared' && outcome !== 'already_declared') {
         const messages = 'requestId' in target ? C.checkout.outcome : C.installment.outcome
         setProblem(messages[outcome] ?? BUYER_COPY.errors.generic)
+        router.refresh()
+        return
       }
-      router.refresh()
+      if (afterDeclareHref) router.push(afterDeclareHref)
+      else router.refresh()
     })
   }
 

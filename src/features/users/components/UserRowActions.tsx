@@ -17,6 +17,7 @@ import type { AppRole } from '@/lib/constants'
 
 import { resendInvitation, setUserActive } from '../actions'
 import type { OrgMember } from '../queries'
+import { DeactivateMemberDialog } from './DeactivateMemberDialog'
 import { UserDialog } from './UserDialog'
 
 type UserRowActionsProps = {
@@ -112,8 +113,17 @@ export function UserRowActions({ member, currentRole, currentProfileId }: UserRo
         }}
       />
 
+      {/* Desactivar a alguien dice antes lo que tiene pendiente (BR-Y60). Activar,
+          y desactivar a quien no vende, siguen con la confirmación de siempre. */}
+      <DeactivateMemberDialog
+        open={confirmOpen && member.isActive && member.role === 'seller'}
+        onOpenChange={setConfirmOpen}
+        profileId={member.profileId}
+        name={member.fullName}
+      />
+
       <ConfirmDialog
-        open={confirmOpen}
+        open={confirmOpen && !(member.isActive && member.role === 'seller')}
         onOpenChange={setConfirmOpen}
         title={member.isActive ? 'Desactivar usuario' : 'Activar usuario'}
         description={

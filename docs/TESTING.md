@@ -1,6 +1,6 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.55 · **Actualizado:** 2026-11-29 (**§4.24 nueva**, D-272, **solo en local**: la compra del comprador de Purchase & Sales Experience V2 —27 de base, 28 unitarias y 21 E2E nuevas; dos suites retiradas y tres ajustadas—; y §2.a, la pila de QA, D-271). Antes, 2026-11-23, al final (**§4.23 nueva**, D-269, **solo en local**: compartir la boleta promocional —7 de base, 41 unitarias nuevas, 11 E2E y los pasos en un teléfono de verdad—). Antes, ese mismo día (§4.21, D-267, **solo en local**: «Cómo pagar» —16 pruebas de
+- **Versión:** 2.56 · **Actualizado:** 2026-11-29 (**§4.25 nueva**, D-274: la desactivación segura y el cierre de P01. Antes, ese día: **§4.24 nueva**, D-272, **solo en local**: la compra del comprador de Purchase & Sales Experience V2 —27 de base, 28 unitarias y 21 E2E nuevas; dos suites retiradas y tres ajustadas—; y §2.a, la pila de QA, D-271). Antes, 2026-11-23, al final (**§4.23 nueva**, D-269, **solo en local**: compartir la boleta promocional —7 de base, 41 unitarias nuevas, 11 E2E y los pasos en un teléfono de verdad—). Antes, ese mismo día (§4.21, D-267, **solo en local**: «Cómo pagar» —16 pruebas de
   base, 23 unitarias y 15 E2E nuevas—). Antes, 2026-11-05, más tarde (§4.21, D-266, **solo en local**: el carrito de quien
   todavía no ingresó —12 unitarias y 10 E2E nuevas—). Antes, ese mismo día (§4.21, D-265, **solo en local**: el correo del registro y los dos
   filtros del comprador —4 pruebas de base, 6 unitarias y 6 E2E nuevas—). Antes, 2026-10-26 (**§4.21 nueva**, D-263 y D-264, **solo en local**: el portal del
@@ -1822,6 +1822,20 @@ volver a aplicar la `0091` deja el de una base recién migrada.
 **Pendiente de prueba física** (no se simula): WhatsApp real abierto desde «Enviar comprobante por WhatsApp» en
 iPhone y Android —que el enlace abra y la compra quede «Por confirmar» al volver—, el teclado en pantalla sobre la
 barra inferior, y un lector de pantalla sobre las etapas.
+
+### 4.25 La desactivación segura y el cierre de P01 (BR-Y59..BR-Y67; D-274, `0092`)
+
+| Archivo | Pruebas | Qué demuestra |
+|---|---|---|
+| `tests/db/purchase-v2.test.ts`, bloque SD | **8**, SD-01..SD-08 (sustituyen a PV-27) | Con pago declarado, «Requiere atención» o un abono avisado, la desactivación normal se rechaza por la API con el Dueño y el Administrador, dice cuántas son y no cambia nada; tampoco el cambio de rol. Una compra pendiente de pago se cancela y libera; una atendida en parte conserva lo confirmado; el dinero no se mueve. Solo el Dueño suspende, con motivo; el recuento no lleva más que cantidades. La suspensión corta el acceso de una sesión ya abierta y **no** cierra la reserva protegida; reactivado, el vendedor termina. A un vendedor inactivo no se le declara ni se le compra. **Con dos conexiones:** declarar y desactivar se ordenan en los dos sentidos. Cancelar, vencer y desactivar a la vez no dejan una reserva viva |
+| `tests/unit/safe-deactivation.test.ts` | **10** | Qué cuenta como impedimento; las frases en singular y plural; el aviso del cierre no se presenta como impedimento; el motivo; la capacidad solo del Dueño; ningún texto promete liberar ni reactivar; lo que lee el comprador |
+| `tests/e2e/desactivacion-segura.spec.ts` | **4**, escritorio, en serie | El Administrador lee cuántas operaciones lo impiden, sin el comprador ni un importe y sin poder suspender; el Dueño suspende con motivo —sin motivo no—; el comprador sigue «Por confirmar» con sus boletas protegidas; reactivado y resuelto, se desactiva de la forma normal |
+| `tests/e2e/compra-v2.spec.ts` | **16** (+1) | Tras avisar del pago la pestaña queda en el detalle; «Pago reportado»; «¿Qué sucede ahora?»; las tres acciones en su orden; escribirle no habla de pagos; **si la declaración no se registra, no se navega** |
+| `tests/db/buyer-payment-accounts.test.ts` (BP-16), `tests/db/catalog.test.ts`, `tests/db/raffle-prizes.test.ts`, `tests/e2e/owner-users.spec.ts` | Ajustadas | Desactivar cancela la compra sin pago; las dos funciones nuevas y la capacidad `members.suspend`; el diálogo nuevo conserva la vuelta del foco (I-152) |
+
+**Reverso de la `0092`:** ensayado en QA; el esquema que deja es idéntico al de la `0091` y volver a aplicarla deja el de una base recién migrada. **No se ensayó** su negativa con compras canceladas por la salida de un vendedor.
+
+**Pendiente de prueba física, sin cambios:** WhatsApp real desde «Enviar comprobante por WhatsApp» en iPhone y Android —ahora también que, al volver, la pestaña esté en el detalle de la compra—, el teclado en pantalla sobre la barra inferior y un lector de pantalla sobre las etapas y el bloque «¿Qué sucede ahora?».
 
 ## 5. Pruebas unitarias clave
 

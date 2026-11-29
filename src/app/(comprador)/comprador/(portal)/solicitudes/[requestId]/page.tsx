@@ -15,6 +15,7 @@ import {
 } from '@/features/buyers/components/PurchaseControls'
 import {
   PurchaseHelp,
+  PurchaseNextStep,
   PurchaseStatusHero,
   PurchaseSteps,
 } from '@/features/buyers/components/PurchaseStatus'
@@ -129,6 +130,7 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
             cancelledBy={progress.cancelledBy}
           />
           <PurchaseSteps stage={stage} />
+          {stage === 'reported' ? <PurchaseNextStep sellerName={sellerShort} /> : null}
 
           {stage === 'awaiting_payment' ? (
             <div className="flex justify-center">
@@ -145,7 +147,7 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
           ) : null}
           {stage === 'reported' && progress.reviewDueAt && progress.catalogOpen ? (
             <p className="text-muted-foreground text-center text-sm">
-              {D.reviewUntil(formatDateTimeEs(progress.reviewDueAt))}
+              {D.reviewUntil(sellerShort, formatDateTimeEs(progress.reviewDueAt))}
             </p>
           ) : null}
           {stage === 'attention' && progress.catalogOpen ? (
@@ -255,7 +257,29 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
               </Button>
             ) : null}
 
-            {(stage === 'reported' || stage === 'attention') && receiptUrl ? (
+            {/* Por confirmar: al comprador solo le toca esperar. Lo principal es
+                volver a sus boletas; escribirle al vendedor no declara nada, y
+                reenviar el comprobante sigue en las instrucciones de pago. */}
+            {stage === 'reported' ? (
+              <Button asChild size="touch" className="w-full">
+                <Link href="/comprador/boletas">{C.actions.backToTickets}</Link>
+              </Button>
+            ) : null}
+            {stage === 'reported' && questionUrl ? (
+              <Button asChild variant="outline" size="touch" className="w-full gap-2">
+                <a href={questionUrl} target="_blank" rel="noopener noreferrer">
+                  <WhatsappIcon className="size-4" />
+                  {C.actions.contact(sellerShort)}
+                </a>
+              </Button>
+            ) : null}
+            {stage === 'reported' ? (
+              <Button asChild variant="ghost" size="touch" className="w-full">
+                <Link href={payHref}>{C.actions.payInstructions}</Link>
+              </Button>
+            ) : null}
+
+            {stage === 'attention' && receiptUrl ? (
               <DeclarePaymentLink
                 href={receiptUrl}
                 target={{ requestId }}
@@ -263,7 +287,7 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
                 label={C.actions.contact(sellerShort)}
               />
             ) : null}
-            {stage === 'reported' || stage === 'attention' ? (
+            {stage === 'attention' ? (
               <Button asChild variant="outline" size="touch" className="w-full">
                 <Link href={payHref}>{C.actions.payInstructions}</Link>
               </Button>

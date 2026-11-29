@@ -412,6 +412,11 @@ describe('funciones privilegiadas', () => {
       'buyer_tickets_summary',
       'raffle_payment_review_minutes_for',
       'set_raffle_payment_review_minutes',
+      // 0092 (D-274): la desactivación segura. El recuento es del personal —solo
+      // cantidades— y la suspensión pide la capacidad `members.suspend`. Las
+      // declaraciones `_unlocked`, el candado y las guardas NO estan aqui (I-078).
+      'member_deactivation_blockers',
+      'suspend_member',
       'extend_ticket_hold',
       'raffle_hold_settings_for',
       'return_ticket_hold',

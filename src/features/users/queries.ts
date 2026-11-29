@@ -295,3 +295,22 @@ const MEMBER_SORT_DB: Record<MemberSortColumn, string> = {
   createdAt: 'created_at',
 }
 
+/**
+ * Cuántas operaciones con dinero por verificar conserva una persona que ya no
+ * tiene acceso (BR-Y60, D-274). Solo la cantidad: la función de la base no
+ * devuelve clientes, importes ni boletas. Si la lectura falla, no se inventa
+ * un cero tranquilizador: sube el error.
+ */
+export async function readPendingAfterExit(
+  organizationId: string,
+  profileId: string,
+): Promise<number> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('member_deactivation_blockers', {
+    p_organization_id: organizationId,
+    p_profile_id: profileId,
+  })
+  if (error) throw new Error(error.message)
+  const row = data?.[0]
+  return row ? row.payment_review + row.installment_reports : 0
+}

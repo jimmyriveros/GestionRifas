@@ -64,9 +64,9 @@ test.describe('Vendedores', () => {
     */
     await acciones.click()
     await page.getByRole('menuitem', { name: 'Desactivar' }).click()
-    await expect(page.getByRole('alertdialog')).toBeVisible()
+    await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('alertdialog')).toBeHidden()
+    await expect(page.getByRole('dialog')).toBeHidden()
     await expect(acciones).toBeFocused()
 
     await acciones.click()

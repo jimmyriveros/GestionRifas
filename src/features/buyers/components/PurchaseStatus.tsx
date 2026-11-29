@@ -3,6 +3,7 @@ import {
   CheckIcon,
   CircleAlertIcon,
   ClockIcon,
+  InfoIcon,
   XIcon,
   type LucideIcon,
 } from 'lucide-react'
@@ -17,7 +18,7 @@ import {
 import { cn } from '@/lib/utils'
 
 import { BUYER_COPY } from '../copy'
-import { purchasePhrase, purchaseStepIndex } from '../purchase-status'
+import { purchaseFirstStepLabel, purchasePhrase, purchaseStepIndex } from '../purchase-status'
 
 const C = BUYER_COPY.purchase
 
@@ -80,8 +81,6 @@ export function PurchaseStatusHero({
   )
 }
 
-const STEP_LABELS = [C.steps.pay, C.steps.confirm, C.steps.tickets] as const
-
 /**
  * Pago → Confirmación → Mis boletas. ORIENTA, no navega. Una compra cerrada sin
  * boletas —vencida o cancelada— no tiene etapas: no se pinta.
@@ -89,10 +88,11 @@ const STEP_LABELS = [C.steps.pay, C.steps.confirm, C.steps.tickets] as const
 export function PurchaseSteps({ stage }: { stage: PurchaseStage }) {
   const current = purchaseStepIndex(stage)
   if (current === null) return null
+  const labels = [purchaseFirstStepLabel(stage), C.steps.confirm, C.steps.tickets]
 
   return (
     <ol aria-label={C.steps.label} className="mx-auto flex w-full max-w-md items-start">
-      {STEP_LABELS.map((label, index) => {
+      {labels.map((label, index) => {
         const done = index < current
         const active = index === current
         return (
@@ -139,6 +139,27 @@ export function PurchaseSteps({ stage }: { stage: PurchaseStage }) {
         )
       })}
     </ol>
+  )
+}
+
+/**
+ * «¿Qué sucede ahora?», en «Por confirmar»: quién hace qué y qué le toca al
+ * comprador, que es esperar. Usa los tokens Info del tema, y su título es un
+ * encabezado de verdad para quien recorre la pantalla por títulos.
+ */
+export function PurchaseNextStep({ sellerName }: { sellerName: string }) {
+  return (
+    <section
+      aria-labelledby="purchase-next-title"
+      className="border-status-info-border bg-status-info-surface text-status-info-text space-y-1.5 rounded-xl border px-4 py-3 text-sm"
+    >
+      <h2 id="purchase-next-title" className="flex items-center gap-2 font-semibold">
+        <InfoIcon className="text-status-info-icon size-4 shrink-0" aria-hidden />
+        {C.next.title}
+      </h2>
+      <p>{C.next.body(sellerName)}</p>
+      <p className="font-medium">{C.next.wait}</p>
+    </section>
   )
 }
 

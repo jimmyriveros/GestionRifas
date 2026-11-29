@@ -208,9 +208,23 @@ test('enviar el comprobante declara UNA vez: por confirmar, sin mover dinero y c
     page.getByRole('link', { name: 'Enviar comprobante por WhatsApp' }).click(),
   ])
   await chat.close()
+  // Registrada la declaración, esta pestaña queda en el seguimiento de la compra:
+  // es lo que el comprador encuentra al volver de WhatsApp.
+  await expect(page).toHaveURL(new RegExp(`/comprador/solicitudes/${pagada}$`))
+  await expect(etapa(page)).toHaveText('Por confirmar')
+  await expect(page.getByText('Ya indicaste que realizaste un pago.')).toBeVisible()
+  const sigue = page.getByRole('region', { name: '¿Qué sucede ahora?' })
+  await expect(sigue).toContainText(
+    /verificará tu pago\. Cuando lo confirme, tus boletas aparecerán en Mis boletas/,
+  )
+  await expect(sigue).toContainText('Por ahora, solo debes esperar su confirmación.')
+  expect(abiertos).toHaveLength(1)
+
+  // Reenviar el comprobante sigue a un toque, en las instrucciones de pago.
+  await page.getByRole('link', { name: 'Ver instrucciones de pago' }).click()
+  await expect(page).toHaveURL(/\/pago$/)
   await expect(page.getByText(/Ya indicaste que pagaste\./)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Abrir WhatsApp otra vez' })).toBeVisible()
-  expect(abiertos).toHaveLength(1)
 
   const despues = await huella()
   expect(despues.payments).toBe(antes.payments)
@@ -242,17 +256,63 @@ test('enviar el comprobante declara UNA vez: por confirmar, sin mover dinero y c
   })
   expect(plazoDespues).toBe(plazo)
 
-  await page.goto(`/comprador/solicitudes/${pagada}`)
+  await expect(page).toHaveURL(new RegExp(`/comprador/solicitudes/${pagada}$`))
   await expect(etapa(page)).toHaveText('Por confirmar')
   await expect(pasos(page).getByRole('listitem').nth(1)).toHaveAttribute('aria-current', 'step')
-  await expect(pasos(page).getByRole('listitem').nth(0)).toContainText('Hecho: Pago')
+  // La etapa hecha no dice «Pago» a secas: nadie lo ha verificado todavía.
+  await expect(pasos(page).getByRole('listitem').nth(0)).toContainText('Hecho: Pago reportado')
   await expect(
-    page.getByText(/Tus boletas siguen protegidas mientras se revisa tu pago/),
+    page.getByText(/Tus boletas están protegidas mientras se revisa tu pago\./),
   ).toBeVisible()
-  // Con el pago declarado no se cancela desde aquí: se le escribe al vendedor.
+  // Nada dice que las boletas se liberen al terminar el plazo.
+  await expect(page.getByText(/se liberar|volverán al catálogo/)).toHaveCount(0)
+  // Con el pago declarado no se cancela desde aquí. Las tres acciones, en su orden.
   await expect(page.getByRole('button', { name: 'Cancelar compra' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: /^Escribirle a / })).toBeVisible()
+  const acciones = page.getByRole('main').getByRole('link', {
+    name: /^(Volver a Mis boletas|Escribirle a .+|Ver instrucciones de pago)$/,
+  })
+  await expect(acciones).toHaveText([
+    'Volver a Mis boletas',
+    /^Escribirle a /,
+    'Ver instrucciones de pago',
+  ])
+  // Escribirle no es reenviar el comprobante: su mensaje no habla de ningún pago.
+  const pregunta = decodeURIComponent(
+    (await page.getByRole('link', { name: /^Escribirle a / }).getAttribute('href')) ?? '',
+  )
+  expect(pregunta).not.toMatch(/Realicé un pago|comprobante/)
   await expect(page.getByText('Pagada', { exact: true })).toHaveCount(0)
+})
+
+test('si la declaración no queda registrada, la pantalla no cambia y dice por qué', async ({
+  page,
+}) => {
+  await sinWhatsapp(page)
+  const id = await crearSolicitud(ctx.ana.email, [ctx.diarios[14]!])
+  await abrir(page, `/comprador/solicitudes/${id}/pago`)
+  await expect(page.getByRole('link', { name: 'Enviar comprobante por WhatsApp' })).toBeVisible()
+  // La reserva vence con la pantalla abierta: la base no acepta la declaración.
+  await conDb((db) =>
+    db.query(
+      `update buyer_requests
+          set submitted_at = now() - interval '2 hours', expires_at = now() - interval '1 hour'
+        where id = $1`,
+      [id],
+    ),
+  )
+  const [chat] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.getByRole('link', { name: 'Enviar comprobante por WhatsApp' }).click(),
+  ])
+  await chat.close()
+  await expect(
+    page
+      .getByRole('main')
+      .getByRole('status')
+      .filter({ hasText: /reserva/i }),
+  ).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/comprador/solicitudes/${id}/pago`))
+  expect(await avisos(id, 'buyer_request.payment_reported')).toBe(0)
 })
 
 test('cancelar una compra pendiente: dice la consecuencia, libera las boletas y queda la traza', async ({
@@ -560,7 +620,7 @@ test('requiere atención: vencido el plazo lo dice, sigue protegida, avisa UNA v
     page.getByRole('link', { name: 'Enviar comprobante por WhatsApp' }).click(),
   ])
   await chat.close()
-  await expect(page.getByText(/Ya indicaste que pagaste\./)).toBeVisible()
+  await expect(etapa(page)).toHaveText('Por confirmar')
 
   // El reloj: el plazo de revisión ya pasó, y la tarea que lo vigila corre dos veces.
   await conDb(async (db) => {
@@ -601,7 +661,7 @@ test('requiere atención: vencido el plazo lo dice, sigue protegida, avisa UNA v
   ).toHaveCount(0)
   expect(await huella()).toEqual(antes)
 
-  // Con el catálogo del vendedor cerrado no se promete la protección: se dice a quién escribirle.
+  // Con el catálogo del vendedor cerrado la protección SIGUE (0092, BR-Y59) y se dice a quién escribirle.
   await conDb((db) =>
     db.query('update memberships set public_catalog_enabled = false where public_slug = $1', [
       SLUG,
@@ -612,10 +672,9 @@ test('requiere atención: vencido el plazo lo dice, sigue protegida, avisa UNA v
     await expect(etapa(page)).toHaveText('Requiere atención')
     await expect(
       page.getByText(
-        `El catálogo de ${vendedor} ya no recibe compras. Escríbele para revisar tu pago.`,
+        `Tus boletas siguen protegidas. ${vendedor} no está recibiendo compras nuevas en este momento: escríbele para revisar tu pago.`,
       ),
     ).toBeVisible()
-    await expect(page.getByText(/siguen protegidas/)).toHaveCount(0)
   } finally {
     await conDb((db) =>
       db.query('update memberships set public_catalog_enabled = true where public_slug = $1', [

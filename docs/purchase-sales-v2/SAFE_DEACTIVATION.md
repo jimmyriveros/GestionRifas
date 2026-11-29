@@ -1,7 +1,14 @@
 # V2 — Desactivación segura de vendedores (V2-P-14)
 
-**Estado: dirección aprobada por el dueño el 2026-11-29; implementación PROPUESTA, sin revisar y sin implementar.**
-Nada de este documento está en el código ni en la base. La dirección aprobada está en
+**Estado: IMPLEMENTADA el 2026-11-29 (D-274, migración `0092`, solo en local y en la pila de QA).** El dueño revisó
+esta propuesta, autorizó implementarla antes de P02 y resolvió las preguntas de §8: una compra atendida en parte
+bloquea solo si tiene pago declarado; un abono avisado bloquea; suspende el Dueño (capacidad `members.suspend`);
+no hay reactivación automática ni temporal; el cierre de cuentas pendiente es un aviso. **Sigue abierta §4**
+—quién resuelve las compras de un vendedor que debe seguir suspendido—, como `V2-P-15`. Lo que quedó en el código
+está en `docs/DATA_MODEL.md` §4.33 y `docs/SECURITY.md` §4.34; el texto de abajo se conserva como la propuesta que
+se revisó.
+
+*Como se escribió antes de implementar:* dirección aprobada; implementación propuesta, sin revisar. La dirección aprobada está en
 [`DECISIONS.md`](DECISIONS.md) §0.c; lo que sigue es la auditoría de cómo funciona hoy y la propuesta mínima para
 cumplirla.
 

@@ -3,7 +3,18 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-29, después del cierre — **Revisión local de P01: la `0091` en la base local habitual, y la
+- **Actualizado:** 2026-11-29, cierre de P01 — **P01 de «Purchase & Sales Experience V2», `VERIFIED`: aprobada por el
+  dueño tras su prueba manual, con el seguimiento tras avisar del pago y la desactivación segura de vendedores**
+  (D-274; migración `0092`, **solo en la pila de QA**; sin push ni despliegue). **(1) Funcionalidades:** tras «Enviar
+  comprobante por WhatsApp» el comprador queda en el detalle de su compra, que dice «¿Qué sucede ahora?» (BR-Y67).
+  Desactivar a un vendedor ya no libera boletas de un pago avisado: la base lo impide con dinero por verificar, cancela
+  las compras sin pago, y el Dueño puede suspender con motivo (BR-Y59..BR-Y66). **(2) Pruebas:** `verify` ✅ (**2.487**
+  unitarias); `test:db` ✅ **72 archivos, 1.779 + 1 omitida**; E2E del comprador y del personal ✅; E2E completa, al
+  cerrar P02. **(3) Migraciones:** `0092_safe_seller_deactivation`. QA, `0001`–`0092`; local habitual, `0001`–`0091`;
+  producción, `0001`–`0084`. **(4) Variables de entorno:** ninguna nueva. **(5) Problemas que permanecen:** I-228
+  (compras de un vendedor que sigue suspendido, `V2-P-15`), I-226, I-224, I-227 y las pruebas físicas pendientes.
+  **(6) Antes de empezar:** `purchase-sales-v2/HANDOFF.md`. **P02 está autorizada y en curso.**
+- **Antes:** 2026-11-29, después del cierre — **Revisión local de P01: la `0091` en la base local habitual, y la
   dirección de la desactivación segura** (encargo del dueño; D-273; sin migración nueva, push ni despliegue). **El
   producto no cambió** respecto a la entrada siguiente y **P01 sigue a la espera de la revisión del dueño**. La base
   habitual pasó de la `0090` a la `0091` con un respaldo físico probado en un entorno aislado y sin que cambiara

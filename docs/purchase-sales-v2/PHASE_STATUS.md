@@ -7,8 +7,8 @@ revisó la fase**.
 | Fase | Nombre | Estado | Fecha | Bloqueos |
 |---|---|---|---|---|
 | P00 | Auditoría y preparación | **VERIFIED** | 2026-11-29 | — |
-| P01 | Experiencia unificada del comprador | **READY_FOR_REVIEW** | 2026-11-29 | — (a la espera de la revisión del dueño) |
-| P02 | Experiencia unificada del vendedor | NOT_STARTED | — | La revisión de P01; V2-P-04, 06, 07, 14. Migraciones desde la `0092` |
+| P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
+| P02 | Experiencia unificada del vendedor | IN_PROGRESS | 2026-11-29 | — (autorizada por el dueño; V2-P-04, 06, 07, 11, 12 y 13 resueltas). Migraciones desde la `0093` |
 | P03 | Motores transversales y automatización | NOT_STARTED | — | P02; V2-P-09 |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03 |
 
@@ -131,6 +131,18 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 | No se hizo | Ninguna suite de base ni de navegador, ninguna siembra y ninguna operación comercial sobre la habitual |
 | Decisiones | `V2-P-14`: dirección aprobada, implementación propuesta ([`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md)). Las nueve pendientes, explicadas en [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md) |
 | Próxima acción | La revisión manual del dueño y sus decisiones. **P02 no se empieza sin su autorización** |
+
+### Cierre de P01 (2026-11-29, D-274)
+
+| Campo | Registro |
+|---|---|
+| Aprobación | **El dueño probó P01 a mano en su base local habitual y aprobó funcionalmente la experiencia del comprador**, con una mejora de usabilidad |
+| Mejora | Tras «Enviar comprobante por WhatsApp» la pestaña queda en el detalle de la compra, solo si la declaración se registró; «Por confirmar» dice «¿Qué sucede ahora?», su primera etapa es «Pago reportado» y sus acciones son Volver a Mis boletas, Escribirle al vendedor y Ver instrucciones de pago (BR-Y67) |
+| Desactivación segura | Implementada antes de P02, como autorizó: migración **`0092`**, BR-Y59 a BR-Y66. Detalle en `docs/DATA_MODEL.md` §4.33 y `docs/SECURITY.md` §4.34 |
+| Pruebas | `verify` ✅ (2.487 unitarias); `test:db` ✅ 72 archivos, 1.779 + 1; E2E del comprador y del personal ✅; reverso de la `0092` ensayado. Detalle en `docs/TEST_RESULTS.md`, «Cierre de P01» |
+| Fidelidad visual | 84 capturas regeneradas en los siete anchos; «Por confirmar» revisada en teléfono y PC |
+| **Pendiente, sin ocultar** | Pruebas físicas: WhatsApp real en iPhone y Android —también que al volver la pestaña esté en el detalle—, teclado en pantalla y lector de pantalla. Rendimiento con compilación de producción (P04). La `0092` no está en la base habitual. `V2-P-15` |
+| Migraciones | `0091` (QA y habitual) y `0092` (**solo QA**) |
 
 ## P02 — Experiencia unificada del vendedor
 
