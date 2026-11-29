@@ -9,7 +9,7 @@ revisó la fase**.
 | P00 | Auditoría y preparación | **VERIFIED** | 2026-11-29 | — |
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
 | P02 | Experiencia unificada del vendedor | **READY_FOR_REVIEW** | 2026-11-29 | — (a la espera de la revisión del dueño) |
-| P03 | Motores transversales y automatización | NOT_STARTED | — | La revisión de P02; `V2-P-15`. Migraciones desde la `0094` |
+| P03 | Motores transversales y automatización | NOT_STARTED | — | La revisión de P02. `V2-P-15` quedó resuelta de forma provisional (D-276). Migraciones desde la `0094` |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03 |
 
 ---
@@ -184,6 +184,19 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 4. **Variables de entorno:** sin cambios.
 5. **Problemas reales que permanecen:** I-229 (nueva), I-228, I-227, I-224, I-219, I-220 e I-223.
 6. **Qué revisar antes de empezar P03:** [`HANDOFF.md`](HANDOFF.md) §3.
+
+### Revisión manual de P02 (2026-11-29, D-276)
+
+| Campo | Valor |
+|---|---|
+| Estado de P02 | **READY_FOR_REVIEW**: sin cambios. P01 sigue `VERIFIED`, con sus pruebas físicas pendientes a la vista |
+| Qué se hizo | La `0092` y la `0093` se aplicaron a la **base local habitual**, autorizadas por el dueño, con un respaldo nuevo probado en un entorno aislado. La aplicación local quedó arriba contra esa base |
+| Respaldo | `build/purchase-sales-v2/habitual-0093/` (fuera de Git), con `LEEME.md` |
+| Integridad | Ninguna tabla de negocio cambió salvo las tres columnas vacías de `buyer_requests`; dinero, referencias, permisos y lecturas por persona, sin diferencias. `docs/TEST_RESULTS.md` |
+| Decisión del dueño | `V2-P-15`, provisional: [`DECISIONS.md`](DECISIONS.md) §0.e |
+| Cambio de código | «Ventas pendientes» no pinta la paginación cuando no hay compras |
+| Sin comprobar a la vista en la habitual | «Realiza tu pago», el seguimiento y el editor de pago: necesitan una compra en curso, que no se creó en los datos del dueño |
+| Próxima acción | Revisión manual del dueño. **P03 no se empieza sin su autorización** |
 
 ## P03 — Motores transversales y automatización
 

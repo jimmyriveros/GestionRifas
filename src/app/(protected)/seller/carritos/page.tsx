@@ -130,12 +130,15 @@ export default async function SellerPendingSalesPage({ searchParams }: Props) {
         </SalesSection>
       ) : null}
 
-      <DataTablePagination
-        total={total}
-        page={page}
-        pageSize={SELLER_REQUESTS_PAGE_SIZE}
-        items="requests"
-      />
+      {/* Sin compras no hay nada que paginar: «Todo al día» ya lo dice. */}
+      {total > 0 ? (
+        <DataTablePagination
+          total={total}
+          page={page}
+          pageSize={SELLER_REQUESTS_PAGE_SIZE}
+          items="requests"
+        />
+      ) : null}
 
       {closed.length > 0 ? (
         <details className="rounded-xl border">

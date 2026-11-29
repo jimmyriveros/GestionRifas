@@ -17903,3 +17903,13 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
 - **Pendiente:** `V2-P-15`; R-04; pruebas en dispositivo físico.
 
 ---
+
+## D-276 — La `0092` y la `0093` en la base local habitual, y `V2-P-15` resuelta de forma provisional (2026-11-29)
+
+- **Contexto:** el dueño revisó el reporte de P02 y autorizó preparar su base local habitual para probar a mano el recorrido completo de comprador y vendedor («Rifas — P02: Preparación de revisión manual»). P02 sigue en `READY_FOR_REVIEW`.
+- **Decisión del dueño (base habitual):** aplicar la `0092` y la `0093` **solo** a ella, con un respaldo **nuevo** —no el de D-273, anterior a su revisión de P01—, recuperación probada en un entorno aislado, estado previo registrado y comprobación de integridad. Sin siembras, reinicios ni pruebas destructivas.
+- **Decisión del dueño (`V2-P-15`, provisional):** se mantiene la protección de las compras con un pago por verificar cuando el vendedor está suspendido. **No** se permite: liberar solas las boletas protegidas; reactivar al vendedor de forma automática o temporal; dar acceso financiero adicional al dueño, al administrador o al vendedor a cargo; ni que confirme pagos quien no está autorizado. El escalamiento y los recordatorios, con información agregada, son de **P03**. **Queda pendiente** el procedimiento excepcional para las compras de un vendedor cuya suspensión deba mantenerse para siempre: **se resuelve antes de aprobar el despliegue a producción**, sin construir ahora un módulo administrativo.
+- **Lo hecho:** destino comprobado (contenedor `supabase_db_Rifas`, proyecto `Rifas` sin enlace remoto, `0091`); respaldo físico del volumen, volcado lógico, roles y sumas en `build/purchase-sales-v2/habitual-0093/`; el volumen restaurado en un contenedor sin red dio **0 diferencias** en 147 líneas; `supabase migration up --local` aplicó las dos; el esquema quedó **idéntico** al de una base recién migrada. Detalle: `TEST_RESULTS.md`.
+- **Decisión mía:** el listado «Ventas pendientes» ya no pinta la barra de paginación cuando no hay ninguna compra: «Todo al día» lo dice, y «Nada para mostrar · 1 de 1» debajo era ruido. Se vio al abrir la pantalla con los datos del dueño.
+- **Consecuencias:** QA y la base habitual están en la `0093`; producción, en la `0084`. Una migración nueva sigue sin llegar sola a la habitual. El volcado lógico de este respaldo no se ensayó; el físico sí.
+- **Pendiente:** el procedimiento excepcional de `V2-P-15` (antes de producción); la revisión del dueño de P02; R-04; pruebas en dispositivo físico.

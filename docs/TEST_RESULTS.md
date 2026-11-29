@@ -20290,3 +20290,54 @@ Encargo del dueño («Cierre de P01 y autorización de P02»). **Todo en la pila
 **No se ejecutó ni se probó:** nada en un dispositivo físico; el rendimiento de las pantallas del vendedor (R-04, diferido); la `0092` y la `0093` sobre la base habitual. La comparación con los dos prototipos es de estructura, contenido y medidas, **no píxel a píxel**.
 
 **Errores míos de herramienta, sin efecto en el producto:** un formateo lanzado sobre todo `src` reformateó 61 archivos ajenos a P02; se devolvieron a su estado con `git restore` antes de seguir, tras comprobar que solo tenían ese cambio. Varias ediciones hechas desde la terminal fallaron por el escapado y se repitieron con la herramienta de edición.
+
+---
+
+## Revisión manual de P02 — la `0092` y la `0093` en la base local habitual (2026-11-29, D-276)
+
+Encargo del dueño («P02: Preparación de revisión manual»). Sobre la **base habitual** solo se leyó, se respaldó y se migró: ni `test:db`, ni E2E, ni siembras, ni reinicios. La pila de QA se conserva, detenida con su volumen.
+
+### a. Destino y respaldo
+
+| Paso | Resultado |
+|---|---|
+| Destino | Contenedor `supabase_db_Rifas`, imagen `postgres:17.6.1.156`, volumen `supabase_db_Rifas`, puerto local 54322; proyecto `Rifas` de `config.toml`, **sin enlace a un proyecto remoto**; organizaciones «Rifas Control» y «Rifas Demo»; migración `0091` (91 aplicadas). `qa:status`: pila habitual |
+| Estado previo (`estado-A`) | 147 líneas: recuento y huella de cada tabla y los totales. **Incluye lo que el dueño registró al revisar P01**: 8 pagos vigentes por $1.040.000 (eran 6 por $860.000 en D-273), 13 asignaciones, 1 pago anulado de $20.000, 17 boletas vendidas ($2.040.000 de venta, $1.040.000 abonado, $1.000.000 de saldo), 125 boletas, 9 clientes, 6 cuentas de comprador, 10 compras, 12 usuarios |
+| Respaldo | `build/purchase-sales-v2/habitual-0093/`: volumen de la base (21 MB, 2.574 entradas) y de almacenamiento, con la pila detenida; volcado lógico (`pg_dump -Fc`), roles, llave y `SHA256SUMS` |
+| Recuperación, en un contenedor **sin red** sobre un volumen nuevo | ✅ `estado.sql` sobre la copia restaurada: **0 diferencias** con `estado-A`. Contenedor y volumen de prueba retirados |
+| Al volver a arrancar (`estado-B`) | Respecto a `estado-A` cambian solo dos tablas internas de Realtime, que se reescriben al arrancar |
+
+### b. Migraciones
+
+| Paso | Resultado |
+|---|---|
+| `npx supabase migration up --local` | ✅ Aplicó `0092_safe_seller_deactivation` y `0093_purchase_experience_v2_seller`, en ese orden |
+| `estado-B` → `estado-C` | Cuatro diferencias, todas esperadas: el historial de migraciones (91 → 93), el de tareas programadas, y la huella de `buyer_requests`, que gana tres columnas vacías. **Ninguna otra tabla cambió**: ni recuento ni huella |
+| `buyer_requests` sin las columnas nuevas | ✅ La huella es **la misma** que antes de migrar (`30b850ae…`), con sus 10 filas |
+| Esquema `public` | ✅ **Idéntico** (0 líneas) al de una base recién migrada hasta la `0093` |
+
+### c. Integridad (solo lectura, dentro de una transacción que se deshace)
+
+| Comprobación | Resultado |
+|---|---|
+| Dinero | Pagos, asignaciones y saldos iguales a `estado-A`. 0 pagos cuya suma de asignaciones no cuadra; 0 boletas con más abonado que su precio; 0 cuyo abonado no coincide con sus pagos; las vistas de saldo dicen lo mismo que las tablas |
+| Referencias | 0 boletas vendidas sin cliente; 0 con cliente de otro vendedor; 0 con rifa de otra organización; 0 pagos con cliente de otro vendedor; 0 boletas del comprador vigentes sin boleta asignada |
+| Lo nuevo nace vacío | 0 compras marcadas «No encuentro el pago»; 0 canceladas por la salida de un vendedor; 0 avisos de comprobante reenviado |
+| Compradores, con su sesión simulada | Las 6 cuentas leen sus boletas y su saldo iguales a las tablas; 0 diferencias |
+| Vendedores, con su sesión simulada | Los 5 leen sus boletas, clientes y pagos iguales a las tablas, y las funciones nuevas de «Ventas pendientes» responden (0 por atender); 0 diferencias |
+| Permisos | El Dueño y el Administrador leen **0 clientes y 0 pagos**; de la salida de un vendedor leen solo recuentos. Suspender: Dueño sí, Administrador no. Sin sesión, las lecturas del vendedor y del comprador se rechazan |
+| Etapas de las compras | 4 confirmadas y 6 vencidas, como antes de migrar |
+
+### d. La aplicación contra la base habitual
+
+| Comprobación | Resultado |
+|---|---|
+| `/login`, `/comprador/ingresar`, `/comprador/registro` y los tres catálogos publicados | ✅ 200; los catálogos ofrecen «Agregar al carrito». Las rutas con sesión redirigen al ingreso |
+| Vendedor de la siembra (un ingreso) | ✅ «Ventas pendientes» («Todo al día» y «Compras cerradas hace poco (4)»); el detalle de una compra vencida; «Mis clientes», «Mis boletas» y «Mis pagos» con las cifras de la base; «Mis boletas» del portal del comprador |
+| Dueño de la siembra (un ingreso) | ✅ El diálogo «Desactivar usuario» consulta lo pendiente y avisa del cierre de cuentas sin terminar. **Se cerró con «Cancelar»: no se desactivó a nadie** |
+| Estado final (`estado-E`) | Respecto a `estado-C` cambian solo las tablas de sesión de Auth —esos dos ingresos— y el historial de tareas programadas. **Ninguna tabla de negocio** |
+| `npx vitest run`, `tsc`, lint del archivo tocado | ✅ 129 archivos, 2.505; sin errores |
+
+**No se comprobó a la vista sobre la base habitual**, para no crear compras ni pagos en los datos del dueño: «Realiza tu pago», el seguimiento tras avisar del pago y el **editor de pago**, que solo existen con una compra en curso, y hoy no hay ninguna. Están cubiertos por las pruebas de navegador en QA; el dueño los verá al iniciar una compra. **No se probó** el ingreso de las cuentas de comprador del dueño: sus contraseñas son suyas. **No se ensayó** la restauración del volcado lógico de este respaldo.
+
+**Errores encontrados:** (1) al abrir «Ventas pendientes» sin compras, bajo «Todo al día» salía la barra de paginación —«Nada para mostrar · 1 de 1»—; corregido: sin compras no se pinta. No se repitió la E2E completa por este cambio. (2) Dos fallos de mi script de integridad, no de la base: consultaba una tabla de permisos que no existe —los permisos salen de una función— y llamaba, con el rol de la aplicación, a una función que ese rol no puede ejecutar; corregidos antes de usar el resultado. (3) La llave de la CLI no se pudo copiar con la pila detenida; se copió al arrancar. (4) En el navegador de la herramienta, el primer intento de ingreso no se envió y el recorrido guiado tapó el diálogo; se repitieron.

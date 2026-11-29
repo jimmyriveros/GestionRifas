@@ -65,7 +65,18 @@ verificadas la mejora de P01 y la desactivación segura; P03 no.
 | V2-P-13 | Segundo recordatorio y escalamiento por **recuentos**, visibles al vendedor a cargo o al dueño solo si sus permisos lo permiten, sin nombres, comprobantes, saldos ni abonos. Sin sistema de avisos paralelo | P02 (resolución); P03 (motor) |
 | V2-P-14 | Implementar la desactivación segura antes de P02, con las once precisiones de BR-Y59 a BR-Y66 | Hecha, D-274, `0092` |
 
-**Queda pendiente del dueño:** `V2-P-15` (§2).
+**Quedaba pendiente del dueño:** `V2-P-15` (§2); resuelta de forma provisional en §0.e.
+
+## 0.e Resuelto por el dueño el 2026-11-29 («P02: Preparación de revisión manual»)
+
+P02 sigue en `READY_FOR_REVIEW`; P03 no está autorizada.
+
+| Tema | Lo que el dueño resolvió |
+|---|---|
+| Base local habitual | Autorizado aplicar la `0092` y la `0093` **solo** a ella, con un respaldo nuevo y completo —que incluya lo registrado en su revisión de P01—, recuperación probada en un entorno aislado y comprobación de integridad. Hecho: D-276, `docs/TEST_RESULTS.md` |
+| V2-P-15, **por ahora** | Se mantiene la protección de las compras con un pago por verificar cuando el vendedor está suspendido. **No** se permite: liberación automática de boletas protegidas; reactivación automática o temporal; acceso financiero adicional del dueño, del administrador o del vendedor a cargo; confirmación de pagos por quien no está autorizado |
+| V2-P-15, escalamiento | En **P03**: escalamiento y recordatorios con información agregada, respetando la privacidad (V2-P-13) |
+| V2-P-15, lo que sigue pendiente | El procedimiento excepcional para las compras de un vendedor cuya suspensión deba mantenerse para siempre. **Se resuelve antes de aprobar el despliegue a producción.** No se construye ahora un módulo administrativo |
 
 ## 1. Decisiones técnicas mías (`V2-D`)
 
@@ -124,7 +135,7 @@ verificadas la mejora de P01 y la desactivación segura; P03 no.
 | V2-P-13 | Escalamiento de una compra en «Requiere atención»: si el vendedor no la resuelve, ¿quién y cuándo? | El dueño pidió documentarlo como pendiente y no liberar nada solo | Recordatorio único al vencer el plazo (hecho); un segundo aviso y la visibilidad para el vendedor a cargo —sin datos del cliente— quedan por decidir | **Resuelta por el dueño el 2026-11-29** (§0.d) |
 | V2-P-12 | ¿Tope de compras en proceso por comprador? | Regla comercial; hoy no hay ninguno (R-01) | Tope configurable por rifa de boletas reservadas a la vez por comprador y vendedor | **Resuelta por el dueño el 2026-11-29** (§0.d) |
 | V2-P-14 | Desactivación segura de vendedores | Al desactivarlo se cierran **todas** sus reservas, también la de un pago declarado (BR-I26); la compra queda sin nadie que pueda confirmarla y la boleta, libre. Puede haber dinero real | **Dirección aprobada por el dueño el 2026-11-29** (§0.c; BR-Y59 a BR-Y62). La implementación mínima está propuesta en [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md): una función que cuenta, una guarda, el cierre de reservas que distingue y una suspensión con motivo | **Resuelta por el dueño el 2026-11-29** (§0.d) |
-| V2-P-15 | Procedimiento excepcional para resolver las compras de un vendedor que **debe seguir suspendido** | El dueño decidió no reactivarlo de forma automática ni temporal y no dar permisos financieros a nadie más: hasta que decida, esas compras quedan protegidas y contadas, sin quien las confirme | Opciones en [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md) §4. Sin recomendación nueva: es una decisión de negocio | P03 (escalamiento) |
+| V2-P-15 | Procedimiento excepcional para resolver las compras de un vendedor que **debe seguir suspendido** | **Resuelta de forma provisional (§0.e, D-276):** se mantiene la protección; sin liberación ni reactivación automáticas, sin permisos financieros nuevos y sin que confirme quien no está autorizado. **Sigue pendiente** el procedimiento para una suspensión permanente | Opciones en [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md) §4. Sin recomendación nueva: es una decisión de negocio | P03 (escalamiento por recuentos); **antes de producción** (procedimiento excepcional) |
 
 ## 3. Discrepancias entre fuentes
 

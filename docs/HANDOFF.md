@@ -15,8 +15,9 @@ publicación.
 P00–P04, con su documentación en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) (D-270). **P00 y P01 están
 `VERIFIED`; P02 —la experiencia unificada del vendedor, D-275, migración `0093`— está terminada y a la espera de la
 revisión del dueño (§1.a). P03 no se empieza sin su autorización.** **La base local habitual tiene datos de revisión
-del dueño: no se reinicia ni se siembra. Está en la `0091` (D-273): la `0092` y la `0093` solo están en la pila de QA
-y no se le aplican sin su autorización. Las pruebas corren contra la pila de QA** (`npm run qa:start`, D-271,
+del dueño: no se reinicia ni se siembra. Está en la `0093` desde el 2026-11-29 (D-276), con respaldo probado en
+`build/purchase-sales-v2/habitual-0093/`; una migración nueva no se le aplica sin su autorización. Las pruebas corren
+contra la pila de QA** (`npm run qa:start`, D-271,
 `TESTING.md` §2.a).
 
 ## 0. Cómo entregar el relevo
@@ -247,7 +248,7 @@ reales).
 | Reutilización | `seller_process_buyer_request` y `processBuyerRequest` sin cambios de contrato; `RequestShareCoordinator`; `PurchaseStageBadge` y las etiquetas de etapa del comprador; `MoneyInput`, `PaymentStatusBadge`, `PaymentProgressBar`, `useHydrated`, `CatalogRefreshOnFocus`. Detalle: `purchase-sales-v2/ARCHITECTURE.md` §10 |
 | Decisiones | **D-275**, con BR-Y68 a BR-Y78. Del dueño: V2-P-04, 06, 07, 11, 12 y 13. Mías: `V2-D-26` a `V2-D-32`. **Pendiente del dueño:** `V2-P-15` |
 | Verificación | Todo en la pila de QA. `npm run verify` ✅ (2.505 unitarias, `next build`); `npm run test:db` ✅ 1.783 + 1 omitida; E2E completa 1.145/1.147, con las dos explicadas en `TEST_RESULTS.md` (un tope fijo de `ventas-por-fecha`, corregido, y la pausa, que exige el commit: repetida después del commit `849a6d1`: **4/4**). **No verificado:** dispositivo físico; rendimiento de las pantallas del vendedor (R-04, diferido); la comparación con los prototipos es estructural, no píxel a píxel; la `0092` y la `0093` sobre la base habitual |
-| Advertencias | **La base habitual sigue en la `0091`:** ni la `0092` ni la `0093` se le aplican sin autorización; con este código, «Ventas pendientes» y el diálogo de «Desactivar» fallan allí. El vendedor lee la etapa con las etiquetas del comprador: no añadir estados propios (D04). El reparto del editor (`splitEvenly`) **no** es el de los abonos (`distributeAmount`): no unificarlos. Una función SQL que use columnas que la migración añade al final debe ser `plpgsql`. No formatear `src` entero: `prettier --write` sobre carpetas reformatea archivos ajenos. Una captura de Playwright tomada antes de que la página termine de cargar produce un aviso de hidratación que no es del producto |
+| Advertencias | **La base habitual está en la `0093` desde el 2026-11-29 (D-276)**, aplicadas con autorización del dueño y respaldo probado; `V2-P-15` quedó resuelta de forma provisional y su procedimiento excepcional **bloquea producción**. El vendedor lee la etapa con las etiquetas del comprador: no añadir estados propios (D04). El reparto del editor (`splitEvenly`) **no** es el de los abonos (`distributeAmount`): no unificarlos. Una función SQL que use columnas que la migración añade al final debe ser `plpgsql`. No formatear `src` entero: `prettier --write` sobre carpetas reformatea archivos ajenos. Una captura de Playwright tomada antes de que la página termine de cargar produce un aviso de hidratación que no es del producto |
 | Pendiente | Revisión del dueño. **I-229** (lo que P02 deja), **I-228** y R-04. Sin probar en un dispositivo físico. **Notion, sin sincronizar** |
 | Git | `feature/portal-comprador`. Commit local; sin push. Sin tocar: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` |
 

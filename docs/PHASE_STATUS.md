@@ -3,7 +3,12 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-29, P02 de V2 — **P02 de «Purchase & Sales Experience V2»: la experiencia unificada del
+- **Actualizado:** 2026-11-29, revisión manual de P02 — **la `0092` y la `0093` en la base local habitual** (D-276),
+  autorizadas por el dueño, con respaldo nuevo probado en un entorno aislado y sin que cambiara ningún dato existente
+  (`TEST_RESULTS`, «Revisión manual de P02»). `V2-P-15` resuelta de forma provisional: la protección se mantiene y el
+  procedimiento excepcional queda para antes de producción. P02 sigue en `READY_FOR_REVIEW`; P01, `VERIFIED` con sus
+  pruebas físicas pendientes. QA y local habitual, `0001`–`0093`; producción, `0001`–`0084`.
+- **Antes:** 2026-11-29, P02 de V2 — **P02 de «Purchase & Sales Experience V2»: la experiencia unificada del
   vendedor, SOLO EN LOCAL** (encargo del dueño; D-275; migración `0093`, **solo en la pila de QA**; sin push ni
   despliegue). Estado: **a la espera de la revisión del dueño**. El registro completo vive en
   [`purchase-sales-v2/PHASE_STATUS.md`](purchase-sales-v2/PHASE_STATUS.md). **(1) Funcionalidades:** «Ventas pendientes»

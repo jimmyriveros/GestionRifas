@@ -188,6 +188,19 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 >
 > **Evidencias:** 28 capturas del vendedor en siete anchos.
 
+## 2.f Texto para añadir a la sección 18 — revisión manual de P02, 29/11/2026
+
+> **Base local habitual.** Con autorización del dueño se aplicaron las migraciones `0092` y `0093` a su base local de
+> revisión, con un respaldo nuevo probado en un entorno aislado. Ningún dato existente cambió. P02 sigue en revisión.
+>
+> **V2-P-15, por ahora.** Se mantiene la protección de las compras con un pago por verificar cuando el vendedor está
+> suspendido. Sin liberación automática de boletas, sin reactivación automática o temporal, sin acceso financiero
+> adicional para el dueño, el administrador o el vendedor a cargo, y sin que confirme pagos quien no está autorizado.
+> En P03: escalamiento y recordatorios con información agregada.
+>
+> **Pendiente antes de producción.** El procedimiento excepcional para las compras de un vendedor cuya suspensión deba
+> mantenerse para siempre.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -197,3 +210,4 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 | 2026-11-29 | Añadido a la sección 17 (revisión local y V2-P-14), texto de §2.c | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-29 | Añadido a la sección 17 (cierre de P01 y decisiones), texto de §2.d | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-29 | Sección 18 (P02), texto de §2.e | **Sin sincronizar**: sigue sin acceso de escritura |
+| 2026-11-29 | Añadido a la sección 18 (revisión manual de P02 y V2-P-15), texto de §2.f | **Sin sincronizar**: sigue sin acceso de escritura |
