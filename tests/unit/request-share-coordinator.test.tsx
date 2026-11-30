@@ -1,12 +1,12 @@
 /**
- * Lo que pasa en el detalle de una solicitud después de guardar (D-269,
- * BR-Y41): el resultado se dice arriba, solo una operación con boletas
- * asignadas propone compartir, la propuesta espera a la página recargada, una
- * respuesta repetida no abre otra vista y el resultado sobrevive a que el
- * formulario desaparezca.
+ * Las tres vistas de «Confirmar venta» después de guardar (P02.1 §10–§11, D-277,
+ * sobre D-269): la venta confirmada sale de la respuesta del servidor, sus
+ * boletas de la página recargada, compartir espera a esa página, una respuesta
+ * repetida no cambia nada, una venta parcial lo dice y el resultado sobrevive a
+ * que el editor desaparezca.
  *
- * La vista de compartir se sustituye por un doble que cuenta cuántas hay y
- * con qué datos: ella tiene sus propias pruebas (`promo-share-view.test.tsx`).
+ * La vista de compartir se sustituye por un doble que cuenta cuántas hay y con
+ * qué datos: ella tiene sus propias pruebas (`promo-share-view.test.tsx`).
  */
 import { act, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -21,21 +21,21 @@ vi.mock('@/features/promo-posters/components/PromoShareView', () => ({
     return <div data-share-view>vista</div>
   },
 }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ back: vi.fn(), push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
+}))
 
-const {
-  RequestOperationResult,
-  RequestShareCoordinator,
-  RequestSharePanel,
-  useReportRequestOperation,
-} = await import('@/features/buyer-requests/components/RequestShareCoordinator')
+const { RequestShareCoordinator, SaleWorkspace, useReportRequestOperation } =
+  await import('@/features/buyer-requests/components/RequestShareCoordinator')
+const { SaleSuccess } = await import('@/features/buyer-requests/components/SaleSuccess')
+const { SaleShareView } = await import('@/features/buyer-requests/components/SaleShareView')
 type Report =
   import('@/features/buyer-requests/components/RequestShareCoordinator').RequestOperationReport
 type Target = import('@/features/promo-posters/components/PromoShareView').PromoShareTarget
-const { SELLER_REQUEST_COPY } = await import('@/features/buyer-requests/copy')
-const { PROMO_SHARE_COPY } = await import('@/features/promo-posters/copy')
+type Line = import('@/features/buyer-requests/queries').SellerRequestLine
+const { SELLER_SALES_COPY } = await import('@/features/buyer-requests/sales-copy')
 
-const R = SELLER_REQUEST_COPY.result
-const S = PROMO_SHARE_COPY
+const C = SELLER_SALES_COPY.success
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -53,15 +53,58 @@ const TARGET: Target = {
   fileName: 'boleta.png',
 }
 
+const LINES: Line[] = [
+  {
+    id: 'l1',
+    ticketId: 't1',
+    dailyNumber: '0301',
+    weeklyNumber: '3001',
+    status: 'assigned',
+    receivedAmount: 90_000,
+    salePrice: 120_000,
+    resolvedAt: null,
+    canAssign: true,
+  },
+  {
+    id: 'l2',
+    ticketId: 't2',
+    dailyNumber: '0302',
+    weeklyNumber: '3002',
+    status: 'assigned',
+    receivedAmount: 105_000,
+    salePrice: 105_000,
+    resolvedAt: null,
+    canAssign: true,
+  },
+  {
+    id: 'l3',
+    ticketId: 't3',
+    dailyNumber: '2032',
+    weeklyNumber: '2365',
+    status: 'returned',
+    receivedAmount: null,
+    salePrice: null,
+    resolvedAt: null,
+    canAssign: true,
+  },
+]
+
 function report(change: Partial<Report> = {}): Report {
   return {
     operationId: 'op-1',
     outcome: 'processed',
     assignedCount: 1,
     returnedCount: 0,
-    receivedTotal: 0,
+    receivedTotal: 90_000,
     clientId: CLIENT,
-    pendingCount: 1,
+    pendingCount: 0,
+    assignedLineIds: ['l1'],
+    returnedLineIds: [],
+    assignedValue: 120_000,
+    newClient: false,
+    clientName: 'Ana Torres',
+    method: 'transfer',
+    paymentDate: '2026-11-29',
     ...change,
   }
 }
@@ -75,16 +118,19 @@ function Reporter() {
   useEffect(() => {
     send = fn
   }, [fn])
-  return <div data-form>formulario</div>
+  return <div data-form>editor</div>
 }
 
 function render(options: { target: Target | null; renderedAt: string; form?: boolean }) {
   act(() =>
     root.render(
       <RequestShareCoordinator target={options.target} renderedAt={options.renderedAt}>
-        <RequestOperationResult />
-        <RequestSharePanel />
-        {options.form === false ? null : <Reporter />}
+        <SaleWorkspace
+          success={<SaleSuccess resolvedLines={LINES} groupCount={2} reference="SUE8ZBP" />}
+          share={<SaleShareView raffleName="Rifa Navidad" contact={null} />}
+        >
+          {options.form === false ? <div data-closed>cerrada</div> : <Reporter />}
+        </SaleWorkspace>
       </RequestShareCoordinator>,
     ),
   )
@@ -95,6 +141,7 @@ function buttons(name: string): HTMLButtonElement[] {
     (b.textContent ?? '').includes(name),
   )
 }
+const text = () => container.textContent ?? ''
 
 beforeEach(() => {
   container = document.createElement('div')
@@ -102,7 +149,7 @@ beforeEach(() => {
   root = createRoot(container)
   mounts.length = 0
   send = null
-  Element.prototype.scrollIntoView = vi.fn()
+  window.scrollTo = vi.fn()
 })
 
 afterEach(() => {
@@ -110,106 +157,124 @@ afterEach(() => {
   container.remove()
 })
 
-describe('RequestShareCoordinator', () => {
-  it('dice lo guardado y propone compartir cuando llega la página recargada', () => {
-    render({ target: null, renderedAt: 't1' })
-    act(() => send!(report({ receivedTotal: 0 })))
-    const text = () => container.textContent ?? ''
-    expect(text()).toContain(R.title)
-    expect(text()).toContain(R.assigned(1, null))
-    expect(text()).toContain(R.noPayment)
-    expect(text()).toContain(R.pending(1))
-    expect(text()).toContain(R.shareHint)
-    // Hasta que llegan los datos nuevos, el botón espera.
-    expect(buttons(R.preparing)[0]?.disabled).toBe(true)
-    expect(container.querySelector('[data-share-view]')).toBeNull()
-
-    render({ target: TARGET, renderedAt: 't2' })
-    expect(text()).toContain(R.assigned(1, 'Ana Torres'))
-    const open = buttons(S.prepare)
-    expect(open).toHaveLength(1)
-    expect(open[0]!.disabled).toBe(false)
-    act(() => open[0]!.click())
-    expect(container.querySelectorAll('[data-share-view]')).toHaveLength(1)
-    expect(mounts).toEqual([{ justAssigned: 1, afterSave: true }])
-    // Abierta, ya no hay otro «Preparar para compartir» en pantalla.
-    expect(buttons(S.prepare)).toHaveLength(0)
+describe('Venta confirmada', () => {
+  it('sin guardar nada se ve el editor, no el éxito', () => {
+    render({ target: TARGET, renderedAt: 't1' })
+    expect(container.querySelector('[data-form]')).not.toBeNull()
+    expect(text()).not.toContain(C.title)
   })
 
-  it('la misma operación otra vez no abre otra vista ni cierra la abierta', () => {
+  it('aparece con la respuesta del servidor y compartir espera a la página recargada', () => {
+    render({ target: null, renderedAt: 't1' })
+    act(() => send!(report()))
+    expect(text()).toContain(C.title)
+    expect(text()).toContain(C.lead(1, 'Ana Torres'))
+    expect(text()).toContain(C.existingClient)
+    expect(text()).toContain('$90.000')
+    // Saldo pendiente de la operación: valor de lo asignado − lo recibido.
+    expect(text()).toContain('$30.000')
+    expect(container.querySelector('[data-form]')).toBeNull()
+    // Hasta que llegan los datos nuevos, compartir espera y la lista se actualiza.
+    expect(buttons(C.preparing)[0]?.disabled).toBe(true)
+    expect(container.querySelectorAll('[data-result-row]')).toHaveLength(0)
+
+    render({ target: TARGET, renderedAt: 't2' })
+    const rows = container.querySelectorAll('[data-result-row]')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.textContent).toContain('0301 / 3001')
+    expect(rows[0]!.textContent).toContain('Precio de venta $120.000')
+    expect(rows[0]!.textContent).toContain('Abonada')
+    expect(rows[0]!.textContent).toContain('Faltan $30.000')
+    const share = buttons(C.share)
+    expect(share).toHaveLength(1)
+    expect(share[0]!.disabled).toBe(false)
+    act(() => share[0]!.click())
+    expect(container.querySelectorAll('[data-share-view]')).toHaveLength(1)
+    expect(mounts).toEqual([{ justAssigned: 1, afterSave: true }])
+  })
+
+  it('el cliente nuevo se dice con su nombre; la operación recuperada, que no se repitió', () => {
+    render({ target: null, renderedAt: 't1' })
+    act(() => send!(report({ newClient: true, clientName: 'Camila Reyes' })))
+    expect(text()).toContain(C.newClient('Camila Reyes'))
+
+    act(() => root.unmount())
+    root = createRoot(container)
+    render({ target: null, renderedAt: 't1' })
+    act(() => send!(report({ operationId: 'op-9', outcome: 'already_processed' })))
+    expect(text()).toContain(C.already)
+  })
+
+  it('la misma operación otra vez no cambia de vista', () => {
     render({ target: TARGET, renderedAt: 't1' })
     act(() => send!(report()))
     render({ target: TARGET, renderedAt: 't2' })
-    act(() => buttons(S.prepare)[0]!.click())
+    act(() => buttons(C.share)[0]!.click())
     act(() => send!(report({ outcome: 'already_processed' })))
     expect(container.querySelectorAll('[data-share-view]')).toHaveLength(1)
     expect(mounts).toHaveLength(1)
-    // Sigue diciendo lo de la primera respuesta.
-    expect(container.textContent).toContain(R.title)
   })
 
-  it('una respuesta perdida y su reintento: la recuperada dice que ya estaba guardada', () => {
-    render({ target: null, renderedAt: 't1' })
-    act(() => send!(report({ outcome: 'already_processed', assignedCount: 2 })))
-    expect(container.textContent).toContain(R.alreadyTitle)
-    expect(container.textContent).toContain(R.already)
-    expect(container.textContent).toContain(R.assigned(2, null))
-  })
-
-  it('solo devolver no propone compartir, aunque el cliente ya tenga boletas', () => {
+  it('con boletas por atender se dice parcial, cuántas quedan, y se puede volver a ellas', () => {
     render({ target: TARGET, renderedAt: 't1' })
     act(() =>
-      send!(report({ assignedCount: 0, returnedCount: 2, clientId: null, pendingCount: 0 })),
+      send!(
+        report({
+          assignedCount: 1,
+          returnedCount: 1,
+          pendingCount: 2,
+          assignedLineIds: ['l1'],
+          returnedLineIds: ['l3'],
+        }),
+      ),
     )
     render({ target: TARGET, renderedAt: 't2' })
-    expect(container.textContent).toContain(R.returned(2))
-    expect(container.textContent).toContain(R.done)
-    expect(container.textContent).not.toContain(R.shareHint)
-    // La tarjeta de siempre sigue para volver a prepararla, cerrada y con su botón.
-    expect(buttons(S.prepare)).toHaveLength(1)
-    expect(container.querySelector('[data-share-view]')).toBeNull()
-    expect(mounts).toHaveLength(0)
+    expect(text()).toContain(C.partialTitle)
+    expect(text()).not.toContain(C.title)
+    expect(text()).toContain(C.pending(2))
+    expect(text()).toContain(C.alsoReturned(1))
+    const rows = container.querySelectorAll('[data-result-row]')
+    expect(rows).toHaveLength(2)
+    expect(rows[1]!.textContent).toContain(C.returnedRow)
+    act(() => buttons(C.continuePending)[0]!.click())
+    expect(container.querySelector('[data-form]')).not.toBeNull()
   })
 
-  it('sin guardar nada no hay aviso, y sin cliente no hay tarjeta', () => {
-    render({ target: null, renderedAt: 't1' })
-    expect(container.textContent).not.toContain(R.title)
-    expect(buttons(S.prepare)).toHaveLength(0)
-  })
-
-  it('una operación nueva cierra la vista: se vuelve a abrir con la imagen nueva', () => {
+  it('solo devolver no propone compartir', () => {
     render({ target: TARGET, renderedAt: 't1' })
-    act(() => send!(report()))
-    render({ target: TARGET, renderedAt: 't2' })
-    act(() => buttons(S.prepare)[0]!.click())
-    expect(mounts).toHaveLength(1)
-
-    act(() => send!(report({ operationId: 'op-2', assignedCount: 2, pendingCount: 0 })))
-    expect(container.querySelector('[data-share-view]')).toBeNull()
-    render({ target: { ...TARGET, ticketCount: 5 }, renderedAt: 't3' })
-    act(() => buttons(S.prepare)[0]!.click())
-    expect(mounts).toEqual([
-      { justAssigned: 1, afterSave: true },
-      { justAssigned: 2, afterSave: true },
-    ])
+    act(() =>
+      send!(
+        report({
+          assignedCount: 0,
+          returnedCount: 1,
+          receivedTotal: 0,
+          clientId: null,
+          assignedLineIds: [],
+          returnedLineIds: ['l3'],
+          assignedValue: 0,
+        }),
+      ),
+    )
+    expect(text()).toContain(C.returnedTitle)
+    expect(buttons(C.share)).toHaveLength(0)
+    expect(buttons(C.preparing)).toHaveLength(0)
   })
 
-  it('el resultado sigue aunque el formulario desaparezca al atender la última boleta', () => {
+  it('sigue aunque el editor desaparezca al atender la última boleta, y compartir vuelve al éxito', () => {
     render({ target: TARGET, renderedAt: 't1' })
     act(() => send!(report({ pendingCount: 0 })))
     render({ target: TARGET, renderedAt: 't2', form: false })
-    expect(container.querySelector('[data-form]')).toBeNull()
-    expect(container.textContent).toContain(R.done)
-    act(() => buttons(S.prepare)[0]!.click())
+    expect(text()).toContain(C.title)
+    act(() => buttons(C.share)[0]!.click())
     expect(container.querySelectorAll('[data-share-view]')).toHaveLength(1)
+    act(() => buttons(SELLER_SALES_COPY.share.backToSuccess)[0]!.click())
+    expect(text()).toContain(C.title)
   })
 
-  it('el aviso recibe el foco al aparecer, y abrir lleva el foco a la tarjeta', () => {
+  it('el título recibe el foco al aparecer, para que se anuncie', () => {
     render({ target: TARGET, renderedAt: 't1' })
     act(() => send!(report()))
-    expect(document.activeElement?.hasAttribute('data-operation-result')).toBe(true)
-    render({ target: TARGET, renderedAt: 't2' })
-    act(() => buttons(S.prepare)[0]!.click())
-    expect(document.activeElement?.textContent).toBe(S.cardTitle)
+    expect(document.activeElement?.tagName).toBe('H1')
+    expect(document.activeElement?.textContent).toBe(C.title)
   })
 })

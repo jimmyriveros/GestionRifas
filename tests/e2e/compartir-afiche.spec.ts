@@ -79,48 +79,59 @@ async function sinCompartirArchivos(page: Page) {
   })
 }
 
+/** Una boleta del editor de pago (P02.1, D-277): la Ticket Card con su nombre. */
 function linea(page: Page, diario: string): Locator {
-  return page.getByRole('listitem').filter({ hasText: etiqueta(diario) })
+  return page.getByRole('article', { name: `Boleta ${etiqueta(diario)}` })
 }
 
+/** La venta confirmada: lo que respondió la base al guardar. */
 function resultado(page: Page): Locator {
-  return page.locator('[data-operation-result]')
+  return page.locator('[data-task-success]')
 }
 
+/** Compartir boletas: la vista de la misma tarea. */
 function vista(page: Page): Locator {
-  return page.getByRole('heading', { name: 'Boleta promocional para compartir' })
+  return page.getByRole('heading', { level: 1, name: 'Compartir boletas' })
 }
 
-/** El menú «Más opciones» de una boleta del editor de pago (P02, D-275). */
+/** Las opciones de una boleta del editor: qué hacer con ella en esta operación. */
 async function opcion(
   page: Page,
   diario: string,
   nombre: 'Devolver al catálogo' | 'Dejar pendiente' | 'Asignar en esta venta',
 ) {
-  await linea(page, diario)
-    .getByRole('button', { name: /^Más opciones de la boleta/ })
-    .click()
-  await page.getByRole('menuitemradio', { name: nombre }).click()
+  // El botón abre y cierra el panel: si ya está abierto, no se vuelve a tocar.
+  const boton = linea(page, diario).getByRole('button', { name: /^Opciones de la boleta/ })
+  if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
+  await linea(page, diario).getByLabel('Qué hacer con esta boleta').click()
+  await page.getByRole('option', { name: nombre }).click()
 }
 
 /** Lo recibido por una boleta: su precio entero. */
 async function pagoCompleto(page: Page, diario: string) {
   await linea(page, diario)
-    .getByLabel(/^Recibido por la boleta/)
+    .getByLabel(/^Recibido hoy por la boleta/)
     .fill(String(precio))
 }
 
+const BOTON_REVISAR = /^Revisar y (confirmar|devolver)$/
 const BOTON_CONFIRMAR = /^(Confirmar venta|Devolver boletas)$/
 
 async function confirmar(page: Page) {
-  await page.getByRole('button', { name: BOTON_CONFIRMAR }).click()
-  const resumen = page.getByRole('dialog', { name: 'Revisa antes de confirmar' })
-  await resumen.getByRole('button', { name: 'Confirmar y guardar' }).click()
+  await page.getByRole('button', { name: BOTON_REVISAR }).click()
+  const resumen = page.getByRole('dialog', { name: 'Revisa la venta' })
+  await resumen.getByRole('button', { name: BOTON_CONFIRMAR }).click()
   return resumen
 }
 
 function mensajeFinal(page: Page): Locator {
   return page.locator('[data-share-message]')
+}
+
+async function verMensajeFinal(page: Page) {
+  const final = mensajeFinal(page)
+  if (!(await final.isVisible())) await page.getByText('Ver mensaje final').click()
+  await expect(final).toBeVisible()
 }
 
 async function abrirComoVendedor(page: Page, requestId: string) {
@@ -136,28 +147,26 @@ test('confirmar una parte con una devuelta: dice lo guardado, deja seguir y prep
   r1 = await crearSolicitud(ctx.ana.email, ctx.diarios.slice(0, 3))
   await abrirComoVendedor(page, r1)
   // El cliente es nuevo y se resuelve solo; cada boleta llega lista para asignar.
-  await expect(page.getByText('Se agregará a tus clientes al confirmar la venta.')).toBeVisible()
+  await expect(page.locator('[data-customer-context]')).toContainText('Se agregará a tus clientes')
   await opcion(page, ctx.diarios[1]!, 'Devolver al catálogo')
   await opcion(page, ctx.diarios[2]!, 'Dejar pendiente')
   await confirmar(page)
 
-  // Lo guardado, arriba y con el foco: lo de ESTA operación.
-  await expect(resultado(page)).toBeFocused()
-  await expect(resultado(page)).toContainText('Operación guardada')
+  // Lo guardado, con el foco en su título: lo de ESTA operación, y que es parcial.
+  const titulo = page.getByRole('heading', { level: 1, name: 'Venta parcialmente confirmada' })
+  await expect(titulo).toBeFocused()
   await expect(resultado(page)).toContainText(`1 boleta asignada a ${anaName}.`)
-  await expect(resultado(page)).toContainText('1 boleta devuelta al catálogo.')
-  await expect(resultado(page)).toContainText('Sin abono.')
+  await expect(resultado(page)).toContainText('Además, 1 boleta volvió a tu catálogo.')
+  await expect(resultado(page)).toContainText('Dinero registrado')
   await expect(resultado(page)).toContainText('Queda 1 boleta por atender en esta compra.')
-  // Se puede seguir atendiendo la que quedó.
-  await expect(linea(page, ctx.diarios[2]!).getByLabel(/^Recibido por la boleta/)).toBeVisible()
   expect(await rastro(r1)).toMatchObject({ operations: 1, sold: 1, payments: 0, assignAudits: 1 })
 
   const acciones = contarAcciones(page)
   const huellaVista = huellaDeLaImagen(page)
   await resultado(page)
-    .getByRole('button', { name: `Preparar para compartir con ${anaName}` })
+    .getByRole('button', { name: `Compartir boletas con ${anaName}` })
     .click()
-  await expect(vista(page)).toBeFocused()
+  await expect(vista(page)).toBeVisible()
   await expect(page.locator('main')).toContainText(
     `La imagen muestra la boleta que acabas de asignar a ${anaName} en Rifa Navidad 2026.`,
   )
@@ -165,10 +174,13 @@ test('confirmar una parte con una devuelta: dice lo guardado, deja seguir y prep
     name: `Boleta promocional de ${anaName} en Rifa Navidad 2026, la que se va a compartir`,
   })
   await expect(img).toBeVisible()
-  await expect(page.getByText(portalUrl, { exact: true })).toBeVisible()
+  // El enlace largo no se pinta suelto: va dentro del mensaje, en «Ver mensaje final».
+  await expect(page.getByText('El enlace a sus boletas se añade automáticamente.')).toBeVisible()
+  await expect(page.getByText(portalUrl, { exact: true })).toBeHidden()
+  await verMensajeFinal(page)
 
   // El mensaje: el aprobado, editable, con el enlace al final una vez.
-  const texto = page.getByLabel('Mensaje para este envío')
+  const texto = page.getByRole('textbox', { name: /^Mensaje para / })
   const predeterminado =
     'Estas son tus boletas de Rifa Navidad 2026. Puedes consultar la lista completa y el detalle de tus compras en tu portal.'
   await expect(texto).toHaveValue(predeterminado)
@@ -183,7 +195,8 @@ test('confirmar una parte con una devuelta: dice lo guardado, deja seguir y prep
   await expect(texto).toHaveValue(predeterminado)
   const mensaje = `${predeterminado}\n\n${portalUrl}`
 
-  // Sin compartir archivos: descargar el MISMO PNG, copiar y abrir WhatsApp con el texto.
+  // Sin compartir archivos: la acción principal es copiar; descargar el MISMO PNG y
+  // abrir WhatsApp con el texto quedan al lado, con la explicación de cómo terminar.
   const verHuella = await huellaVista
   const [descarga] = await Promise.all([
     page.waitForEvent('download'),
@@ -192,10 +205,9 @@ test('confirmar una parte con una devuelta: dice lo guardado, deja seguir y prep
   expect(descarga.suggestedFilename()).toMatch(/^boleta-promocional-.+\.png$/)
   expect(huellaDeBytes(await readFile((await descarga.path())!))).toBe(verHuella)
   await expect(
-    page.getByText(
-      'Este dispositivo no comparte imágenes desde aquí: descarga la imagen, abre el chat',
-    ),
+    page.getByText('Descarga la imagen, copia el mensaje y abre WhatsApp para enviarlos.'),
   ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Compartir imagen y mensaje' })).toHaveCount(0)
   const chat = await page
     .getByRole('link', { name: `Abrir WhatsApp con ${anaName}` })
     .getAttribute('href')
@@ -236,6 +248,11 @@ test('confirmar una parte con una devuelta: dice lo guardado, deja seguir y prep
   await expect(img).toBeVisible()
   expect(acciones.count).toBe(0)
   expect(await rastro(r1)).toMatchObject({ operations: 1, sold: 1, payments: 0, assignAudits: 1 })
+
+  // Volver de compartir lleva a la venta confirmada, y de ahí a la boleta que quedó.
+  await page.getByRole('button', { name: 'Venta confirmada' }).click()
+  await page.getByRole('button', { name: 'Atender las pendientes' }).click()
+  await expect(linea(page, ctx.diarios[2]!).getByLabel(/^Recibido hoy por la boleta/)).toBeVisible()
 })
 
 test('la última boleta, con pago completo: la lista se va y la propuesta sigue', async ({
@@ -247,21 +264,20 @@ test('la última boleta, con pago completo: la lista se va y la propuesta sigue'
   await pagoCompleto(page, ctx.diarios[2]!)
   await confirmar(page)
 
+  await expect(page.getByRole('heading', { level: 1, name: '¡Venta confirmada!' })).toBeVisible()
   await expect(resultado(page)).toContainText(`1 boleta asignada a ${anaName}.`)
-  await expect(resultado(page)).toContainText(`Recibiste ${formatCOP(precio)}.`)
-  await expect(resultado(page)).toContainText('Ya no quedan boletas por atender en esta compra.')
-  // La lista ya no tiene nada que atender: el formulario se desmontó.
-  await expect(page.getByRole('button', { name: BOTON_CONFIRMAR })).toHaveCount(0)
+  await expect(resultado(page)).toContainText(formatCOP(precio))
+  await expect(resultado(page)).not.toContainText('por atender')
+  // La compra ya no tiene nada que atender: el editor se desmontó.
+  await expect(page.getByRole('button', { name: BOTON_REVISAR })).toHaveCount(0)
   await resultado(page)
-    .getByRole('button', { name: /^Preparar para compartir/ })
+    .getByRole('button', { name: /^Compartir boletas con/ })
     .click()
   await expect(page.locator('main')).toContainText(
     `La imagen muestra las 2 boletas que ${anaName} tiene hoy contigo en Rifa Navidad 2026: la que acabas de asignar y 1 que ya tenía.`,
   )
   await expect(page.getByRole('img', { name: /la que se va a compartir$/ })).toBeVisible()
-  await expect(
-    page.getByRole('heading', { name: 'Boleta promocional para compartir' }),
-  ).toHaveCount(1)
+  await expect(vista(page)).toHaveCount(1)
   expect(await rastro(r1)).toMatchObject({
     operations: 2,
     sold: 2,
@@ -277,8 +293,8 @@ test('compras anteriores y una respuesta perdida: se recupera sin repetir nada y
 }) => {
   r2 = await crearSolicitud(ctx.ana.email, ctx.diarios.slice(3, 6))
   await abrirComoVendedor(page, r2)
-  // El cliente vinculado ya es la opción elegida.
-  await expect(page.getByText('Ya forma parte de tus clientes.')).toBeVisible()
+  // El cliente vinculado ya es el elegido: se dice una vez, arriba.
+  await expect(page.locator('[data-customer-context]')).toContainText('Cliente existente')
   await opcion(page, ctx.diarios[5]!, 'Devolver al catálogo')
 
   // La respuesta se pierde DESPUÉS de llegar al servidor.
@@ -297,11 +313,12 @@ test('compras anteriores y una respuesta perdida: se recupera sin repetir nada y
   expect(await rastro(r2)).toMatchObject({ operations: 1, sold: 2 })
   await page.unroute(`**/seller/carritos/${r2}`)
 
-  await resumen.getByRole('button', { name: 'Confirmar y guardar' }).click()
-  await expect(resultado(page)).toContainText('Esta operación ya estaba guardada')
-  await expect(resultado(page)).toContainText('No se repitió nada: ni la venta ni el abono.')
+  await resumen.getByRole('button', { name: 'Confirmar venta' }).click()
+  await expect(resultado(page)).toContainText(
+    'Esta operación ya estaba guardada: no se repitió nada, ni la venta ni el abono.',
+  )
   await expect(resultado(page)).toContainText(`2 boletas asignadas a ${anaName}.`)
-  await expect(resultado(page)).toContainText('1 boleta devuelta al catálogo.')
+  await expect(resultado(page)).toContainText('Además, 1 boleta volvió a tu catálogo.')
   expect(await rastro(r2)).toMatchObject({
     operations: 1,
     sold: 2,
@@ -311,25 +328,23 @@ test('compras anteriores y una respuesta perdida: se recupera sin repetir nada y
   })
 
   await resultado(page)
-    .getByRole('button', { name: /^Preparar para compartir/ })
+    .getByRole('button', { name: /^Compartir boletas con/ })
     .click()
   await expect(page.locator('main')).toContainText(
     `La imagen muestra las 4 boletas que ${anaName} tiene hoy contigo en Rifa Navidad 2026: las 2 que acabas de asignar y 2 que ya tenía. Muestra tres y dice cuántas faltan.`,
   )
   // El mensaje no dice que las cuatro se asignaron hoy.
   await expect(mensajeFinal(page)).not.toContainText('hoy')
-  await expect(
-    page.getByRole('heading', { name: 'Boleta promocional para compartir' }),
-  ).toHaveCount(1)
+  await expect(vista(page)).toHaveCount(1)
 })
 
 test('una liberación y un cambio de cliente antes de volver a prepararla, y un abono después', async ({
   page,
 }) => {
   await abrirComoVendedor(page, r2)
-  // Sin operación reciente, la tarjeta tiene su propio botón para volver a prepararla.
+  // Sin operación reciente, la compra cerrada tiene su propio botón para compartir otra vez.
   const huellaAntes = huellaDeLaImagen(page)
-  await page.getByRole('button', { name: `Preparar para compartir con ${anaName}` }).click()
+  await page.getByRole('button', { name: `Compartir boletas con ${anaName}` }).click()
   await expect(page.locator('main')).toContainText(
     `La imagen muestra las 4 boletas que ${anaName} tiene hoy contigo en Rifa Navidad 2026.`,
   )
@@ -349,7 +364,7 @@ test('una liberación y un cambio de cliente antes de volver a prepararla, y un 
   const despues = await huellaDespues
   expect(despues).not.toBe(antes)
   await page.reload()
-  await page.getByRole('button', { name: `Preparar para compartir con ${anaName}` }).click()
+  await page.getByRole('button', { name: `Compartir boletas con ${anaName}` }).click()
   await expect(page.locator('main')).toContainText(
     `La imagen muestra las 2 boletas que ${anaName} tiene hoy contigo en Rifa Navidad 2026.`,
   )
@@ -359,7 +374,7 @@ test('una liberación y un cambio de cliente antes de volver a prepararla, y un 
   const primera = await clienteDe(ctx.ticketIds, ctx.diarios[0]!, ctx.refs)
   await abonar(primera.client_id!, primera.id, 20000)
   await page.reload()
-  await page.getByRole('button', { name: `Preparar para compartir con ${anaName}` }).click()
+  await page.getByRole('button', { name: `Compartir boletas con ${anaName}` }).click()
   await expect(page.locator('main')).toContainText(
     `La imagen muestra las 2 boletas que ${anaName} tiene hoy contigo en Rifa Navidad 2026.`,
   )
@@ -377,13 +392,13 @@ test('doble clic: se guarda una vez; dejar pendientes o solo devolver no propone
   const r3 = await crearSolicitud(ctx.beto.email, [ctx.diarios[6]!])
   await abrirComoVendedor(page, r3)
   await pagoCompleto(page, ctx.diarios[6]!)
-  await page.getByRole('button', { name: BOTON_CONFIRMAR }).click()
+  await page.getByRole('button', { name: BOTON_REVISAR }).click()
   const acciones = contarAcciones(page)
   await page
-    .getByRole('dialog', { name: 'Revisa antes de confirmar' })
-    .getByRole('button', { name: 'Confirmar y guardar' })
+    .getByRole('dialog', { name: 'Revisa la venta' })
+    .getByRole('button', { name: 'Confirmar venta' })
     .dblclick()
-  await expect(resultado(page)).toContainText('Operación guardada')
+  await expect(page.getByRole('heading', { level: 1, name: '¡Venta confirmada!' })).toBeVisible()
   expect(acciones.count).toBe(1)
   expect(await rastro(r3)).toMatchObject({
     operations: 1,
@@ -398,16 +413,17 @@ test('doble clic: se guarda una vez; dejar pendientes o solo devolver no propone
   await page.goto(`/seller/carritos/${r4}`)
   // Con todo pendiente no se guarda nada ni se propone nada: se dice qué falta.
   await opcion(page, ctx.diarios[7]!, 'Dejar pendiente')
-  await page.getByRole('button', { name: BOTON_CONFIRMAR }).click()
   await expect(page.getByText(/Todas las boletas quedan pendientes/)).toBeVisible()
+  await expect(page.getByRole('button', { name: BOTON_REVISAR })).toBeDisabled()
   await expect(resultado(page)).toHaveCount(0)
   await opcion(page, ctx.diarios[7]!, 'Devolver al catálogo')
   await confirmar(page)
-  await expect(resultado(page)).toContainText('1 boleta devuelta al catálogo.')
-  await expect(page.getByRole('button', { name: /Preparar para compartir/ })).toHaveCount(0)
   await expect(
-    page.getByRole('heading', { name: 'Boleta promocional para compartir' }),
-  ).toHaveCount(0)
+    page.getByRole('heading', { level: 1, name: 'Boletas devueltas al catálogo' }),
+  ).toBeVisible()
+  await expect(resultado(page)).toContainText('1 boleta volvió a tu catálogo.')
+  await expect(page.getByRole('button', { name: /^Compartir boletas/ })).toHaveCount(0)
+  await expect(vista(page)).toHaveCount(0)
   expect(await rastro(r4)).toMatchObject({ operations: 1, sold: 0, payments: 0 })
 })
 

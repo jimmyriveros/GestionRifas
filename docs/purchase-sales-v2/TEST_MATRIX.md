@@ -144,3 +144,40 @@ boleta promocional y compartir · avisos existentes (equipo, loterías, recordat
 
 WhatsApp real (abrir chat, adjuntar comprobante) · push real en Android y en iPhone con la aplicación instalada ·
 teléfonos físicos (área segura, teclado, portapapeles) · lector de pantalla.
+
+## 10. P02.1 — los 15 escenarios del HTML y los adicionales (D-277)
+
+Capas: **U** unitaria (`payment-editor.test.ts`, `request-share-coordinator.test.tsx`, `promo-share-view.test.tsx`),
+**E** navegador, **V** validación visual contra el HTML (`VISUAL_VALIDATION` §8), **D** base (sin cambios: las RPC
+son las de siempre y su suite completa se vuelve a correr).
+
+| # | Escenario | Dónde se prueba |
+|---|---|---|
+| 01 | Confirmar una boleta: protagonista, precio visible, «Recibido hoy» y «Pago total»; sin acciones para todas | E `ventas-pendientes` («venta sin abono»), V |
+| 02 | Varias boletas: identidad, precios distintos, acciones masivas y resumen dinámico | E `ventas-pendientes` («pago completo»), V en siete anchos y dos temas; U precios distintos |
+| 03 | Pago completo con el precio real de cada boleta ($345.000 y no $360.000 con una rebajada) | U §8.1; E «pago completo» |
+| 04 | Repartir un pago: panel, vista previa, aplicación exacta y cierre | U §8.3; E «repartir un pago: $340.000 exactos…» |
+| 05 | Abonos individuales y combinados: edición libre después del reparto, total derivado | U §8.4; E (mismo) |
+| 06 | Venta sin abono permitida, sin registrar dinero | E «venta sin abono»: ningún pago nuevo en la base |
+| 07 | Revisión: cada boleta, precio, pago, estado y saldo; pendientes y devueltas diferenciadas | E «repartir…» y «resolución parcial»; E móvil (botones a la vista) |
+| 08 | Venta confirmada con cliente existente y «Compartir boletas con el cliente» | U coordinador; E «repartir…», `compartir-afiche` |
+| 09 | Venta confirmada con cliente nuevo: «Agregamos a … a tus clientes» | U coordinador; E «pago completo», `portal-comprador-movil` |
+| 10 | Compartir: imagen real, mensaje editable, opciones por dispositivo | U `promo-share-view`; E `compartir-afiche` (escritorio sin compartir archivos) y `compartir-afiche-movil` (archivos con y sin texto) |
+| 11 | Compartir sin plantilla: mensaje y enlace sin imagen ficticia | U `promo-share-view`; V |
+| 12 | Abono desde una boleta: solo esa boleta y «Agregar otras boletas» | E `payments` («con varias boletas…», «al guardar vuelve a ESA boleta…»); V |
+| 13 | Abono desde el cliente: todas con saldo, edición directa y reparto | E `payments` («repartir un pago entre varias…», «el total se deriva…»), `abono-registrar-movil`; V |
+| 14 | Abono desde «Mis pagos»: elegir el cliente y el mismo editor | E `payments` («desde Mis pagos…»); V |
+| 15 | Excepciones: resolución parcial, pago no encontrado, errores, datos conservados, reintentos | E «resolución parcial», «No encuentro el pago», «repartir…» (errores), `payments` («un error del servidor no saca del editor…», doble clic), `compartir-afiche` (respuesta perdida de la venta) |
+
+| Adicional (encargo §14) | Dónde |
+|---|---|
+| Rebaja autorizada y fuera de rango; precio por debajo de lo recibido | U (estado con precio rebajado); E «precio acordado: la rebaja se ve con el de la rifa tachado, y por debajo de lo recibido no deja confirmar», con el `min_sale_price` real: corrió y pasó en la E2E completa de P02.1. Si la siembra deja al vendedor sin margen de rebaja, **se omite sola** y lo dice |
+| Compra vencida o cancelada; reserva protegida por pago declarado; vendedor suspendido | Sin cambios de base: `purchase-v2.test.ts` y `safe-deactivation` (suite de base completa) |
+| Boleta que dejó de estar disponible | La opción «Asignar» se desactiva y se explica (misma regla de P02) |
+| Reparto cancelado, que sustituye importes, superior al saldo | E «repartir…» |
+| Líneas pendientes y devueltas; una sola elegible | E «resolución parcial», «venta sin abono» |
+| Cliente sin boletas con saldo; boleta completamente pagada | E `payments` («un cliente sin deuda…», «el valor restante deja la boleta Pagada…») |
+| Fallo de red antes y después de confirmar; doble clic | E `compartir-afiche` (respuesta perdida: «ya estaba guardada», sin repetir), doble clic en venta y abono |
+| Error de la imagen; cancelar el menú de compartir | U `promo-share-view`; E `compartir-afiche*` |
+| Enlaces anteriores (`/seller/carritos/{id}`, `/seller/payments/new?clientId=&ticketId=&from=`) | E `payments` (los orígenes de D-133/D-135) y `ventas-pendientes` |
+| Autorización y aislamiento | Sin lecturas ni acciones nuevas para otros roles; `createPayment` sigue exigiendo vendedor; la lectura de saldos tras guardar va por RLS |

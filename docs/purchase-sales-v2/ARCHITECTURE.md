@@ -309,3 +309,40 @@ Lo que se implementó y en qué se apartó de las secciones de arriba, que se co
 - `NavBadge` y el patrón `badge`/`badgeLabel`, para el centro de avisos del comprador.
 - `buyer_notify_payment_report` ya inserta en `notifications` y `push_outbox`: el motor del comprador debe reutilizarlo, no duplicarlo (V2-P-09).
 - Sin decidir: `V2-P-15`.
+
+## 11. P02.1 tal como quedó (2026-11-29, D-277): los patrones reutilizables
+
+### 11.1 Piezas
+
+| Patrón (encargo) | Pieza | Clase | Dónde se usa | Para reutilizarla |
+|---|---|---|---|---|
+| Task Layout | `payments/editor/TaskLayout.tsx`: `TaskHeader`, `TaskLayout`, `TaskSection`; `TaskBackLink.tsx` | NEW | Confirmar venta, su éxito y compartir; Registrar abono | Una pantalla de UNA tarea: `TaskHeader` (volver con nombre, título de 28/25 px, insignia) + `TaskLayout main/aside` (310 px y 28 px desde 951; 260 y 16 de 768 a 950; una columna en el teléfono) |
+| Ticket Card | `tickets/components/TicketCard.tsx` (+ `ticketCardNumbers`) | NEW | Editor de venta y de abono; compra cerrada | Solo presenta: números con el nombre de su rifa, **precio de venta siempre** (BR-P14), insignia, opciones, panel y cuerpo. Exige el formato de la rifa: nunca supone «Diario/Semanal» |
+| Customer Context | `clients/components/CustomerContext.tsx` | NEW | Venta, compartir, compra cerrada, abono | El cliente una vez: iniciales, nombre, una línea de contexto y el contacto que se abre en el sitio; `extra` para lo que la pantalla necesite debajo |
+| Payment Allocation Editor | `payments/editor/rules.ts` (lógica pura), `use-allocation-draft.ts` (borrador), `AmountField.tsx`, `TicketAllocationCard.tsx`, `DistributionDialog.tsx` | REFACTOR (de `buyer-requests/payment-editor.ts`) + NEW | Venta y abono | Filas `{id, price, paid, raw, action}`; el tope es `price - paid`. `useAllocationDraft` deriva montos, problemas, totales y estados en cada pulsación. **No es la autoridad**: lo decide la transacción de cada flujo |
+| Transaction Summary | `payments/editor/TransactionSummary.tsx`: `TransactionSummary`, `SummaryDetails`, `MobileReviewBar`, `SummaryActionButton` | NEW | Venta y abono | Resumen derivado con la métrica principal (lo recibido) y una acción; en el teléfono la acción va en `MobileReviewBar` (`sticky` sobre `--bottom-nav-space`, estática con un campo enfocado). El contenedor de la página lleva `group/task` |
+| Review Dialog | `payments/editor/ReviewDialog.tsx` (+ `TicketResultRow`) | NEW (sobre `Dialog`) | Venta y abono | Grupos de boletas identificadas, totales y aviso; la lista se desplaza por dentro; no se cierra mientras guarda |
+| Task Success | `payments/editor/TaskSuccess.tsx` | NEW | Venta confirmada; abono registrado | Título que recibe el foco, dos cifras, filas leídas de la base, una acción principal y lo secundario plegado |
+| Share Composer | `promo-posters/components/PromoShareView.tsx` | REFACTOR | Compartir después de confirmar; compra cerrada; ficha del cliente | Imagen real a la izquierda, mensaje y acciones a la derecha; la acción principal según el dispositivo. Mismo coordinador y mismo generador de D-268/D-269 |
+| Contextual Help | `ContextualHelpToggle` dentro de `TaskSection` | NEW | Venta y abono | «Ayuda» junto al título, abierta en el sitio con `Notice`; sin depender del cursor. P03 la conecta al Help Engine sin rehacer la pantalla |
+| Coordinación de vistas | `buyer-requests/components/RequestShareCoordinator.tsx` (`SaleWorkspace`, `useSaleTask`, `OpenShareButton`), `SaleSuccess.tsx`, `SaleShareView.tsx` | REFACTOR + NEW | `/seller/carritos/{id}` | Tres vistas en una dirección: tarea, éxito, compartir |
+| Abono | `payments/components/InstallmentEditor.tsx` (`InstallmentTask`), `payments/installment-copy.ts`, `listPayableTicketsWithRaffle` | NEW (sustituye a `PaymentForm`) | `/seller/payments/new` | Mismas piezas; `create_payment` |
+| Reutilizados sin cambios | `PaymentProgressBar` (5 px), `StatusBadge`/`PaymentStatusBadge`, `Notice`, `Dialog`, `Select`, `Button`, `Skeleton`, `useHydrated`, `ClientChooser`, `ClientPicker`, `processBuyerRequest`, `flagBuyerRequest`, `seller_process_buyer_request`, `create_payment`, `AppShell` | REUSE | — | — |
+
+### 11.2 Reglas que estas piezas no rompen
+
+| Regla | Cómo se mantiene |
+|---|---|
+| La base decide el dinero | Las piezas proyectan; `seller_process_buyer_request` y `create_payment` validan todo. El éxito pinta lo que devuelve la base |
+| Venta y abono no comparten transacción | Comparten piezas; cada flujo llama a la suya |
+| Nada se pierde ante un error | El borrador vive en el editor; la revisión solo se cierra al guardar; un error se dice en la revisión |
+| Un reintento de la venta no duplica | La huella de la operación (`operationFingerprint`) sigue igual |
+| El abono no tiene reintento seguro | I-229: ante una respuesta perdida se pide revisar los pagos antes de repetir |
+| El precio de venta siempre a la vista | `TicketCard` lo exige como prop (BR-P14) |
+| Privacidad entre roles | Solo vendedor; sin lecturas nuevas para el personal |
+
+### 11.3 En qué se apartó del plan y de los HTML
+
+Ver `VISUAL_VALIDATION.md` §8 y D-277. Lo principal: forma de pago y fecha solo con dinero en la venta (V2-D-38),
+opciones de 44 px (V2-D-39), el aviso de la etapa de la compra bajo el cliente (P02 lo necesita) y volver con texto
+pendiente de `V2-P-16`.

@@ -17913,3 +17913,37 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
 - **Decisión mía:** el listado «Ventas pendientes» ya no pinta la barra de paginación cuando no hay ninguna compra: «Todo al día» lo dice, y «Nada para mostrar · 1 de 1» debajo era ruido. Se vio al abrir la pantalla con los datos del dueño.
 - **Consecuencias:** QA y la base habitual están en la `0093`; producción, en la `0084`. Una migración nueva sigue sin llegar sola a la habitual. El volcado lógico de este respaldo no se ensayó; el físico sí.
 - **Pendiente:** el procedimiento excepcional de `V2-P-15` (antes de producción); la revisión del dueño de P02; R-04; pruebas en dispositivo físico.
+
+---
+
+## D-277 — Purchase & Sales Experience V2, P02.1: Seller Experience Refinement y los primeros patrones reutilizables
+
+- **Fecha:** 2026-11-29 · **Estado:** aceptada (en `READY_FOR_REVIEW`, sin aprobación visual del dueño todavía) · **Origen:** encargo del dueño «RIFAS — P02.1» · **Sin migración** · solo en local, sin push ni despliegue
+- **Contexto:** el dueño probó P02 y la dio por buena en lo funcional, pero no en lo visual: demasiadas tarjetas, datos repetidos y poca jerarquía. Entregó los HTML `designs/Rifas_Seller_Experience_V2_1/` (15 escenarios, 7 anchos, Light y Dark) como contrato visual y de interacción de confirmar ventas, registrar abonos, repartir y compartir, y pidió que de ahí salieran patrones reutilizables.
+
+| Decisión | Quién | Por qué |
+|---|---|---|
+| Los HTML de `Rifas_Seller_Experience_V2_1` son la referencia visual de estas pantallas y **prevalecen** sobre los de P02 | Dueño | Encargo §2 |
+| **El precio de venta individual se ve siempre en la boleta operativa**, en todos sus estados; si difiere del de la rifa, el de la rifa va tachado al lado (BR-P14) | Dueño | Encargo §7.1: decisión permanente del patrón de boleta |
+| **Los montos por boleta son el único borrador**; el total se deriva. «Repartir un pago» es un formulario temporal que escribe en ellos y desaparece; lo repartido no queda como obligación (BR-Y79) | Dueño | Encargo §8 |
+| Los patrones viven en un sitio natural, sin módulos con nombres conceptuales: `features/payments/editor/` (reglas, borrador, campo de dinero, boleta del editor, reparto, resumen, revisión, éxito, estructura y ayuda), `features/tickets/components/TicketCard.tsx` y `features/clients/components/CustomerContext.tsx` | Mía | ARCHITECTURE V2 §3; REUSE → EXTEND → CREATE |
+| `buyer-requests/payment-editor.ts` se **mueve** a `payments/editor/rules.ts` y gana `paid` (lo abonado antes): el tope de una boleta es su **saldo**, y la misma lógica sirve a la venta y al abono | Mía | Una sola lógica de reparto y estado proyectado; las dos transacciones siguen separadas |
+| El campo de dinero del editor **guarda lo escrito** y lo lee con `parseAmountInput`: un «-5», un «12,5» o una letra se dicen y se conservan; un campo vacío pide «$0 si no recibiste nada» | Mía | Encargo §8.5. `MoneyInput` se queda con los dígitos y convertía en silencio |
+| Confirmar venta, venta confirmada y compartir son **tres vistas de la misma dirección** (`/seller/carritos/{id}`), que cambia el coordinador | Mía | Se conservan la ruta, los avisos y el coordinador de D-269; la vista de éxito aparece con la respuesta del servidor y pinta las boletas que devuelve la base al recargar |
+| «Agregamos a {nombre}» o «Ya formaba parte de tus clientes» se deduce de: la compra no tenía cliente al cargar, el modo fue «nuevo» y el cliente que devolvió la base no es uno vinculado | Mía | La RPC no devuelve si creó el cliente; con su semántica (D-263) estas tres condiciones lo garantizan, sin migración |
+| `createPayment` devuelve además los saldos de las boletas **leídos de la base** después de guardar | Mía | La confirmación del abono enseña el saldo real que quedó, no uno calculado en el navegador |
+| El abono posterior usa el **mismo editor** con **su** transacción (`create_payment`); desde una boleta empieza solo con ella y «Agregar otras boletas» trae de una en una las del cliente con saldo | Dueño | Encargo §12 |
+| Se retiran `PaymentForm`, `PaymentAllocationCards`, `PaymentClientBanner`, `listPayableTickets` y el reparto secuencial (`distributeAmount`, `validateAllocations`, D-052, D-133) | Mía | Código muerto tras sustituirlos (CLAUDE.md §29). `create_payment` sigue validando el cuadre (BR-F05) |
+| En la venta, forma de pago, fecha y nota **solo con dinero recibido**; en el abono, siempre | Mía (V2-D-04) | Con $0 no hay pago que describir. El prototipo las enseña también sin dinero: diferencia registrada en `VISUAL_VALIDATION` |
+| El botón de opciones de la boleta mide **44 px** también en el teléfono | Mía | CLAUDE.md §27 y D-085. El prototipo lo dibuja de 36 px |
+| La barra de progreso de la boleta usa `PaymentProgressBar` con 5 px y el rol `data-partial` | Mía | Es la barra de «Abonada» del sistema; el prototipo usa el texto de información |
+| «Preparar para compartir» pasa a **«Compartir boletas con el cliente»** en el éxito y a **«Compartir boletas»** en la ficha del cliente | Dueño (éxito, §10); mía (ficha) | Un término, un nombre (guía §4) |
+| `PromoShareView` pasa a dos columnas —imagen real a la izquierda, mensaje y acciones a la derecha—; la dirección del portal se pliega en «Ver mensaje final»; la acción principal depende de lo que el dispositivo puede; sin plantilla se comparte el texto por el menú del teléfono si existe | Dueño (§11) | Se conservan el coordinador, el generador y la plantilla de D-268/D-269 |
+| «Monto a repartir» (el encargo decía «Monto a distribuir») | Mía | Un verbo para la acción, el botón y el campo |
+| «Pago total» en cada boleta y «Pagar saldo» en un abono, aunque el glosario prohibía «Pago total» para **marcar todas** | Dueño (texto pedido) | La prohibición era para la acción de todas; se precisa en el Anexo A |
+| Volver con texto, «← Ventas pendientes», como el HTML, en vez de la flecha junto al título de BR-X09 | Mía, **pendiente del dueño** (`V2-P-16`) | El HTML y la regla aprobada se contradicen. Se sigue el contrato visual del encargo y se conserva el comportamiento de BR-X09 —vuelve al contexto real o a un destino seguro—; cambiarlo es un componente |
+| Ninguna migración | — | Todo cabe en las RPC existentes (`seller_process_buyer_request`, `create_payment`) |
+| Una compra cerrada ya no dice «Valor por confirmar»: dice el valor de lo asignado, con sus precios reales | Dueño (§10) | Era un error: el rótulo de una compra abierta se quedaba en una cerrada |
+
+- **Consecuencias:** el editor de P02 (D-275) cambia de cara y de forma, no de contrato: misma acción, misma transacción, misma huella de la operación. El registro de abonos cambia de pantalla, no de transacción; **sigue sin protección de reintento** (I-229, R-04): ante una respuesta perdida se dice que se revisen los pagos del cliente antes de repetir.
+- **Pendiente:** aprobación visual y funcional del dueño; `V2-P-16`; I-229; pruebas en dispositivo físico; Notion.

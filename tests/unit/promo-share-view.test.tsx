@@ -147,8 +147,11 @@ describe('PromoShareView — el mensaje', () => {
     await mount()
     expect(textarea().value).toBe(DEFAULT)
     expect(finalMessage()).toBe(`${DEFAULT}\n\n${PORTAL}`)
-    expect(container.textContent).toContain(PORTAL)
-    expect(container.textContent).toContain(C.messageHelp)
+    // El enlace largo no se pinta suelto: va dentro del mensaje, plegado en «Ver mensaje final».
+    expect(container.querySelector('details')?.open).toBe(false)
+    expect(container.querySelector('details')?.textContent).toContain(PORTAL)
+    expect(container.textContent).toContain(C.linkAuto)
+    expect(container.textContent).toContain(C.messageTitle('Ana Torres'))
     expect(container.textContent).toContain('Ana Torres')
     expect(container.textContent).toContain('+57 300 123 4567')
     expect(container.textContent).toContain(C.scope(2, 'Ana Torres', 'Rifa Navidad'))
@@ -198,7 +201,9 @@ describe('PromoShareView — compartir según el dispositivo', () => {
     await mount()
     expect(buttons(C.shareBoth)).toHaveLength(0)
     expect(buttons(C.shareImage)).toHaveLength(0)
-    expect(container.textContent).toContain(C.hintNone)
+    // Sin compartir archivos, la acción principal es copiar, y se explica cómo terminar.
+    expect(container.textContent).toContain(C.hintFallback)
+    expect(buttons(C.copyMessage)).toHaveLength(1)
     const chat = link(C.openWhatsapp)
     expect(chat?.getAttribute('href')).toBe(
       `https://wa.me/573001234567?text=${encodeURIComponent(`${DEFAULT}\n\n${PORTAL}`)}`,
@@ -213,8 +218,11 @@ describe('PromoShareView — compartir según el dispositivo', () => {
     setNavigator('canShare', () => true)
     setNavigator('share', share)
     await mount()
-    expect(container.textContent).toContain(C.hintBoth)
-    expect(link(C.openWhatsapp)).toBeNull()
+    expect(container.textContent).toContain(C.hintNative)
+    // Las alternativas siguen a mano: descargar, copiar y abrir el chat.
+    expect(buttons(C.download)).toHaveLength(1)
+    expect(buttons(C.copyMessage)).toHaveLength(1)
+    expect(link(C.openWhatsapp)).not.toBeNull()
     await act(async () => button(C.shareBoth).click())
     await flush()
     expect(share).toHaveBeenCalledTimes(1)
@@ -309,7 +317,6 @@ describe('PromoShareView — teléfono, imagen y boletas', () => {
     expect(link(C.openWhatsapp)).toBeNull()
     expect(container.textContent).toContain(C.noPhone)
     expect(container.textContent).toContain(C.noPhoneHint)
-    expect(container.textContent).toContain(C.hintNoneNoPhone)
     expect(buttons(C.download)).toHaveLength(1)
     expect(buttons(C.copyMessage)).toHaveLength(1)
     act(() => root.unmount())
@@ -331,7 +338,8 @@ describe('PromoShareView — teléfono, imagen y boletas', () => {
     expect(container.textContent).toContain(C.imageFailedSaved)
     // Sin imagen, el mensaje sale igual: copiar y WhatsApp siguen ahí.
     expect(link(C.openWhatsapp)).not.toBeNull()
-    expect(button(C.download).disabled).toBe(true)
+    // Sin imagen no se ofrece descargarla.
+    expect(buttons(C.download)).toHaveLength(0)
     act(() => button(C.retryImage).click())
     await flush()
     expect(fetchMock).toHaveBeenCalledTimes(2)
@@ -347,7 +355,9 @@ describe('PromoShareView — teléfono, imagen y boletas', () => {
     await mount({ hasTemplate: false })
     expect(fetchMock).not.toHaveBeenCalled()
     expect(container.textContent).toContain(PROMO_SELLER_COPY.noTemplate)
-    expect(container.textContent).toContain(C.noTemplateMessageOnly)
+    expect(container.textContent).toContain(C.noImageTitle)
+    expect(container.textContent).toContain(C.noImageText(true))
+    expect(container.querySelector('img')).toBeNull()
     expect(buttons(C.download)).toHaveLength(0)
     expect(buttons(C.copyMessage)).toHaveLength(1)
     expect(link(C.openWhatsapp)).not.toBeNull()

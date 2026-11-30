@@ -60,11 +60,13 @@ export const SELLER_SALES_COPY = {
 
   detail: {
     title: 'Confirmar venta',
+    description: 'Asigna las boletas y registra el pago recibido.',
     titleClosed: 'Compra',
+    descriptionClosed: 'Lo que pasó con las boletas de esta compra.',
     back: 'Ventas pendientes',
     reference: 'Referencia',
-    value: 'Valor de la compra',
-    pendingValue: 'Valor por confirmar',
+    referenceDetails: 'Referencia y fecha de la compra',
+    startedAt: (when: string) => `Inició el ${when}`,
     // Termina en la fecha, que ya trae su punto («p. m.»): la frase no lleva otro.
     declared: (when: string) =>
       `Compruébalo en tu cuenta antes de confirmar: el aviso no es un pago. Avisó el ${when}`,
@@ -76,13 +78,27 @@ export const SELLER_SALES_COPY = {
     closedConfirmed: 'Ya atendiste todas las boletas de esta compra.',
     closedExpired: 'La reserva terminó sin pago y las boletas volvieron a tu catálogo.',
     closedCancelled: 'Esta compra se canceló y sus boletas volvieron a tu catálogo.',
+    tooMany: (total: number, max: number) =>
+      `Esta compra tiene ${total.toLocaleString('es-CO')} boletas por atender: se confirman de a ${max}.`,
+    resolvedBefore: (assigned: number, returned: number) =>
+      [
+        assigned > 0 ? plural(assigned, 'boleta ya asignada', 'boletas ya asignadas') : null,
+        returned > 0 ? plural(returned, 'devuelta', 'devueltas') : null,
+      ]
+        .filter(Boolean)
+        .join(' y ') + ' en una operación anterior.',
+    closedValue: 'Valor de lo asignado',
+    closedReceived: 'Recibido al confirmar',
   },
 
-  // Customer Resolution: el cliente se resuelve solo cuando no hay duda.
+  // Customer Context y Customer Resolution: el cliente, una sola vez, y sin elegir cuando no hay duda.
   client: {
     title: 'Cliente',
+    existingCaption: 'Cliente existente',
+    newCaption: 'Se agregará a tus clientes',
     existing: 'Ya forma parte de tus clientes.',
     willBeAdded: 'Se agregará a tus clientes al confirmar la venta.',
+    contactLabel: (name: string) => `Contacto de ${name}`,
     change: '¿Ya lo tienes como cliente?',
     changeHide: 'Dejarlo como cliente nuevo',
     severalLinked:
@@ -91,69 +107,106 @@ export const SELLER_SALES_COPY = {
   },
 
   editor: {
-    title: 'Pago recibido',
-    hint: 'Escribe lo que de verdad ya está en tu cuenta. Con $0 la boleta se asigna sin abono.',
-    markAllPaid: 'Marcar todas como pagadas',
-    globalLabel: 'Monto total recibido',
-    distribute: 'Distribuir',
-    distributeHint: 'Se reparte por igual entre las boletas; después puedes cambiar cada monto.',
-    distributed: (amount: number, count: number) =>
-      `${formatCOP(amount)} repartidos entre ${plural(count, 'boleta', 'boletas')}.`,
-    globalTooMuch: (max: number) =>
-      `Ese monto supera el valor de las boletas (${formatCOP(max)}). Escribe ${formatCOP(max)} o menos.`,
-    globalEmpty: 'Escribe el monto que recibiste.',
-    amountLabel: (numbers: string) => `Recibido por la boleta ${numbers}`,
-    amountAbovePrice: (price: number) =>
-      `No puede pasar de ${formatCOP(price)}, el precio de la boleta.`,
-    missing: (amount: number) => `Falta ${formatCOP(amount)}`,
-    optionsAria: (numbers: string) => `Más opciones de la boleta ${numbers}`,
+    title: 'Boletas de la compra',
+    caption: 'Registra el dinero que recibiste por cada boleta.',
+    help: 'Escribe en cada boleta el dinero que ya está en tu cuenta: todo, una parte o $0 si le fías. Si son varias, puedes repartir un pago y ajustar cada valor después. El total se calcula solo.',
+    helpTopic: 'cómo confirmar la venta',
+    optionsTitle: 'Qué hacer con esta boleta',
     optionAssign: 'Asignar en esta venta',
     optionKeep: 'Dejar pendiente',
     optionReturn: 'Devolver al catálogo',
-    kept: 'Queda pendiente: no entra en esta venta.',
-    returning: 'Vuelve a tu catálogo al confirmar.',
-    unavailable: 'Ya no está disponible: solo puedes devolverla.',
-    priceLabel: 'Precio de venta',
-    totals: {
-      value: 'Valor de las boletas',
-      received: 'Total recibido',
-      balance: 'Saldo que queda',
-    },
-    paymentDetails: 'Forma de pago, fecha y nota',
-    confirm: 'Confirmar venta',
-    confirmReturn: 'Devolver boletas',
-    nothing: 'Todas las boletas quedan pendientes: elige al menos una para asignar o devolver.',
+    changePrice: 'Cambiar precio de venta',
+    changePriceAria: (numbers: string) => `Cambiar el precio de venta de la boleta ${numbers}`,
     raffleClosed: 'La rifa ya no está activa: no se pueden asignar boletas, solo devolverlas.',
-    help: {
-      toggle: '¿Cómo confirmo una venta?',
-      items: [
-        'Comprueba en tu cuenta el dinero que de verdad recibiste.',
-        'Escribe lo recibido: todo, una parte, o nada si le fías.',
-        'Confirma. Las boletas quedan a nombre de tu cliente y su saldo se actualiza.',
-      ] as const,
-    },
+    nothing: 'Todas las boletas quedan pendientes: elige al menos una para asignar o devolver.',
+    distributed: (amount: number, count: number) =>
+      `${formatCOP(amount)} repartidos entre ${plural(count, 'boleta', 'boletas')}.`,
+  },
+
+  price: {
+    title: 'Precio de venta',
+    caption: (numbers: string, rafflePrice: number) =>
+      `Boleta ${numbers} · Precio de la rifa ${formatCOP(rafflePrice)}`,
+    label: 'Precio acordado',
+    hint: (min: number) =>
+      `Puedes rebajarlo hasta ${formatCOP(min)}. La rebaja sale de tu ganancia.`,
+    outOfRange: (min: number, max: number) =>
+      `Escribe un precio entre ${formatCOP(min)} y ${formatCOP(max)}.`,
+    belowReceived: (received: number) =>
+      `Ya escribiste ${formatCOP(received)} recibidos en esta boleta: con este precio tendrás que corregirlo antes de confirmar.`,
+    apply: 'Aplicar precio',
+    cancel: 'Cancelar',
   },
 
   summary: {
-    title: 'Revisa antes de confirmar',
-    noPayment: 'Sin abono: las boletas se asignan y queda el saldo completo.',
-    client: 'Cliente',
-    clientNew: (name: string) => `${name} (cliente nuevo)`,
+    title: 'Resumen de la venta',
     received: 'Total recibido',
-    balance: 'Saldo que queda',
-    paid: (count: number) => plural(count, 'boleta pagada', 'boletas pagadas'),
-    partial: (count: number) => plural(count, 'boleta abonada', 'boletas abonadas'),
-    unpaid: (count: number) => plural(count, 'boleta sin pagar', 'boletas sin pagar'),
-    returned: (count: number) =>
-      `${plural(count, 'boleta vuelve', 'boletas vuelven')} a tu catálogo`,
-    kept: (count: number) =>
-      `${plural(count, 'boleta queda pendiente', 'boletas quedan pendientes')}`,
+    balance: 'Saldo pendiente',
+    unassigned: 'Sin asignar ahora',
+    noPayment: 'Sin abono: las boletas se asignan y queda el saldo completo.',
+    review: 'Revisar y confirmar',
+    reviewReturn: 'Revisar y devolver',
     check:
       'Confirma que este dinero ya está en tu cuenta. Un comprobante que te envíen no registra el pago.',
     atomic: 'Se guarda todo junto: si algo falla, no se guarda nada.',
-    back: 'Volver',
-    confirm: 'Confirmar y guardar',
-    confirming: 'Guardando…',
+  },
+
+  review: {
+    title: 'Revisa la venta',
+    subtitle: (client: string, count: number, isNew: boolean) =>
+      `${client}${isNew ? ' (cliente nuevo)' : ''} · ${plural(count, 'boleta', 'boletas')}`,
+    subtitleReturn: (count: number) =>
+      `${plural(count, 'boleta vuelve', 'boletas vuelven')} a tu catálogo`,
+    assigned: (client: string) => `Se asignan a ${client}`,
+    kept: 'Quedan pendientes',
+    returned: 'Vuelven a tu catálogo',
+    keptCaption: 'No se asigna ahora',
+    returnedCaption: 'Vuelve a tu catálogo',
+    value: 'Valor de las boletas',
+    received: 'Total recibido',
+    balance: 'Saldo pendiente',
+    noPayment: (client: string, balance: number) =>
+      `Las boletas se asignarán a ${client} sin abono: quedará pendiente su valor de ${formatCOP(balance)}.`,
+    onlyReturn: 'No se asignan boletas ni se registra dinero.',
+    confirm: 'Confirmar venta',
+    confirmReturn: 'Devolver boletas',
+  },
+
+  success: {
+    title: '¡Venta confirmada!',
+    partialTitle: 'Venta parcialmente confirmada',
+    returnedTitle: 'Boletas devueltas al catálogo',
+    lead: (count: number, client: string) =>
+      `${plural(count, 'boleta asignada', 'boletas asignadas')} a ${client}.`,
+    returnedLead: (count: number) =>
+      `${plural(count, 'boleta volvió', 'boletas volvieron')} a tu catálogo.`,
+    alsoReturned: (count: number) =>
+      `Además, ${plural(count, 'boleta volvió', 'boletas volvieron')} a tu catálogo.`,
+    existingClient: 'Ya formaba parte de tus clientes.',
+    newClient: (name: string) => `Agregamos a ${name} a tus clientes.`,
+    already: 'Esta operación ya estaba guardada: no se repitió nada, ni la venta ni el abono.',
+    listTitle: 'Resultado de las boletas',
+    received: 'Recibido',
+    returnedRow: 'Volvió a tu catálogo',
+    pending: (count: number) =>
+      count === 1
+        ? 'Queda 1 boleta por atender en esta compra.'
+        : `Quedan ${count.toLocaleString('es-CO')} boletas por atender en esta compra.`,
+    continuePending: 'Atender las pendientes',
+    share: 'Compartir boletas con el cliente',
+    shareAria: (client: string) => `Compartir boletas con ${client}`,
+    preparing: 'Actualizando la venta…',
+    back: 'Volver a Ventas pendientes',
+    more: (reference: string, method: string | null, date: string | null) =>
+      [`Referencia ${reference}`, method, date].filter(Boolean).join(' · '),
+  },
+
+  share: {
+    title: 'Compartir boletas',
+    description: 'Revisa la imagen y el mensaje antes de compartir.',
+    backToSuccess: 'Venta confirmada',
+    backToPurchase: 'Compra',
+    open: 'Compartir boletas con el cliente',
   },
 
   exceptions: {
@@ -175,10 +228,8 @@ export const SELLER_SALES_COPY = {
     } as Record<string, string>,
   },
 
-  // Después de confirmar: a dónde ir sin crear una sección de «Mis ventas» (V2-P-07).
   after: {
     viewClient: 'Ver el cliente',
     viewTickets: 'Ver sus boletas',
-    backToList: 'Volver a Ventas pendientes',
   },
 } as const

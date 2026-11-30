@@ -1,6 +1,6 @@
 # ESTRATEGIA DE PRUEBAS
 
-- **Versión:** 2.57 · **Actualizado:** 2026-11-29 (**§4.26 nueva**, D-275: la experiencia del vendedor de V2. Antes, ese día: **§4.25 nueva**, D-274: la desactivación segura y el cierre de P01. Antes, ese día: **§4.24 nueva**, D-272, **solo en local**: la compra del comprador de Purchase & Sales Experience V2 —27 de base, 28 unitarias y 21 E2E nuevas; dos suites retiradas y tres ajustadas—; y §2.a, la pila de QA, D-271). Antes, 2026-11-23, al final (**§4.23 nueva**, D-269, **solo en local**: compartir la boleta promocional —7 de base, 41 unitarias nuevas, 11 E2E y los pasos en un teléfono de verdad—). Antes, ese mismo día (§4.21, D-267, **solo en local**: «Cómo pagar» —16 pruebas de
+- **Versión:** 2.58 · **Actualizado:** 2026-11-29 (**§4.27 nueva**, D-277: P02.1, el refinamiento del vendedor y sus patrones; sin migración. Antes, ese día: **§4.26 nueva**, D-275: la experiencia del vendedor de V2. Antes, ese día: **§4.25 nueva**, D-274: la desactivación segura y el cierre de P01. Antes, ese día: **§4.24 nueva**, D-272, **solo en local**: la compra del comprador de Purchase & Sales Experience V2 —27 de base, 28 unitarias y 21 E2E nuevas; dos suites retiradas y tres ajustadas—; y §2.a, la pila de QA, D-271). Antes, 2026-11-23, al final (**§4.23 nueva**, D-269, **solo en local**: compartir la boleta promocional —7 de base, 41 unitarias nuevas, 11 E2E y los pasos en un teléfono de verdad—). Antes, ese mismo día (§4.21, D-267, **solo en local**: «Cómo pagar» —16 pruebas de
   base, 23 unitarias y 15 E2E nuevas—). Antes, 2026-11-05, más tarde (§4.21, D-266, **solo en local**: el carrito de quien
   todavía no ingresó —12 unitarias y 10 E2E nuevas—). Antes, ese mismo día (§4.21, D-265, **solo en local**: el correo del registro y los dos
   filtros del comprador —4 pruebas de base, 6 unitarias y 6 E2E nuevas—). Antes, 2026-10-26 (**§4.21 nueva**, D-263 y D-264, **solo en local**: el portal del
@@ -1851,6 +1851,23 @@ barra inferior, y un lector de pantalla sobre las etapas.
 **Reverso de la `0093`:** ensayado en QA; esquema idéntico al de la `0092`, y al de una base recién migrada al reaplicarla.
 
 **Pendiente de prueba física:** el editor con el teclado numérico de un teléfono, WhatsApp real desde «Escribirle por WhatsApp» y un lector de pantalla sobre el menú de cada boleta y el resumen.
+
+### 4.27 Seller Experience Refinement: Purchase & Sales Experience V2, P02.1 (BR-P14, BR-Y79..BR-Y85; D-277, sin migración)
+
+| Archivo | Pruebas | Qué demuestra |
+|---|---|---|
+| `tests/unit/payment-editor.test.ts` | Ampliada (antes en `buyer-requests/payment-editor`) | Los ejemplos del encargo: $345.000 con una rebajada, $340.000 = $113.334 + $113.333 + $113.333, $100.000 + $0 + $110.000 = $210.000 y $150.000; el tope de un abono es el saldo; el reparto entre saldos distintos; lo escrito —vacío, negativo, decimales, letras, demasiado grande— se dice sin convertirse; los recuentos de la revisión |
+| `tests/unit/request-share-coordinator.test.tsx` | Reescrita | Las tres vistas: el éxito aparece con la respuesta del servidor, sus boletas con la página recargada, compartir espera, una respuesta repetida no cambia nada, la venta parcial lo dice, el cliente nuevo se nombra y el título recibe el foco |
+| `tests/unit/promo-share-view.test.tsx` | Ajustada | El Share Composer: enlace plegado, acción principal según el dispositivo, sin imagen sin plantilla, copiar que falla abre y selecciona el mensaje final |
+| `tests/unit/payment-status.test.ts` | Reducida | Quedan las validaciones del servidor; el reparto secuencial retirado tenía sus pruebas aquí |
+| `tests/e2e/ventas-pendientes.spec.ts` | Reescrita: **8** | Precio a la vista, marcar todas, revisión con cada boleta, éxito real, «Compartir boletas con el cliente», ningún «por confirmar» al volver; repartir $340.000 exactos, cancelar, más de lo debido, edición libre a $210.000, errores sin perder lo escrito, recuentos; venta sin abono; resolución parcial; la rebaja con el precio de la rifa tachado y por debajo de lo recibido (se omite si el vendedor no tiene margen); «No encuentro el pago»; siete anchos |
+| `tests/e2e/ventas-pendientes-movil.spec.ts` | Ajustada | 44 px, la barra inferior que deja de flotar con un campo enfocado, el error a la vista, la revisión que cabe y volver sin perder nada |
+| `tests/e2e/payments.spec.ts` | Ajustada | El abono con el editor nuevo: solo la boleta de origen, «Agregar otras boletas», repartir por igual con el residuo exacto, total derivado, proyección sin guardar, un error del servidor que conserva lo escrito, doble clic, y los orígenes de D-133/D-135 con «Volver» desde la confirmación |
+| `tests/e2e/abono-registrar-movil.spec.ts` | Reescrita | La composición del abono en el teléfono (D-138 sustituida): el cliente una vez, Ticket Cards de 44 px, la barra inferior, 320 px |
+| `tests/e2e/abono-desde-boleta-movil.spec.ts`, `compartir-afiche*.spec.ts`, `boleta-promocional*.spec.ts`, `portal-comprador-movil.spec.ts`, `formularios-alineacion*.spec.ts` | Ajustadas | Las mismas garantías con las pantallas nuevas; la alineación de D-210 se comprueba ahora en el campo «Recibido» y su botón, también con un error debajo |
+
+**Pendiente de prueba física:** la barra inferior compacta con el teclado de un teléfono real, «Compartir imagen y
+mensaje» hacia WhatsApp real y un lector de pantalla sobre la Ticket Card y la revisión.
 
 ## 5. Pruebas unitarias clave
 

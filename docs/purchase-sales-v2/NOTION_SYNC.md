@@ -11,6 +11,7 @@ texto deja de ser la referencia.
 |---|---|
 | «Rifas — Unified Purchase & Sales Experience V2» (<https://app.notion.com/p/4276251dfeb7814c8295e2e77e56455f>) | Una sección nueva al final, **«16. Auditoría P00 contra el código — 29/11/2026»**, con el texto de §2. No se borra ni se reescribe nada de lo anterior (reglas de gestión documental de la raíz) |
 | §14 de esa misma página, «Decisiones pendientes y trazabilidad» | Una línea que remita a la sección 16: el «mapeo de estados» y el «inicio formal de compra» ya tienen propuesta; lo demás sigue pendiente |
+| La misma página, a continuación de la sección 18 | **«19. P02.1 implementada — 29/11/2026»**, con el texto de §2.g |
 | La misma página, a continuación de la sección 16 | **«17. P01 implementada — 29/11/2026»**, con el texto de §2.b |
 
 ## 2. Texto para la sección 16
@@ -201,6 +202,46 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 > **Pendiente antes de producción.** El procedimiento excepcional para las compras de un vendedor cuya suspensión deba
 > mantenerse para siempre.
 
+## 2.g Texto para la sección 19 — P02.1, 29/11/2026
+
+> **P02.1 — Seller Experience Refinement. Terminada en local, pendiente de la revisión visual y funcional del dueño.**
+> Sin migraciones. Referencia visual: el paquete `Rifas_Seller_Experience_V2_1` (sección 16.9).
+>
+> **Confirmar venta.** Una pantalla de tarea: volver, «Confirmar venta» con su etapa, el cliente una sola vez —«Cliente
+> existente» o «Se agregará a tus clientes», con la rifa y el contacto bajo demanda—, «Boletas de la compra» con
+> «Marcar todas como pagadas» y «Repartir un pago» encima, y un resumen lateral fijo con lo recibido como cifra
+> principal y «Revisar y confirmar». En el teléfono, una barra inferior compacta con el total y la acción, que no tapa
+> campos ni errores.
+>
+> **La boleta (Ticket Card).** Icono, Diario y Semanal con el nombre de cada rifa, **precio de venta siempre visible**
+> —el de la rifa tachado si hubo rebaja—, estado proyectado, línea perforada, «Recibido hoy» con «Pago total», barra
+> solo con un pago parcial y «Pago completo» cuando no falta nada. Precio y «dejar pendiente / devolver» en sus opciones.
+>
+> **Reparto.** Los montos de cada boleta son la única fuente y el total se calcula. «Repartir un pago» es un panel
+> temporal con vista previa: $340.000 entre tres de $120.000 da $113.334 + $113.333 + $113.333; después cada valor se
+> edita libre ($100.000 + $0 + $110.000 = $210.000 y $150.000 de saldo). Negativos, decimales, letras y sobrepagos se
+> dicen junto al campo y no se corrigen solos.
+>
+> **Revisión y éxito.** «Revisa la venta» lista cada boleta con su precio, lo recibido, su estado y lo que falta, y
+> separa las pendientes y las devueltas. «¡Venta confirmada!» —o «Venta parcialmente confirmada»— sale de la respuesta
+> del servidor, dice si el cliente ya lo era o se agregó, y su acción principal es «Compartir boletas con el cliente».
+>
+> **Compartir.** La imagen real de la rifa a la izquierda y el mensaje a la derecha; el enlace se añade solo y se ve en
+> «Ver mensaje final»; la acción principal depende de lo que el dispositivo permite.
+>
+> **Registrar abono.** El mismo editor con su propia transacción. Desde una boleta, solo esa boleta y «Agregar otras
+> boletas»; desde el cliente, todas sus boletas con saldo; desde «Mis pagos», primero el cliente. La confirmación dice
+> el dinero registrado y el saldo que quedó, leído de la base.
+>
+> **Patrones reutilizables.** Task Layout, Ticket Card, Customer Context, Payment Allocation Editor, Transaction
+> Summary, Review Dialog, Task Success, Share Composer y Contextual Help, documentados en el repositorio
+> (`docs/purchase-sales-v2/ARCHITECTURE.md` §11).
+>
+> **Pendiente de decidir.** Volver con texto, como el prototipo, o con la flecha junto al título que pide la regla
+> BR-X09 (V2-P-16). **Pendiente.** Reintento seguro del registro de abonos (I-229); V2-P-15 antes de producción;
+> pruebas en dispositivo físico.
+
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -211,3 +252,4 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 | 2026-11-29 | Añadido a la sección 17 (cierre de P01 y decisiones), texto de §2.d | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-29 | Sección 18 (P02), texto de §2.e | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-29 | Añadido a la sección 18 (revisión manual de P02 y V2-P-15), texto de §2.f | **Sin sincronizar**: sigue sin acceso de escritura |
+| 2026-11-29 | Sección 19 (P02.1), texto de §2.g. La sección 16 se volvió a leer por enlace para contrastar lo implementado | **Sin sincronizar**: sigue sin acceso de escritura |

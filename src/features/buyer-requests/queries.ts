@@ -201,6 +201,29 @@ export async function listPendingRequestLines(
   return { lines: [...first.lines, ...second.lines], total: first.total }
 }
 
+/**
+ * Las boletas YA RESUELTAS de una compra —asignadas y devueltas—, hasta 100 de
+ * cada una. Con ellas se pinta la venta confirmada (P02.1 §10) con lo que dice la
+ * base —precio de venta y lo recibido de cada boleta—, no con lo que se escribió.
+ */
+export async function listResolvedRequestLines(
+  requestId: string,
+  counts: { assigned: number; returned: number },
+): Promise<SellerRequestLine[]> {
+  const read = async (status: 'assigned' | 'returned', count: number) => {
+    if (count <= 0) return []
+    const first = await listSellerRequestLines(requestId, { status, page: 1 })
+    if (first.total <= first.lines.length) return first.lines
+    const second = await listSellerRequestLines(requestId, { status, page: 2 })
+    return [...first.lines, ...second.lines]
+  }
+  const [assigned, returned] = await Promise.all([
+    read('assigned', counts.assigned),
+    read('returned', counts.returned),
+  ])
+  return [...assigned, ...returned]
+}
+
 export type LinkedClientOption = { id: string; name: string; phone: string }
 
 export async function listSellerRequestClients(requestId: string): Promise<LinkedClientOption[]> {

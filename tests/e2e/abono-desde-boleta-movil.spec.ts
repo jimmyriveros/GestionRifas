@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import {
   createAssignedTicket,
@@ -27,6 +27,38 @@ test.beforeAll(async () => {
   PRICE = await raffleTicketPrice(refs)
 })
 
+/**
+ * El abono se registra con el editor de P02.1 (D-277): lo recibido se escribe en
+ * cada boleta y el total se deriva; se revisa y se registra; y la confirmación
+ * enseña lo guardado. «Volver» lleva después al origen (D-133, D-135).
+ */
+function campo(page: Page, numbers?: { daily: string; weekly: string }) {
+  return numbers
+    ? page.getByLabel(`Recibido en este abono por la boleta ${numbers.daily} / ${numbers.weekly}`)
+    : page.getByLabel(/^Recibido en este abono por la boleta/).first()
+}
+
+async function escribirAbono(
+  page: Page,
+  valor: number | string,
+  numbers?: { daily: string; weekly: string },
+) {
+  await campo(page, numbers).fill(String(valor))
+}
+
+async function registrar(page: Page) {
+  await page.getByRole('button', { name: 'Revisar abono' }).click()
+  await page
+    .getByRole('dialog', { name: 'Revisa el abono' })
+    .getByRole('button', { name: 'Registrar abono' })
+    .click()
+  await expect(page.getByRole('heading', { level: 1, name: '¡Abono registrado!' })).toBeVisible()
+}
+
+async function volver(page: Page) {
+  await page.getByRole('link', { name: 'Volver', exact: true }).click()
+}
+
 test.describe('Abono desde una boleta en el telefono', () => {
   test.beforeEach(async ({ page }) => {
     await loginAs(page, ACCOUNTS.seller)
@@ -46,9 +78,10 @@ test.describe('Abono desde una boleta en el telefono', () => {
     await page.getByRole('link', { name: `Registrar un abono de ${client.name}` }).click()
     await page.waitForURL(new RegExp(`/seller/payments/new\\?.*ticketId=${ticket.id}`))
 
-    await page.getByLabel('Valor del abono').fill('40000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /Abono de \$40\.000 registrado/)
+    await escribirAbono(page, '40000')
+    await registrar(page)
+
+    await volver(page)
 
     await page.waitForURL(new RegExp(`/seller/tickets/${ticket.id}$`))
     await expect(page.getByRole('heading', { name: 'Detalle boleta' })).toBeVisible()
@@ -76,9 +109,9 @@ test.describe('Abono desde una boleta en el telefono', () => {
 
     await page.goto(`/seller/tickets/${ticket.id}`)
     await page.getByRole('link', { name: `Registrar un abono de ${client.name}` }).click()
-    await page.getByLabel('Valor del abono').fill('40000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '40000')
+    await registrar(page)
+    await volver(page)
     await page.waitForURL(new RegExp(`/seller/tickets/${ticket.id}$`))
 
     await page.getByRole('button', { name: /Editar el abono de/ }).click()
@@ -109,9 +142,10 @@ test.describe('Abono desde una boleta en el telefono', () => {
       .click()
     await page.waitForURL(new RegExp(`/seller/payments/new\\?from=client`))
 
-    await page.getByLabel('Valor del abono').fill('25000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '25000')
+    await registrar(page)
+
+    await volver(page)
 
     await page.waitForURL(new RegExp(`/seller/clients/${client.id}$`))
     await expect(page.getByRole('heading', { name: client.name })).toBeVisible()
@@ -137,7 +171,7 @@ test.describe('Abono desde una boleta en el telefono', () => {
       .getByRole('link', { name: `Registrar abono de ${client.name}` })
       .first()
       .click()
-    await page.getByRole('button', { name: 'Cancelar' }).click()
+    await page.getByRole('button', { name: 'Volver', exact: true }).click()
 
     await page.waitForURL(new RegExp(`/seller/clients/${client.id}$`))
     await expect(page.getByRole('heading', { name: client.name })).toBeVisible()

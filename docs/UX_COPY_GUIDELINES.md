@@ -606,7 +606,7 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Guardar la imagen en el dispositivo | **Descargar imagen**; la del Dueño, **Descargar ejemplo** | Exportar, bajar, enviar, compartir —compartir es otra acción (D-269)— |
 | Las tres imágenes que sube el Dueño | **Ilustración del premio mayor**, **Imagen de los premios diarios** e **Imagen de los premios semanales** | Recurso, asset, arte, foto del premio |
 | Dentro de la imagen, las boletas del cliente | **«Tus números»**; con más de tres, «3 de tus 5 boletas» y «Tienes 2 boletas más.» | Tus boletas compradas, tus jugadas |
-| Abrir la imagen y el mensaje para mandárselos al cliente (D-269) | **Preparar para compartir**; la tarjeta, **«Boleta promocional para compartir»** | Generar, crear afiche, enviar boleta, «Ver boleta promocional», que era su nombre en la ficha hasta D-269 |
+| Abrir la imagen y el mensaje para mandárselos al cliente (D-269) | ~~Preparar para compartir~~ **Sustituido en D-277**: **Compartir boletas con el cliente** (venta) y **Compartir boletas** (ficha); la tarjeta de la ficha conserva **«Boleta promocional»** | Generar, crear afiche, enviar boleta, «Ver boleta promocional», que era su nombre en la ficha hasta D-269 |
 | Lo que se guardó al confirmar una solicitud, dicho arriba de la lista (D-269) | **Operación guardada**; repetida, **«Esta operación ya estaba guardada»** con «No se repitió nada: ni la venta ni el abono.» | Éxito, listo, procesado, «Pedido completado» |
 | El texto que acompaña la imagen | **Mensaje para este envío**; volver al de siempre, **Volver al mensaje predeterminado** | Plantilla, mensaje global, texto por defecto |
 | La dirección a «Mis boletas» que va al final del mensaje | **Enlace al portal** | Link, URL, acceso directo, «tu cuenta» |
@@ -624,10 +624,10 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | La pantalla donde el vendedor atiende una compra (D-275) | **Confirmar venta**; cerrada, **Compra** | Solicitud, Detalle del pedido, Procesar |
 | Lo que le toca al vendedor en cada etapa, junto a la insignia (D-275) | **«Avisó de su pago: revísalo»**, **«El plazo para revisarlo venció»**, **«Marcaste que no encuentras el pago»**, **«Esperando el pago del cliente»**. La etapa se sigue llamando como para el comprador | «Pago reportado», «Revisar pago» y «Esperando al cliente» como **estados**: son del prototipo y no están aprobados |
 | Poner a cada boleta su precio de un toque (D-275) | **Marcar todas como pagadas** | Pago total, Liquidar, Saldar |
-| Repartir un monto entre las boletas (D-275) | **Monto total recibido** y **Distribuir**; hecho, «$150.000 repartidos entre 3 boletas.» | Prorratear, Aplicar, Asignar monto |
-| Lo recibido por una boleta, en el editor (D-275) | **Recibido por la boleta 1234 / 5678**; el título de la sección, **Pago recibido** | Valor recibido —su nombre hasta P02—, Abono, Importe |
-| Las tres cifras del editor (D-275) | **Valor de las boletas · Total recibido · Saldo que queda** | Subtotal, Neto, Deuda |
-| El botón que abre el resumen, y el que guarda (D-275) | **Confirmar venta** y **Confirmar y guardar**; solo con devoluciones, **Devolver boletas** | Revisar y guardar —su nombre hasta P02—, Procesar, Finalizar |
+| Repartir un monto entre las boletas (D-275) | ~~Monto total recibido y Distribuir~~ **Sustituido en D-277** por **Repartir un pago** (fila de P02.1); hecho, «$150.000 repartidos entre 3 boletas.» | Prorratear, Aplicar, Asignar monto |
+| Lo recibido por una boleta, en el editor (D-275) | ~~Recibido por la boleta 1234 / 5678~~ **Sustituido en D-277** por **Recibido hoy** (fila de P02.1); la sección se titula **Boletas de la compra** | Valor recibido —su nombre hasta P02—, Abono, Importe |
+| Las tres cifras del editor (D-275) | **Valor de las boletas · Total recibido · Saldo pendiente** (D-277: «Saldo que queda» pasa a **Saldo pendiente**, el término del glosario) | Subtotal, Neto, Deuda |
+| El botón que abre el resumen, y el que guarda (D-275) | **Revisar y confirmar** abre la revisión y **Confirmar venta** guarda; solo con devoluciones, **Revisar y devolver** y **Devolver boletas** (D-277; en P02, «Confirmar venta» y «Confirmar y guardar») | Revisar y guardar —su nombre hasta P02—, Procesar, Finalizar |
 | El vendedor dice que no ve el dinero (D-275) | **No encuentro el pago**; al comprador, **«{vendedor} no encuentra tu pago. Revisa tu comprobante y vuelve a enviárselo.»** | Rechazar pago, Pago inválido, «No se encontró el pago» —pasivo y sin sujeto—, Disputa |
 | Lo que se hace cuando no se puede confirmar (D-275) | **Opciones de la compra**; por boleta, **Asignar en esta venta · Dejar pendiente · Devolver al catálogo** | Excepciones, Incidencias, Más |
 | Volver a mandar el comprobante de una compra marcada (D-275) | **Reenviar comprobante por WhatsApp** | Reintentar pago, Volver a pagar |
@@ -635,6 +635,15 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Nada por atender (D-275) | **Todo al día** | Sin datos, Bandeja vacía |
 | El contador de una opción del menú, dicho en voz alta (D-275) | **«2 por atender»**, después del nombre | Notificaciones, Pendientes, un número a secas |
 | El cliente de una compra, resuelto solo (D-275) | **«Ya forma parte de tus clientes.»** y **«Se agregará a tus clientes al confirmar la venta.»**; la salida, **«¿Ya lo tienes como cliente?»** | Cliente existente / Cliente nuevo como interruptor; vincular, fusionar |
+| El dinero recibido por UNA boleta, en el editor de P02.1 (D-277) | **Recibido hoy** en una venta y **Recibido en este abono** en un abono; se oye con la boleta: «Recibido hoy por la boleta 0301 / 3001» | Valor recibido, Abonar ahora, Monto, Importe |
+| Poner en una boleta su precio o su saldo de un toque (D-277) | **Pago total** en una venta y **Pagar saldo** en un abono, dentro de la propia boleta. Para todas a la vez siguen **Marcar todas como pagadas** y **Pagar todos los saldos** | Liquidar, Saldar, «Pago total» para todas a la vez |
+| Repartir un monto entre las boletas, en un formulario aparte (D-277) | **Repartir un pago**; el campo, **Monto a repartir**; lo que se ve antes, **Así se repartirá**; el botón, **Aplicar reparto** | Distribuir, Prorratear, Monto total recibido —sus nombres en P02— |
+| La pantalla que se abre antes de guardar una venta o un abono (D-277) | **Revisa la venta** y **Revisa el abono**; volver sin guardar, **Volver a editar** | Revisa antes de confirmar —su nombre en P02—, Resumen, Verificar |
+| El resultado de guardar (D-277) | **¡Venta confirmada!**, **Venta parcialmente confirmada**, **Boletas devueltas al catálogo** y **¡Abono registrado!**; sus cifras, **Dinero registrado** y **Saldo pendiente** | Operación guardada —su título en P02—, Éxito, Listo |
+| Abrir la imagen y el mensaje para mandárselos al cliente (D-277) | **Compartir boletas con el cliente** después de confirmar y en una compra cerrada; **Compartir boletas** en la ficha del cliente; la pantalla, **Compartir boletas** | Preparar para compartir —su nombre hasta P02.1—, Enviar boletas |
+| El mensaje entero, con el enlace, plegado bajo el campo (D-277) | **Ver mensaje final**; junto al campo, **«El enlace a sus boletas se añade automáticamente.»** | Vista previa, URL, Enlace al portal que se agrega —su rótulo hasta P02.1— |
+| Quién es el cliente, arriba de la tarea (D-277) | **Cliente existente** o **Se agregará a tus clientes**, con la rifa: «Cliente existente · Rifa Navidad 2026»; tras guardar, **«Ya formaba parte de tus clientes.»** o **«Agregamos a {nombre} a tus clientes.»** | Cliente vinculado, Cliente nuevo como interruptor |
+| Una boleta que no entra en la operación, en su insignia (D-277) | **Pendiente** y **Por devolver** | Excluida, Omitida, Rechazada |
 
 **«Rebaja», no «descuento» (D-099).** Un vendedor puede vender una boleta más barata, y en pantalla
 eso se llama **rebajar**: «Puedes rebajarlo hasta $60.000», «rebaja de $20.000». *Descuento* se evita
@@ -2163,6 +2172,17 @@ El cierre de cuentas pendiente va en un aviso aparte y **no** se presenta como u
 * **El cliente no se pregunta si no hay duda:** «Ya forma parte de tus clientes.» o «Se agregará a tus clientes al confirmar la venta.»
 * **Mientras la página carga, el botón dice «Preparando el formulario…»**, como los demás formularios (D-247).
 
+**Confirmar una venta y registrar un abono se escriben con las mismas piezas** (P02.1, D-277). Sus reglas:
+
+* **Lo recibido se escribe en cada boleta y el total se deriva.** El campo dice **«Recibido hoy»** (venta) o **«Recibido en este abono»** (abono) y se oye con la boleta. Junto a él, **«Pago total»** o **«Pagar saldo»**. No hay un monto global que obligue a nada: «Repartir un pago» reparte una vez —«Reparte el dinero entre estas 3 boletas. Después puedes ajustar cada valor.»— y desaparece.
+* **Un valor que no sirve se dice y no se toca**: «Escribe cuánto recibiste: $0 si no recibiste nada.», «El valor no puede ser negativo.», «Escribe el valor en pesos enteros, sin decimales.», «No puede pasar de $120.000, el precio de venta de la boleta.» (o «el saldo de la boleta» en un abono). El total, mientras tanto, es «—».
+* **El precio de venta se ve siempre**, con el de la rifa tachado si hubo rebaja, que se oye como «antes $120.000». Cambiarlo dice de dónde sale la rebaja: «La rebaja sale de tu ganancia.» (D-099).
+* **La revisión nombra cada boleta**, y el aviso dice lo que hay que comprobar con la cifra: «Comprueba que recibiste los $210.000 antes de confirmar.». Sin dinero: «Las boletas se asignarán a {cliente} sin abono: quedará pendiente su valor de $360.000.», nunca que se recibió algo.
+* **El resultado dice lo que guardó la base**: «3 boletas asignadas a Darío López.», «Ya formaba parte de tus clientes.» o «Agregamos a Camila Reyes a tus clientes.», y, si quedó algo, «Venta parcialmente confirmada» con «Queda 1 boleta por atender en esta compra.».
+* **Compartir dice lo que el dispositivo permite y nada más**: «Selecciona WhatsApp y el chat de tu cliente para compartir.» con el menú del teléfono; «Descarga la imagen, copia el mensaje y abre WhatsApp para enviarlos.» sin él. Siempre: «Rifas no envía nada: tú eliges el chat y envías el mensaje.».
+* **Un abono avisado por el comprador es dinero por verificar**: «Tu cliente avisó de un abono desde su portal el … Compruébalo en tu cuenta: el aviso no es un pago, y aquí solo registras el dinero que de verdad recibiste.».
+* **Sin respuesta del servidor en un abono no se promete nada**: «No pudimos confirmar si el abono se guardó. Revisa los pagos del cliente antes de volver a intentarlo, para no registrarlo dos veces.» (I-229: el registro de abonos no tiene reintento seguro).
+
 ## Anexo B — Dónde vive cada texto
 
 | Tipo de texto | Dónde se escribe |
@@ -2382,6 +2402,10 @@ El cierre de cuentas pendiente va en un aviso aparte y **no** se presenta como u
 | El contador del menú y cómo se oye | `src/components/layout/NavBadge.tsx`; el recuento y su frase los pone el `layout.tsx` del portal (`badge`, `badgeLabel`) (D-275) |
 | «{vendedor} no encuentra tu pago…», su aviso y «Reenviar comprobante por WhatsApp» | `BUYER_COPY.purchase` (`phrase.attentionNotFound`, `detail.notFound`, `actions.resendReceipt`) (D-275) |
 | El aviso de que el comprador reenvió el comprobante | `src/features/notifications/text.ts` (`buyerPaymentResentMessage`), con los demás |
+| Los textos compartidos del Payment Allocation Editor: la boleta, el campo de dinero y sus errores, el saldo, «Repartir un pago», el resumen, la revisión, el éxito, la ayuda y la barra del teléfono | `src/features/payments/editor/copy.ts` (`EDITOR_COPY`, `amountErrorText`), **todos juntos** (D-277). Los pintan las piezas de esa carpeta, que no escriben ninguno |
+| Los de «Confirmar venta»: cabecera, cliente, boletas, precio acordado, resumen, «Revisa la venta», la venta confirmada y compartir después de confirmar | `src/features/buyer-requests/sales-copy.ts` (`SELLER_SALES_COPY`: `detail`, `client`, `editor`, `price`, `summary`, `review`, `success`, `share`) (D-277) |
+| Los de «Registrar abono»: cabecera, cliente, boletas con saldo, agregar otras, el aviso de un abono avisado, el resumen, «Revisa el abono», «¡Abono registrado!» y los vacíos | `src/features/payments/installment-copy.ts` (`INSTALLMENT_COPY`) (D-277) |
+| Los del Share Composer que no existían: «Mensaje para {nombre}», «Ver mensaje final», las pistas por dispositivo y la imagen que falta | `PROMO_SHARE_COPY` en `src/features/promo-posters/copy.ts`, con los de D-269 (D-277) |
 
 Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extrae.
 
@@ -2428,6 +2452,9 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | El prototipo dibuja «Mis ventas» y «Ayuda» en la barra del vendedor | No se crea «Mis ventas» (V2-P-07); la barra conserva Panel, Boletas y Clientes, y «Ventas» sustituye a «Pagos» (V2-P-06). La ayuda es de P03 |
 | El prototipo no deja confirmar con $0 («Registra un monto mayor a cero…») | La venta sin abono está permitida y se dice en el resumen: «Sin abono: las boletas se asignan y queda el saldo completo.» (BR-Y22, BR-Y73) |
 | «Carritos» nombraba la sección del vendedor y «solicitud» su contenido | Para el vendedor ya son **Ventas pendientes** y **compra**. «Solicitud» queda solo en nombres internos y en los textos legales provisionales, que no se tocan sin revisión legal |
+| El Anexo A prohibía «Pago total» para poner el precio a cada boleta, y el encargo P02.1 lo pide **dentro de cada boleta** | La prohibición era para la acción de **todas**: esa sigue siendo «Marcar todas como pagadas». «Pago total» queda para una boleta en una venta, y «Pagar saldo» en un abono (D-277) |
+| El encargo P02.1 dice «Monto a distribuir» y el botón dice «Repartir un pago» | Se escribe **Monto a repartir**: un verbo para la acción, el campo y «Aplicar reparto» (D-277) |
+| El HTML de P02.1 vuelve con un enlace de texto, «← Ventas pendientes», y **BR-X09** pide una flecha junto al título, sin texto | Se sigue el HTML en las tres pantallas de tarea y se conserva el comportamiento de BR-X09 —vuelve al contexto real o a un destino seguro—. **Pendiente del dueño** (`V2-P-16`) |
 
 ## Anexo D — Estado de aplicación
 

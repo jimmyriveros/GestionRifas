@@ -134,3 +134,75 @@ responde la prueba, que solo mide el desborde—; una comparación de píxeles c
 con datos y textos distintos; el estado de **error al leer las cuentas** y las pantallas de carga, probadas por su
 contenido y sin captura; el tema del vendedor, que no cambió; y cualquier dispositivo físico: WhatsApp real, teclado
 en pantalla, lector de pantalla e iPhone.
+
+## 8. P02.1 — Seller Experience Refinement (2026-11-29, D-277)
+
+**Referencia:** `designs/Rifas_Seller_Experience_V2_1/` (`index.html`, `index-mobile.html`, `index-tablet-pc.html`: el
+mismo prototipo con otro ancho inicial). Prevalece sobre los HTML de §1 para estas pantallas.
+
+### 8.1 Cómo se comparó
+
+| Paso | Hecho |
+|---|---|
+| Referencia | Capturas del prototipo con Chromium (Playwright), eligiendo escenario, ancho y tema en sus propios selectores, y lectura de su CSS y su JS (medidas por *container queries*: 1600, 1359, 950, 767 y 360 px) |
+| Aplicación | `npm run dev:local` contra la pila de QA; datos sintéticos equivalentes (una boleta, tres boletas con pago avisado, cliente nuevo, abonos de $90.000 y $60.000 y una rebajada a $110.000); sesión real de vendedor; navegando a cada pantalla y reproduciendo el estado (marcar todas, repartir $340.000, valores combinados, revisión, confirmar, compartir, abonar) |
+| Comparación | Mismo ancho, capturas lado a lado revisadas a ojo y medidas del CSS calculado; los recorridos se repiten por las pruebas de navegador (`ventas-pendientes*.spec.ts`, `payments.spec.ts`, `abono-*-movil.spec.ts`, `compartir-afiche*.spec.ts`) |
+| No se exige | Píxeles de los datos ficticios, la fuente de repuesto del laboratorio, la imagen promocional ilustrativa ni el «chrome» del laboratorio (encargo §16) |
+
+### 8.2 Medidas comprobadas
+
+| Elemento | Prototipo | Aplicación |
+|---|---|---|
+| Título de la tarea | 28 px (25 en el teléfono, 22 a ≤360) | 28 / 25 / 22 px (`TaskHeader`) |
+| Título de sección | 19 px (18 en el teléfono) | 19 / 18 px |
+| Números de la boleta | 22 px (21 en el teléfono, 19 a ≤360) | 22 / 21 / 19 px |
+| Precio de venta | 16 px fuerte (14 a ≤360), rótulo de 11 px; precio de la rifa tachado de 11 px | Igual |
+| Campo de dinero | 46 px, «$» aparte, cifra de 18 px, borde `#949494` / `#666666` | Igual (`AmountField`, `border-border-input`) |
+| Radio de la boleta y del resumen | 14 px | `rounded-xl` = 14 px |
+| Separación entre boletas | 12 px | 12 px |
+| Relleno de la boleta | 14×16 (12×14 en el teléfono) | Igual |
+| Resumen lateral | 310 px y 28 px de separación desde 951; 260 y 16 de 768 a 950; 20 px de relleno (16 bajo 951) | Igual (`TaskLayout`, `TransactionSummary`) |
+| Métrica principal | 29 px (25 en el teléfono), verde de la marca | Igual (`text-brand-default`) |
+| Barra de progreso | 5 px | 5 px |
+| Controles principales | 44 px | 44 px |
+| Revisión | 500 px de ancho, 22 px de título, lista con desplazamiento propio de hasta 270 px | Igual |
+| Éxito | Icono de 64 px, título de 30 px (26 en el teléfono), dos cifras sobre fondo suave | Igual |
+| Compartir | Imagen de hasta 330 px (270 en el teléfono), dos columnas desde 768 | Igual |
+
+### 8.3 Diferencias aceptadas
+
+| Prototipo | Aplicación | Por qué |
+|---|---|---|
+| El «shell» del laboratorio (barra de 72 px, cabecera «rifas. Demo», márgenes de 28×32 y 12 px a 320) | `AppShell` real (barra de 56 px recogida, 208–232 abierta; márgenes de 24 y 16 px) | Encargo §4 y §15: no se sustituye el shell |
+| Volver con texto «← Ventas pendientes» | Igual, con el comportamiento de BR-X09 | **Pendiente del dueño (`V2-P-16`)**: BR-X09 pide una flecha junto al título |
+| No hay aviso de la etapa | Bajo el cliente: «Compruébalo en tu cuenta antes de confirmar: el aviso no es un pago. Avisó el …», «Todavía no ha avisado de un pago…», «El plazo para revisar…» | BR-Y70 y P02: lo único que el vendedor no puede deducir |
+| Forma de pago y «Fecha y nota» también con $0 | En la venta, solo con dinero recibido; en el abono, siempre | V2-D-38 (V2-D-04): sin dinero no hay pago que describir |
+| «···» de 36 px en el teléfono | 44 px | CLAUDE.md §27, D-085 |
+| Barra de progreso del color de texto de información | `PaymentProgressBar` con el rol `data-partial` | Es la barra de «Abonada» de todo el sistema |
+| Opciones de la boleta: `select` nativo «Asignar al cliente / Dejar pendiente / Devolver al catálogo (requiere revisión)» | `Select` del sistema: «Asignar en esta venta / Dejar pendiente / Devolver al catálogo» | Glosario (D-275) y componentes existentes |
+| «Cambiar precio de venta» con un límite de demostración | Mismo diálogo con los límites reales (`min_sale_price` y el precio de la rifa) y «La rebaja sale de tu ganancia.» | Encargo §7.2; D-099 |
+| «Monto a distribuir» (texto del encargo) / «Dinero recibido» (prototipo) | «Monto a repartir» | Un verbo para la acción (D-277) |
+| Revisión sin la frase de atomicidad | «Se guarda todo junto: si algo falla, no se guarda nada.» bajo los totales | BR-Y73 |
+| Éxito: «Más información» con texto de demostración | Accesos «Ver el cliente» y «Ver sus boletas», y «Más información» con referencia, forma de pago y fecha | V2-P-07; encargo §10 |
+| Compartir: selector «Capacidad simulada del dispositivo» y SVG de ejemplo | La capacidad real del navegador y la imagen real de la rifa; debajo, qué boletas muestra | Encargo §11 |
+| Abono: sin «Cambiar de cliente» | Enlace «Cambiar de cliente» en el contexto del cliente; las boletas agregadas se pueden quitar | Función existente (D-135); el prototipo no deja deshacer «Agregar» |
+| Abono desde «Mis pagos»: lista con botón «Seleccionar» | `ClientPicker` de siempre (buscador y opciones tocables) | REUSE; búsqueda remota sobre toda la cartera |
+| Fuente de repuesto del laboratorio | Geist | — |
+
+**Corregido al comparar:** el botón «Ayuda» heredaba 16 px (14 en el prototipo); el texto «Compartir boletas con el
+cliente» se salía del resumen de 310 px en la compra cerrada; la frase de «sin imagen» se repetía; «···» del teléfono
+volvió a 44 px; el error de un monto movía «Pago total» y ahora va debajo de la fila entera.
+
+### 8.4 Evidencia
+
+| Fecha | Pantallas y estados | Anchos | Temas | Resultado | Archivos |
+|---|---|---|---|---|---|
+| 2026-11-29 | Prototipo: 01, 02, 07, 08, 10, 12 | 1360, 390 (02 también 768 y 320) | Light | Referencia | `build/purchase-sales-v2/p02.1/referencia/ref-*.png` |
+| 2026-11-29 | Aplicación: Confirmar venta (02), Registrar abono desde cliente (13) y desde «Mis pagos» (14) | 320, 375, 390, 768, 1024, 1360, 1600 | Light y Dark | ✅ Sin desborde horizontal ni errores de consola en las 42 | `build/purchase-sales-v2/p02.1/capturas/app-{02,13,14}-{ancho}-{tema}.png` |
+| 2026-11-29 | Aplicación: una boleta (01), pago completo (03), repartir $340.000 (04), abonos combinados (05), sin abono (06), revisión (07), abono desde una boleta (12) | 1360 y 390 | Light | ✅ Sin desborde ni errores de consola; revisadas a ojo contra el prototipo | `app-{01,03,04,05,06,07,12}-{ancho}-light.png` |
+| 2026-11-29 | Aplicación, recorridos que guardan: revisión de una boleta (01), venta confirmada con cliente existente (08) y nuevo (09), sin abono (06), compartir con imagen real (10: `app-10-compartir-imagen-*`) y **sin plantilla (11: `app-10-compartir-*`, tomada antes de activar la boleta promocional)**, compra cerrada, errores, pendiente, revisión y venta parcial (15), abono editado, agregado, revisado y registrado (12) | 1360 (compartir y compra cerrada, también 390) | Light | ✅ Sin errores de consola; revisadas a ojo contra el prototipo | `app-*.png` en la misma carpeta |
+| 2026-11-29 | **Regeneración final** de las 74 capturas de la aplicación con el código que se entrega, sobre `qa:reset` y los datos sintéticos: la de «sin plantilla» era anterior a quitar la frase repetida y la de la revisión, anterior a la línea de recuentos | Los de arriba | Los de arriba | ✅ 0 desbordes y 0 errores de consola | `build/purchase-sales-v2/p02.1/capturas-regeneracion.log` |
+| 2026-11-29 | Pruebas de navegador: siete anchos de «Ventas pendientes», el editor, el editor con un reparto y la revisión | 320–1600 | Light | ✅ Sin desbordes | `build/purchase-sales-v2/p02.1/capturas-e2e/` |
+
+**No hecho en P02.1:** comparación automática de píxeles (no tendría sentido con datos y fuente distintos; R-24);
+dispositivo físico; lector de pantalla real.

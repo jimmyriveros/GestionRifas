@@ -20341,3 +20341,36 @@ Encargo del dueño («P02: Preparación de revisión manual»). Sobre la **base 
 **No se comprobó a la vista sobre la base habitual**, para no crear compras ni pagos en los datos del dueño: «Realiza tu pago», el seguimiento tras avisar del pago y el **editor de pago**, que solo existen con una compra en curso, y hoy no hay ninguna. Están cubiertos por las pruebas de navegador en QA; el dueño los verá al iniciar una compra. **No se probó** el ingreso de las cuentas de comprador del dueño: sus contraseñas son suyas. **No se ensayó** la restauración del volcado lógico de este respaldo.
 
 **Errores encontrados:** (1) al abrir «Ventas pendientes» sin compras, bajo «Todo al día» salía la barra de paginación —«Nada para mostrar · 1 de 1»—; corregido: sin compras no se pinta. No se repitió la E2E completa por este cambio. (2) Dos fallos de mi script de integridad, no de la base: consultaba una tabla de permisos que no existe —los permisos salen de una función— y llamaba, con el rol de la aplicación, a una función que ese rol no puede ejecutar; corregidos antes de usar el resultado. (3) La llave de la CLI no se pudo copiar con la pila detenida; se copió al arrancar. (4) En el navegador de la herramienta, el primer intento de ingreso no se envió y el recorrido guiado tapó el diálogo; se repitieron.
+
+---
+
+## P02.1 de V2 — Seller Experience Refinement (2026-11-29, D-277, sin migración)
+
+Encargo del dueño («RIFAS — P02.1»). **Todo en la pila de QA**; la base habitual, detenida con su volumen, sigue en la
+`0093` y no se tocó: P02.1 no tiene migraciones. Sin push ni despliegue.
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npx vitest run` (dentro de `verify`) | ✅ **129 archivos, 2.493** (12 menos que en P02: salen las del reparto secuencial de `payment-status`, retirado con `PaymentForm`; `payment-editor` y `request-share-coordinator` suman las nuevas) | Una prueba de textos llamaba con un número a `messageTitle`, que ahora usa `String(client)` |
+| `npm run test:db`, sobre `qa:reset` | ✅ **72 archivos, 1.783 + 1 omitida**, igual que P02: sin cambio de esquema | — |
+| E2E `ventas-pendientes` y `-movil` (primera pasada) | ✅ **9/9** | — |
+| E2E de las suites afectadas, pasada 1 (110 pruebas) | ❌ 29 ✅, 24 ❌, 57 sin ejecutar | De las pruebas: buscaban el formulario anterior («Abonar ahora», la tabla de reparto, «Preparar para compartir») y la base tenía cuentas creadas por la herramienta de capturas, así que la pasada siguiente se hizo sobre `qa:reset`. `cabecera-contextual-movil:53` cayó porque el proceso del navegador terminó con `0xC0000142`: pasó en las siguientes |
+| Pasada 2 (117), sobre `qa:reset` | ❌ 102 ✅, 7 ❌, 8 sin ejecutar | **Un defecto real del producto:** si un abono pagaba el último saldo, la página recargada ya no tenía boletas con saldo, pintaba el estado vacío y la confirmación desaparecía; además «Volver» caía en «Mis pagos». Ahora `InstallmentTask` se pinta siempre y guarda el origen al guardar. **De las pruebas:** tras salir del campo el valor se escribe con su punto de miles; editar un abono exige volver de la confirmación; `getByLabel(/^Mensaje para /)` encontraba la sección y el campo (`getByRole('textbox')`) |
+| Pasada 3 (67), sobre `qa:reset` | ❌ 64 ✅, 1 ❌, 2 sin ejecutar | `compartir-afiche:389`: el ayudante de la prueba volvía a tocar «Opciones de la boleta» y cerraba el panel. Ahora solo lo abre si está cerrado. Repetida: **7/7** |
+| `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; 2.493 unitarias; `next build` correcto | — |
+| E2E completa, sobre `qa:reset` y con el servidor de desarrollo recién arrancado | ⚠️ **1.142/1.147** en 1,1 h (1.147 pruebas, escritorio y teléfono), con el código inmóvil durante la pasada; 4 fallos y 1 sin ejecutar —la siguiente de una suite en serie— | (1) `portal-comprador-movil:285`, **lo provocó P02.1**: la línea de recuentos de la revisión («1 pagada · 1 vuelve al catálogo») hacía que `getByText('Pagada')` encontrara dos elementos. La prueba busca ahora la insignia exacta y además afirma los recuentos. Repetida la suite entera tras `qa:reset` y con el servidor recién arrancado: **3/3**, también la que no se había ejecutado. Ninguna otra prueba busca así dentro de la revisión. (2) `premios-ganados:164`: **I-179**, tras `reload()` `goBack()` no navega; con `--repeat-each=3`, **2/3**, la misma firma. (3) `premios-ganados:443`: **I-148**; con `--repeat-each=3`, **3/3**. (4) `ventas-por-fecha:264`: la prueba hermana de **I-164**, «Las fechas están al revés» sin acotar encuentra la copia oculta de un `Suspense`; con `--repeat-each=3`, **3/3**. Las tres últimas recorren código que P02.1 no toca —ningún archivo de `src/` fuera de pagos, ventas pendientes, compartir, la Ticket Card y el contexto del cliente cambia, y ninguna de esas piezas se usa en premios, reportes ni el layout—; **no se repitió la comparación con `HEAD`**: está medida, con las mismas firmas, en D-267, D-269 y la publicación de D-234 |
+| Capturas | ✅ **74 regeneradas** con el código final, sobre `qa:reset` y los datos sintéticos de `tools/datos.mts`: 02, 13 y 14 en siete anchos y dos temas; 01, 03, 04, 05, 06, 07 y 12 a 390 y 1360; los recorridos que guardan (08, 09, 10, 11, 12, 15 y la compra cerrada) a 1360, y compartir y la compra cerrada también a 390. **0 desbordes y 0 errores de consola** | La captura anterior de «sin plantilla» enseñaba la frase repetida que ya se había corregido, y la de la revisión no tenía la línea de recuentos: por eso se regeneraron todas al final |
+
+**Corregido al comparar con los HTML** (`purchase-sales-v2/VISUAL_VALIDATION.md` §8.3): el botón «Ayuda» heredaba
+16 px; «Compartir boletas con el cliente» se salía del resumen de 310 px en una compra cerrada; la frase de «sin imagen»
+se repetía; «···» del teléfono medía 36 px y volvió a 44; el error de un monto movía «Pago total»; con todo pendiente
+el resumen no decía por qué no se podía revisar.
+
+**No se ejecutó ni se probó:** nada en un dispositivo físico (teclado en pantalla con la barra inferior, WhatsApp real,
+lector de pantalla); comparación de píxeles (R-24); la base habitual, que no hacía falta tocar.
+
+**Errores míos de herramienta, sin efecto en el producto:** varias ediciones hechas desde la terminal rompieron el
+escapado de comillas y acentos; `payments.spec.ts` quedó con contenido duplicado, se devolvió con `git checkout` y se
+rehízo con la herramienta de edición. La primera pasada de las suites afectadas se detuvo a mano: esperaba los plazos
+completos de pruebas que ya se sabía que fallaban.
+

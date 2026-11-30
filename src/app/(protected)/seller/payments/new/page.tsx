@@ -1,15 +1,26 @@
-import { CheckIcon } from 'lucide-react'
+import { CheckIcon, InfoIcon, PhoneIcon } from 'lucide-react'
 import Link from 'next/link'
 
 import { EmptyState } from '@/components/data/EmptyState'
-import { PageHeader } from '@/components/data/PageHeader'
+import { Notice } from '@/components/feedback/Notice'
 import { Button } from '@/components/ui/button'
+import { listInstallmentReports } from '@/features/buyer-requests/queries'
+import { WhatsappIcon } from '@/features/catalog/components/WhatsappIcon'
 import { getClientDetail } from '@/features/clients/queries'
 import { ClientPicker } from '@/features/payments/components/ClientPicker'
-import { PaymentClientBanner } from '@/features/payments/components/PaymentClientBanner'
-import { PaymentForm } from '@/features/payments/components/PaymentForm'
-import { listClientsWithBalance, listPayableTickets } from '@/features/payments/queries'
+import { InstallmentTask } from '@/features/payments/components/InstallmentEditor'
+import { TaskBackLink } from '@/features/payments/editor/TaskBackLink'
+import { TaskHeader } from '@/features/payments/editor/TaskLayout'
+import { INSTALLMENT_COPY } from '@/features/payments/installment-copy'
+import { listClientsWithBalance, listPayableTicketsWithRaffle } from '@/features/payments/queries'
 import { parsePaymentOrigin, paymentNewHref, paymentReturnTo } from '@/features/payments/return-to'
+import { buyerPortalEnabled } from '@/lib/buyer-portal'
+import { formatDateTimeEs } from '@/lib/dates'
+import { normalizeWhatsappNumber, whatsappUrl } from '@/lib/whatsapp'
+
+const C = INSTALLMENT_COPY
+
+export const metadata = { title: 'Registrar abono' }
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -18,11 +29,20 @@ function single(value: string | string[] | undefined): string | undefined {
   return first === '' ? undefined : first
 }
 
+/**
+ * «Registrar abono» (P02.1 §12, D-277). Tres entradas, un solo editor:
+ *
+ * - desde una boleta (`?clientId=…&ticketId=…`): solo esa boleta al empezar;
+ * - desde el cliente (`?clientId=…`): todas sus boletas con saldo;
+ * - desde «Mis pagos» (sin cliente): primero se elige el cliente.
+ *
+ * La dirección y sus parámetros son los de siempre (D-133, D-135): los enlaces
+ * guardados siguen abriendo lo mismo. El cliente y sus boletas los decide RLS.
+ */
 export default async function NewPaymentPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams
   const clientId = single(params.clientId)
-  // De que boleta viene el vendedor, si es que viene de una. Sirve para el
-  // reparto y, si no hay `from`, para devolverlo ahi (D-133).
+  // De qué boleta viene el vendedor, si es que viene de una (D-133).
   const fromTicketId = single(params.ticketId)
   const from = single(params.from)
   const origin = parsePaymentOrigin(from)
@@ -32,33 +52,32 @@ export default async function NewPaymentPage({ searchParams }: { searchParams: S
     fromTicketId,
     payableTicketIds: [],
   }).href
+  const back = <TaskBackLink label={C.back} fallbackHref={fallbackHref} />
 
   if (!clientId) {
     const clients = await listClientsWithBalance()
 
     return (
-      <div className="space-y-6">
-        <PageHeader
-          title="Registrar abono"
-          description="Elige el cliente que te pago. Solo aparecen los que tienen saldo pendiente."
-          backHref={fallbackHref}
-        />
-        {clients.length === 0 ? (
-          <EmptyState
-            icon={<CheckIcon className="size-8" aria-hidden />}
-            title="Nadie te debe dinero"
-            description="Todas tus boletas vendidas están pagadas. Cuando asignes una nueva, aparecerá aquí."
-            action={
-              <Button asChild variant="outline">
-                <Link href="/seller/tickets?inventoryStatus=available">
-                  Ver boletas disponibles
-                </Link>
-              </Button>
-            }
-          />
-        ) : (
-          <ClientPicker clients={clients} />
-        )}
+      <div>
+        <TaskHeader back={back} title={C.title} description={C.chooseDescription} />
+        <section className="max-w-[38.75rem]">
+          {clients.length === 0 ? (
+            <EmptyState
+              icon={<CheckIcon className="size-8" aria-hidden />}
+              title={C.empty.noClients}
+              description={C.empty.noClientsText}
+              action={
+                <Button asChild variant="outline">
+                  <Link href="/seller/tickets?inventoryStatus=available">
+                    {C.empty.seeAvailable}
+                  </Link>
+                </Button>
+              }
+            />
+          ) : (
+            <ClientPicker clients={clients} />
+          )}
+        </section>
       </div>
     )
   }
@@ -66,19 +85,19 @@ export default async function NewPaymentPage({ searchParams }: { searchParams: S
   // RLS: si el cliente es de otro vendedor, no existe para quien consulta.
   const [client, tickets] = await Promise.all([
     getClientDetail(clientId),
-    listPayableTickets(clientId),
+    listPayableTicketsWithRaffle(clientId),
   ])
 
   if (!client) {
     return (
-      <div className="space-y-6">
-        <PageHeader title="Registrar abono" backHref={fallbackHref} />
+      <div>
+        <TaskHeader back={back} title={C.title} />
         <EmptyState
-          title="Cliente no encontrado"
-          description="Ese cliente no existe o no está en tu cartera."
+          title={C.empty.clientNotFound}
+          description={C.empty.clientNotFoundText}
           action={
             <Button asChild variant="outline">
-              <Link href={pickerHref}>Elegir otro cliente</Link>
+              <Link href={pickerHref}>{C.empty.otherClient}</Link>
             </Button>
           }
         />
@@ -86,54 +105,87 @@ export default async function NewPaymentPage({ searchParams }: { searchParams: S
     )
   }
 
-  if (tickets.length === 0) {
-    return (
-      <div className="space-y-6">
-        <PageHeader title="Registrar abono" backHref={fallbackHref} />
-        <EmptyState
-          icon={<CheckIcon className="size-8" aria-hidden />}
-          title={`${client.name} no tiene saldo pendiente`}
-          description="Todas sus boletas están pagadas."
-          action={
-            <Button asChild variant="outline">
-              <Link href={pickerHref}>Elegir otro cliente</Link>
-            </Button>
-          }
-        />
-      </div>
-    )
-  }
-
+  const payableIds = tickets.map((ticket) => ticket.ticketId)
   const { originTicketId, href: returnTo } = paymentReturnTo({
     from,
     fromTicketId,
-    // El id sale de la fila que RLS ya dejo ver, no del parametro crudo.
+    // El id sale de la fila que RLS ya dejó ver, no del parámetro crudo.
     clientId: client.id,
-    payableTicketIds: tickets.map((ticket) => ticket.ticketId),
+    payableTicketIds: payableIds,
   })
+  // Desde una boleta, solo esa al empezar (§12.1); si no, todas las que tienen saldo (§12.2).
+  const initialIds = originTicketId ? [originTicketId] : payableIds
+
+  // Un abono que el comprador avisó desde su portal: dinero POR VERIFICAR (§12.4).
+  // Se resuelve solo cuando el abono se registra en esa boleta (`0091`).
+  const reports = buyerPortalEnabled() ? await listInstallmentReports().catch(() => []) : []
+  const report = reports.find((item) =>
+    originTicketId ? item.ticketId === originTicketId : payableIds.includes(item.ticketId),
+  )
+
+  const whatsapp = normalizeWhatsappNumber(client.phone)
+  const contact = (
+    <div className="bg-surface-muted space-y-2 rounded-lg p-3 text-sm">
+      <p className="flex items-center gap-2">
+        <PhoneIcon className="text-muted-foreground size-4" aria-hidden />
+        <a href={`tel:${client.phone}`} className="underline underline-offset-2">
+          {client.phone}
+        </a>
+      </p>
+      {whatsapp ? (
+        <Button asChild variant="outline" className="bg-card h-11 w-full gap-2 sm:w-auto">
+          <a
+            href={whatsappUrl(whatsapp, '')}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={C.whatsappAria(client.name)}
+          >
+            <WhatsappIcon className="size-4" />
+            {C.whatsapp}
+          </a>
+        </Button>
+      ) : null}
+    </div>
+  )
 
   return (
-    <div className="grid min-h-[calc(100svh-5.5rem-var(--bottom-nav-space))] grid-rows-[auto_auto_1fr] gap-6 md:flex md:min-h-0 md:flex-col">
-      {/*
-        5.5rem = header 3.5 + el p-4 de main (1 rem arriba y 1 rem del fondo
-        que no es la barra). --bottom-nav-space cubre la navegacion inferior.
-        La fila `1fr` estira el formulario y `mt-auto` deja los botones al
-        fondo cuando hay pocas boletas (D-138). `min-height` en un flex anidado
-        no reparte ese hueco: la rejilla si.
-      */}
-      <PageHeader title="Registrar abono" backHref={returnTo} />
-      <div className="space-y-2">
-        <PaymentClientBanner name={client.name} changeHref={pickerHref} />
-        <p className="text-muted-foreground text-sm">El abono se reparte entre sus boletas.</p>
-      </div>
-      <PaymentForm
-        className="h-full min-h-0"
-        clientId={client.id}
-        clientName={client.name}
-        tickets={tickets}
-        returnTo={returnTo}
-        originTicketId={originTicketId}
-      />
-    </div>
+    <InstallmentTask
+      clientId={client.id}
+      clientName={client.name}
+      tickets={tickets}
+      initialIds={initialIds}
+      originTicketId={originTicketId}
+      returnTo={returnTo}
+      pickerHref={pickerHref}
+      header={
+        <TaskHeader
+          back={<TaskBackLink label={C.back} fallbackHref={returnTo} />}
+          title={C.title}
+          description={C.description}
+        />
+      }
+      contact={contact}
+      // Sin boletas con saldo se dice, pero dentro de la misma tarea: si se acaba de
+      // pagar el último saldo, la confirmación tiene que seguir a la vista.
+      empty={
+        <EmptyState
+          icon={<CheckIcon className="size-8" aria-hidden />}
+          title={C.empty.noBalance(client.name)}
+          description={C.empty.noBalanceText}
+          action={
+            <Button asChild variant="outline">
+              <Link href={pickerHref}>{C.empty.otherClient}</Link>
+            </Button>
+          }
+        />
+      }
+      reported={
+        report ? (
+          <Notice tone="info" density="compact" icon={<InfoIcon />}>
+            {C.reported(formatDateTimeEs(report.declaredAt))}
+          </Notice>
+        ) : null
+      }
+    />
   )
 }

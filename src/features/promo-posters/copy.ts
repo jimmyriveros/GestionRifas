@@ -206,10 +206,10 @@ export const PROMO_SELLER_COPY = {
  */
 export const PROMO_SHARE_COPY = {
   cardTitle: 'Boleta promocional para compartir',
-  prepare: 'Preparar para compartir',
-  prepareAria: (client: string) => `Preparar para compartir con ${client}`,
+  prepare: 'Compartir boletas',
+  prepareAria: (client: string) => `Compartir boletas con ${client}`,
   /** En la ficha hay una por rifa: el nombre dice cuál, y empieza por lo que se ve. */
-  prepareRaffleAria: (raffle: string) => `Preparar para compartir la boleta de ${raffle}`,
+  prepareRaffleAria: (raffle: string) => `Compartir las boletas de ${raffle}`,
   hide: 'Ocultar',
   recipient: 'Para',
   phone: 'Teléfono',
@@ -286,6 +286,20 @@ export const PROMO_SHARE_COPY = {
   noTemplateMessageOnly:
     'Sin boleta promocional en uso no hay imagen, pero puedes enviarle el mensaje con el enlace.',
   shareTitle: (raffle: string) => `Tus boletas de ${raffle}`,
+  /** Share Composer (P02.1 §11): lo que se ve alrededor del mensaje y de los botones. */
+  messageTitle: (client: string) => `Mensaje para ${String(client).trim().split(/\s+/)[0]}`,
+  linkAuto: 'El enlace a sus boletas se añade automáticamente.',
+  finalToggle: 'Ver mensaje final',
+  hintNative: 'Selecciona WhatsApp y el chat de tu cliente para compartir.',
+  shareText: 'Compartir mensaje y enlace',
+  shareTextNoLink: 'Compartir mensaje',
+  hintFallback: 'Descarga la imagen, copia el mensaje y abre WhatsApp para enviarlos.',
+  hintFallbackNoImage: 'Copia el mensaje y abre WhatsApp para enviarlo.',
+  preparingImage: 'Preparando la imagen…',
+  noImageTitle: 'Sin imagen para compartir',
+  noImageText: (withLink: boolean) =>
+    withLink ? 'Puedes enviar el mensaje con el enlace a sus boletas.' : 'Puedes enviar el mensaje.',
+  imageFailedText: 'No pudimos preparar la imagen. Puedes reintentarla o enviar solo el mensaje.',
   imageAlt: (client: string, raffle: string) =>
     `Boleta promocional de ${client} en ${raffle}, la que se va a compartir`,
 } as const

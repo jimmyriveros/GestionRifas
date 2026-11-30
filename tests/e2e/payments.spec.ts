@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import {
   createAssignedTicket,
@@ -54,6 +54,43 @@ async function clientWithDebt(label: string, salePrice = PRICE) {
   return { client, ticket, numbers }
 }
 
+/**
+ * El abono se registra con el editor de P02.1 (D-277): lo recibido se escribe en
+ * cada boleta y el total se deriva; se revisa y se registra; y la confirmación
+ * enseña lo guardado. «Volver» lleva después al origen (D-133, D-135).
+ */
+function campo(page: Page, numbers?: { daily: string; weekly: string }) {
+  return numbers
+    ? page.getByLabel(`Recibido en este abono por la boleta ${numbers.daily} / ${numbers.weekly}`)
+    : page.getByLabel(/^Recibido en este abono por la boleta/).first()
+}
+
+async function escribirAbono(
+  page: Page,
+  valor: number | string,
+  numbers?: { daily: string; weekly: string },
+) {
+  await campo(page, numbers).fill(String(valor))
+}
+
+async function registrar(page: Page) {
+  await page.getByRole('button', { name: 'Revisar abono' }).click()
+  await page
+    .getByRole('dialog', { name: 'Revisa el abono' })
+    .getByRole('button', { name: 'Registrar abono' })
+    .click()
+  await expect(page.getByRole('heading', { level: 1, name: '¡Abono registrado!' })).toBeVisible()
+}
+
+async function volver(page: Page) {
+  await page.getByRole('link', { name: 'Volver', exact: true }).click()
+}
+
+async function escribirNota(page: Page, nota: string) {
+  await page.getByText('Fecha y nota', { exact: true }).click()
+  await page.getByLabel('Nota (opcional)').fill(nota)
+}
+
 test.describe('Registro de abonos por el vendedor', () => {
   test.beforeEach(async ({ page }) => {
     await loginAs(page, ACCOUNTS.seller)
@@ -63,13 +100,9 @@ test.describe('Registro de abonos por el vendedor', () => {
     const { client, ticket } = await clientWithDebt('Abonador')
 
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill('40000')
-
-    // El reparto se sugiere solo y cuadra.
-    await expect(page.getByText('El reparto cuadra con el valor del abono.')).toBeVisible()
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-
-    await expectToast(page, /Abono de \$40\.000 registrado/)
+    await escribirAbono(page, '40000')
+    await registrar(page)
+    await volver(page)
     await page.waitForURL(/\/seller\/payments/)
 
     const balance = await ticketBalance(ticket.id)
@@ -84,9 +117,8 @@ test.describe('Registro de abonos por el vendedor', () => {
     const { client, ticket } = await clientWithDebt('Pagador')
 
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill(String(PRICE))
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, String(PRICE))
+    await registrar(page)
 
     const balance = await ticketBalance(ticket.id)
     expect(balance.paidAmount).toBe(PRICE)
@@ -114,9 +146,8 @@ test.describe('Registro de abonos por el vendedor', () => {
     const { client, ticket } = await clientWithDebt('Abonador de cien mil')
 
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill('100000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '100000')
+    await registrar(page)
 
     const balance = await ticketBalance(ticket.id)
     expect(balance.paidAmount).toBe(100_000)
@@ -132,24 +163,27 @@ test.describe('Registro de abonos por el vendedor', () => {
     await expect(page.getByRole('link', { name: /Registrar un abono/ })).toBeVisible()
   })
 
-  test('el sobrepago se bloquea antes de enviar (prueba 3, BR-F12)', async ({ page }) => {
+  test('el sobrepago se bloquea antes de enviar y no se recorta solo (prueba 3, BR-F12)', async ({
+    page,
+  }) => {
     const { client, ticket, numbers } = await clientWithDebt('Sobrepagador')
 
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page
-      .getByLabel(`Valor abonado a la boleta ${numbers.daily} / ${numbers.weekly}`)
-      .filter({ visible: true })
-      .fill(String(PRICE + 50_000))
+    await escribirAbono(page, String(PRICE + 50_000), numbers)
 
     await expect(
-      page.getByText(/Supera el saldo pendiente/).filter({ visible: true }),
+      page.getByText(`No puede pasar de ${formatCOP(PRICE)}, el saldo de la boleta.`),
     ).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Registrar abono' })).toBeDisabled()
+    // Lo escrito se queda tal cual: el error lo dice, no lo convierte en el máximo.
+    await expect(campo(page, numbers)).toHaveValue(String(PRICE + 50_000))
+    await expect(page.getByRole('button', { name: 'Revisar abono' })).toBeDisabled()
 
     expect((await ticketBalance(ticket.id)).paidAmount).toBe(0)
   })
 
-  test('reparte un abono entre varias boletas (prueba 4)', async ({ page }) => {
+  test('repartir un pago entre varias boletas, por igual y sin perder un peso (prueba 4)', async ({
+    page,
+  }) => {
     const client = await createClientFor(refs, unique('Cliente con dos boletas'))
     const first = randomTicketNumbers()
     const second = randomTicketNumbers()
@@ -166,70 +200,93 @@ test.describe('Registro de abonos por el vendedor', () => {
       salePrice: PRICE,
     })
 
+    // Desde el cliente se ven todas sus boletas con saldo; no hace falta un monto global.
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill('150000')
+    await expect(page.getByRole('heading', { name: 'Boletas con saldo' })).toBeVisible()
+    await page.getByRole('button', { name: 'Repartir un pago' }).click()
+    const reparto = page.getByRole('dialog', { name: 'Repartir un pago' })
+    await reparto.getByLabel('Monto a repartir').fill('150001')
+    await reparto.getByRole('button', { name: 'Aplicar reparto' }).click()
+    await expect(page.locator('[data-summary-received]')).toHaveText('$150.001')
 
-    // El reparto automatico llena la primera y pasa el resto a la segunda.
-    await expect(page.getByText('El reparto cuadra con el valor del abono.')).toBeVisible()
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await registrar(page)
+    // La confirmación enseña lo que quedó, leído de la base.
+    await expect(page.locator('[data-task-success]')).toContainText('$150.001')
+    await expect(page.locator('[data-task-success] [data-result-row]')).toHaveCount(2)
 
-    /*
-      «La primera» es la primera de la TABLA, y la tabla se ordena por numero
-      diario y semanal (BR-N11): antes se ordenaba por codigo interno, que era
-      el orden de creacion, y por eso bastaba con dar por hecho que ticketA iba
-      delante. Con numeros aleatorios ya no. Se calcula aqui el mismo orden que
-      aplica la consulta, en vez de fijar numeros —que chocarian entre corridas,
-      porque esta suite no borra sus boletas—.
-    */
+    // El residuo va de a $1 a la primera de la lista, que se ordena por sus números (BR-N11).
     const [primera, segunda] =
       `${first.daily}${first.weekly}` <= `${second.daily}${second.weekly}`
         ? [ticketA, ticketB]
         : [ticketB, ticketA]
-
-    // El reparto llena la primera hasta su precio y pasa el resto a la segunda.
-    expect((await ticketBalance(primera.id)).paidAmount).toBe(PRICE)
-    expect((await ticketBalance(segunda.id)).paidAmount).toBe(150_000 - PRICE)
+    expect((await ticketBalance(primera.id)).paidAmount).toBe(75_001)
+    expect((await ticketBalance(segunda.id)).paidAmount).toBe(75_000)
   })
 
-  test('una suma distinta al total no deja guardar (prueba 5, BR-F05)', async ({ page }) => {
-    const { client, ticket, numbers } = await clientWithDebt('Descuadrado')
+  test('el total se deriva de cada boleta: con $0 no hay abono que registrar (BR-F05)', async ({
+    page,
+  }) => {
+    const client = await createClientFor(refs, unique('Total derivado'))
+    const first = randomTicketNumbers()
+    const second = randomTicketNumbers()
+    const ticketA = await createAssignedTicket(refs, {
+      dailyNumber: first.daily,
+      weeklyNumber: first.weekly,
+      clientId: client.id,
+      salePrice: PRICE,
+    })
+    const ticketB = await createAssignedTicket(refs, {
+      dailyNumber: second.daily,
+      weeklyNumber: second.weekly,
+      clientId: client.id,
+      salePrice: PRICE,
+    })
 
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill('50000')
-    // Se rebaja lo repartido a mano: ahora falta dinero por asignar.
-    await page
-      .getByLabel(`Valor abonado a la boleta ${numbers.daily} / ${numbers.weekly}`)
-      .filter({ visible: true })
-      .fill('30000')
+    await expect(page.getByRole('button', { name: 'Revisar abono' })).toBeDisabled()
+    await expect(
+      page.getByText('Escribe el dinero recibido en una o varias boletas.'),
+    ).toBeVisible()
 
-    await expect(page.getByText(/Faltan por repartir/)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Registrar abono' })).toBeDisabled()
+    await escribirAbono(page, '30000', first)
+    await escribirAbono(page, '20000', second)
+    await expect(page.locator('[data-summary-received]')).toHaveText('$50.000')
+    await escribirAbono(page, '0', second)
+    await expect(page.locator('[data-summary-received]')).toHaveText('$30.000')
+    // Un valor que no es un número se dice y el total no se inventa.
+    await escribirAbono(page, '12,5', second)
+    await expect(page.getByText('Escribe el valor en pesos enteros, sin decimales.')).toBeVisible()
+    await expect(page.locator('[data-summary-received]')).toHaveText('—')
+    await expect(page.getByRole('button', { name: 'Revisar abono' })).toBeDisabled()
+    await escribirAbono(page, '0', second)
 
-    // Y al revés: repartir de mas tampoco pasa.
-    await page
-      .getByLabel(`Valor abonado a la boleta ${numbers.daily} / ${numbers.weekly}`)
-      .filter({ visible: true })
-      .fill('60000')
-    await expect(page.getByText(/de más/)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Registrar abono' })).toBeDisabled()
-
-    expect((await ticketBalance(ticket.id)).paidAmount).toBe(0)
+    await registrar(page)
+    // Solo la boleta con dinero entra en el abono, y la suma es exacta.
+    expect((await ticketBalance(ticketA.id)).paidAmount).toBe(30_000)
+    expect((await ticketBalance(ticketB.id)).paidAmount).toBe(0)
   })
 
-  test('el formulario previsualiza como quedará cada boleta', async ({ page }) => {
+  test('el editor proyecta cómo quedará cada boleta, sin guardar nada', async ({ page }) => {
     const { client, ticket, numbers } = await clientWithDebt('Previsualizador')
 
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    const row = page.getByRole('row').filter({ hasText: numbers.daily })
+    const boleta = page.getByRole('article', {
+      name: `Boleta ${numbers.daily} / ${numbers.weekly}`,
+    })
 
-    await expect(row.getByText('Sin pagar')).toBeVisible()
+    await expect(boleta.getByText('Sin pagar')).toBeVisible()
+    // El precio de venta se ve siempre, y es de solo lectura en un abono.
+    await expect(boleta).toContainText('Precio de venta')
+    await expect(boleta).toContainText(formatCOP(PRICE))
+    await expect(boleta.getByRole('button', { name: /precio/i })).toHaveCount(0)
 
-    await page.getByLabel('Valor del abono').fill('40000')
-    await expect(row.getByText('Abonada')).toBeVisible()
+    await escribirAbono(page, '40000', numbers)
+    await expect(boleta.getByText('Abonada')).toBeVisible()
+    await expect(boleta).toContainText(formatCOP(PRICE - 40_000))
 
-    await page.getByLabel('Valor del abono').fill(String(PRICE))
-    await expect(row.getByText('Pagada')).toBeVisible()
+    await boleta.getByRole('button', { name: /^Pagar el saldo de la boleta/ }).click()
+    await expect(boleta.getByText('Pagada')).toBeVisible()
+    await expect(boleta).toContainText('Pago completo')
 
     // Nada se ha guardado todavia: es solo la vista previa.
     expect((await ticketBalance(ticket.id)).paidAmount).toBe(0)
@@ -239,10 +296,9 @@ test.describe('Registro de abonos por el vendedor', () => {
     const { client, ticket } = await clientWithDebt('Historico')
 
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill('25000')
-    await page.getByLabel('Notas (opcional)').fill('Pago en efectivo en la tienda')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '25000')
+    await escribirNota(page, 'Pago en efectivo en la tienda')
+    await registrar(page)
 
     await page.goto(`/seller/clients/${client.id}`)
     await expect(page.getByRole('heading', { name: 'Historial de abonos' })).toBeVisible()
@@ -257,9 +313,8 @@ test.describe('Registro de abonos por el vendedor', () => {
     const { client } = await clientWithDebt('Sin anulación')
 
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill('10000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '10000')
+    await registrar(page)
 
     await page.goto('/seller/payments')
     await page
@@ -298,11 +353,9 @@ test.describe('Abono abierto desde el detalle de una boleta', () => {
     await page.getByRole('link', { name: `Registrar un abono de ${client.name}` }).click()
     await page.waitForURL(new RegExp(`/seller/payments/new\\?.*ticketId=${ticket.id}`))
 
-    await page.getByLabel('Valor del abono').fill('40000')
-    await expect(page.getByText('El reparto cuadra con el valor del abono.')).toBeVisible()
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-
-    await expectToast(page, /Abono de \$40\.000 registrado/)
+    await escribirAbono(page, '40000')
+    await registrar(page)
+    await volver(page)
     await page.waitForURL(new RegExp(`/seller/tickets/${ticket.id}$`))
     await expect(page.getByRole('heading', { name: 'Detalle boleta' })).toBeVisible()
 
@@ -326,10 +379,9 @@ test.describe('Abono abierto desde el detalle de una boleta', () => {
 
     await page.goto(`/seller/tickets/${ticket.id}`)
     await page.getByRole('link', { name: `Registrar un abono de ${client.name}` }).click()
-    await page.getByLabel('Valor del abono').fill(String(PRICE))
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, String(PRICE))
+    await registrar(page)
+    await volver(page)
     await page.waitForURL(new RegExp(`/seller/tickets/${ticket.id}$`))
     await expect(page.getByText('Pagada').first()).toBeVisible()
     await expect(page.getByText('$0', { exact: true }).first()).toBeVisible()
@@ -341,27 +393,41 @@ test.describe('Abono abierto desde el detalle de una boleta', () => {
     expect(balance.paymentStatus).toBe('paid')
   })
 
-  test('un error del servidor no saca del formulario', async ({ page }) => {
-    const { client, ticket } = await clientWithDebt('Error desde boleta')
+  test('un error del servidor no saca del editor y conserva lo escrito', async ({ page }) => {
+    const { client, ticket, numbers } = await clientWithDebt('Error desde boleta')
 
     await page.goto(`/seller/tickets/${ticket.id}`)
     await page.getByRole('link', { name: `Registrar un abono de ${client.name}` }).click()
-    await page.getByLabel('Valor del abono').fill('25000')
-    await page.getByLabel('Notas (opcional)').fill('x'.repeat(501))
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
+    await escribirAbono(page, String(PRICE - 10_000))
+    await escribirNota(page, 'Transferencia de la mañana')
+    await page.getByRole('button', { name: 'Revisar abono' }).click()
 
-    await expect(page.getByText('Las notas no pueden superar 500 caracteres.')).toBeVisible()
+    // Mientras revisaba, otro abono de la misma boleta dejó un saldo menor: la base rechaza.
+    const vendedor = await signedInClient(ACCOUNTS.seller)
+    const { error: otro } = await vendedor.rpc('create_payment', {
+      p_client_id: client.id,
+      p_total_amount: 20_000,
+      p_allocations: [{ ticket_id: ticket.id, amount: 20_000 }],
+      p_payment_date: new Date().toISOString().slice(0, 10),
+      p_payment_method: 'cash',
+    })
+    expect(otro).toBeNull()
+
+    const dialogo = page.getByRole('dialog', { name: 'Revisa el abono' })
+    await dialogo.getByRole('button', { name: 'Registrar abono' }).click()
+    await expect(dialogo.getByRole('alert')).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/seller/payments/new\\?.*ticketId=${ticket.id}`))
-    await expect(page.getByLabel('Valor del abono')).toHaveValue('$25.000')
-    await expect(page.getByRole('button', { name: 'Registrar abono' })).toBeEnabled()
+    expect((await ticketBalance(ticket.id)).paidAmount).toBe(20_000)
 
-    expect((await ticketBalance(ticket.id)).paidAmount).toBe(0)
-
-    await page.getByLabel('Notas (opcional)').fill('Corregido')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    // Lo escrito sigue ahí para corregirlo.
+    await dialogo.getByRole('button', { name: 'Volver a editar' }).click()
+    // Al salir del campo la cifra se escribe con su punto de miles.
+    await expect(campo(page, numbers)).toHaveValue(formatCOP(PRICE - 10_000).slice(1))
+    await escribirAbono(page, '25000', numbers)
+    await registrar(page)
+    await volver(page)
     await page.waitForURL(new RegExp(`/seller/tickets/${ticket.id}$`))
-    expect((await ticketBalance(ticket.id)).paidAmount).toBe(25_000)
+    expect((await ticketBalance(ticket.id)).paidAmount).toBe(45_000)
   })
 
   test('al cancelar sin guardar vuelve a ESA boleta', async ({ page }) => {
@@ -370,9 +436,9 @@ test.describe('Abono abierto desde el detalle de una boleta', () => {
     await page.goto(`/seller/tickets/${ticket.id}`)
     await page.getByRole('link', { name: `Registrar un abono de ${client.name}` }).click()
     await page.waitForURL(new RegExp(`/seller/payments/new\\?.*ticketId=${ticket.id}`))
-    await page.getByLabel('Valor del abono').fill('10000')
+    await escribirAbono(page, '10000')
 
-    await page.getByRole('button', { name: 'Cancelar' }).click()
+    await page.getByRole('button', { name: 'Volver', exact: true }).click()
     await page.waitForURL(new RegExp(`/seller/tickets/${ticket.id}$`))
     await expect(page.getByRole('heading', { name: 'Detalle boleta' })).toBeVisible()
     expect((await ticketBalance(ticket.id)).paidAmount).toBe(0)
@@ -421,11 +487,15 @@ test.describe('Abono abierto desde el detalle de una boleta', () => {
     await page.goto(`/seller/tickets/${origen.id}`)
     await page.getByRole('link', { name: `Registrar un abono de ${client.name}` }).click()
     await page.waitForURL(new RegExp(`/seller/payments/new\\?.*ticketId=${origen.id}`))
-    await expect(page.getByText('La que estabas viendo').filter({ visible: true })).toBeVisible()
+    // Desde una boleta se empieza SOLO con esa boleta (P02.1 §12.1).
+    await expect(page.getByRole('heading', { name: 'Boleta seleccionada' })).toBeVisible()
+    await expect(page.locator('[data-ticket-card]')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Agregar otras boletas' })).toBeVisible()
 
-    await page.getByLabel('Valor del abono').fill('40000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '40000')
+    await registrar(page)
+
+    await volver(page)
 
     await page.waitForURL(new RegExp(`/seller/tickets/${origen.id}$`))
     await expect(page).not.toHaveURL(new RegExp(`/seller/tickets/${otra.id}`))
@@ -441,9 +511,9 @@ test.describe('Abono abierto desde el detalle de una boleta', () => {
 
     await page.goto(`/seller/tickets/${ticket.id}`)
     await page.getByRole('link', { name: `Registrar un abono de ${client.name}` }).click()
-    await page.getByLabel('Valor del abono').fill('10000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '10000')
+    await registrar(page)
+    await volver(page)
     await page.waitForURL(new RegExp(`/seller/tickets/${ticket.id}$`))
 
     await page.goBack()
@@ -474,9 +544,10 @@ test.describe('Abono abierto desde un cliente, pagos o sin origen', () => {
     await page.waitForURL(new RegExp(`/seller/payments/new\\?from=client&clientId=${client.id}$`))
     await expect(page).not.toHaveURL(/ticketId=/)
 
-    await page.getByLabel('Valor del abono').fill('15000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '15000')
+    await registrar(page)
+
+    await volver(page)
 
     await page.waitForURL(new RegExp(`/seller/clients/${client.id}$`))
     await expect(page.getByRole('heading', { name: client.name })).toBeVisible()
@@ -497,8 +568,8 @@ test.describe('Abono abierto desde un cliente, pagos o sin origen', () => {
       .getByRole('link', { name: `Registrar abono de ${client.name}` })
       .first()
       .click()
-    await page.getByLabel('Valor del abono').fill('8000')
-    await page.getByRole('button', { name: 'Cancelar' }).click()
+    await escribirAbono(page, '8000')
+    await page.getByRole('button', { name: 'Volver', exact: true }).click()
 
     await page.waitForURL(new RegExp(`/seller/clients/${client.id}$`))
     await expect(page.getByRole('heading', { name: client.name })).toBeVisible()
@@ -520,9 +591,10 @@ test.describe('Abono abierto desde un cliente, pagos o sin origen', () => {
     await opcion.click()
     await page.waitForURL(new RegExp(`/seller/payments/new\\?from=payments&clientId=${client.id}`))
 
-    await page.getByLabel('Valor del abono').fill('12000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '12000')
+    await registrar(page)
+
+    await volver(page)
 
     await page.waitForURL(/\/seller\/payments$/)
     await expect(page.getByRole('heading', { name: 'Mis pagos' })).toBeVisible()
@@ -544,7 +616,7 @@ test.describe('Abono abierto desde un cliente, pagos o sin origen', () => {
     const opcion = page.getByRole('option', { name: new RegExp(client.name) })
     await expect(opcion).toBeVisible()
     await opcion.click()
-    await page.getByRole('button', { name: 'Cancelar' }).click()
+    await page.getByRole('button', { name: 'Volver', exact: true }).click()
 
     await page.waitForURL(/\/seller\/payments$/)
     await expect(page.getByRole('heading', { name: 'Mis pagos' })).toBeVisible()
@@ -554,9 +626,10 @@ test.describe('Abono abierto desde un cliente, pagos o sin origen', () => {
     const { client, ticket } = await clientWithDebt('Sin origen')
 
     await page.goto(`/seller/payments/new?clientId=${client.id}&from=https://evil.example`)
-    await page.getByLabel('Valor del abono').fill('9000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '9000')
+    await registrar(page)
+
+    await volver(page)
 
     await page.waitForURL(/\/seller\/payments$/)
     await expect(page).not.toHaveURL(/evil/)
@@ -567,13 +640,15 @@ test.describe('Abono abierto desde un cliente, pagos o sin origen', () => {
     const { client, ticket } = await clientWithDebt('Doble clic')
 
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill('11000')
-    const save = page.getByRole('button', { name: 'Registrar abono' })
-    await save.click()
-    // El boton se deshabilita al instante y, si el guardado es rapido, la
-    // pagina ya no esta: un segundo clic no debe crear otro abono.
-    await save.click({ timeout: 500 }).catch(() => undefined)
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '11000')
+    await page.getByRole('button', { name: 'Revisar abono' }).click()
+    // El botón se deshabilita al instante y el editor ignora un segundo toque
+    // mientras guarda: un doble clic no crea otro abono.
+    await page
+      .getByRole('dialog', { name: 'Revisa el abono' })
+      .getByRole('button', { name: 'Registrar abono' })
+      .dblclick()
+    await expect(page.getByRole('heading', { level: 1, name: '¡Abono registrado!' })).toBeVisible()
     expect((await ticketBalance(ticket.id)).paidAmount).toBe(11_000)
   })
 })
@@ -596,9 +671,8 @@ test.describe('Anulación de pagos: suspendida desde D-198', () => {
     // El abono lo registra el vendedor, por la interfaz.
     await loginAs(page, ACCOUNTS.seller)
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill('60000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '60000')
+    await registrar(page)
     expect((await ticketBalance(ticket.id)).paidAmount).toBe(60_000)
 
     // El administrador ya no tiene pantalla de pagos.
@@ -637,9 +711,8 @@ test.describe('Anulación de pagos: suspendida desde D-198', () => {
 
     await loginAs(page, ACCOUNTS.seller)
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill('30000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '30000')
+    await registrar(page)
 
     // PREPARACION: desde D-198 la anulacion no ocurre desde ninguna sesion, asi
     // que se ejecuta el cuerpo real de `void_payment` con la identidad del Dueño.
@@ -680,9 +753,8 @@ test.describe('Anulación de pagos: suspendida desde D-198', () => {
 
     await loginAs(page, ACCOUNTS.seller)
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill('20000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '20000')
+    await registrar(page)
 
     await page.context().clearCookies()
     await loginAs(page, ACCOUNTS.owner)
@@ -720,9 +792,8 @@ test.describe('Edición de un abono (BR-F16, D-134)', () => {
     const { client, ticket } = await clientWithDebt('Editar al alza')
 
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill('40000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '40000')
+    await registrar(page)
 
     await page.goto(`/seller/tickets/${ticket.id}`)
     await page.getByRole('button', { name: /Editar el abono de/ }).click()
@@ -752,9 +823,9 @@ test.describe('Edición de un abono (BR-F16, D-134)', () => {
 
     await page.goto(`/seller/tickets/${ticket.id}`)
     await page.getByRole('link', { name: /Registrar un abono de/ }).click()
-    await page.getByLabel('Valor del abono').fill('50000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '50000')
+    await registrar(page)
+    await volver(page)
 
     await page.getByRole('button', { name: /Editar el abono de/ }).click()
     const dialogo = page.getByRole('dialog', { name: 'Editar abono' })
@@ -783,9 +854,9 @@ test.describe('Edición de un abono (BR-F16, D-134)', () => {
 
     await page.goto(`/seller/tickets/${ticket.id}`)
     await page.getByRole('link', { name: /Registrar un abono de/ }).click()
-    await page.getByLabel('Valor del abono').fill('30000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '30000')
+    await registrar(page)
+    await volver(page)
 
     await page.getByRole('button', { name: /Editar el abono de/ }).click()
     const dialogo = page.getByRole('dialog', { name: 'Editar abono' })
@@ -806,9 +877,8 @@ test.describe('Edición de un abono (BR-F16, D-134)', () => {
     const { client, ticket } = await clientWithDebt('Editar a cero')
 
     await page.goto(`/seller/payments/new?clientId=${client.id}`)
-    await page.getByLabel('Valor del abono').fill('40000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '40000')
+    await registrar(page)
 
     await page.goto(`/seller/tickets/${ticket.id}`)
     await expect(page.getByText('Abonada').first()).toBeVisible()
@@ -839,9 +909,9 @@ test.describe('Edición de un abono (BR-F16, D-134)', () => {
 
     await page.goto(`/seller/tickets/${ticket.id}`)
     await page.getByRole('link', { name: /Registrar un abono de/ }).click()
-    await page.getByLabel('Valor del abono').fill('20000')
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    await escribirAbono(page, '20000')
+    await registrar(page)
+    await volver(page)
 
     await page.getByRole('button', { name: /Editar el abono de/ }).click()
     const dialogo = page.getByRole('dialog', { name: 'Editar abono' })

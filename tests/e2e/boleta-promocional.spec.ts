@@ -183,7 +183,7 @@ test('el vendedor ve y descarga el afiche real de su cliente, sin tocar ventas n
   await expect(section.getByText(scenario.raffleName)).toBeVisible()
   await expect(section.getByText('5 boletas asignadas')).toBeVisible()
   await section
-    .getByRole('button', { name: `Preparar para compartir la boleta de ${scenario.raffleName}` })
+    .getByRole('button', { name: `Compartir las boletas de ${scenario.raffleName}` })
     .click()
   const image = section.getByRole('img', {
     name: `Boleta promocional de ${scenario.clientName} ${'(e2e promo)'} en ${scenario.raffleName}`,

@@ -7257,3 +7257,30 @@ At the end of each approved phase, update:
 - **Current position** in the wave table (§9)
 
 This is what prevents continuity from depending on chat history.
+
+## 17. Rifas Experience Patterns — first set (P02.1 of Purchase & Sales Experience V2, 2026-11-29)
+
+> **Not a migration wave.** P02.1 (D-277, `READY_FOR_REVIEW`) builds the first **experience patterns** on top of the
+> approved tokens and components. It does **not** add tokens, change the palette, or touch the global shell. The full
+> description of each pattern, where it is used and how to reuse it lives in
+> `docs/purchase-sales-v2/ARCHITECTURE.md` §11; this section is the pointer from the Design System track.
+
+| Pattern | Code | Tokens / components it relies on |
+|---|---|---|
+| Task Layout | `src/features/payments/editor/TaskLayout.tsx`, `TaskBackLink.tsx` | `--app-header-height` for the sticky summary; `bg-card`, `border`, `text-muted-foreground` |
+| Ticket Card | `src/features/tickets/components/TicketCard.tsx` | `rounded-xl` (14 px), `bg-surface-muted` icon, `bg-background-default` notches; **sale price always visible** (BR-P14) |
+| Customer Context | `src/features/clients/components/CustomerContext.tsx` | `bg-surface-muted` avatar, `focus-visible:outline-focus-ring` |
+| Payment Allocation Editor | `src/features/payments/editor/` (`rules.ts`, `use-allocation-draft.ts`, `AmountField.tsx`, `TicketAllocationCard.tsx`, `DistributionDialog.tsx`) | `border-border-input` (#949494 / #666666), `text-status-error-text` for errors, `PaymentProgressBar` at 5 px with `data-partial` |
+| Transaction Summary | `src/features/payments/editor/TransactionSummary.tsx` | Primary metric `text-brand-default` (#0D7D2D / #17C246); `bg-action-primary` button; `--bottom-nav-space` for the phone bar |
+| Review Dialog | `src/features/payments/editor/ReviewDialog.tsx` | `Dialog`, `Notice` warning/info, status error tokens for the failure alert |
+| Task Success | `src/features/payments/editor/TaskSuccess.tsx` | `bg-status-success-surface` icon, `bg-surface-muted` metrics |
+| Share Composer | `src/features/promo-posters/components/PromoShareView.tsx` | Existing `PosterImageFrame`, `Button`, `Textarea` |
+| Contextual Help | `ContextualHelpToggle` inside `TaskSection` | `Notice` info |
+
+**Measurements** come from `designs/Rifas_Seller_Experience_V2_1/` and are written with arbitrary values where no token
+exists (28/25 px task titles, 22/21/19 px ticket numbers, 46 px money field, 310/260 px summary column). They are the
+pattern's own geometry, not new tokens; promoting any of them to a token is a Design System decision for later.
+
+**Validation:** captures in `build/purchase-sales-v2/p02.1/` (outside Git), compared with the HTML at 320–1600 px in
+Light and Dark (`docs/purchase-sales-v2/VISUAL_VALIDATION.md` §8).
+

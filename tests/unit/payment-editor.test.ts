@@ -2,15 +2,19 @@ import { describe, expect, it } from 'vitest'
 
 import {
   amountProblem,
+  capOf,
   distributeGlobal,
+  distributionPreview,
   editorPaymentStatus,
   editorTotals,
   markAllPaid,
   operationFingerprint,
+  parseAmountInput,
   splitEvenly,
   type EditorLine,
-} from '@/features/buyer-requests/payment-editor'
+} from '@/features/payments/editor/rules'
 import { SELLER_SALES_COPY } from '@/features/buyer-requests/sales-copy'
+import { EDITOR_COPY } from '@/features/payments/editor/copy'
 
 /**
  * Smart Payment Editor (D-275, BR-Y71..BR-Y73): la lógica pura con la que el
@@ -179,6 +183,98 @@ describe('La clave de la operación', () => {
   })
 })
 
+describe('Los ejemplos del encargo P02.1', () => {
+  it('§8.1 marcar todas como pagadas respeta el precio de cada boleta: $345.000, no $360.000', () => {
+    const lines = [line('a'), line('b', { price: 105_000 }), line('c')]
+    const totals = editorTotals(markAllPaid(lines))
+    expect(totals.received).toBe(345_000)
+    expect(totals.balance).toBe(0)
+    expect(totals.paid).toBe(3)
+  })
+
+  it('§8.3 repartir $340.000 entre tres de $120.000 no pierde un peso', () => {
+    const lines = [line('a'), line('b'), line('c')]
+    const preview = distributionPreview(lines, '340.000')
+    expect(preview.ok).toBe(true)
+    if (!preview.ok) return
+    expect([...preview.amounts.values()]).toEqual([113_334, 113_333, 113_333])
+    const applied = distributeGlobal(lines, 340_000)
+    expect(editorTotals(applied.lines).received).toBe(340_000)
+  })
+
+  it('§8.4 después de repartir, cada valor se edita libre y el total se deriva', () => {
+    const lines = [
+      line('a', { amount: 100_000 }),
+      line('b', { amount: 0 }),
+      line('c', { amount: 110_000 }),
+    ]
+    const totals = editorTotals(lines)
+    expect(totals.received).toBe(210_000)
+    expect(totals.balance).toBe(150_000)
+  })
+
+  it('§12.1 un abono posterior: el tope es el saldo, y el saldo proyectado baja', () => {
+    const abono = line('a', { price: 120_000, paid: 90_000, amount: 20_000 })
+    expect(capOf(abono)).toBe(30_000)
+    expect(amountProblem(30_000, capOf(abono))).toBeNull()
+    expect(amountProblem(30_001, capOf(abono))).toBe('above_price')
+    const totals = editorTotals([abono])
+    expect(totals.due).toBe(30_000)
+    expect(totals.balance).toBe(10_000)
+    expect(totals.before).toBe(90_000)
+    expect(editorPaymentStatus(20_000, 120_000, 90_000)).toBe('partial')
+    expect(editorPaymentStatus(30_000, 120_000, 90_000)).toBe('paid')
+    // «Pagar saldo» en un abono pone el saldo, no el precio.
+    expect(markAllPaid([abono])[0]!.amount).toBe(30_000)
+  })
+
+  it('repartir entre saldos distintos llena cada uno sin pasarse', () => {
+    const lines = [
+      line('a', { price: 120_000, paid: 90_000 }),
+      line('b', { price: 110_000 }),
+      line('c', { price: 120_000, paid: 60_000 }),
+    ]
+    const preview = distributionPreview(lines, '150000')
+    expect(preview.ok).toBe(true)
+    if (!preview.ok) return
+    expect([...preview.amounts.values()]).toEqual([30_000, 60_000, 60_000])
+  })
+
+  it('un reparto mayor que lo que se debe, vacío, cero o con letras no se aplica y dice el máximo', () => {
+    const lines = [line('a'), line('b')]
+    expect(distributionPreview(lines, '300.000')).toEqual({
+      ok: false,
+      problem: 'above',
+      max: 240_000,
+    })
+    expect(distributionPreview(lines, '')).toMatchObject({ ok: false, problem: 'empty' })
+    expect(distributionPreview(lines, '0')).toMatchObject({ ok: false, problem: 'zero' })
+    expect(distributionPreview(lines, '12,5')).toMatchObject({ ok: false, problem: 'invalid' })
+  })
+})
+
+describe('Lo que se escribe en un campo de dinero', () => {
+  it('lee pesos enteros con o sin punto de miles y con «$»', () => {
+    expect(parseAmountInput('120000')).toEqual({ ok: true, value: 120_000 })
+    expect(parseAmountInput('120.000')).toEqual({ ok: true, value: 120_000 })
+    expect(parseAmountInput('$ 1.200.000')).toEqual({ ok: true, value: 1_200_000 })
+    expect(parseAmountInput('0')).toEqual({ ok: true, value: 0 })
+  })
+
+  it('dice qué pasa con lo que no es un valor válido, sin convertirlo', () => {
+    expect(parseAmountInput('')).toEqual({ ok: false, problem: 'empty' })
+    expect(parseAmountInput('   ')).toEqual({ ok: false, problem: 'empty' })
+    expect(parseAmountInput('-5000')).toEqual({ ok: false, problem: 'negative' })
+    expect(parseAmountInput('$-5')).toEqual({ ok: false, problem: 'negative' })
+    expect(parseAmountInput('12,5')).toEqual({ ok: false, problem: 'decimal' })
+    expect(parseAmountInput('12.5')).toEqual({ ok: false, problem: 'decimal' })
+    expect(parseAmountInput('1000,00')).toEqual({ ok: false, problem: 'decimal' })
+    expect(parseAmountInput('12a')).toEqual({ ok: false, problem: 'invalid' })
+    expect(parseAmountInput('1.20.000')).toMatchObject({ ok: false })
+    expect(parseAmountInput('99999999999999999')).toEqual({ ok: false, problem: 'too_large' })
+  })
+})
+
 describe('Los textos del vendedor', () => {
   const C = SELLER_SALES_COPY
 
@@ -191,20 +287,50 @@ describe('Los textos del vendedor', () => {
     expect(C.summary.atomic).toBe('Se guarda todo junto: si algo falla, no se guarda nada.')
   })
 
-  it('los recuentos concuerdan en singular y plural, y un grupo vacío no se nombra', () => {
-    expect(C.summary.paid(1)).toBe('1 boleta pagada')
-    expect(C.summary.partial(2)).toBe('2 boletas abonadas')
-    expect(C.summary.unpaid(1)).toBe('1 boleta sin pagar')
-    expect(C.summary.returned(1)).toBe('1 boleta vuelve a tu catálogo')
-    expect(C.summary.kept(2)).toBe('2 boletas quedan pendientes')
+  it('la revisión dice la consecuencia de vender sin abono, y no que se recibió dinero', () => {
+    const texto = C.review.noPayment('Ana', 360_000)
+    expect(texto).toContain('sin abono')
+    expect(texto).toContain('$360.000')
+    expect(texto).not.toMatch(/recibiste/i)
+  })
+
+  it('el éxito dice qué pasó con el cliente con las palabras del encargo', () => {
+    expect(C.success.existingClient).toBe('Ya formaba parte de tus clientes.')
+    expect(C.success.newClient('Camila Reyes')).toBe('Agregamos a Camila Reyes a tus clientes.')
+    expect(C.success.share).toBe('Compartir boletas con el cliente')
+    expect(C.success.back).toBe('Volver a Ventas pendientes')
+    expect(C.success.pending(1)).toBe('Queda 1 boleta por atender en esta compra.')
+    expect(C.success.lead(3, 'Darío López')).toBe('3 boletas asignadas a Darío López.')
+  })
+
+  it('la revisión resume los recuentos y calla los grupos vacíos', () => {
+    expect(EDITOR_COPY.review.counts({ paid: 1, partial: 2, unpaid: 0, returned: 1 })).toBe(
+      '1 pagada · 2 abonadas · 1 vuelve al catálogo',
+    )
+    expect(EDITOR_COPY.review.counts({ paid: 0, partial: 0, unpaid: 2, kept: 1 })).toBe(
+      '2 sin pagar · 1 queda pendiente',
+    )
+  })
+
+  it('los recuentos concuerdan en singular y plural', () => {
+    expect(C.review.subtitle('Ana', 1, false)).toBe('Ana · 1 boleta')
+    expect(C.review.subtitle('Ana', 3, true)).toBe('Ana (cliente nuevo) · 3 boletas')
     expect(C.editor.distributed(150_000, 3)).toBe('$150.000 repartidos entre 3 boletas.')
+    expect(C.detail.resolvedBefore(1, 0)).toBe('1 boleta ya asignada en una operación anterior.')
   })
 
   it('no usa términos del glosario prohibidos ni promete lo que la aplicación no sabe', () => {
     const textos = JSON.stringify(C, (_key, value) =>
       typeof value === 'function' ? String(value) : value,
     )
-    for (const patron of [/\bticket\b/i, /\bpedido/i, /\borden\b/i, /\benviado\b/i, /ganador/i]) {
+    for (const patron of [
+      /\bticket\b/i,
+      /\bpedido/i,
+      /\borden\b/i,
+      /\benviado\b/i,
+      /ganador/i,
+      /Preparar para compartir/,
+    ]) {
       expect(textos).not.toMatch(patron)
     }
   })

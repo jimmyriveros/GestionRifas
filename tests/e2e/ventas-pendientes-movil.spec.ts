@@ -62,20 +62,25 @@ test('la barra inferior lleva «Ventas» con lo que hay por atender, y «Pagos»
   await expect(page.getByRole('menuitem', { name: 'Mis pagos' })).toBeVisible()
 })
 
-test('el editor de pago se usa con el dedo: controles de 44 px, menú de la boleta y resumen', async ({
+test('el editor de pago se usa con el dedo: controles de 44 px, barra inferior y revisión', async ({
   page,
 }) => {
   await loginAs(page, ACCOUNTS.otherSeller)
   await page.goto(`/seller/carritos/${declarada}`)
-  await expect(page.getByRole('button', { name: 'Confirmar venta' })).toBeEnabled()
+  const barra = page.locator('[data-mobile-review-bar]')
+  await expect(barra.getByRole('button', { name: 'Revisar y confirmar' })).toBeEnabled()
   expect(await desborde(page)).toBeLessThanOrEqual(0)
+  // En el teléfono la acción principal vive en la barra inferior, no en el resumen.
+  await expect(
+    page.locator('[data-transaction-summary]').getByRole('button', { name: 'Revisar y confirmar' }),
+  ).toBeHidden()
 
   const controles = [
     page.getByRole('button', { name: 'Marcar todas como pagadas' }),
-    page.getByRole('button', { name: 'Distribuir' }),
-    page.getByLabel('Monto total recibido'),
-    page.getByRole('button', { name: /^Más opciones de la boleta/ }).first(),
-    page.getByRole('button', { name: 'Confirmar venta' }),
+    page.getByRole('button', { name: 'Repartir un pago' }),
+    page.getByRole('button', { name: /^Opciones de la boleta/ }).first(),
+    page.getByRole('button', { name: /^Pago total de la boleta/ }).first(),
+    barra.getByRole('button', { name: 'Revisar y confirmar' }),
     page.getByRole('button', { name: 'Opciones de la compra' }),
   ]
   for (const control of controles) {
@@ -85,22 +90,42 @@ test('el editor de pago se usa con el dedo: controles de 44 px, menú de la bole
       await control.evaluate((el) => el.textContent ?? el.id),
     ).toBeGreaterThanOrEqual(44)
   }
+  const campo = page.getByLabel(/^Recibido hoy por la boleta/).first()
+  expect((await campo.locator('..').boundingBox())!.height).toBeGreaterThanOrEqual(44)
 
-  // Una boleta se deja pendiente desde su menú, con el dedo.
+  // Con un campo enfocado la barra deja de flotar: no tapa el campo ni su error.
+  await expect(barra).toHaveCSS('position', 'sticky')
+  await campo.tap()
+  await expect(barra).toHaveCSS('position', 'static')
+  await campo.fill('12,5')
+  await expect(page.getByText('Escribe el valor en pesos enteros, sin decimales.')).toBeInViewport()
+  await campo.fill('0')
+
+  // Una boleta se deja pendiente desde sus opciones, con el dedo.
   await page
-    .getByRole('button', { name: /^Más opciones de la boleta/ })
+    .getByRole('button', { name: /^Opciones de la boleta/ })
     .first()
     .tap()
-  await page.getByRole('menuitemradio', { name: 'Dejar pendiente' }).tap()
-  await expect(page.getByText('Queda pendiente: no entra en esta venta.')).toBeVisible()
+  await page.getByLabel('Qué hacer con esta boleta').tap()
+  await page.getByRole('option', { name: 'Dejar pendiente' }).tap()
+  await expect(
+    page.getByText('No se asigna ni se registra dinero en esta operación.'),
+  ).toBeVisible()
 
-  await page.getByRole('button', { name: 'Marcar todas como pagadas' }).tap()
-  await page.getByRole('button', { name: 'Confirmar venta' }).tap()
-  const resumen = page.getByRole('dialog', { name: 'Revisa antes de confirmar' })
-  await expect(resumen).toContainText('1 boleta pagada')
-  await expect(resumen).toContainText('1 boleta queda pendiente')
-  // El resumen cabe y su botón de guardar se alcanza.
-  await resumen.getByRole('button', { name: 'Confirmar y guardar' }).scrollIntoViewIfNeeded()
-  await expect(resumen.getByRole('button', { name: 'Confirmar y guardar' })).toBeInViewport()
-  await resumen.getByRole('button', { name: 'Volver', exact: true }).tap()
+  await page
+    .getByRole('button', { name: /^Pago total de la boleta/ })
+    .last()
+    .tap()
+  await barra.getByRole('button', { name: 'Revisar y confirmar' }).tap()
+  const resumen = page.getByRole('dialog', { name: 'Revisa la venta' })
+  await expect(resumen.getByRole('heading', { name: 'Quedan pendientes' })).toBeVisible()
+  await expect(resumen.locator('[data-result-row]')).toHaveCount(2)
+  // La revisión cabe: la lista se desplaza y los botones se alcanzan sin salir de la pantalla.
+  await expect(resumen.getByRole('button', { name: 'Confirmar venta' })).toBeInViewport()
+  await expect(resumen.getByRole('button', { name: 'Volver a editar' })).toBeInViewport()
+  await resumen.getByRole('button', { name: 'Volver a editar' }).tap()
+  // Volver no pierde nada de lo escrito.
+  await expect(
+    page.getByText('No se asigna ni se registra dinero en esta operación.'),
+  ).toBeVisible()
 })

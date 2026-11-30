@@ -35,7 +35,7 @@ import {
  */
 test.describe.configure({ mode: 'serial' })
 
-const SHOTS = path.join('build', 'purchase-sales-v2', 'p02', 'capturas')
+const SHOTS = path.join('build', 'purchase-sales-v2', 'p02.1', 'capturas-e2e')
 
 let ctx: PagoContext
 let price: number
@@ -88,10 +88,15 @@ async function boletas(requestId: string) {
 }
 
 const fila = (page: Page, diario: string) =>
-  page.getByRole('listitem').filter({ hasText: new RegExp(`^${diario} / `) })
+  page.getByRole('article', { name: new RegExp(`^Boleta ${diario} /`) })
 
 async function recibido(page: Page, diario: string) {
-  return page.getByLabel(new RegExp(`^Recibido por la boleta ${diario} /`))
+  return page.getByLabel(new RegExp(`^Recibido hoy por la boleta ${diario} /`))
+}
+
+/** Abre la revisión: en el resumen lateral desde 768 px, en la barra inferior en el teléfono. */
+async function revisar(page: Page) {
+  await page.getByRole('button', { name: 'Revisar y confirmar' }).click()
 }
 
 test('Ventas pendientes: todo al día, y después lo que le toca al vendedor primero y con contador', async ({
@@ -133,7 +138,7 @@ test('Ventas pendientes: todo al día, y después lo que le toca al vendedor pri
   expect(espera).toBeTruthy()
 })
 
-test('pago completo: marcar todas, una confirmación, y el dinero queda en la base', async ({
+test('pago completo: marcar todas, revisar cada boleta, una confirmación y el éxito real', async ({
   page,
 }) => {
   const id = await conDb(async (db) => {
@@ -143,31 +148,41 @@ test('pago completo: marcar todas, una confirmación, y el dinero queda en la ba
     )
     return rows[0]!.id
   })
+  const [a, b] = ctx.diarios.slice(1, 3) as [string, string]
   const antes = await huella()
   await loginAs(page, ACCOUNTS.otherSeller)
   await page.goto(`/seller/carritos/${id}`)
 
-  // El cliente se resuelve solo: es nuevo y se dice.
-  await expect(page.getByText('Se agregará a tus clientes al confirmar la venta.')).toBeVisible()
+  // El cliente se resuelve solo y se dice UNA vez, arriba: es nuevo.
+  await expect(page.locator('[data-customer-context]')).toContainText('Se agregará a tus clientes')
   await expect(page.getByRole('radio')).toHaveCount(0)
+  // Cada boleta enseña su precio de venta, también antes de recibir nada.
+  for (const diario of [a, b]) {
+    await expect(fila(page, diario)).toContainText('Precio de venta')
+    await expect(fila(page, diario)).toContainText(formatCOP(price))
+  }
 
   await page.getByRole('button', { name: 'Marcar todas como pagadas' }).click()
-  for (const diario of ctx.diarios.slice(1, 3)) {
+  for (const diario of [a, b]) {
     await expect(fila(page, diario)).toContainText('Pagada')
+    await expect(fila(page, diario)).toContainText('Pago completo')
   }
-  await expect(page.getByText('Total recibido').first()).toBeVisible()
-  await page.getByRole('button', { name: 'Confirmar venta' }).click()
+  await expect(page.locator('[data-summary-received]')).toHaveText(formatCOP(2 * price))
+  await revisar(page)
 
-  const resumen = page.getByRole('dialog')
-  await expect(resumen).toContainText('2 boletas pagadas')
-  await expect(resumen).toContainText(formatCOP(2 * price))
-  await expect(resumen).toContainText('(cliente nuevo)')
-  await expect(resumen).toContainText('Un comprobante que te envíen no registra el pago.')
-  // Nada se guardó todavía: el resumen no es la venta.
+  const resumen = page.getByRole('dialog', { name: 'Revisa la venta' })
+  await expect(resumen).toContainText('(cliente nuevo) · 2 boletas')
+  for (const diario of [a, b]) await expect(resumen).toContainText(`${diario} / 9401`)
+  await expect(resumen.locator('[data-result-row]')).toHaveCount(2)
+  await expect(resumen).toContainText(`Comprueba que recibiste los ${formatCOP(2 * price)}`)
+  // Nada se guardó todavía: la revisión no es la venta.
   expect((await huella()).payments).toBe(antes.payments)
-  await resumen.getByRole('button', { name: 'Confirmar y guardar' }).click()
+  await resumen.getByRole('button', { name: 'Confirmar venta' }).click()
 
-  await expect(page.getByText('Operación guardada')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: '¡Venta confirmada!' })).toBeVisible()
+  await expect(page.getByText(/^Agregamos a .* a tus clientes\.$/)).toBeVisible()
+  await expect(page.locator('[data-task-success]')).toContainText(formatCOP(2 * price))
+  await expect(page.locator('[data-task-success] [data-result-row]')).toHaveCount(2)
   const filas = await boletas(id)
   expect(filas.map((f) => [f.status, f.paid, f.payment_status])).toEqual([
     ['assigned', String(price), 'paid'],
@@ -176,10 +191,17 @@ test('pago completo: marcar todas, una confirmación, y el dinero queda en la ba
   const despues = await huella()
   expect(Number(despues.payments)).toBe(Number(antes.payments) + 1)
 
-  // Después de confirmar: al cliente y a sus boletas, sin una sección de «Mis ventas».
+  // Después de confirmar: compartir es la acción principal, y los accesos al cliente.
+  await expect(page.getByRole('button', { name: /^Compartir boletas con/ })).toBeEnabled()
   await expect(page.getByRole('link', { name: 'Ver el cliente' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Ver sus boletas' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Mis ventas/ })).toHaveCount(0)
+  await expect(page.getByText('Preparar para compartir')).toHaveCount(0)
+
+  // Volver a la compra cerrada no deja ningún «Por confirmar» a la vista.
+  await page.goto(`/seller/carritos/${id}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Compra' })).toBeVisible()
+  await expect(page.getByText(/por confirmar/i)).toHaveCount(0)
 
   // Sale sola de Ventas pendientes, y el comprador la ve confirmada.
   await page.goto('/seller/carritos')
@@ -192,7 +214,7 @@ test('pago completo: marcar todas, una confirmación, y el dinero queda en la ba
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compra confirmada')
 })
 
-test('abono global repartido por igual, monto por boleta, una devuelta, y un monto de más no cambia nada', async ({
+test('repartir un pago: $340.000 exactos, cancelar no toca nada y después cada valor se edita libre', async ({
   page,
 }) => {
   const [a, b, c, d] = ctx.diarios.slice(3, 7) as [string, string, string, string]
@@ -203,60 +225,94 @@ test('abono global repartido por igual, monto por boleta, una devuelta, y un mon
   await page.goto(`/seller/carritos/${id}`)
 
   // Ya es cliente suyo desde la venta anterior: se resuelve solo.
-  await expect(page.getByText('Ya forma parte de tus clientes.')).toBeVisible()
+  await expect(page.locator('[data-customer-context]')).toContainText('Cliente existente')
 
-  // La cuarta boleta se devuelve dentro de la misma operación.
-  await page.getByRole('button', { name: new RegExp(`^Más opciones de la boleta ${d} /`) }).click()
-  await page.getByRole('menuitemradio', { name: 'Devolver al catálogo' }).click()
+  // La cuarta boleta se devuelve dentro de la misma operación, desde sus opciones.
+  await page.getByRole('button', { name: new RegExp(`^Opciones de la boleta ${d} /`) }).click()
+  await page.getByLabel('Qué hacer con esta boleta').click()
+  await page.getByRole('option', { name: 'Devolver al catálogo' }).click()
+  await expect(fila(page, d)).toContainText('Por devolver')
   await expect(fila(page, d)).toContainText('Vuelve a tu catálogo al confirmar.')
 
-  // Un monto mayor que las boletas: se dice el máximo y NO se reparte nada.
-  const global = page.getByLabel('Monto total recibido')
-  await global.fill(String(3 * price + 1))
-  await page.getByRole('button', { name: 'Distribuir' }).click()
-  await expect(page.getByText(/Ese monto supera el valor de las boletas/)).toBeVisible()
-  await expect(await recibido(page, a)).toHaveValue(/^\$?\s?0$/)
+  // Cancelar el reparto conserva lo escrito.
+  await (await recibido(page, a)).fill('5000')
+  await page.getByRole('button', { name: 'Repartir un pago' }).click()
+  let reparto = page.getByRole('dialog', { name: 'Repartir un pago' })
+  await expect(reparto).toContainText('Reparte el dinero entre estas 3 boletas.')
+  await reparto.getByLabel('Monto a repartir').fill('340000')
+  await expect(reparto).toContainText('Aplicar el reparto cambia los valores que ya escribiste.')
+  await reparto.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(await recibido(page, a)).toHaveValue('5.000')
 
-  // $150.000 entre tres: $50.000 cada una, abonadas.
-  await global.fill('150000')
-  await page.getByRole('button', { name: 'Distribuir' }).click()
-  await expect(page.getByText('$150.000 repartidos entre 3 boletas.')).toBeVisible()
-  for (const diario of [a, b, c]) await expect(fila(page, diario)).toContainText('Abonada')
+  // Un monto mayor que lo que se debe: se dice el máximo y no se aplica.
+  await page.getByRole('button', { name: 'Repartir un pago' }).click()
+  reparto = page.getByRole('dialog', { name: 'Repartir un pago' })
+  await reparto.getByLabel('Monto a repartir').fill(String(3 * price + 1))
+  await expect(reparto).toContainText(`Escribe ${formatCOP(3 * price)} o menos.`)
+  await expect(reparto.getByRole('button', { name: 'Aplicar reparto' })).toBeDisabled()
 
-  // Se puede cambiar cada monto: una queda pagada y otra sin abono.
-  await (await recibido(page, a)).fill(String(price))
-  await (await recibido(page, c)).fill('0')
-  await expect(fila(page, a)).toContainText('Pagada')
-  await expect(fila(page, c)).toContainText('Sin pagar')
-  // Por encima del precio se dice y no deja confirmar; no se recorta solo.
+  // $340.000 entre tres de $120.000: $113.334 + $113.333 + $113.333, sin perder un peso.
+  await reparto.getByLabel('Monto a repartir').fill('340000')
+  await expect(reparto).toContainText('$113.334')
+  await reparto.getByRole('button', { name: 'Aplicar reparto' }).click()
+  await expect(reparto).toBeHidden()
+  await expect(await recibido(page, a)).toHaveValue('113.334')
+  await expect(await recibido(page, b)).toHaveValue('113.333')
+  await expect(await recibido(page, c)).toHaveValue('113.333')
+  await expect(page.locator('[data-summary-received]')).toHaveText('$340.000')
+
+  // Cada valor se edita libre: el total se deriva y no tiene que seguir sumando $340.000.
+  await (await recibido(page, a)).fill('100000')
+  await (await recibido(page, b)).fill('0')
+  await (await recibido(page, c)).fill('110000')
+  await expect(page.locator('[data-summary-received]')).toHaveText('$210.000')
+  await expect(page.locator('[data-summary-balance]')).toHaveText(formatCOP(3 * price - 210_000))
+  await expect(fila(page, b)).toContainText('Sin pagar')
+
+  // Lo que no sirve se dice junto al campo, no se corrige y no deja revisar.
+  await (await recibido(page, b)).fill('12,5')
+  await expect(fila(page, b)).toContainText('Escribe el valor en pesos enteros, sin decimales.')
+  await expect(page.locator('[data-summary-received]')).toHaveText('—')
+  await (await recibido(page, b)).fill('-3')
+  await expect(fila(page, b)).toContainText('El valor no puede ser negativo.')
   await (await recibido(page, b)).fill(String(price + 1))
-  await expect(fila(page, b)).toContainText('No puede pasar de')
-  await expect(page.getByRole('button', { name: 'Confirmar venta' })).toBeDisabled()
-  await (await recibido(page, b)).fill('50000')
+  await expect(fila(page, b)).toContainText(`No puede pasar de ${formatCOP(price)}`)
+  await expect(await recibido(page, b)).toHaveValue(String(price + 1))
+  await expect(page.getByRole('button', { name: 'Revisar y confirmar' })).toBeDisabled()
+  await (await recibido(page, b)).fill('')
+  await expect(fila(page, b)).toContainText('Escribe cuánto recibiste: $0 si no recibiste nada.')
+  await (await recibido(page, b)).fill('0')
 
-  await page.getByRole('button', { name: 'Confirmar venta' }).click()
-  const resumen = page.getByRole('dialog')
-  await expect(resumen).toContainText('1 boleta pagada')
-  await expect(resumen).toContainText('1 boleta abonada')
-  await expect(resumen).toContainText('1 boleta sin pagar')
-  await expect(resumen).toContainText('1 boleta vuelve a tu catálogo')
-  await expect(resumen).toContainText(formatCOP(price + 50000))
+  await revisar(page)
+  const resumen = page.getByRole('dialog', { name: 'Revisa la venta' })
+  await expect(resumen.getByRole('heading', { name: /^Se asignan a / })).toBeVisible()
+  await expect(resumen.getByRole('heading', { name: 'Vuelven a tu catálogo' })).toBeVisible()
+  await expect(resumen).toContainText(`${d} / 9401`)
+  // Además de nombrar cada boleta, resume los recuentos (Notion V2 §16.3).
+  await expect(resumen.locator('[data-review-counts]')).toHaveText(
+    '2 abonadas · 1 sin pagar · 1 vuelve al catálogo',
+  )
+  await expect(resumen).toContainText('$210.000')
   // Doble clic: se guarda UNA vez.
-  await resumen.getByRole('button', { name: 'Confirmar y guardar' }).dblclick()
-  await expect(page.getByText('Operación guardada')).toBeVisible()
+  await resumen.getByRole('button', { name: 'Confirmar venta' }).dblclick()
+  await expect(page.getByRole('heading', { level: 1, name: '¡Venta confirmada!' })).toBeVisible()
+  await expect(page.getByText('Ya formaba parte de tus clientes.')).toBeVisible()
+  await expect(page.getByText('Además, 1 boleta volvió a tu catálogo.')).toBeVisible()
 
   const filas = await boletas(id)
   expect(filas.map((f) => [f.status, f.paid, f.payment_status])).toEqual([
-    ['assigned', String(price), 'paid'],
-    ['assigned', '50000', 'partial'],
+    ['assigned', '100000', 'partial'],
     ['assigned', '0', 'unpaid'],
+    ['assigned', '110000', 'partial'],
     ['available', '0', 'unpaid'],
   ])
   const despues = await huella()
   expect(Number(despues.payments)).toBe(Number(antes.payments) + 1)
 })
 
-test('venta sin abono: se puede confirmar con $0, y el resumen lo dice', async ({ page }) => {
+test('venta sin abono: se puede confirmar con $0, y la revisión dice la consecuencia', async ({
+  page,
+}) => {
   const id = await conDb(async (db) => {
     const { rows } = await db.query<{ id: string }>(
       `select id from buyer_requests
@@ -271,19 +327,113 @@ test('venta sin abono: se puede confirmar con $0, y el resumen lo dice', async (
   await page.goto(`/seller/carritos/${id}`)
   await expect(page.getByRole('main').getByText('Pendiente de pago', { exact: true })).toBeVisible()
   await expect(page.getByText(/Todavía no ha avisado de un pago/)).toBeVisible()
-
-  await page.getByRole('button', { name: 'Confirmar venta' }).click()
-  const resumen = page.getByRole('dialog')
-  await expect(resumen).toContainText('1 boleta sin pagar')
-  await expect(resumen).toContainText(
+  // Una sola boleta: sin acciones para todas, con Pago total en la propia boleta.
+  await expect(page.getByRole('button', { name: 'Marcar todas como pagadas' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Pago total de la boleta/ })).toHaveCount(1)
+  await expect(page.locator('[data-transaction-summary]')).toContainText(
     'Sin abono: las boletas se asignan y queda el saldo completo.',
   )
-  await resumen.getByRole('button', { name: 'Confirmar y guardar' }).click()
-  await expect(page.getByText('Operación guardada')).toBeVisible()
+
+  await revisar(page)
+  const resumen = page.getByRole('dialog', { name: 'Revisa la venta' })
+  await expect(resumen).toContainText('sin abono: quedará pendiente su valor de')
+  await expect(resumen).not.toContainText('Comprueba que recibiste')
+  await resumen.getByRole('button', { name: 'Confirmar venta' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: '¡Venta confirmada!' })).toBeVisible()
 
   expect((await boletas(id)).map((f) => [f.status, f.paid])).toEqual([['assigned', '0']])
   // Sin dinero recibido no se crea ningún pago.
   expect((await huella()).payments).toBe(antes.payments)
+})
+
+test('resolución parcial: una queda pendiente, se dice «parcialmente confirmada» y se vuelve a ella', async ({
+  page,
+}) => {
+  const [x, y] = ctx.diarios.slice(13, 15) as [string, string]
+  const id = await crearSolicitud(ctx.ana.email, [x, y])
+  await loginAs(page, ACCOUNTS.otherSeller)
+  await page.goto(`/seller/carritos/${id}`)
+  await (await recibido(page, x)).fill('50000')
+  await page.getByRole('button', { name: new RegExp(`^Opciones de la boleta ${y} /`) }).click()
+  await page.getByLabel('Qué hacer con esta boleta').click()
+  await page.getByRole('option', { name: 'Dejar pendiente' }).click()
+  await expect(fila(page, y)).toContainText('No se asigna ni se registra dinero en esta operación.')
+  await expect(page.locator('[data-transaction-summary]')).toContainText('Sin asignar ahora')
+
+  await revisar(page)
+  const resumen = page.getByRole('dialog', { name: 'Revisa la venta' })
+  await expect(resumen.getByRole('heading', { name: 'Quedan pendientes' })).toBeVisible()
+  await resumen.getByRole('button', { name: 'Confirmar venta' }).click()
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Venta parcialmente confirmada' }),
+  ).toBeVisible()
+  await expect(page.getByText('Queda 1 boleta por atender en esta compra.')).toBeVisible()
+  await page.getByRole('button', { name: 'Atender las pendientes' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Confirmar venta' })).toBeVisible()
+  await expect(fila(page, y)).toBeVisible()
+  await expect(fila(page, x)).toHaveCount(0)
+  expect((await boletas(id)).map((f) => [f.status, f.paid])).toEqual([
+    ['assigned', '50000'],
+    ['available', '0'],
+  ])
+})
+
+test('precio acordado: la rebaja se ve con el de la rifa tachado, y por debajo de lo recibido no deja confirmar', async ({
+  page,
+}) => {
+  const x = ctx.diarios[15]!
+  const id = await crearSolicitud(ctx.ana.email, [x])
+  const vendedor = await signedInClient(ACCOUNTS.otherSeller)
+  const { data: detalle, error } = await vendedor.rpc('seller_buyer_request_detail', {
+    p_request_id: id,
+  })
+  if (error) throw new Error(error.message)
+  const minimo = Number(detalle![0]!.min_sale_price)
+  test.skip(minimo >= price, 'El vendedor de la suite no tiene margen de rebaja en esta rifa.')
+  const rebajado = Math.max(minimo, price - 15_000)
+
+  await loginAs(page, ACCOUNTS.otherSeller)
+  await page.goto(`/seller/carritos/${id}`)
+  await (await recibido(page, x)).fill(String(price))
+  await page.getByRole('button', { name: `Opciones de la boleta ${x} / 9401` }).click()
+  await page
+    .getByRole('button', { name: `Cambiar el precio de venta de la boleta ${x} / 9401` })
+    .click()
+  const dialogo = page.getByRole('dialog', { name: 'Precio de venta' })
+  await expect(dialogo).toContainText('La rebaja sale de tu ganancia.')
+  // Fuera de los límites reales no se aplica.
+  await dialogo.getByLabel('Precio acordado').fill(String(minimo - 1))
+  await expect(dialogo).toContainText('Escribe un precio entre')
+  await expect(dialogo.getByRole('button', { name: 'Aplicar precio' })).toBeDisabled()
+  await dialogo.getByLabel('Precio acordado').fill(String(rebajado))
+  await expect(dialogo).toContainText('tendrás que corregirlo antes de confirmar')
+  await dialogo.getByRole('button', { name: 'Aplicar precio' }).click()
+
+  // El precio acordado se ve, con el de la rifa tachado como referencia.
+  await expect(fila(page, x)).toContainText(formatCOP(rebajado))
+  await expect(fila(page, x)).toContainText(`antes ${formatCOP(price)}`)
+  // Lo recibido se conserva, el error lo dice junto al campo y no se puede revisar.
+  await expect(await recibido(page, x)).toHaveValue(formatCOP(price).slice(1))
+  await expect(fila(page, x)).toContainText(`No puede pasar de ${formatCOP(rebajado)}`)
+  await expect(page.getByRole('button', { name: 'Revisar y confirmar' })).toBeDisabled()
+
+  await page.getByRole('button', { name: `Pago total de la boleta ${x} / 9401` }).click()
+  await revisar(page)
+  const resumen = page.getByRole('dialog', { name: 'Revisa la venta' })
+  await expect(resumen).toContainText(`Precio de venta ${formatCOP(rebajado)}`)
+  await resumen.getByRole('button', { name: 'Confirmar venta' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: '¡Venta confirmada!' })).toBeVisible()
+
+  const venta = await conDb(async (db) => {
+    const { rows } = await db.query<{ sale: string; paid: string; status: string }>(
+      `select t.sale_price::text sale, t.paid_amount::text paid, t.payment_status::text status
+         from buyer_request_lines l join tickets t on t.id = l.ticket_id where l.request_id = $1`,
+      [id],
+    )
+    return rows[0]!
+  })
+  expect(venta).toEqual({ sale: String(rebajado), paid: String(rebajado), status: 'paid' })
 })
 
 test('«No encuentro el pago»: requiere atención, conserva las boletas, y el comprador reenvía', async ({
@@ -393,26 +543,27 @@ test('las siete medidas del vendedor: sin desbordes, con su captura', async ({ p
     // El editor está listo cuando su botón deja de decir «Preparando el formulario…».
     // Capturar antes deja en los campos el estilo con que Playwright oculta el cursor,
     // y React lo señala como una diferencia de hidratación que no es del producto.
-    await expect(page.getByRole('button', { name: 'Confirmar venta' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Revisar y confirmar' })).toBeEnabled()
     expect(await desborde(page), `editor a ${width}`).toBeLessThanOrEqual(1)
     await page.screenshot({
       path: path.join(SHOTS, `confirmar-venta-${width}.png`),
       fullPage: true,
     })
 
-    await page.getByLabel('Monto total recibido').fill('200000')
-    await page.getByRole('button', { name: 'Distribuir' }).click()
-    await expect(page.getByText(/repartidos entre 3 boletas/)).toBeVisible()
+    await page.getByRole('button', { name: 'Repartir un pago' }).click()
+    await page.getByLabel('Monto a repartir').fill('200000')
+    await page.getByRole('button', { name: 'Aplicar reparto' }).click()
+    await expect(page.locator('[data-summary-received]')).toHaveText('$200.000')
     expect(await desborde(page), `editor con abonos a ${width}`).toBeLessThanOrEqual(1)
     await page.screenshot({
       path: path.join(SHOTS, `confirmar-venta-abonos-${width}.png`),
       fullPage: true,
     })
 
-    await page.getByRole('button', { name: 'Confirmar venta' }).click()
-    await expect(page.getByRole('dialog')).toBeVisible()
+    await revisar(page)
+    await expect(page.getByRole('dialog', { name: 'Revisa la venta' })).toBeVisible()
     await page.screenshot({ path: path.join(SHOTS, `confirmar-venta-resumen-${width}.png`) })
-    await page.getByRole('dialog').getByRole('button', { name: 'Volver', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Volver a editar' }).click()
   }
   expect(errores, errores.join('\n')).toEqual([])
 })

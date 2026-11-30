@@ -356,7 +356,9 @@ test.describe('Rifas, boletas y abonos', () => {
     expectSameTop(await boxOf(diario), await boxOf(semanal), 'Número diario y Número semanal')
   })
 
-  test('en el abono, Fecha y Método alinean (composición propia)', async ({ page }) => {
+  test('en el abono, el campo «Recibido» y «Pagar saldo» alinean, también con un error debajo', async ({
+    page,
+  }) => {
     const cliente = await createClientFor(refs, unique('Cliente alineación'))
     const numbers = randomTicketNumbers()
     await createAssignedTicket(refs, {
@@ -368,10 +370,20 @@ test.describe('Rifas, boletas y abonos', () => {
 
     await loginAs(page, ACCOUNTS.seller)
     await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
-    const fecha = page.getByLabel('Fecha')
-    const metodo = page.getByLabel('Método')
-    await expect(fecha).toBeVisible()
-    expectSameTop(await boxOf(fecha), await boxOf(metodo), 'Fecha y Método del abono')
+    // P02.1 (D-277): la fecha y la forma de pago viven en el resumen; la fila que
+    // comparten dos controles es la del dinero de cada boleta.
+    const campo = page.getByLabel(/^Recibido en este abono por la boleta/)
+    const boton = page.getByRole('button', { name: /^Pagar el saldo de la boleta/ })
+    await expect(campo).toBeVisible()
+    const alinean = async (etiqueta: string) => {
+      const caja = await boxOf(campo.locator('..'))
+      const btn = await boxOf(boton)
+      expect(Math.abs(caja.bottom - btn.bottom), etiqueta).toBeLessThanOrEqual(2)
+    }
+    await alinean('sin error')
+    await campo.fill('12,5')
+    await expect(page.getByText('Escribe el valor en pesos enteros, sin decimales.')).toBeVisible()
+    await alinean('con el error debajo')
   })
 
   test('el formulario de cliente apila etiqueta, control y ayuda', async ({ page }) => {

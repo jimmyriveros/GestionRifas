@@ -78,6 +78,21 @@ P02 sigue en `READY_FOR_REVIEW`; P03 no está autorizada.
 | V2-P-15, escalamiento | En **P03**: escalamiento y recordatorios con información agregada, respetando la privacidad (V2-P-13) |
 | V2-P-15, lo que sigue pendiente | El procedimiento excepcional para las compras de un vendedor cuya suspensión deba mantenerse para siempre. **Se resuelve antes de aprobar el despliegue a producción.** No se construye ahora un módulo administrativo |
 
+## 0.f Encargado por el dueño el 2026-11-29 («RIFAS — P02.1»)
+
+P02 funciona; su experiencia visual no alcanza el nivel esperado. P02.1 queda autorizada **antes de P03**, sobre lo que
+ya funciona y **sin migraciones**. Implementada en D-277; en `READY_FOR_REVIEW` hasta su aprobación visual y funcional.
+
+| Tema | Lo que el dueño pidió |
+|---|---|
+| Referencia visual | `designs/Rifas_Seller_Experience_V2_1/` (15 escenarios, 7 anchos, Light y Dark) **prevalece** sobre los HTML de P02 en estas pantallas. Sus controles de laboratorio, datos, imágenes y lógica no se copian |
+| Precio de venta | **Siempre visible** en la boleta operativa, en todos sus estados; el de la rifa tachado si difiere. Decisión **permanente** del patrón de boleta (BR-P14) |
+| Editor de montos | Los montos por boleta son la única fuente; total derivado; «Repartir un pago» temporal y exacto (BR-Y79, BR-Y80) |
+| Revisión, éxito y compartir | «Revisa la venta» con cada boleta; «Venta confirmada» desde el servidor con «Compartir boletas con el cliente»; el Share Composer con la imagen real (BR-Y81..BR-Y83) |
+| Abono posterior | El mismo editor con su transacción; desde una boleta, solo esa; agregar otras, explícito; sin monto global obligatorio (BR-Y84, BR-Y85) |
+| Patrones | Task Layout, Ticket Card, Customer Context, Payment Allocation Editor, Transaction Summary, Review Dialog, Task Success, Share Composer, Contextual Help: conceptuales, reutilizando antes de crear |
+| Fuera | P03, el Help Engine completo, rediseños de otras áreas y la navegación global. `V2-P-15` sigue pendiente antes de producción |
+
 ## 1. Decisiones técnicas mías (`V2-D`)
 
 | Id | Decisión | Por qué | Alternativa descartada |
@@ -114,6 +129,14 @@ P02 sigue en `READY_FOR_REVIEW`; P03 no está autorizada.
 | V2-D-30 | La clave de la operación sale de una huella de lo que se va a guardar (`operationFingerprint`) | Cualquier cambio es otra operación; un reintento idéntico no duplica (R-08) | Renovar la clave a mano en cada `setState` |
 | V2-D-31 | Las lecturas que usan columnas nuevas son `plpgsql` | Un cuerpo SQL se valida al crearse y las columnas se añaden al final de la migración | Añadir las columnas al principio, alargando el bloqueo de la tabla |
 | V2-D-32 | La protección de reintento de `create_payment` (R-04) no se hace en P02 | Toca el registro de abonos de toda la aplicación | Hacerla aquí, fuera del alcance del vendedor del catálogo |
+| V2-D-33 | Los patrones de P02.1 viven en `features/payments/editor/`, `tickets/components/TicketCard.tsx` y `clients/components/CustomerContext.tsx`; `buyer-requests/payment-editor.ts` se mueve a `payments/editor/rules.ts` | La venta y el abono comparten la lógica y la cara; el dinero es de `payments` (ARCHITECTURE §3) | Nueve componentes con los nombres conceptuales; dejar la lógica en `buyer-requests` |
+| V2-D-34 | El campo de dinero del editor guarda lo escrito y lo lee `parseAmountInput` | §8.5: negativos y decimales se dicen, no se convierten | `MoneyInput`, que se queda con los dígitos |
+| V2-D-35 | Venta, éxito y compartir son tres vistas de `/seller/carritos/{id}` | Conserva la ruta, los avisos y el coordinador de D-269 | Rutas nuevas para el éxito y compartir |
+| V2-D-36 | «Cliente nuevo» en el éxito se deduce de la compra sin cliente al cargar, el modo «nuevo» y un cliente devuelto que no es de los vinculados | La RPC no lo devuelve; su semántica lo garantiza; sin migración | Cambiar la firma de `seller_process_buyer_request` |
+| V2-D-37 | `createPayment` devuelve los saldos leídos de la base tras guardar | La confirmación dice el saldo real | Calcularlo en el navegador |
+| V2-D-38 | En la venta, forma de pago y fecha solo con dinero recibido (V2-D-04 sigue); en el abono, siempre | Con $0 no hay pago que describir | Enseñarlas siempre, como el prototipo |
+| V2-D-39 | Los botones de opciones de la boleta miden 44 px también en el teléfono | CLAUDE.md §27, D-085 | Los 36 px del prototipo |
+| V2-D-40 | Se retiran `PaymentForm`, `PaymentAllocationCards`, `PaymentClientBanner`, `listPayableTickets`, `distributeAmount` y `validateAllocations` | Sin uso tras P02.1 (CLAUDE.md §29); `create_payment` sigue validando el cuadre | Conservarlos sin uso |
 
 ## 2. Decisiones pendientes del dueño (`V2-P`)
 
@@ -136,6 +159,7 @@ P02 sigue en `READY_FOR_REVIEW`; P03 no está autorizada.
 | V2-P-12 | ¿Tope de compras en proceso por comprador? | Regla comercial; hoy no hay ninguno (R-01) | Tope configurable por rifa de boletas reservadas a la vez por comprador y vendedor | **Resuelta por el dueño el 2026-11-29** (§0.d) |
 | V2-P-14 | Desactivación segura de vendedores | Al desactivarlo se cierran **todas** sus reservas, también la de un pago declarado (BR-I26); la compra queda sin nadie que pueda confirmarla y la boleta, libre. Puede haber dinero real | **Dirección aprobada por el dueño el 2026-11-29** (§0.c; BR-Y59 a BR-Y62). La implementación mínima está propuesta en [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md): una función que cuenta, una guarda, el cierre de reservas que distingue y una suspensión con motivo | **Resuelta por el dueño el 2026-11-29** (§0.d) |
 | V2-P-15 | Procedimiento excepcional para resolver las compras de un vendedor que **debe seguir suspendido** | **Resuelta de forma provisional (§0.e, D-276):** se mantiene la protección; sin liberación ni reactivación automáticas, sin permisos financieros nuevos y sin que confirme quien no está autorizado. **Sigue pendiente** el procedimiento para una suspensión permanente | Opciones en [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md) §4. Sin recomendación nueva: es una decisión de negocio | P03 (escalamiento por recuentos); **antes de producción** (procedimiento excepcional) |
+| V2-P-16 | ¿Las pantallas de tarea vuelven con un enlace de texto, «← Ventas pendientes», como los HTML de P02.1, o con la flecha junto al título que pide **BR-X09**? | BR-X09 es una regla aprobada y el HTML es el contrato visual del encargo: se contradicen | **Implementado como el HTML** en «Confirmar venta», su éxito y compartir y en «Registrar abono», conservando el comportamiento de BR-X09 (vuelve al contexto real o a un destino seguro). Si el dueño prefiere la flecha, es un componente (`TaskBackLink`) | Aprobación de P02.1 |
 
 ## 3. Discrepancias entre fuentes
 
@@ -176,3 +200,5 @@ P02 sigue en `READY_FOR_REVIEW`; P03 no está autorizada.
 | R-20 | I-219 sigue abierta: textos legales en borrador, reserva sin validar, portal apagado en producción | Existente | V2 no puede publicarse aunque esté terminada | Fuera de V2; se recuerda en P04 |
 | R-21 | Abrir WhatsApp después de una acción de servidor puede bloquearse como ventana emergente en el teléfono | V2 | El botón principal «no hace nada» | **Tratado en P01** (V2-D-19): enlace real + registro que no bloquea. Falta probarlo en un teléfono físico |
 | R-22 | El comentario de cabecera de `payments/allocation.ts` describe un reparto por igual que la función no hace | Existente | Lleva a error al reutilizar | Corregir al tocar el archivo (P02) |
+| R-23 | El registro de abonos sigue sin reintento seguro, y ahora la pantalla dice que hay que revisar antes de repetir | Existente (I-229) | Un abono duplicado si alguien insiste sin revisar | Sigue para P04 (R-04); P02.1 no añade migraciones |
+| R-24 | La comparación con los HTML de P02.1 es de composición y medidas, no de píxeles: los datos, la fuente del laboratorio y la imagen promocional no pueden coincidir | P02.1 | Una diferencia de un par de píxeles puede pasar | Capturas lado a lado en `build/purchase-sales-v2/p02.1/` y medidas en `VISUAL_VALIDATION` §8 |

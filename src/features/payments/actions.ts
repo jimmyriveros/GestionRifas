@@ -54,7 +54,17 @@ function revalidatePayments(clientId?: string, ticketIds: readonly string[] = []
   }
 }
 
-export async function createPayment(input: unknown): Promise<ActionResultWith<{ id: string }>> {
+/** Cómo quedó una boleta después del abono, leído de la base (BR-F08). */
+export type TicketBalanceAfter = {
+  ticketId: string
+  salePrice: number
+  paidAmount: number
+  pendingAmount: number
+}
+
+export async function createPayment(
+  input: unknown,
+): Promise<ActionResultWith<{ id: string; balances: TicketBalanceAfter[] }>> {
   // BR-F02: el vendedor registra los pagos de sus clientes, y desde D-198 es el
   // unico. Quien no sea vendedor de la organizacion no llega ni a la RPC.
   const auth = await authorizeAction(['seller'])
@@ -81,11 +91,29 @@ export async function createPayment(input: unknown): Promise<ActionResultWith<{ 
 
   if (error) return { error: mapPgError(error) }
 
-  revalidatePayments(
-    values.clientId,
-    values.allocations.map((allocation) => allocation.ticketId),
+  // La confirmación enseña el saldo que QUEDÓ (P02.1 §12.5): se lee de la base,
+  // que es quien lo calcula, después de guardar. Si esta lectura falla, el abono
+  // ya está guardado: se devuelve sin saldos y la pantalla no inventa ninguno.
+  const ticketIds = values.allocations.map((allocation) => allocation.ticketId)
+  const { data: rows } = await supabase
+    .from('v_ticket_balances')
+    .select('ticket_id, sale_price, paid_amount, pending_amount')
+    .in('ticket_id', ticketIds)
+  const balances: TicketBalanceAfter[] = (rows ?? []).flatMap((row) =>
+    row.ticket_id
+      ? [
+          {
+            ticketId: row.ticket_id,
+            salePrice: row.sale_price ?? 0,
+            paidAmount: row.paid_amount ?? 0,
+            pendingAmount: row.pending_amount ?? 0,
+          },
+        ]
+      : [],
   )
-  return { ok: true, data: { id: data as string } }
+
+  revalidatePayments(values.clientId, ticketIds)
+  return { ok: true, data: { id: data as string, balances } }
 }
 
 /**

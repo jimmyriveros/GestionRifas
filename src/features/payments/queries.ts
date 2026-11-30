@@ -6,6 +6,12 @@ import type { ListSort } from '@/lib/list-sort'
 import { SEARCH_OPTIONS_LIMIT, searchNeedle } from '@/lib/search'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { createClient } from '@/lib/supabase/server'
+import {
+  numberFormatFromRow,
+  RAFFLE_NUMBER_FORMAT_COLUMNS,
+  type RaffleNumberFormat,
+  type RaffleNumberFormatRow,
+} from '@/lib/ticket-number-format'
 
 import type { PayableTicket } from './allocation'
 
@@ -214,9 +220,7 @@ export async function listPayments(
         ascending: filters.sort.direction === 'asc',
         nullsFirst: false,
       })
-    : query
-        .order('payment_date', { ascending: false })
-        .order('created_at', { ascending: false })
+    : query.order('payment_date', { ascending: false }).order('created_at', { ascending: false })
 
   const { data, error, count } = await ordered
     // La vista no expone `id`, sino `payment_id`.
@@ -296,38 +300,70 @@ export type PayableTicketDetail = PayableTicket & {
   paidAmount: number
 }
 
+/** Una boleta con saldo y lo que hace falta para pintarla en el editor de abonos. */
+export type PayableTicketWithRaffle = PayableTicketDetail & {
+  raffleId: string
+  raffleName: string
+  /** El precio de la rifa: si el de venta es otro, se pinta tachado como referencia. */
+  rafflePrice: number
+  numberFormat: RaffleNumberFormat
+}
+
 /**
- * Boletas de un cliente que todavia deben dinero.
- *
- * Sale de `v_ticket_balances`, donde `pending_amount` lo calcula SQL a partir
- * de `sale_price - paid_amount` (BR-F08). La aplicacion nunca resta saldos por
- * su cuenta.
+ * Las boletas con saldo de un cliente, con su rifa (P02.1 §12): el nombre y el
+ * formato de sus números (D-261) y el precio de la rifa para enseñar la rebaja.
+ * El precio de venta y el saldo siguen saliendo de `v_ticket_balances`.
  */
-export async function listPayableTickets(clientId: string): Promise<PayableTicketDetail[]> {
+export async function listPayableTicketsWithRaffle(
+  clientId: string,
+): Promise<PayableTicketWithRaffle[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('v_ticket_balances')
-    .select('ticket_id, daily_number, weekly_number, sale_price, paid_amount, pending_amount')
+    .select(
+      'ticket_id, raffle_id, daily_number, weekly_number, sale_price, paid_amount, pending_amount',
+    )
     .eq('client_id', clientId)
     .eq('inventory_status', 'assigned')
-    // Por numero diario, que es como se reconocen (BR-N11). El codigo interno
-    // ordenaba por antigüedad sin decirlo, que no ayuda a encontrar una fila.
+    .gt('pending_amount', 0)
     .order('daily_number', { ascending: true })
     .order('weekly_number', { ascending: true })
-
   if (error) throw error
+  const tickets = (data ?? []).filter((row) => row.ticket_id && row.raffle_id)
+  const raffleIds = [...new Set(tickets.map((row) => row.raffle_id as string))]
+  if (raffleIds.length === 0) return []
 
-  return (data ?? []).flatMap((row) => {
-    const pending = row.pending_amount ?? 0
-    if (!row.ticket_id || pending <= 0) return []
+  const { data: raffles, error: raffleError } = await supabase
+    .from('raffles')
+    .select(`id, name, ticket_price, ${RAFFLE_NUMBER_FORMAT_COLUMNS}`)
+    .in('id', raffleIds)
+  if (raffleError) throw raffleError
+  const byId = new Map(
+    (raffles ?? []).map((raffle) => [
+      raffle.id,
+      {
+        name: raffle.name,
+        price: Number(raffle.ticket_price),
+        format: numberFormatFromRow(raffle as RaffleNumberFormatRow),
+      },
+    ]),
+  )
+
+  return tickets.flatMap((row) => {
+    const raffle = byId.get(row.raffle_id as string)
+    if (!raffle) return []
     return [
       {
-        ticketId: row.ticket_id,
+        ticketId: row.ticket_id as string,
         dailyNumber: row.daily_number,
         weeklyNumber: row.weekly_number,
         salePrice: row.sale_price ?? 0,
         paidAmount: row.paid_amount ?? 0,
-        pendingAmount: pending,
+        pendingAmount: row.pending_amount ?? 0,
+        raffleId: row.raffle_id as string,
+        raffleName: raffle.name,
+        rafflePrice: raffle.price,
+        numberFormat: raffle.format,
       },
     ]
   })

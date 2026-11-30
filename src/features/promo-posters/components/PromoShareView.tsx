@@ -1,12 +1,20 @@
 'use client'
 
-import { CopyIcon, DownloadIcon, RefreshCwIcon, RotateCcwIcon, Share2Icon } from 'lucide-react'
+import {
+  ChevronRightIcon,
+  CopyIcon,
+  DownloadIcon,
+  ImageOffIcon,
+  LinkIcon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+  Share2Icon,
+} from 'lucide-react'
 import { useId, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Notice } from '@/components/feedback/Notice'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { WhatsappIcon } from '@/features/catalog/components/WhatsappIcon'
 import { isShareCancelled } from '@/features/catalog/share'
@@ -44,38 +52,61 @@ export type PromoShareTarget = {
   fileName: string
 }
 
+/** El dispositivo comparte texto con su menú nativo: lo que queda sin imagen. */
+function canShareText(text: string): boolean {
+  if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') return false
+  if (typeof navigator.canShare !== 'function') return true
+  try {
+    return navigator.canShare({ text })
+  } catch {
+    return false
+  }
+}
+
 /**
- * Revisar la boleta promocional de un cliente y compartirla con su mensaje
- * (D-269, BR-Y41..BR-Y45). Una sola vista: la usan la ficha del cliente y el
- * detalle de una solicitud después de confirmarla.
+ * Share Composer (P02.1 §11, D-277, sobre D-269): revisar la boleta promocional
+ * de un cliente y compartirla con su mensaje. Una sola vista: la usan la ficha
+ * del cliente y la venta recién confirmada.
  *
- * LO MISMO QUE SE VE ES LO QUE SE ENVÍA. La imagen se pide una vez
- * (`usePosterImage`) y su `Blob` es el que se descarga y se comparte; el mensaje
- * es UNA cadena —el texto de este envío y el enlace al final, una vez— que se ve,
- * se copia y se comparte igual.
+ * LO QUE EL VENDEDOR DECIDE ES POCO: mirar la imagen, cambiar el mensaje si
+ * quiere y compartir. A la izquierda, la imagen REAL de la rifa (la plantilla en
+ * uso, BR-Y35; nunca un dibujo de ejemplo); a la derecha, el mensaje y UNA acción
+ * principal según lo que el dispositivo de verdad permite:
  *
- * COMPARTIR NECESITA EL GESTO: `navigator.share()` se llama dentro del clic, con
- * el archivo ya en memoria. Lo que ofrece depende del dispositivo: imagen y
- * mensaje juntos, solo la imagen —y el mensaje para pegar—, o descargar, copiar
- * y abrir WhatsApp con el texto escrito. Cancelar el menú no es un error.
+ * - comparte archivos con texto → «Compartir imagen y mensaje», con el menú del
+ *   teléfono;
+ * - comparte archivos sin texto → «Compartir imagen», y se copia el mensaje;
+ * - no comparte archivos → «Copiar mensaje», con descargar y abrir WhatsApp;
+ * - sin imagen → el mensaje con su enlace, por el menú del teléfono si lo hay.
  *
- * NADA DE ESTO REGISTRA NI ENVÍA NADA (BR-S14, BR-W08): ni «enviado», ni
- * «entregado», ni «pagado». «Reintentar imagen» vuelve a pedir la imagen y nada
- * más: la operación de venta no se toca.
+ * Nunca se ofrece un botón que el navegador no puede ejecutar. El enlace largo
+ * no se pinta: va dentro del mensaje, y «Ver mensaje final» lo enseña entero.
+ *
+ * LO MISMO QUE SE VE ES LO QUE SE ENVÍA. La imagen se pide una vez y su `Blob` es
+ * el que se descarga y se comparte; el mensaje es UNA cadena —el texto de este
+ * envío y el enlace al final— que se ve, se copia y se comparte igual.
+ *
+ * NADA DE ESTO REGISTRA NI ENVÍA NADA (BR-S14, BR-W08): abrir WhatsApp o el menú
+ * no dice que el cliente recibió algo. Cancelar el menú no es un error. Un fallo
+ * de la imagen no toca la venta: se reintenta la imagen y nada más.
  */
 export function PromoShareView({
   target,
   justAssigned = null,
   afterSave = false,
+  showRecipient = true,
 }: {
   target: PromoShareTarget
   /** Las boletas que asignó la operación recién guardada, para separarlas de las que ya tenía. */
   justAssigned?: number | null
   /** Abierta justo después de confirmar: un fallo de la imagen recuerda que la venta sí quedó. */
   afterSave?: boolean
+  /** A quién y en qué rifa, si la pantalla no lo dice ya arriba. */
+  showRecipient?: boolean
 }) {
   const id = useId()
   const finalRef = useRef<HTMLDivElement>(null)
+  const detailsRef = useRef<HTMLDetailsElement>(null)
   const withPortal = target.portalUrl !== null
   const defaultBody = defaultShareBody(target.raffleName, withPortal)
   const [body, setBody] = useState(defaultBody)
@@ -99,15 +130,21 @@ export function PromoShareView({
     return shareModeFor(navigator, file, title, message)
   }, [image, target.fileName, title, message])
 
-  // Sin imagen que compartir —no hay plantilla, falló o el dispositivo no
-  // comparte archivos—, el mensaje sale por WhatsApp o copiado.
-  const messageOnly = !target.hasTemplate || image.kind === 'failed' || mode === 'none'
+  // Sin imagen que compartir —no hay plantilla o falló—, el mensaje sale solo.
+  const noImage = !target.hasTemplate || image.kind === 'failed'
+  const textShare = noImage && canShareText(message)
+  const fileShare = !noImage && mode !== null && mode !== 'none'
+  const imageReady = image.kind === 'ready'
 
-  function share() {
+  function shareFiles() {
     if (image.kind !== 'ready' || mode === null || mode === 'none') return
     const file = new File([image.blob], target.fileName, { type: 'image/png' })
     const data: ShareData =
       mode === 'files_and_text' ? { files: [file], title, text: message } : { files: [file] }
+    runShare(data)
+  }
+
+  function runShare(data: ShareData) {
     setSharing(true)
     navigator
       .share(data)
@@ -124,7 +161,8 @@ export function PromoShareView({
       toast.success(C.copied)
       return
     }
-    // El aviso de debajo del mensaje lo dice y se queda: sin un segundo anuncio.
+    // El mensaje final se abre y queda seleccionado para copiarlo a mano.
+    if (detailsRef.current) detailsRef.current.open = true
     const node = finalRef.current
     const selection = typeof window === 'undefined' ? null : window.getSelection()
     if (node && selection) {
@@ -144,194 +182,239 @@ export function PromoShareView({
             ? C.proposed
             : null
 
+  const downloadButton =
+    target.hasTemplate && image.kind !== 'failed' ? (
+      <Button
+        type="button"
+        variant="outline"
+        className="h-11 flex-1 gap-[0.4375rem] font-semibold"
+        disabled={!imageReady}
+        onClick={() => {
+          if (image.kind === 'ready') saveFile(image.url, target.fileName)
+        }}
+      >
+        <DownloadIcon className="size-[1.0625rem]" aria-hidden />
+        {C.download}
+      </Button>
+    ) : null
+  const whatsappButton = chatUrl ? (
+    <Button asChild variant="outline" className="h-11 flex-1 gap-[0.4375rem] font-semibold">
+      <a
+        href={chatUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={C.openWhatsappAria(target.clientName)}
+      >
+        <WhatsappIcon className="size-[1.0625rem]" />
+        {C.openWhatsapp}
+      </a>
+    </Button>
+  ) : null
+  const copyButton = (primary: boolean) => (
+    <Button
+      type="button"
+      variant={primary ? 'default' : 'outline'}
+      className={
+        primary ? 'h-11 w-full gap-[0.4375rem]' : 'h-11 flex-1 gap-[0.4375rem] font-semibold'
+      }
+      onClick={() => void copyMessage()}
+    >
+      <CopyIcon className="size-[1.0625rem]" aria-hidden />
+      {C.copyMessage}
+    </Button>
+  )
+
   return (
-    <div className="space-y-5">
-      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-        <div>
-          <dt className="text-muted-foreground text-xs font-medium">{C.recipient}</dt>
-          <dd className="font-medium break-words">{target.clientName}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground text-xs font-medium">{C.phone}</dt>
-          <dd className="break-all">{target.phone ?? C.noPhone}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground text-xs font-medium">{C.raffle}</dt>
-          <dd className="break-words">{target.raffleName}</dd>
-        </div>
-      </dl>
+    <div className="space-y-4" data-share-composer>
+      {showRecipient ? (
+        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-muted-foreground text-xs font-medium">{C.recipient}</dt>
+            <dd className="font-medium break-words">{target.clientName}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-xs font-medium">{C.phone}</dt>
+            <dd className="break-all">{target.phone ?? C.noPhone}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-xs font-medium">{C.raffle}</dt>
+            <dd className="break-words">{target.raffleName}</dd>
+          </div>
+        </dl>
+      ) : null}
 
       {!eligible ? (
         <Notice tone="neutral">{PROMO_SELLER_COPY.noTickets}</Notice>
       ) : (
         <>
-          <p className="text-sm">
-            {C.scope(target.ticketCount, target.clientName, target.raffleName, justAssigned)}
-          </p>
           {portalNotice ? (
-            <Notice tone={target.portalStatus === 'proposed' ? 'info' : 'warning'}>
+            <Notice
+              tone={target.portalStatus === 'proposed' ? 'info' : 'warning'}
+              density="compact"
+            >
               {portalNotice}
             </Notice>
           ) : null}
 
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-            <div className="space-y-3">
+          <div className="mx-auto flex max-w-[56.25rem] flex-col gap-[1.375rem] min-[951px]:gap-9 md:grid md:grid-cols-[minmax(0,20.625rem)_minmax(0,1fr)] md:gap-5">
+            {/* La imagen REAL: la plantilla en uso de la rifa, con las boletas de hoy. */}
+            <div className="min-w-0">
               {target.hasTemplate ? (
-                <>
+                <div className="mx-auto w-full max-w-[16.875rem] md:max-w-[20.625rem]">
                   <PosterImageFrame
                     image={image}
                     alt={C.imageAlt(target.clientName, target.raffleName)}
                   />
+                  <p className="text-muted-foreground mt-3 text-center text-[0.8125rem]">
+                    {C.scope(
+                      target.ticketCount,
+                      target.clientName,
+                      target.raffleName,
+                      justAssigned,
+                    )}
+                  </p>
                   {image.kind === 'failed' && afterSave ? (
-                    <p className="text-sm">{C.imageFailedSaved}</p>
+                    <p className="mt-2 text-center text-sm">{C.imageFailedSaved}</p>
                   ) : null}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="touch"
-                    className="sm:h-11"
-                    onClick={retry}
-                    disabled={image.kind === 'loading'}
-                  >
-                    <RefreshCwIcon className="size-4" aria-hidden />
-                    {image.kind === 'failed' ? C.retryImage : C.refreshImage}
-                  </Button>
-                </>
+                  <div className="mt-1 flex justify-center">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="text-muted-foreground h-11 gap-1.5 text-[0.8125rem] font-semibold"
+                      onClick={retry}
+                      disabled={image.kind === 'loading'}
+                    >
+                      <RefreshCwIcon className="size-4" aria-hidden />
+                      {image.kind === 'failed' ? C.retryImage : C.refreshImage}
+                    </Button>
+                  </div>
+                </div>
               ) : (
-                <Notice tone="warning">
-                  <span className="block">{PROMO_SELLER_COPY.noTemplate}</span>
-                  <span className="mt-1 block">{C.noTemplateMessageOnly}</span>
-                </Notice>
+                <div className="text-muted-foreground grid justify-items-center gap-2 px-3 py-10 text-center">
+                  <ImageOffIcon className="size-6" strokeWidth={1.7} aria-hidden />
+                  <h3 className="text-foreground text-[1.0625rem] font-semibold">
+                    {C.noImageTitle}
+                  </h3>
+                  <p className="text-sm">{C.noImageText(withPortal)}</p>
+                  <p className="text-xs">{PROMO_SELLER_COPY.noTemplate}</p>
+                </div>
               )}
             </div>
 
-            <div className="min-w-0 space-y-4">
-              <div className="grid gap-2">
-                <Label htmlFor={`${id}-body`}>{C.messageLabel}</Label>
-                <Textarea
-                  id={`${id}-body`}
-                  value={body}
-                  rows={4}
-                  maxLength={1000}
-                  onChange={(event) => setBody(event.target.value)}
-                  aria-describedby={`${id}-body-help`}
-                />
-                <p id={`${id}-body-help`} className="text-muted-foreground text-sm">
-                  {withPortal ? C.messageHelp : C.messageHelpNoLink}
-                </p>
-                {body !== defaultBody ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="touch"
-                    className="justify-self-start sm:h-11"
-                    onClick={() => setBody(defaultBody)}
-                  >
-                    <RotateCcwIcon className="size-4" aria-hidden />
-                    {C.restore}
-                  </Button>
-                ) : null}
-              </div>
-
-              {target.portalUrl ? (
-                <div className="space-y-1">
-                  <p className="text-sm font-medium">{C.linkLabel}</p>
-                  <p className="bg-muted rounded-md px-3 py-2 font-mono text-xs break-all">
-                    {target.portalUrl}
-                  </p>
-                  <p className="text-muted-foreground text-sm">{C.linkHelp}</p>
-                </div>
+            <section aria-labelledby={`${id}-title`} className="min-w-0">
+              <h2
+                id={`${id}-title`}
+                className="mb-1.5 text-lg font-bold tracking-[-0.025rem] md:text-[1.1875rem]"
+              >
+                {C.messageTitle(target.clientName)}
+              </h2>
+              <Textarea
+                id={`${id}-body`}
+                value={body}
+                rows={5}
+                maxLength={1000}
+                onChange={(event) => setBody(event.target.value)}
+                aria-labelledby={`${id}-title`}
+                aria-describedby={`${id}-body-help`}
+                className="min-h-36"
+              />
+              <p
+                id={`${id}-body-help`}
+                className="text-muted-foreground mt-2 flex items-start gap-1.5 text-[0.8125rem]"
+              >
+                {withPortal ? <LinkIcon className="mt-0.5 size-4 shrink-0" aria-hidden /> : null}
+                {withPortal ? C.linkAuto : C.messageHelpNoLink}
+              </p>
+              {body !== defaultBody ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-11 gap-1.5 px-1.5"
+                  onClick={() => setBody(defaultBody)}
+                >
+                  <RotateCcwIcon className="size-4" aria-hidden />
+                  {C.restore}
+                </Button>
               ) : null}
 
-              <div className="space-y-1">
-                <p id={`${id}-final`} className="text-sm font-medium">
-                  {C.finalLabel}
-                </p>
+              <details
+                ref={detailsRef}
+                className="group text-muted-foreground mt-2.5 border-t pt-2.5 text-xs"
+              >
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold [&::-webkit-details-marker]:hidden">
+                  <ChevronRightIcon
+                    className="size-4 transition-transform group-open:rotate-90"
+                    aria-hidden
+                  />
+                  {C.finalToggle}
+                </summary>
                 <div
                   ref={finalRef}
                   tabIndex={0}
-                  aria-labelledby={`${id}-final`}
+                  aria-label={C.finalLabel}
                   data-share-message
-                  className="border-input focus-visible:ring-ring/50 rounded-md border px-3 py-2 text-sm break-words whitespace-pre-wrap select-all focus-visible:ring-[3px] focus-visible:outline-none"
+                  className="text-foreground border-border-input focus-visible:ring-focus-ring/50 mb-1 rounded-md border px-3 py-2 text-sm [overflow-wrap:anywhere] break-words whitespace-pre-wrap select-all focus-visible:ring-[3px] focus-visible:outline-none"
                 >
                   {message}
                 </div>
-                {copyFailed ? (
-                  <p role="alert" className="text-sm">
-                    {C.copyFailed}
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {target.hasTemplate && mode !== 'none' ? (
-                  <Button
-                    type="button"
-                    size="touch"
-                    className="sm:h-11"
-                    onClick={share}
-                    disabled={image.kind !== 'ready' || mode === null || sharing}
-                  >
-                    <Share2Icon className="size-4" aria-hidden />
-                    {sharing ? C.sharing : mode === 'files_only' ? C.shareImage : C.shareBoth}
-                  </Button>
-                ) : null}
-                {target.hasTemplate ? (
-                  <Button
-                    type="button"
-                    variant={mode === 'none' ? 'default' : 'outline'}
-                    size="touch"
-                    className="sm:h-11"
-                    disabled={image.kind !== 'ready'}
-                    onClick={() => {
-                      if (image.kind === 'ready') saveFile(image.url, target.fileName)
-                    }}
-                  >
-                    <DownloadIcon className="size-4" aria-hidden />
-                    {C.download}
-                  </Button>
-                ) : null}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="touch"
-                  className="sm:h-11"
-                  onClick={() => void copyMessage()}
-                >
-                  <CopyIcon className="size-4" aria-hidden />
-                  {C.copyMessage}
-                </Button>
-                {chatUrl && messageOnly ? (
-                  <Button asChild variant="outline" size="touch" className="sm:h-11">
-                    <a
-                      href={chatUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={C.openWhatsappAria(target.clientName)}
-                    >
-                      <WhatsappIcon className="size-4" />
-                      {C.openWhatsapp}
-                    </a>
-                  </Button>
-                ) : null}
-              </div>
-
-              {target.hasTemplate && mode !== null ? (
-                <p className="text-muted-foreground text-sm">
-                  {mode === 'files_and_text'
-                    ? C.hintBoth
-                    : mode === 'files_only'
-                      ? C.hintImageOnly
-                      : chatUrl
-                        ? C.hintNone
-                        : C.hintNoneNoPhone}
+              </details>
+              {copyFailed ? (
+                <p role="alert" className="mt-2 text-sm">
+                  {C.copyFailed}
                 </p>
               ) : null}
-              {!chatUrl && messageOnly ? (
-                <p className="text-muted-foreground text-sm">{C.noPhoneHint}</p>
-              ) : null}
-              <p className="text-muted-foreground text-xs">{C.notSent}</p>
-            </div>
+
+              <div className="mt-[1.125rem] grid gap-2.5">
+                {fileShare ? (
+                  <Button
+                    type="button"
+                    className="h-11 w-full gap-[0.4375rem]"
+                    onClick={shareFiles}
+                    disabled={sharing}
+                  >
+                    <Share2Icon className="size-[1.0625rem]" aria-hidden />
+                    {sharing ? C.sharing : mode === 'files_only' ? C.shareImage : C.shareBoth}
+                  </Button>
+                ) : textShare ? (
+                  <Button
+                    type="button"
+                    className="h-11 w-full gap-[0.4375rem]"
+                    onClick={() => runShare({ title, text: message })}
+                    disabled={sharing}
+                  >
+                    <Share2Icon className="size-[1.0625rem]" aria-hidden />
+                    {sharing ? C.sharing : withPortal ? C.shareText : C.shareTextNoLink}
+                  </Button>
+                ) : target.hasTemplate && image.kind === 'loading' ? (
+                  <Button type="button" className="h-11 w-full" disabled aria-busy>
+                    {C.preparingImage}
+                  </Button>
+                ) : (
+                  copyButton(true)
+                )}
+
+                <p className="text-muted-foreground text-[0.8125rem]">
+                  {fileShare
+                    ? mode === 'files_only'
+                      ? C.hintImageOnly
+                      : C.hintNative
+                    : textShare
+                      ? C.hintNative
+                      : chatUrl
+                        ? noImage
+                          ? C.hintFallbackNoImage
+                          : C.hintFallback
+                        : C.noPhoneHint}{' '}
+                  {C.notSent}
+                </p>
+
+                <div className="flex flex-wrap gap-2">
+                  {noImage ? null : downloadButton}
+                  {fileShare || textShare ? copyButton(false) : null}
+                  {whatsappButton}
+                </div>
+              </div>
+            </section>
           </div>
         </>
       )}

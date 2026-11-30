@@ -1,6 +1,6 @@
 'use client'
 
-import { ImageIcon } from 'lucide-react'
+import { Share2Icon } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -32,10 +32,10 @@ export function SellerPromoPoster({ target }: { target: PromoShareTarget }) {
         aria-label={open ? undefined : PROMO_SHARE_COPY.prepareRaffleAria(target.raffleName)}
         onClick={() => setOpen((current) => !current)}
       >
-        <ImageIcon className="size-4" aria-hidden />
+        <Share2Icon className="size-4" aria-hidden />
         {open ? PROMO_SELLER_COPY.hide : PROMO_SHARE_COPY.prepare}
       </Button>
-      {open ? <PromoShareView target={target} /> : null}
+      {open ? <PromoShareView target={target} showRecipient={false} /> : null}
     </div>
   )
 }

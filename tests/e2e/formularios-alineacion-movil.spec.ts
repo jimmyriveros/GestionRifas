@@ -95,7 +95,9 @@ test.describe('Recordatorios y abonos en el teléfono', () => {
     ).toBeGreaterThanOrEqual(44)
   })
 
-  test('desde 360 px, Fecha y Método del abono alinean', async ({ page }) => {
+  test('desde 360 px, el campo «Recibido» y «Pagar saldo» alinean con suelo táctil', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 360, height: 780 })
     const cliente = await createClientFor(refs, unique('Cliente alineación móvil'))
     const numbers = randomTicketNumbers()
@@ -108,13 +110,16 @@ test.describe('Recordatorios y abonos en el teléfono', () => {
 
     await loginAs(page, ACCOUNTS.seller)
     await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
-    const fecha = page.getByLabel('Fecha')
-    const metodo = page.getByLabel('Método')
-    await expect(fecha).toBeVisible()
-    const f = await boxOf(fecha)
-    const m = await boxOf(metodo)
-    expect(Math.abs(f.top - m.top), 'Fecha y Método comparten el top').toBeLessThanOrEqual(1)
-    expect(f.height, 'Fecha conserva el suelo táctil').toBeGreaterThanOrEqual(44)
-    expect(m.height, 'Método conserva el suelo táctil').toBeGreaterThanOrEqual(44)
+    const campo = page.getByLabel(/^Recibido en este abono por la boleta/)
+    const boton = page.getByRole('button', { name: /^Pagar el saldo de la boleta/ })
+    await expect(campo).toBeVisible()
+    const c = await boxOf(campo.locator('..'))
+    const b = await boxOf(boton)
+    expect(
+      Math.abs(c.bottom - b.bottom),
+      'el campo y su botón comparten el borde inferior',
+    ).toBeLessThanOrEqual(2)
+    expect(c.height, 'el campo conserva el suelo táctil').toBeGreaterThanOrEqual(44)
+    expect(b.height, 'el botón conserva el suelo táctil').toBeGreaterThanOrEqual(44)
   })
 })

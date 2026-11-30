@@ -8,25 +8,25 @@ import {
   ticketBalance,
   type SeedRefs,
 } from './db-setup'
-import { ACCOUNTS, expectToast, loginAs, randomTicketNumbers, unique } from './fixtures'
+import { ACCOUNTS, loginAs, randomTicketNumbers, unique } from './fixtures'
 import { formatCOP } from '../../src/lib/money'
 
 /**
- * «Registrar abono» en un teléfono (D-138).
+ * «Registrar abono» en un teléfono, con el editor de P02.1 (D-277; antes D-138).
  *
- * Corre solo en el proyecto `movil` (Pixel 7). Comprueba las promesas del
- * rediseño, que son justo las que la tabla de cuatro columnas incumplía:
+ * Corre solo en el proyecto `movil` (Pixel 7). Comprueba lo que la pantalla
+ * promete en el teléfono:
  *
- *   1. El título es solo «Registrar abono»; el cliente vive debajo, con
- *      «Cambiar».
- *   2. Cada boleta es una tarjeta, no una fila. La tabla de escritorio está
- *      oculta.
+ *   1. El título es solo «Registrar abono»; el cliente se lee UNA vez debajo,
+ *      con «Cambiar de cliente».
+ *   2. Cada boleta es una Ticket Card con su precio de venta, su historia y su
+ *      campo; los controles miden 44 px.
  *   3. No hay scroll horizontal, ni con un nombre largo ni a 320 px.
- *   4. Los botones van encima de la barra inferior, no tapados por ella.
- *   5. La última tarjeta se puede ver entera.
+ *   4. La barra inferior compacta lleva el total y «Revisar abono», va encima de
+ *      la navegación y deja de flotar con un campo enfocado.
+ *   5. Un valor de más se dice junto a su campo y no se recorta.
  *
- * La lógica de dinero no se vuelve a probar aquí: vive en `payments.spec.ts`
- * y en `abono-desde-boleta-movil.spec.ts`.
+ * La lógica de dinero se prueba en `payments.spec.ts` y en `payment-editor.test.ts`.
  */
 
 let PRICE: number
@@ -43,8 +43,20 @@ function desborde(page: Page) {
   )
 }
 
-function listaBoletas(page: Page) {
-  return page.getByRole('list', { name: 'Reparto del abono entre las boletas del cliente' })
+async function clienteConBoletas(nombre: string, cuantas = 1) {
+  const cliente = await createClientFor(refs, nombre)
+  const boletas = []
+  for (let i = 0; i < cuantas; i += 1) {
+    const numbers = randomTicketNumbers()
+    const ticket = await createAssignedTicket(refs, {
+      dailyNumber: numbers.daily,
+      weeklyNumber: numbers.weekly,
+      clientId: cliente.id,
+      salePrice: PRICE,
+    })
+    boletas.push({ ticket, numbers })
+  }
+  return { cliente, boletas }
 }
 
 test.describe('Registrar abono en el teléfono', () => {
@@ -52,253 +64,137 @@ test.describe('Registrar abono en el teléfono', () => {
     await loginAs(page, ACCOUNTS.seller)
   })
 
-  test('el cliente se lee debajo del título y Cambiar no se sale', async ({ page }) => {
+  test('el cliente se lee una vez debajo del título y Cambiar no se sale', async ({ page }) => {
     const nombre = unique('Ancheta')
-    const cliente = await createClientFor(refs, nombre)
-    const numbers = randomTicketNumbers()
-    await createAssignedTicket(refs, {
-      dailyNumber: numbers.daily,
-      weeklyNumber: numbers.weekly,
-      clientId: cliente.id,
-      salePrice: PRICE,
-    })
+    const { cliente } = await clienteConBoletas(nombre)
 
     await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
 
-    const titulo = page.getByRole('heading', { name: 'Registrar abono', exact: true })
+    const titulo = page.getByRole('heading', { level: 1, name: 'Registrar abono', exact: true })
     await expect(titulo).toBeVisible()
-    await expect(page.getByRole('heading', { name: `Registrar abono · ${nombre}` })).toHaveCount(0)
-
-    await expect(page.getByText('Abono para')).toBeVisible()
-    await expect(page.getByText(nombre, { exact: true })).toBeVisible()
-    await expect(page.getByText('El abono se reparte entre sus boletas.')).toBeVisible()
+    const contexto = page.locator('[data-customer-context]')
+    await expect(contexto.getByText(nombre, { exact: true })).toBeVisible()
+    await expect(page.getByText(nombre, { exact: true })).toHaveCount(1)
 
     const cambiar = page.getByRole('link', { name: 'Cambiar de cliente' })
     await expect(cambiar).toBeVisible()
-    await expect(cambiar).toHaveText('Cambiar')
-
     const cajaTitulo = (await titulo.boundingBox())!
-    const cajaNombre = (await page.getByText(nombre, { exact: true }).boundingBox())!
+    const cajaNombre = (await contexto.getByText(nombre, { exact: true }).boundingBox())!
     const cajaCambiar = (await cambiar.boundingBox())!
     expect(cajaNombre.y).toBeGreaterThan(cajaTitulo.y)
     expect(cajaCambiar.x + cajaCambiar.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1)
-    expect(cajaNombre.x + cajaNombre.width).toBeLessThanOrEqual(cajaCambiar.x + 1)
   })
 
-  test('un nombre largo baja de línea sin empujar Cambiar ni provocar scroll', async ({ page }) => {
-    const nombre = unique('María Fernanda del Socorro Restrepo Villalobos de la Hoz')
-    const cliente = await createClientFor(refs, nombre)
-    const numbers = randomTicketNumbers()
-    await createAssignedTicket(refs, {
-      dailyNumber: numbers.daily,
-      weeklyNumber: numbers.weekly,
-      clientId: cliente.id,
-      salePrice: PRICE,
-    })
-
+  test('un nombre largo baja de línea sin provocar scroll', async ({ page }) => {
+    const { cliente } = await clienteConBoletas(
+      unique('María Fernanda del Socorro Restrepo Villalobos de la Hoz'),
+    )
     await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
-
-    const cambiar = page.getByRole('link', { name: 'Cambiar de cliente' })
-    await expect(cambiar).toBeVisible()
-    const cajaCambiar = (await cambiar.boundingBox())!
-    expect(cajaCambiar.x + cajaCambiar.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1)
-
-    expect(await desborde(page)).toBeLessThanOrEqual(2)
-  })
-
-  test('cada boleta es una tarjeta y la tabla de cuatro columnas no se ve', async ({ page }) => {
-    const cliente = await createClientFor(refs, unique('Movil tarjetas abono'))
-    const first = randomTicketNumbers()
-    const second = randomTicketNumbers()
-    await createAssignedTicket(refs, {
-      dailyNumber: first.daily,
-      weeklyNumber: first.weekly,
-      clientId: cliente.id,
-      salePrice: PRICE,
-    })
-    await createAssignedTicket(refs, {
-      dailyNumber: second.daily,
-      weeklyNumber: second.weekly,
-      clientId: cliente.id,
-      salePrice: PRICE,
-    })
-
-    await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
-
-    const lista = listaBoletas(page)
-    await expect(lista).toBeVisible()
-    await expect(lista.getByRole('listitem')).toHaveCount(2)
-
-    await expect(lista.getByText('Boleta').first()).toBeVisible()
-    await expect(lista.getByText('Debe').first()).toBeVisible()
-    await expect(lista.getByText('Abonar ahora').first()).toBeVisible()
-    await expect(lista.getByText(`${first.daily} / ${first.weekly}`)).toBeVisible()
-    await expect(lista.getByText(`${second.daily} / ${second.weekly}`)).toBeVisible()
-
-    await expect(page.getByRole('columnheader', { name: 'Abona ahora' })).toBeHidden()
-    await expect(page.getByRole('columnheader', { name: 'Quedará' })).toBeHidden()
-
-    expect(await desborde(page)).toBeLessThanOrEqual(2)
-  })
-
-  test('fecha y método caben en la misma fila', async ({ page }) => {
-    const cliente = await createClientFor(refs, unique('Movil fecha metodo'))
-    const numbers = randomTicketNumbers()
-    await createAssignedTicket(refs, {
-      dailyNumber: numbers.daily,
-      weeklyNumber: numbers.weekly,
-      clientId: cliente.id,
-      salePrice: PRICE,
-    })
-
-    await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
-
-    const fechaInput = page.getByLabel('Fecha')
-    const metodoInput = page.getByLabel('Método')
-
-    async function noSeMontan() {
-      const fecha = (await fechaInput.boundingBox())!
-      const metodo = (await metodoInput.boundingBox())!
-      expect(Math.abs(fecha.y - metodo.y)).toBeLessThan(8)
-      expect(metodo.x).toBeGreaterThan(fecha.x + fecha.width - 1)
-      expect(fecha.x + fecha.width).toBeLessThanOrEqual(metodo.x + 1)
-    }
-
-    await noSeMontan()
-
-    /*
-     * D-139: en iPhone/Android el control nativo ignoraba el 50 % y se
-     * pintaba encima de Metodo. Chromium de Playwright no reproduce ese
-     * desborde de tinta; lo que SI se puede clavar aqui es que el input
-     * ya no es un menulist-button (`appearance: none`) y que, en el corte
-     * mas estrecho de dos columnas (360 px), las cajas de maquetacion no
-     * se pisan.
-     */
-    const appearance = await fechaInput.evaluate((el) => getComputedStyle(el).appearance)
-    expect(appearance).toBe('none')
-
-    await page.setViewportSize({ width: 360, height: 720 })
-    await noSeMontan()
-  })
-
-  test('los botones van a ancho completo encima de la barra inferior', async ({ page }) => {
-    const cliente = await createClientFor(refs, unique('Movil botones abono'))
-    const numbers = randomTicketNumbers()
-    await createAssignedTicket(refs, {
-      dailyNumber: numbers.daily,
-      weeklyNumber: numbers.weekly,
-      clientId: cliente.id,
-      salePrice: PRICE,
-    })
-
-    await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
-
-    const registrar = page.getByRole('button', { name: 'Registrar abono' })
-    const cancelar = page.getByRole('button', { name: 'Cancelar' })
-    await expect(registrar).toBeVisible()
-    await expect(cancelar).toBeVisible()
-
-    const cajaRegistrar = (await registrar.boundingBox())!
-    const cajaCancelar = (await cancelar.boundingBox())!
-    const ancho = page.viewportSize()!.width
-
-    expect(cajaRegistrar.width).toBeGreaterThan(ancho * 0.8)
-    expect(cajaCancelar.width).toBeGreaterThan(ancho * 0.8)
-    expect(cajaRegistrar.height).toBeGreaterThanOrEqual(48)
-    expect(cajaCancelar.height).toBeGreaterThanOrEqual(48)
-    expect(cajaCancelar.y).toBeGreaterThan(cajaRegistrar.y + cajaRegistrar.height - 1)
-
-    await cancelar.scrollIntoViewIfNeeded()
-    const nav = page.getByRole('navigation', { name: 'Navegación principal' })
-    const cajaNav = (await nav.boundingBox())!
-    const cajaCancelarVisible = (await cancelar.boundingBox())!
-    expect(cajaCancelarVisible.y + cajaCancelarVisible.height).toBeLessThanOrEqual(cajaNav.y + 1)
-  })
-
-  test('la última tarjeta se puede ver entera por encima del resumen', async ({ page }) => {
-    const cliente = await createClientFor(refs, unique('Movil ultima tarjeta'))
-    const creadas = []
-    for (let i = 0; i < 4; i += 1) {
-      const numbers = randomTicketNumbers()
-      creadas.push(
-        await createAssignedTicket(refs, {
-          dailyNumber: numbers.daily,
-          weeklyNumber: numbers.weekly,
-          clientId: cliente.id,
-          salePrice: PRICE,
-        }),
-      )
-    }
-
-    await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
-
-    const tarjetas = listaBoletas(page).getByRole('listitem')
-    await expect(tarjetas).toHaveCount(4)
-
-    const ultima = tarjetas.last()
-    await ultima.scrollIntoViewIfNeeded()
-    await expect(ultima).toBeVisible()
-
-    const cajaTarjeta = (await ultima.boundingBox())!
-    const cajaResumen = (await page.getByText(/^Repartido /).boundingBox())!
-    expect(cajaTarjeta.y + cajaTarjeta.height).toBeLessThanOrEqual(cajaResumen.y + 8)
-  })
-
-  test('a 320 px no hay scroll horizontal y los valores caben', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 720 })
-    const cliente = await createClientFor(refs, unique('Movil 320 abono'))
-    const numbers = randomTicketNumbers()
-    await createAssignedTicket(refs, {
-      dailyNumber: numbers.daily,
-      weeklyNumber: numbers.weekly,
-      clientId: cliente.id,
-      salePrice: PRICE,
-    })
-
-    await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
-
-    await expect(listaBoletas(page).getByText(`${numbers.daily} / ${numbers.weekly}`)).toBeVisible()
-    expect(numbers.daily).toHaveLength(4)
-    expect(numbers.weekly).toHaveLength(4)
-    await expect(page.getByLabel('Valor del abono')).toBeVisible()
     await expect(page.getByRole('link', { name: 'Cambiar de cliente' })).toBeVisible()
-
-    const fecha = (await page.getByLabel('Fecha').boundingBox())!
-    const registrar = (await page.getByRole('button', { name: 'Registrar abono' }).boundingBox())!
-    expect(fecha.y + fecha.height).toBeLessThanOrEqual(registrar.y + 1)
-
     expect(await desborde(page)).toBeLessThanOrEqual(2)
   })
 
-  test('el preview muestra Pagada o el saldo que quedará, y se puede registrar', async ({
+  test('cada boleta es una Ticket Card con su precio, su historia y controles de 44 px', async ({
     page,
   }) => {
-    const cliente = await createClientFor(refs, unique('Movil preview abono'))
-    const first = randomTicketNumbers()
-    const second = randomTicketNumbers()
-    const ticketA = await createAssignedTicket(refs, {
-      dailyNumber: first.daily,
-      weeklyNumber: first.weekly,
-      clientId: cliente.id,
-      salePrice: PRICE,
-    })
-    await createAssignedTicket(refs, {
-      dailyNumber: second.daily,
-      weeklyNumber: second.weekly,
-      clientId: cliente.id,
-      salePrice: PRICE,
-    })
+    const { cliente, boletas } = await clienteConBoletas(unique('Movil tarjetas abono'), 2)
 
     await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
-    await page.getByLabel('Valor del abono').fill(String(PRICE + 40_000))
+    await expect(page.getByRole('heading', { name: 'Boletas con saldo' })).toBeVisible()
+    for (const { numbers } of boletas) {
+      const tarjeta = page.getByRole('article', {
+        name: `Boleta ${numbers.daily} / ${numbers.weekly}`,
+      })
+      await expect(tarjeta).toContainText('Precio de venta')
+      await expect(tarjeta).toContainText(formatCOP(PRICE))
+      await expect(tarjeta).toContainText('Abonado anteriormente')
+      await expect(tarjeta).toContainText('Saldo actual')
+    }
+    for (const control of [
+      page.getByRole('button', { name: 'Pagar todos los saldos' }),
+      page.getByRole('button', { name: 'Repartir un pago' }),
+      page.getByRole('button', { name: /^Pagar el saldo de la boleta/ }).first(),
+      page.getByRole('button', { name: /^Quitar la boleta/ }).first(),
+      page.locator('[data-mobile-review-bar]').getByRole('button', { name: 'Revisar abono' }),
+    ]) {
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    }
+    expect(await desborde(page)).toBeLessThanOrEqual(2)
+  })
 
-    const lista = listaBoletas(page)
-    await expect(lista.getByText('Pagada')).toBeVisible()
-    await expect(lista.getByText(`Quedará ${formatCOP(PRICE - 40_000)}`)).toBeVisible()
+  test('la barra inferior va encima de la navegación y deja de flotar con un campo enfocado', async ({
+    page,
+  }) => {
+    const { cliente } = await clienteConBoletas(unique('Movil barra abono'), 3)
+    await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
 
-    await page.getByRole('button', { name: 'Registrar abono' }).click()
-    await expectToast(page, /registrado/)
+    const barra = page.locator('[data-mobile-review-bar]')
+    await expect(barra).toBeVisible()
+    await expect(barra).toContainText('Total a registrar')
+    const nav = page.getByRole('navigation', { name: 'Navegación principal' })
+    const cajaBarra = (await barra.boundingBox())!
+    const cajaNav = (await nav.boundingBox())!
+    expect(cajaBarra.y + cajaBarra.height).toBeLessThanOrEqual(cajaNav.y + 1)
 
-    expect((await ticketBalance(ticketA.id)).paidAmount).toBeGreaterThan(0)
+    // Con el teclado del teléfono abierto la barra no compite por el alto.
+    const campo = page.getByLabel(/^Recibido en este abono por la boleta/).last()
+    await campo.tap()
+    await expect(barra).toHaveCSS('position', 'static')
+    await campo.fill(String(PRICE + 40_000))
+    const error = page.getByText(`No puede pasar de ${formatCOP(PRICE)}, el saldo de la boleta.`)
+    await expect(error).toBeVisible()
+    await expect(error).toBeInViewport()
+    // Lo escrito no se recorta solo, y no se puede revisar.
+    await expect(campo).toHaveValue(String(PRICE + 40_000))
+    await expect(barra.getByRole('button', { name: 'Revisar abono' })).toBeDisabled()
+  })
+
+  test('a 320 px no hay scroll horizontal y los números caben', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 })
+    const { cliente, boletas } = await clienteConBoletas(unique('Movil 320 abono'))
+    const { numbers } = boletas[0]!
+
+    await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
+    const tarjeta = page.getByRole('article', {
+      name: `Boleta ${numbers.daily} / ${numbers.weekly}`,
+    })
+    await expect(tarjeta.getByText(numbers.daily, { exact: true })).toBeVisible()
+    await expect(tarjeta.getByText(numbers.weekly, { exact: true })).toBeVisible()
+    await expect(page.getByLabel(/^Recibido en este abono por la boleta/)).toBeVisible()
+    expect(await desborde(page)).toBeLessThanOrEqual(2)
+  })
+
+  test('el saldo que quedará se ve en cada boleta, y se puede registrar desde la barra', async ({
+    page,
+  }) => {
+    const { cliente, boletas } = await clienteConBoletas(unique('Movil preview abono'), 2)
+    const [a, b] = boletas as [(typeof boletas)[number], (typeof boletas)[number]]
+
+    await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
+    await page
+      .getByLabel(`Recibido en este abono por la boleta ${a.numbers.daily} / ${a.numbers.weekly}`)
+      .fill(String(PRICE))
+    await page
+      .getByLabel(`Recibido en este abono por la boleta ${b.numbers.daily} / ${b.numbers.weekly}`)
+      .fill('40000')
+    const tarjetaA = page.getByRole('article', {
+      name: `Boleta ${a.numbers.daily} / ${a.numbers.weekly}`,
+    })
+    const tarjetaB = page.getByRole('article', {
+      name: `Boleta ${b.numbers.daily} / ${b.numbers.weekly}`,
+    })
+    await expect(tarjetaA.getByText('Pagada')).toBeVisible()
+    await expect(tarjetaB).toContainText(formatCOP(PRICE - 40_000))
+    const barra = page.locator('[data-mobile-review-bar]')
+    await expect(barra).toContainText(formatCOP(PRICE + 40_000))
+
+    await barra.getByRole('button', { name: 'Revisar abono' }).tap()
+    const dialogo = page.getByRole('dialog', { name: 'Revisa el abono' })
+    await expect(dialogo.getByRole('button', { name: 'Registrar abono' })).toBeInViewport()
+    await dialogo.getByRole('button', { name: 'Registrar abono' }).tap()
+    await expect(page.getByRole('heading', { level: 1, name: '¡Abono registrado!' })).toBeVisible()
+
+    expect((await ticketBalance(a.ticket.id)).paidAmount).toBe(PRICE)
+    expect((await ticketBalance(b.ticket.id)).paidAmount).toBe(40_000)
   })
 })

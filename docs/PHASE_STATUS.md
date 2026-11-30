@@ -3,7 +3,16 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-29, revisión manual de P02 — **la `0092` y la `0093` en la base local habitual** (D-276),
+- **Actualizado:** 2026-11-29, P02.1 de V2 — **Seller Experience Refinement, SOLO EN LOCAL** (encargo del dueño
+  «RIFAS — P02.1»; D-277; **sin migración**; sin push ni despliegue): «Confirmar venta», «Revisa la venta», «¡Venta
+  confirmada!», «Compartir boletas» y «Registrar abono» siguen los HTML `Rifas_Seller_Experience_V2_1`, con los primeros
+  patrones reutilizables (`purchase-sales-v2/ARCHITECTURE.md` §11) y dos reglas nuevas que el dueño fijó: el precio de
+  venta individual **siempre visible** en la boleta (BR-P14) y los montos por boleta como **única fuente** del dinero
+  (BR-Y79..BR-Y85). **`READY_FOR_REVIEW`**: no se marca `VERIFIED` sin la aprobación visual y funcional del dueño.
+  **(1)** Ver `purchase-sales-v2/PHASE_STATUS.md`, «P02.1». **(2)** `TEST_RESULTS`, «P02.1». **(3) Migraciones:** ninguna;
+  QA y local habitual siguen en `0001`–`0093`; producción, `0001`–`0084`. **(4)** Sin variables nuevas. **(5)** `V2-P-16`
+  (volver con texto o con flecha), I-229, I-228 y las pruebas físicas. **(6)** `purchase-sales-v2/HANDOFF.md`.
+- **Antes:** 2026-11-29, revisión manual de P02 — **la `0092` y la `0093` en la base local habitual** (D-276),
   autorizadas por el dueño, con respaldo nuevo probado en un entorno aislado y sin que cambiara ningún dato existente
   (`TEST_RESULTS`, «Revisión manual de P02»). `V2-P-15` resuelta de forma provisional: la protección se mantiene y el
   procedimiento excepcional queda para antes de producción. P02 sigue en `READY_FOR_REVIEW`; P01, `VERIFIED` con sus

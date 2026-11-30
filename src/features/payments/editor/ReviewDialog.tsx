@@ -1,0 +1,201 @@
+'use client'
+
+import { AlertTriangleIcon, InfoIcon, TicketIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+
+import { Notice } from '@/components/feedback/Notice'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { cn } from '@/lib/utils'
+
+import { EDITOR_COPY } from './copy'
+
+/** Una boleta en la revisión y en el éxito: cuál es, su precio, su estado y su dinero. */
+export type TicketResultRowData = {
+  id: string
+  /** «0301 / 3001». */
+  label: string
+  /** «Precio de venta $120.000». */
+  caption: string
+  status: ReactNode
+  /** Lo recibido, o «—» si no entra en la operación. */
+  amount: string
+  /** «Faltan $30.000», «Recibido». */
+  amountCaption: string
+}
+
+/**
+ * Una boleta identificada en una lista de resultado (P02.1 §9, §10): el
+ * vendedor reconoce CUÁL es, no solo cuántas hubo.
+ */
+export function TicketResultRow({ row }: { row: TicketResultRowData }) {
+  return (
+    <li
+      className="flex items-center gap-2.5 border-b py-[0.6875rem] last:border-b-0"
+      data-result-row
+    >
+      <TicketIcon className="text-muted-foreground size-5 shrink-0" strokeWidth={1.7} aria-hidden />
+      <div className="min-w-0 flex-1">
+        <p className="font-bold tabular-nums">{row.label}</p>
+        <p className="text-muted-foreground text-xs">{row.caption}</p>
+        <div className="mt-0.5">{row.status}</div>
+      </div>
+      <div className="text-right">
+        <p className="font-bold tabular-nums">{row.amount}</p>
+        <p className="text-muted-foreground text-xs">{row.amountCaption}</p>
+      </div>
+    </li>
+  )
+}
+
+export type ReviewGroup = { title?: string; rows: readonly TicketResultRowData[] }
+
+/**
+ * Review Dialog (P02.1 §9, D-277): lo que el vendedor va a guardar, antes de
+ * guardarlo, sin interpretar nada técnico. Cada boleta con su precio, lo
+ * recibido, su estado proyectado y su saldo; después, los totales y la forma de
+ * pago; y un aviso que dice lo que hay que comprobar.
+ *
+ * Con muchas boletas la LISTA se desplaza por dentro y los totales y botones se
+ * quedan a la vista. Cerrar o volver no borra nada: el borrador sigue en el
+ * editor. Mientras guarda, no se cierra ni se pulsa dos veces.
+ */
+export function ReviewDialog({
+  open,
+  onOpenChange,
+  title,
+  subtitle,
+  counts,
+  groups,
+  totals,
+  notice,
+  error,
+  confirmLabel,
+  onConfirm,
+  pending,
+  confirmDisabled,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  title: string
+  subtitle: string
+  /** Los recuentos de lo que pasa, en una línea: «1 pagada · 1 abonada · 1 vuelve al catálogo». */
+  counts?: string
+  groups: readonly ReviewGroup[]
+  totals: readonly { label: string; value: string; emphasis?: boolean }[]
+  notice: { tone: 'warning' | 'info'; text: string } | null
+  error: string | null
+  confirmLabel: string
+  onConfirm: () => void
+  pending: boolean
+  confirmDisabled?: boolean
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
+      <DialogContent
+        className="flex max-h-[calc(100dvh-1.25rem)] flex-col gap-0 rounded-2xl p-4 sm:max-w-[31.25rem] sm:p-[1.375rem]"
+        onEscapeKeyDown={(event) => pending && event.preventDefault()}
+        onInteractOutside={(event) => pending && event.preventDefault()}
+        data-review-dialog
+      >
+        <DialogHeader className="gap-1.5 pe-8 text-left">
+          <DialogTitle className="text-[1.375rem] leading-tight font-bold tracking-[-0.03125rem]">
+            {title}
+          </DialogTitle>
+          <DialogDescription className="text-muted-foreground text-[0.8125rem]">
+            {subtitle}
+          </DialogDescription>
+          {counts ? (
+            <p className="text-foreground text-[0.8125rem] font-medium" data-review-counts>
+              {counts}
+            </p>
+          ) : null}
+        </DialogHeader>
+
+        <div className="my-3 min-h-0 flex-1 overflow-y-auto sm:max-h-[16.875rem]" data-review-list>
+          {groups.map((group, index) => (
+            <div key={group.title ?? index} className={cn(index > 0 && 'mt-3')}>
+              {group.title ? (
+                <h3 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+                  {group.title}
+                </h3>
+              ) : null}
+              <ul>
+                {group.rows.map((row) => (
+                  <TicketResultRow key={row.id} row={row} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div className="shrink-0 border-t pt-3.5 text-xs">
+          {totals.map((line) => (
+            <p
+              key={line.label}
+              className="text-muted-foreground mt-2.5 flex items-center justify-between gap-2.5 first:mt-0"
+            >
+              <span>{line.label}</span>
+              <strong
+                className={cn(
+                  'text-foreground text-[0.8125rem] tabular-nums',
+                  line.emphasis && 'text-brand-default text-[1.4375rem] font-bold',
+                )}
+              >
+                {line.value}
+              </strong>
+            </p>
+          ))}
+          {notice ? (
+            <div className="mt-3">
+              <Notice
+                tone={notice.tone}
+                density="compact"
+                icon={notice.tone === 'warning' ? <AlertTriangleIcon /> : <InfoIcon />}
+              >
+                {notice.text}
+              </Notice>
+            </div>
+          ) : null}
+          <p className="text-muted-foreground mt-2 text-xs">{EDITOR_COPY.review.atomic}</p>
+          {error ? (
+            <p
+              role="alert"
+              className="bg-status-error-surface text-status-error-text border-status-error-border mt-3 rounded-md border px-3 py-2 text-sm"
+            >
+              {error}
+            </p>
+          ) : null}
+        </div>
+
+        <DialogFooter className="mt-4 flex-row flex-wrap gap-2 sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 flex-1 sm:flex-none"
+            onClick={() => onOpenChange(false)}
+            disabled={pending}
+          >
+            {EDITOR_COPY.review.back}
+          </Button>
+          <Button
+            type="button"
+            className="h-11 flex-1 sm:flex-none"
+            onClick={onConfirm}
+            disabled={pending || confirmDisabled}
+            aria-busy={pending || undefined}
+          >
+            {pending ? EDITOR_COPY.review.saving : confirmLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

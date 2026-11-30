@@ -43,6 +43,7 @@ demostración no se copian (lista en [`CURRENT_STATE_AUDIT.md`](CURRENT_STATE_AU
 | P00 | 00 (y 01, ya entregada: los HTML) | Auditoría y preparación |
 | P01 | 02 (parte) + 03 | Experiencia unificada del comprador |
 | P02 | 04 | Experiencia unificada del vendedor |
+| P02.1 | 16 | Seller Experience Refinement: refinamiento visual del vendedor y primeros patrones reutilizables (encargo «RIFAS — P02.1») |
 | P03 | 02 (Help Engine) + 05 | Motores transversales y automatización |
 | P04 | 06 | QA integral y estabilización |
 
@@ -101,6 +102,25 @@ WhatsApp y compatibilidad; documentación; detenerse.
 
 **Cierre:** recorrido completo comprador–vendedor; todos los escenarios financieros, cliente nuevo y existente,
 concurrencia, errores de guardado y regresiones; documentación; detenerse.
+
+### P02.1 — Seller Experience Refinement
+
+Encargo del dueño posterior a su prueba de P02 (DECISIONS V2 §0.f). **Sin migraciones**, solo presentación e
+interacción sobre lo que ya funciona. Referencia visual: `designs/Rifas_Seller_Experience_V2_1/` (prevalece sobre los
+HTML de P02 en estas pantallas). Notion: sección 16 de la especificación V2.
+
+| Bloque | Qué se construye |
+|---|---|
+| 1. Confirmar venta | Task Layout: cabecera con volver y etapa; el cliente una vez (Customer Context); «Boletas de la compra» con sus acciones encima; resumen lateral fijo; barra inferior compacta en el teléfono |
+| 2. Ticket Card | La boleta con su icono, sus números, su **precio de venta siempre visible** (BR-P14), su estado, la línea perforada y su dinero |
+| 3. Payment Allocation Editor | Montos por boleta como única fuente; «Pago total»; «Marcar todas como pagadas»; «Repartir un pago» temporal y exacto; errores sin perder datos (BR-Y79, BR-Y80) |
+| 4. Revisión y éxito | «Revisa la venta» con cada boleta; «¡Venta confirmada!» o «Venta parcialmente confirmada» desde el servidor (BR-Y81, BR-Y82) |
+| 5. Compartir | Share Composer en dos columnas con la imagen real, el mensaje y las opciones del dispositivo (BR-Y83) |
+| 6. Registrar abono | El mismo editor con `create_payment`: desde una boleta, desde el cliente y desde «Mis pagos» (BR-Y84, BR-Y85) |
+| 7. Ayuda contextual | «Ayuda» junto al título de la sección, abierta en el sitio; base para el Help Engine de P03 |
+
+**Cierre:** las acciones de P02 siguen funcionando; validación visual contra los HTML en los siete anchos y los dos
+temas; pruebas financieras y de seguridad; patrones documentados (`ARCHITECTURE.md` §11); detenerse **antes de P03**.
 
 ### P03 — Motores transversales y automatización
 

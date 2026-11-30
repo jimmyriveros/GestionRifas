@@ -13,8 +13,9 @@ publicación.
 
 **Purchase & Sales Experience V2, 2026-11-29:** la evolución del recorrido de compra y venta se trabaja por fases
 P00–P04, con su documentación en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) (D-270). **P00 y P01 están
-`VERIFIED`; P02 —la experiencia unificada del vendedor, D-275, migración `0093`— está terminada y a la espera de la
-revisión del dueño (§1.a). P03 no se empieza sin su autorización.** **La base local habitual tiene datos de revisión
+`VERIFIED`; P02 —la experiencia unificada del vendedor, D-275, migración `0093`— y P02.1 —su refinamiento visual y
+los primeros patrones reutilizables, D-277, sin migración— están terminadas y a la espera de la revisión del dueño
+(§1.a). P03 no se empieza sin su autorización.** **La base local habitual tiene datos de revisión
 del dueño: no se reinicia ni se siembra. Está en la `0093` desde el 2026-11-29 (D-276), con respaldo probado en
 `build/purchase-sales-v2/habitual-0093/`; una migración nueva no se le aplica sin su autorización. Las pruebas corren
 contra la pila de QA** (`npm run qa:start`, D-271,
@@ -239,7 +240,31 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — P02 de Purchase & Sales Experience V2: la experiencia unificada del vendedor, SOLO EN LOCAL (2026-11-29, migración `0093`)
+## 1.a Último relevo significativo — P02.1 de Purchase & Sales Experience V2: Seller Experience Refinement, SOLO EN LOCAL (2026-11-29, sin migración)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo del dueño «RIFAS — P02.1», antes de P03: llevar «Confirmar venta», la revisión, el éxito, compartir y «Registrar abono» al nivel de los HTML `designs/Rifas_Seller_Experience_V2_1/` y dejar los primeros **patrones reutilizables**. La boleta (Ticket Card) enseña **siempre su precio de venta** (BR-P14); los montos por boleta son la única fuente y el total se deriva (BR-Y79); «Repartir un pago» es temporal y exacto; los errores no pierden lo escrito (BR-Y80); «Revisa la venta» nombra cada boleta (BR-Y81); el éxito sale del servidor con «Compartir boletas con el cliente» (BR-Y82); compartir en dos columnas con la imagen real (BR-Y83); el abono con el mismo editor y su `create_payment` (BR-Y84, BR-Y85). **Sin migración.** `READY_FOR_REVIEW` |
+| Archivos | `src/features/payments/editor/` (nueva), `features/tickets/components/TicketCard.tsx`, `features/clients/components/CustomerContext.tsx`, `features/buyer-requests/components/{SalePaymentEditor,RequestShareCoordinator,SaleSuccess,SaleShareView}.tsx`, `buyer-requests/{sales-copy,queries}.ts`, `features/payments/{actions,queries,allocation,installment-copy}.ts`, `payments/components/InstallmentEditor.tsx`, `promo-posters/{copy.ts,components/PromoShareView.tsx,components/SellerPromoPoster.tsx}`, las páginas `seller/carritos/[requestId]` y `seller/payments/new`; retirados `PaymentForm`, `PaymentAllocationCards` y `PaymentClientBanner`. Pruebas en `tests/unit` y `tests/e2e` |
+| Reutilización | `seller_process_buyer_request`, `processBuyerRequest`, `create_payment`, el coordinador de compartir, el generador y la plantilla de D-268/D-269, `ClientChooser`, `ClientPicker`, `PaymentProgressBar`, `StatusBadge`, `Notice`, `Dialog`, `AppShell`. Detalle: `purchase-sales-v2/ARCHITECTURE.md` §11 |
+| Decisiones | **D-277**, con BR-P14 y BR-Y79 a BR-Y85. Del dueño: el encargo (V2 `DECISIONS` §0.f). Mías: `V2-D-33` a `V2-D-40`. **Pendiente del dueño:** `V2-P-16` (volver con texto, como el HTML, o con la flecha de BR-X09) y `V2-P-15` antes de producción |
+| Verificación | Unitarias **2.493/2.493** (129 archivos); base **1.783 + 1 omitida** (72 archivos, sin cambio de esquema); `verify` ✅; E2E completa **1.142/1.147**: un fallo lo provocó P02.1 en una prueba —la línea de recuentos de la revisión—, corregido y repetido **3/3**; los otros tres son anteriores (I-179, I-148, I-164) y se repitieron. Detalle en `TEST_RESULTS`, «P02.1» |
+| Advertencias | Tres vistas en `/seller/carritos/{id}` (tarea, éxito, compartir): las cambia el coordinador, no una ruta. «Registrar abono» pinta siempre `InstallmentTask`: si el abono paga el último saldo, la confirmación no debe desaparecer. El registro de abonos **sigue sin reintento seguro** (I-229). Las suites de navegador necesitan una QA recién sembrada (`qa:reset`) |
+| Pendiente | Aprobación visual y funcional del dueño; `V2-P-16`; I-229; dispositivo físico; **Notion, sin sincronizar** (`purchase-sales-v2/NOTION_SYNC.md` §2.g) |
+| Git | `feature/portal-comprador`. Un commit local, «feat(v2): P02.1 — Seller Experience Refinement…»; su hash está en el reporte de la fase. Sin push. Sin tocar: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` |
+
+**Revisión manual de P02.1, sin tocar los datos del dueño.** La base habitual ya está en la `0093` y P02.1 no tiene
+migraciones: no hace falta aplicar nada.
+
+1. `npm run qa:status` debe decir que corre la pila **habitual**. Si corre la de QA: `npm run qa:stop`.
+2. `npm run dev:local` (enciende el portal del comprador; no usar `npm run dev`, que apunta a producción).
+3. Entrar como vendedor y abrir «Ventas pendientes» → una compra; o «Mis boletas» → una boleta con saldo →
+   «Registrar un abono»; o «Mis pagos» → «Registrar abono».
+4. Para revisar con datos de prueba en vez de los propios: `npm run qa:start`, `npm run qa:reset`,
+   `npx tsx build/purchase-sales-v2/p02.1/tools/datos.mts` (crea compras de una y tres boletas, un cliente nuevo y abonos
+   con historia para `vendedor2@demo.test`, contraseña de siembra local), y al terminar `npm run qa:stop`.
+
+## 1.a.0 Relevo anterior — P02 de Purchase & Sales Experience V2: la experiencia unificada del vendedor, SOLO EN LOCAL (2026-11-29, migración `0093`)
 
 | Campo | Entrega |
 |---|---|
