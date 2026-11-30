@@ -13,7 +13,8 @@ Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general d
 | Decisiones | Del dueño: [`DECISIONS.md`](DECISIONS.md) §0.h. **D-279**, BR-Y87..BR-Y91. Mías: V2-D-45 a V2-D-55. Pendientes sin cambios: `V2-P-17` (I-229) y `V2-P-15`, antes de producción |
 | Verificación | Unitarias **2.527/2.527**; base **1.783 + 1 omitida**; `verify` ✅; E2E completa **1.151/1.152** (el fallo, I-148, anterior). Detalle: [`PHASE_STATUS.md`](PHASE_STATUS.md) y `docs/TEST_RESULTS.md`, «P02.1 Final Refinement V2.2» |
 | Evidencias | `build/purchase-sales-v2/p02.1/v2.2/` (sin versionar): prototipo y app con el mismo ancho, en siete anchos; `tools/datos.mts` y `tools/capture.mts`; [`VISUAL_VALIDATION.md`](VISUAL_VALIDATION.md) §9; matriz en [`TEST_MATRIX.md`](TEST_MATRIX.md) §11 |
-| Pendiente | La revisión del dueño; I-231 (lo que V2.2 deja para después); dispositivo físico; Notion (§2.h de `NOTION_SYNC`) |
+| Revisión final preparada (2026-11-30) | Las cinco verificaciones de I-231 con E2E (`checkout-v22`, 10/10) y un defecto corregido: con la sesión vencida, reservar llevaba a «Algo no salió bien…»; ahora lleva a «Tu cuenta». Análisis de devolver con el pago declarado: I-232, `V2-P-18` (`DECISIONS` §2.b), sin aplicar. Entorno: base habitual en la `0093` con `dev:local` |
+| Pendiente | La revisión del dueño; `V2-P-18` (I-232); I-231 (lo que queda); dispositivo físico; Notion (§2.h de `NOTION_SYNC`) |
 
 **Trampas nuevas de V2.2.**
 

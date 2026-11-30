@@ -34,6 +34,31 @@ function requestKey(cartId: string): string {
   }
 }
 
+/** El ingreso dentro del checkout, con el aviso de sesión vencida y la vuelta a la selección. */
+function loginPath(returnPath: string): string {
+  return `/comprador/ingresar?next=${encodeURIComponent(returnPath)}&motivo=sesion`
+}
+
+/**
+ * Si este navegador ya no tiene sesión: la selección es una pantalla protegida,
+ * y sin sesión el proxy responde con una redirección (D-263). `redirect: 'manual'`
+ * la deja a la vista sin seguirla. Un fallo de red responde `false`: no se
+ * confunde con una sesión vencida.
+ */
+async function sessionLost(path: string): Promise<boolean> {
+  try {
+    const response = await fetch(path, {
+      method: 'HEAD',
+      redirect: 'manual',
+      cache: 'no-store',
+      credentials: 'same-origin',
+    })
+    return response.type === 'opaqueredirect'
+  } catch {
+    return false
+  }
+}
+
 function forgetRequestKey(cartId: string): void {
   try {
     window.sessionStorage.removeItem(KEY_PREFIX + cartId)
@@ -99,7 +124,7 @@ export function CheckoutPayButton({
         })
         if ('error' in result) {
           if (result.error === BUYER_COPY.errors.session) {
-            router.push(`/comprador/ingresar?next=${encodeURIComponent(returnPath)}&motivo=sesion`)
+            router.push(loginPath(returnPath))
             return
           }
           setError(result.error)
@@ -125,7 +150,15 @@ export function CheckoutPayButton({
         }
         router.push(`/comprador/solicitudes/${data.requestId}/pago?${params.toString()}`)
       } catch {
-        // No se sabe si se reservó: la misma clave no reserva dos veces.
+        // SIN SESIÓN, LA ACCIÓN NI SIQUIERA LLEGA (D-279, I-231): el proxy responde
+        // a la petición con la redirección al ingreso y la acción falla aquí. Se
+        // comprueba con una petición que no sigue redirecciones; si la sesión se
+        // perdió, a «Tu cuenta» del checkout con el aviso, de vuelta a esta
+        // selección. Si no, es la red: la misma clave no reserva dos veces.
+        if (await sessionLost(returnPath)) {
+          router.push(loginPath(returnPath))
+          return
+        }
         setError(BUYER_COPY.errors.generic)
       } finally {
         busy.current = false

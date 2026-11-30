@@ -262,7 +262,8 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 |---|---|---|
 | 1 | Registro sin activación (Escenario F) no es alcanzable con la configuración real | I-231 (1) |
 | 2 | El cambio de precio se detecta con una lectura antes de reservar | I-231 (2), V2-D-47 |
-| 3 | Sin E2E dedicadas para activación en otra pestaña u otro navegador, precio cambiado y sesión vencida antes de reservar | I-231 (5), `TEST_MATRIX` §11 |
+| 3 | ~~Sin E2E dedicadas para activación en otra pestaña u otro navegador, precio cambiado y sesión vencida~~ **Cubiertas el 2026-11-30** (`checkout-v22`, 10/10); al probarlo se corrigió un defecto de la sesión vencida antes de reservar | I-231, `TEST_MATRIX` §11 |
+| 6 | Devolver al catálogo con el pago declarado no está protegido (anterior a V2.2): análisis y propuesta, sin aplicar | I-232, `V2-P-18`, `DECISIONS` §2.b |
 | 4 | Notion abre por enlace pero sus apartados de §17 están plegados: la fuente funcional fue el encargo y el `LEEME.md` | `NOTION_SYNC` §3 |
 | 5 | Nada probado en dispositivo físico | I-231 (6) |
 
@@ -272,7 +273,7 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 2. **Pruebas y resultados:** `docs/TEST_RESULTS.md`, «P02.1 Final Refinement V2.2».
 3. **Migraciones:** ninguna. Las de V2 siguen siendo `0091`, `0092` y `0093`.
 4. **Variables de entorno:** sin cambios.
-5. **Problemas reales que permanecen:** I-231, I-229 (`V2-P-17`), I-230, I-228, I-227, I-224, I-219, I-220 e I-223; `V2-P-15` antes de producción.
+5. **Problemas reales que permanecen:** I-231, I-232 (`V2-P-18`), I-229 (`V2-P-17`), I-230, I-228, I-227, I-224, I-219, I-220 e I-223; `V2-P-15` antes de producción.
 6. **Qué revisar antes de empezar P03:** [`HANDOFF.md`](HANDOFF.md) §3.
 
 ## P03 — Motores transversales y automatización

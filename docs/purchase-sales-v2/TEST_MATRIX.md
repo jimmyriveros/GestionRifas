@@ -212,16 +212,16 @@ completa se vuelve a correr). **F** = pendiente de dispositivo físico (no se si
 | Cuenta existente / usuario nuevo | E `carrito-anonimo` (los dos); R b02-lista, b03-* |
 | Registro con activación | E `carrito-anonimo`, `portal-comprador-movil`; R b03-activada |
 | Registro sin activación adicional (Escenario F) | **No alcanzable con la configuración real**: `registerBuyer` crea la cuenta sin confirmar y Auth exige el correo. Documentado; no se inventa una activación ni un atajo |
-| Activación en otra pestaña | Código: una lectura al volver a la pestaña (`buyerCheckoutSessionReady`), cubierta por la guarda de acciones (U); **no hay E2E de dos pestañas** |
-| Activación en otro navegador | Revisión de código: el registro ya guarda lo elegido en la cuenta; la bienvenida sin vuelta va a `?cuenta=activada` (un carrito → se abre). **Sin E2E dedicada** |
+| Activación en otra pestaña | E `checkout-v22` (2026-11-30): el enlace en otra pestaña y la primera sigue sola al volver —se dispara el evento de visibilidad—; 0 compras |
+| Activación en otro navegador | E `checkout-v22`: el enlace real en otro contexto recupera la selección de la cuenta; otra cuenta recibe «Página no encontrada» |
 | Reenvío del correo / enlace inválido | Reenvío: misma acción de siempre, con límite; enlace inválido: `/auth/confirm` → «El enlace no es válido…» (E `portal-comprador-registro`, de antes) |
 | Login incorrecto | R b02-error (el error se ve dentro del paso, sin perder la selección) |
 | Recuperación de acceso | Inline en el paso 2 con el formulario de siempre; la vuelta se guarda. **Sin E2E nueva** (la recuperación de siempre sigue en `portal-comprador-registro`) |
-| Sesión vencida antes de reservar | Código: `CheckoutPayButton` lleva a `/comprador/ingresar?next=<selección>&motivo=sesion`, pintado en el Checkout Layout. **Sin E2E dedicada** |
-| Sesión vencida después de reservar | Sin cambios: la compra sigue en «Mis boletas» con su plazo (P01) |
+| Sesión vencida antes de reservar | E `checkout-v22`: «Tu cuenta» con el aviso, ingresar y volver; 0 compras. **Encontró un defecto, corregido** (`TEST_RESULTS`, «Preparación de la revisión final de V2.2») |
+| Sesión vencida después de reservar | E `checkout-v22`: ingresar vuelve a la misma compra; 1 compra y el mismo `expires_at` |
 | Carrito vacío | E `carrito-anonimo` (vacío y deshacer desde el vacío) |
 | Boleta no disponible | E `compra-v2` (la de siempre: no se crea nada); la pantalla la marca junto a la boleta y bloquea continuar (revisión de código y captura) |
-| Precio actualizado | `submitCart` con `expectedPrice` (revisión de código). **Sin E2E dedicada** |
+| Precio actualizado | E `checkout-v22`: no reserva, avisa, enseña el total nuevo y reserva al pulsar otra vez |
 | Rifa cerrada / vendedor desactivado / sin cuentas | E `compra-v2` (sin cuentas: «No hay cuentas disponibles.»), `desactivacion-segura` (de antes); catálogo cerrado → aviso en el resumen |
 | Doble clic / respuesta perdida | La clave por intento de siempre (BR-Y13) y el bloqueo del segundo toque; base: `purchase-v2.test.ts` (D) |
 | Recarga y atrás | Las etapas salen del servidor; volver a la selección no reserva (revisión de código) |

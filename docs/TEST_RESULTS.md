@@ -20454,3 +20454,32 @@ pruebas y 7 archivos de `src/` que esta fase no tocaba (solo formato o fin de l�
 rehicieron con scripts escritos con la herramienta de archivos.
 
 ---
+
+## Preparación de la revisión final de V2.2 — las verificaciones de I-231 y un defecto corregido (2026-11-30, D-279, sin migración)
+
+Pedido del dueño («P02.1 V2.2: Preparación de revisión final»). Todo en la pila de QA; la base habitual, detenida con
+su volumen, sigue en la `0093` y no se tocó.
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| E2E nueva `checkout-v22.spec.ts` (5 pruebas), primera pasada sobre `qa:reset` | ❌ 1 ✅, 1 ❌, 3 sin ejecutar | La cuenta ajena recibía HTTP **200** al abrir una selección que no es suya: es «Página no encontrada» —el layout del portal ya salió cuando la página responde `notFound`—, **sin ningún dato ajeno**. La prueba comprueba ahora el contenido, no el código |
+| Pasada 2 | ❌ 3 ✅, 1 ❌, 1 sin ejecutar | **Defecto real de V2.2:** con la sesión vencida, el proxy redirige la acción de reservar al ingreso, la acción falla en el navegador y la pantalla decía «Algo no salió bien…» en vez de llevar a «Tu cuenta». No se reservaba nada y la selección seguía. **Corregido** en `CheckoutPayButton`: ante el fallo comprueba la sesión con una petición que no sigue redirecciones y, si se perdió, lleva a `/comprador/ingresar?next=<selección>?cuenta=lista&motivo=sesion` (checkout, con el aviso) |
+| Pasadas 3 y 4 | ❌ 4 ✅, 1 ❌ → ✅ | De la prueba: tras ingresar se vuelve a «Tu cuenta» satisfecho (los números van plegados), y la dirección del pago conserva `?enviada=1` |
+| `checkout-v22` con `--repeat-each=2`, sobre `qa:reset` | ✅ **10/10** | — |
+| `carrito-anonimo`, `portal-comprador-movil`, `compra-v2`, `portal-comprador-registro` (reservan desde el checkout), sobre `qa:reset` | ✅ **37/37** | Los dos errores del registro del servidor los provocan pruebas que apagan el portal a propósito |
+| `npx tsc --noEmit`, `eslint` de lo tocado, `npx vitest run` | ✅; **132 archivos, 2.527** unitarias | — |
+
+**Qué cubre cada prueba nueva.** (1) Activación en otra pestaña: registro en el checkout, el enlace real de Mailpit en
+otra pestaña del mismo navegador y, al volver a la primera —se dispara el evento de visibilidad—, sigue sola a
+«¡Cuenta activada!»; 0 compras y 0 reservas. (2) Otro navegador: el enlace en un contexto nuevo, sin la selección en su
+almacenamiento, abre «¡Cuenta activada!» con las dos boletas que se guardaron en la cuenta al registrarse; otra cuenta
+de comprador que abre esa dirección recibe «Página no encontrada» y no ve nada de ella. (3) Precio: con la selección
+abierta se sube el precio de la rifa; «Continuar al pago» no reserva, avisa y enseña el total nuevo; la segunda vez
+reserva al precio nuevo. (4) Sesión vencida antes: se borran las cookies, «Continuar al pago» lleva a «Tu cuenta» con
+«Tu sesión terminó…», se ingresa y se vuelve a la misma selección; 0 compras. (5) Sesión vencida después: se reserva,
+se borran las cookies, se recarga e ingresa; vuelve a la **misma** compra, 1 compra y su `expires_at` idéntico.
+
+**No se probó:** cambiar de pestaña a mano (se disparó el evento), un dispositivo físico, el registro sin activación
+(no aplicable con la configuración actual de Auth).
+
+---

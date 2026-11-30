@@ -199,6 +199,46 @@ funciona, **sin migraciones** y sin reconstruir nada. Implementada en D-279; que
 | V2-P-15 | Procedimiento excepcional para resolver las compras de un vendedor que **debe seguir suspendido** | **Resuelta de forma provisional (§0.e, D-276):** se mantiene la protección; sin liberación ni reactivación automáticas, sin permisos financieros nuevos y sin que confirme quien no está autorizado. **Sigue pendiente** el procedimiento para una suspensión permanente | Opciones en [`SAFE_DEACTIVATION.md`](SAFE_DEACTIVATION.md) §4. Sin recomendación nueva: es una decisión de negocio | P03 (escalamiento por recuentos); **antes de producción** (procedimiento excepcional) |
 | ~~V2-P-16~~ | **Resuelta por el dueño el 2026-11-30**: §0.g. La flecha de BR-X09, implementada en D-278 | — | — | — |
 | V2-P-17 | **I-229: reintento seguro del registro de abonos.** ¿Se autoriza la migración `0094`? | Necesita una migración y una RPC nueva: el encargo pide proponer antes de aplicar | **Propuesta (no aplicada, pendiente de autorización: `V2-P-17`).** Reutiliza el patrón de las solicitudes del catálogo (`buyer_request_operations`, `0085`: identificador de la operación + huella + «ya registrada») y el del cierre de cuentas (`request_id` único, `0080`), **sin tocar `create_payment`**: (1) migración `0094` con la tabla `payment_requests` —`request_id` como clave, organización, vendedor, cliente, `payment_id` y huella de lo pedido—, RLS activado y sin acceso directo; (2) RPC nueva `create_payment_once(p_request_id, …los mismos parámetros…)` que inserta la fila de la petición con `on conflict do nothing` —una segunda llamada con el mismo identificador **espera** a que la primera termine—, y solo si la insertó llama a `create_payment` tal cual, en la misma transacción: si falla, no queda nada y el mismo identificador sirve para reintentar; si ya existía con la misma huella devuelve el pago original como «ya registrado»; con otra huella, lo rechaza; (3) en la pantalla, un identificador estable por abono (se conserva en los reintentos y se renueva con «Registrar otro abono»), «Reintentar» seguro tras una respuesta perdida y la confirmación de siempre con el saldo leído de la base. Reglas financieras, `create_payment` y `seller_process_buyer_request` no cambian; la aplicación anterior sigue funcionando; revertir es quitar la función y la tabla, sin tocar ningún pago. Pruebas: mismo identificador dos veces, dos sesiones a la vez, datos distintos, fallo y reintento, otro vendedor, y la respuesta cortada en el navegador. **Sigue siendo requisito antes de producción** | Producción (no bloquea la revisión de P02.1 ni P03) |
+| V2-P-18 | **Devolver al catálogo una boleta con el pago declarado** (I-232). ¿Se exige marcar antes «No encuentro el pago», confirmar que no llegó el dinero y escribir un motivo? | Hoy el servidor lo permite sin ninguna de las tres cosas y el comprador lee «no tienes que pagar»; cambiarlo en la base es una regla nueva | **Recomendación (sin aplicar):** ver §2.b. En la pantalla, sin migración: devolver solo después de «No encuentro el pago», con una casilla «Revisé mi cuenta y no recibí el dinero» y un texto honesto para el comprador. En la base, con una migración autorizada: rechazar la devolución de una compra con pago declarado sin marca ni motivo, guardar el motivo y avisar al comprador | **Antes de producción** (no bloquea la revisión de P02.1)
+
+## 2.b Análisis: devolver al catálogo una boleta con el pago declarado (2026-11-30, `V2-P-18`)
+
+Pedido por el dueño al preparar la revisión de V2.2. **Solo análisis: no cambia ninguna regla ni hay migración.**
+Fuentes: `seller_process_buyer_request` (`0085` §11, sin cambios en `0091`–`0093`), `buyer_request_stage` y
+`buyer_request_lines_resolve_report` (`0091`), `purchase-status.ts` y las pantallas del vendedor.
+
+| Pregunta | Lo que hace hoy Rifas |
+|---|---|
+| ¿En qué estados deja el servidor devolver una boleta? | En **cualquiera** mientras la línea esté pendiente: Pendiente de pago, Por confirmar, Requiere atención (plazo vencido o pago no encontrado) y con la reserva vencida. Solo exige que la compra sea del vendedor, que la línea siga pendiente y que una boleta devuelta no lleve importe. **No mira `payment_declared_at` ni `attention_flagged_at`** |
+| ¿Qué pasa con una boleta protegida por una declaración de pago? | Su apartado (`expires_at = 'infinity'`) se cierra con `end_reason = 'returned'` y la línea pasa a `returned`. La protección de `0092` impide la liberación **automática** (vencimiento, desactivación), no la decisión del vendedor |
+| ¿Puede el vendedor liberarla sin verificar el dinero? | **Sí.** No hace falta marcar antes «No encuentro el pago» ni confirmar nada sobre el dinero |
+| ¿Qué advertencias y confirmaciones hay? | Dos pasos deliberados: elegir «Devolver al catálogo» (en la boleta o «Devolver todas» en «Opciones de la compra») y confirmar en «Revisa la venta» con «Devolver boletas». Avisos: el de la etapa —«Compruébalo en tu cuenta antes de confirmar: el aviso no es un pago»—, el de la opción desde V2.2 —«Tu cliente avisó de un pago: devuélvela solo si comprobaste que no recibiste su dinero»— y, en la revisión, «No se asignan boletas ni se registra dinero». **No se pide motivo ni una confirmación explícita sobre el dinero** |
+| ¿Qué pasa con la compra del comprador? | Si se devuelven todas, la etapa pasa a **Cancelada** y lee «{vendedor} no te asignó las boletas de esta compra, así que **no tienes que pagar por ellas**» —falso si ya pagó—. Su aviso de pago se cierra como `attended`. **No recibe ninguna notificación.** Se le ofrece «Volver a intentarlo», que puede llevarlo a reservar y pagar otra vez. Si se devuelve solo una parte, la compra queda Confirmada y esa boleta dice «No asignada» |
+| ¿Y si después aparece el dinero? | **No hay cómo reabrir la compra.** Si la boleta sigue libre, el vendedor puede venderla a mano al mismo cliente y registrar el abono (venta manual de siempre), pero la compra del comprador sigue «Cancelada». Si otro comprador ya la tomó, Rifas no ofrece ninguna salida: hay que devolver el dinero o acordar otra boleta por fuera |
+| ¿Qué trazabilidad queda? | `audit_logs` `buyer_request.process` (quién, cuándo, la operación, cuántas devueltas y qué líneas), `buyer_request_operations` (huella, líneas), `buyer_request_lines.resolved_by/resolved_at`, `ticket_holds.end_reason = 'returned'` y `buyer_requests.payment_declared_at`, que se conserva. **Falta el motivo**, y nada distingue una devolución con el pago declarado de una normal |
+| ¿Puede otro comprador adquirirla mientras hay un pago real por resolver? | **Sí, de inmediato:** al cerrarse el apartado vuelve al catálogo público y se puede agregar y reservar en segundos |
+
+**El ejemplo del dueño.** Marta transfiere $120.000 y declara su pago; Julián devuelve la boleta por error (elige
+«Devolver al catálogo» y confirma «Devolver boletas» en la revisión); la boleta vuelve al catálogo y otro comprador la
+reserva; Julián encuentra después el dinero. Hoy Rifas **no lo impide**: solo lo frenan los dos pasos y los avisos;
+Marta lee que no tiene que pagar, nadie le avisa y la compra no se puede reabrir. La única salida es por fuera de la
+aplicación.
+
+**Recomendación (para decidir: `V2-P-18`).** Prevenir el error sin cerrar las salidas legítimas —el comprador pidió
+cancelar, declaró por error o nunca transfirió—:
+
+| # | Medida | Capa | Migración |
+|---|---|---|---|
+| 1 | Con el pago declarado, «Devolver al catálogo» y «Devolver todas» se ofrecen **después** de «No encuentro el pago» (que ya avisa al comprador y le deja reenviar el comprobante); antes, la opción explica por qué no | Pantalla | No |
+| 2 | En «Revisa la venta», devolver con el pago declarado exige una casilla: «Revisé mi cuenta y no recibí el dinero de {cliente}» | Pantalla | No |
+| 3 | El comprador lee la verdad: «{vendedor} devolvió estas boletas al catálogo. Si ya le transferiste, escríbele para resolverlo», sin «no tienes que pagar» ni invitar a pagar otra vez | Textos | No |
+| 4 | La base rechaza devolver una línea de una compra con el pago declarado si no está marcada como «pago no encontrado» **o** si no trae un motivo; el motivo se guarda en la operación y en la auditoría | Base | Sí |
+| 5 | Una salida excepcional para el dueño o el vendedor —«El cliente pidió cancelar»— con motivo obligatorio, auditada | Base | Sí |
+| 6 | Avisar al comprador cuando sus boletas vuelven al catálogo (campana del comprador, o el aviso de P03) | Base/P03 | Sí |
+
+Las medidas 1 a 3 se pueden aplicar en la pantalla sin tocar reglas financieras; la 4 a la 6 necesitan una migración
+y la autorización del dueño. **Nada de esto se implementó.**
+
 
 ## 3. Discrepancias entre fuentes
 

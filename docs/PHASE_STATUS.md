@@ -3,7 +3,10 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-30, **P02.1 Final Refinement V2.2 — Checkout & Seller Experience, SOLO EN LOCAL**
+- **Actualizado:** 2026-11-30, revisión final de V2.2 preparada — las verificaciones de I-231 con E2E (`checkout-v22`,
+  10/10) y un defecto corregido (sesión vencida antes de reservar); análisis de devolver con el pago declarado
+  (**I-232**, propuesta **`V2-P-18`**, sin aplicar). P02.1 sigue en **`READY_FOR_REVIEW`**; P03 sin autorizar.
+- **Antes:** 2026-11-30, **P02.1 Final Refinement V2.2 — Checkout & Seller Experience, SOLO EN LOCAL**
   (encargo del dueño «RIFAS — P02.1 FINAL REFINEMENT»; **D-279**, BR-Y87..BR-Y91; **sin migración**; sin push ni
   despliegue): el **Checkout Layout** del comprador —Selección · Tu cuenta · Pago, igual con sesión y sin ella; login,
   registro, recuperación y activación dentro de «Tu cuenta»; «Continuar al pago», la única acción que reserva, con la
