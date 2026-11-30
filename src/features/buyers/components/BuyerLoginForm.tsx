@@ -39,9 +39,17 @@ type FormValues = z.infer<typeof formSchema>
 export function BuyerLoginForm({
   next,
   initialError,
+  submitLabel = C.submit,
+  onForgotPassword,
+  forgotLabel = C.forgot,
 }: {
   next?: string
   initialError?: string | null
+  /** «Iniciar sesión» dentro del checkout (D-279); «Ingresar» en su página. */
+  submitLabel?: string
+  /** Dentro del checkout, recuperar el acceso se abre en el mismo paso, sin salir. */
+  onForgotPassword?: () => void
+  forgotLabel?: string
 }) {
   const [serverError, setServerError] = useState<string | null>(initialError ?? null)
   const [unconfirmed, setUnconfirmed] = useState(false)
@@ -130,12 +138,22 @@ export function BuyerLoginForm({
             <FormItem>
               <div className="flex items-center justify-between gap-2">
                 <FormLabel>{C.passwordLabel}</FormLabel>
-                <Link
-                  href="/comprador/recuperar"
-                  className="text-muted-foreground hover:text-foreground text-sm underline-offset-2 hover:underline"
-                >
-                  {C.forgot}
-                </Link>
+                {onForgotPassword ? (
+                  <button
+                    type="button"
+                    onClick={onForgotPassword}
+                    className="focus-visible:ring-ring/50 -my-2 inline-flex min-h-11 items-center rounded-md px-1 text-sm font-semibold text-[var(--catalog-link)] underline-offset-2 outline-none hover:underline focus-visible:ring-[3px]"
+                  >
+                    {forgotLabel}
+                  </button>
+                ) : (
+                  <Link
+                    href="/comprador/recuperar"
+                    className="text-muted-foreground hover:text-foreground text-sm underline-offset-2 hover:underline"
+                  >
+                    {forgotLabel}
+                  </Link>
+                )}
               </div>
               <FormControl>
                 <PasswordInput
@@ -151,7 +169,7 @@ export function BuyerLoginForm({
         />
 
         <AuthSubmitButton pending={isPending} pendingLabel={C.submitting} className="w-full">
-          {C.submit}
+          {submitLabel}
         </AuthSubmitButton>
       </form>
     </Form>

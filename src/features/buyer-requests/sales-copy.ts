@@ -60,7 +60,7 @@ export const SELLER_SALES_COPY = {
 
   detail: {
     title: 'Confirmar venta',
-    description: 'Asigna las boletas y registra el pago recibido.',
+    description: 'Asigna las boletas y registra el dinero recibido.',
     titleClosed: 'Compra',
     descriptionClosed: 'Lo que pasó con las boletas de esta compra.',
     back: 'Volver a Ventas pendientes',
@@ -89,6 +89,33 @@ export const SELLER_SALES_COPY = {
         .join(' y ') + ' en una operación anterior.',
     closedValue: 'Valor de lo asignado',
     closedReceived: 'Recibido al confirmar',
+    // El encabezado de la compra (Escenario 12, D-279): la fecha de creación de
+    // la compra, a la vista, junto al cliente. Termina en la hora, que ya trae
+    // su punto: la frase no lleva otro.
+    purchaseLine: (count: number, when: string) =>
+      `${plural(count, 'boleta', 'boletas')} · Compra del ${when}`,
+  },
+
+  // El panel temporal (Escenario 12, D-279). Cada plazo con su nombre: la
+  // RESERVA vence y libera boletas; el PLAZO DE REVISIÓN no libera nada.
+  timePanel: {
+    label: 'Estado y plazos de la compra',
+    reservation: 'Reserva temporal',
+    review: 'Plazo de revisión',
+    reviewEnded: 'Boletas protegidas',
+    notFound: 'Pago no encontrado',
+    confirmed: 'Compra confirmada',
+    expired: 'Reserva vencida',
+    cancelled: 'Compra cancelada',
+    expiresIn: 'Vence en',
+    remaining: 'Quedan',
+    reviewOver: 'El plazo de revisión terminó.',
+    reservationOver: 'La reserva terminó.',
+    confirmedAt: (when: string) => `Confirmada el ${when}`,
+    expiredAt: (when: string) => `Venció el ${when}`,
+    cancelledAt: (when: string) => `Cancelada el ${when}`,
+    protected: 'Las boletas siguen protegidas mientras se resuelve: este plazo no las libera.',
+    canResend: 'El cliente puede reenviarte el comprobante.',
   },
 
   // Customer Context y Customer Resolution: el cliente, una sola vez, y sin elegir cuando no hay duda.
@@ -108,7 +135,7 @@ export const SELLER_SALES_COPY = {
 
   editor: {
     title: 'Boletas de la compra',
-    caption: 'Registra el dinero que recibiste por cada boleta.',
+    caption: 'Registra únicamente el dinero que ya recibiste.',
     help: 'Escribe en cada boleta el dinero que ya está en tu cuenta: todo, una parte o $0 si le fías. Si son varias, puedes repartir un pago y ajustar cada valor después. El total se calcula solo.',
     helpTopic: 'cómo confirmar la venta',
     optionsTitle: 'Qué hacer con esta boleta',

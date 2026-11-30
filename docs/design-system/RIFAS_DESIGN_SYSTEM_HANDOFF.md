@@ -7284,3 +7284,21 @@ pattern's own geometry, not new tokens; promoting any of them to a token is a De
 **Validation:** captures in `build/purchase-sales-v2/p02.1/` (outside Git), compared with the HTML at 320–1600 px in
 Light and Dark (`docs/purchase-sales-v2/VISUAL_VALIDATION.md` §8).
 
+
+## 18. Rifas Experience Patterns — V2.2 (P02.1 Final Refinement, 2026-11-30, D-279)
+
+> **Still not a migration wave.** V2.2 refines the first set and adds the buyer's **Checkout Layout**. One new token,
+> scoped to the catalog only (`--catalog-link`, #b68afb — the link violet of the prototype; the primary violet is
+> 3.3:1 on the card and is not used for 13 px text). One new primitive, `components/ui/popover.tsx` (shadcn over the
+> `radix-ui` package already installed). Full description: `docs/purchase-sales-v2/ARCHITECTURE.md` §12.
+
+| Pattern | Code | What changed / relies on |
+|---|---|---|
+| Checkout Layout | `src/features/buyers/checkout/` (`CheckoutLayout`, `CheckoutColumns`, `CheckoutSteps`, `CheckoutSelectionCard`, `CheckoutSummary`, `CheckoutAccountStep`, `CheckoutPayButton`) | Catalog theme tokens (`bg-card`, `border`, `bg-muted`, `--primary`); status success tokens for satisfied steps; 14 px card radius; 300/340 px summary; 28/25 px titles |
+| Ticket Card V2.2 | `TicketAllocationCard` (three zones) over `TicketCard` | `bg-surface-muted` 10 px financial surfaces (max 600 px); success surface for «Pago completo» / «Quedará pagada»; `PaymentProgressBar` 5 px on a `bg-card` track |
+| Task Layout | `TaskLayout` | Container queries (`@container/task-layout`): stacked < 784 px of content, 300 px to 979, `clamp(320px, 30 %, 400px)` from 980 |
+| Purchase head | `PurchaseTimePanel` + `CustomerContext bare/meta` | `bg-surface-muted` 10 px panel; `PurchaseStageBadge`; container query at 784 px |
+| Ticket options menu | `TicketOptionsMenu` | `Popover` (≥ 768 px, anchored below the trigger) / `Sheet` bottom (phone); choices with `bg-brand-subtle` + `border-brand-default` when chosen |
+
+**Validation:** prototype and app captured at the same width in `build/purchase-sales-v2/p02.1/v2.2/`
+(`docs/purchase-sales-v2/VISUAL_VALIDATION.md` §9).

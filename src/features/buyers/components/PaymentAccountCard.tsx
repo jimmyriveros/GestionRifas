@@ -34,7 +34,14 @@ type CopyKey = keyof typeof P.copy
  * mientras no hay nada que decir: una region que aparece con su texto no
  * siempre se anuncia. Copiar no cambia nada en la base: es un acto local.
  */
-export function PaymentAccountCard({ account }: { account: PaymentAccountDetails }) {
+export function PaymentAccountCard({
+  account,
+  plain = false,
+}: {
+  account: PaymentAccountDetails
+  /** Dentro de la tarjeta del checkout (D-279): sin su propio borde ni fondo. */
+  plain?: boolean
+}) {
   const headingId = useId()
   const valueRef = useRef<HTMLElement>(null)
   // `copied` y `failed` son siempre los del ÚLTIMO intento (`useClipboard`).
@@ -81,7 +88,11 @@ export function PaymentAccountCard({ account }: { account: PaymentAccountDetails
   return (
     <article
       aria-labelledby={headingId}
-      className="border-border-glass bg-surface-glass-default space-y-3 rounded-xl border p-4"
+      className={
+        plain
+          ? 'space-y-3'
+          : 'border-border-glass bg-surface-glass-default space-y-3 rounded-xl border p-4'
+      }
     >
       <h3 id={headingId} className="text-base font-semibold break-words">
         {title}
@@ -118,7 +129,9 @@ export function PaymentAccountCard({ account }: { account: PaymentAccountDetails
         type="button"
         variant="outline"
         size="touch"
-        className="w-full gap-2 sm:h-11 sm:w-auto"
+        className={
+          plain ? 'h-11 gap-2 text-xs font-semibold sm:h-11' : 'w-full gap-2 sm:h-11 sm:w-auto'
+        }
         onClick={() => void handleCopy()}
       >
         {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}

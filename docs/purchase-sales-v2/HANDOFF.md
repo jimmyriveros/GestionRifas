@@ -3,7 +3,29 @@
 Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general del proyecto sigue en
 `docs/HANDOFF.md`; aquí solo va lo de V2.
 
-## 1. Última sesión — P02.1, Seller Experience Refinement, 2026-11-29; revisión preparada el 2026-11-30
+## 1. Última sesión — P02.1 Final Refinement V2.2, Checkout & Seller Experience, 2026-11-30 (D-279)
+
+| Campo | Contenido |
+|---|---|
+| Resultado | **Implementada en local, `READY_FOR_REVIEW`** (sin migración). Comprador: el **Checkout Layout** —Selección · Tu cuenta · Pago— igual con sesión y sin ella; login, registro, recuperación y activación dentro de «Tu cuenta»; «Continuar al pago», única acción que reserva, con la revalidación de precio y disponibilidad; «Realiza tu pago» en el mismo layout. Vendedor: resumen por contenedor, Ticket Card en tres zonas, menú de la boleta anclado / hoja inferior, encabezado con la fecha y el plazo |
+| Referencia visual | `designs/Rifas_Experience_V2_2/` (fuera de Git) para lo intervenido; V2.1 para revisión, éxito y compartir |
+| Patrones | [`ARCHITECTURE.md`](ARCHITECTURE.md) §12 (cómo reutilizar el Checkout Layout, etapas y transiciones, el momento de la reserva) |
+| Decisiones | Del dueño: [`DECISIONS.md`](DECISIONS.md) §0.h. **D-279**, BR-Y87..BR-Y91. Mías: V2-D-45 a V2-D-55. Pendientes sin cambios: `V2-P-17` (I-229) y `V2-P-15`, antes de producción |
+| Verificación | Unitarias **2.527/2.527**; base **1.783 + 1 omitida**; `verify` ✅; E2E completa **1.151/1.152** (el fallo, I-148, anterior). Detalle: [`PHASE_STATUS.md`](PHASE_STATUS.md) y `docs/TEST_RESULTS.md`, «P02.1 Final Refinement V2.2» |
+| Evidencias | `build/purchase-sales-v2/p02.1/v2.2/` (sin versionar): prototipo y app con el mismo ancho, en siete anchos; `tools/datos.mts` y `tools/capture.mts`; [`VISUAL_VALIDATION.md`](VISUAL_VALIDATION.md) §9; matriz en [`TEST_MATRIX.md`](TEST_MATRIX.md) §11 |
+| Pendiente | La revisión del dueño; I-231 (lo que V2.2 deja para después); dispositivo físico; Notion (§2.h de `NOTION_SYNC`) |
+
+**Trampas nuevas de V2.2.**
+
+| Trampa | Qué hacer |
+|---|---|
+| «Tu cuenta» sin sesión vive en `/catalogo/{slug}/carrito/cuenta`; con sesión, en `/comprador/carritos/{id}?cuenta=lista|activada` | `checkoutPaths` (`buyers/checkout/stage.ts`) es la única fuente de esas direcciones |
+| La etapa la decide la sesión que lee el servidor | `?listo=` y `?cuenta=` solo eligen el título; no los uses para autorizar nada |
+| `CartSteps` y `CartSubmitPanel` ya no existen | `CheckoutSteps` y `CheckoutPayButton` |
+| Las capturas usan los datos de `tools/datos.mts` y crean cuentas y compras en QA | `qa:reset` antes de cualquier suite de navegador |
+| El menú de la boleta es un Popover (≥ 768) o una Sheet (teléfono), portalizados | En una prueba, búscalo con `getByRole('dialog', { name: 'Opciones de la boleta' })`, no dentro de la boleta |
+
+## 1.0 Sesión anterior — P02.1, Seller Experience Refinement, 2026-11-29; revisión preparada el 2026-11-30
 
 **2026-11-30 (D-278):** el dueño resolvió `V2-P-16` (§0.g): la flecha de BR-X09 sustituye al enlace de texto en las
 tres tareas, con destino de contexto y aviso de salir sin guardar (`TaskBackButton`, `BackButton` en `mode="context"`,
@@ -71,5 +93,6 @@ allí.
 
 ## 5. Siguiente acción exacta
 
-Esperar la revisión visual y funcional del dueño de P02.1 y su respuesta a `V2-P-17` (I-229). Para revisarla a mano: §1.a
-de [`HANDOFF.md`](../HANDOFF.md) global, «Revisión manual de P02.1». P03 no se empieza sin su autorización.
+Esperar la aprobación final del dueño de P02.1 con el refinamiento V2.2 (D-279) y su respuesta a `V2-P-17` (I-229). Para
+revisarla a mano: §1.a de [`HANDOFF.md`](../HANDOFF.md) global, «Revisión manual de V2.2». P03 no se empieza sin su
+autorización.

@@ -182,3 +182,54 @@ son las de siempre y su suite completa se vuelve a correr).
 | Enlaces anteriores (`/seller/carritos/{id}`, `/seller/payments/new?clientId=&ticketId=&from=`) | E `payments` (los orígenes de D-133/D-135) y `ventas-pendientes` |
 | La flecha junto al título (V2-P-16, D-278): posición, 44 px, nombre y globo; destino de contexto con y sin historial; aviso de salir sin guardar | U `task-back-navigation` (historial, modo contextual, aviso, borrador con cambios, nombres); E `flecha-tarea` (Ventas pendientes desde la lista y por dirección, con lo escrito conservado y sin guardar nada; «Mis pagos»), `flecha-tarea-movil` (390 y 320 px), `payments` (boleta, cliente, «Mis pagos», con y sin algo escrito), `compartir-afiche` (vuelve a la venta confirmada sin navegar) y las de siempre de la flecha (`back-navigation*`, `cabecera-contextual*`) |
 | Autorización y aislamiento | Sin lecturas ni acciones nuevas para otros roles; `createPayment` sigue exigiendo vendedor; la lectura de saldos tras guardar va por RLS |
+
+## 11. P02.1 Final Refinement V2.2 — los 12 escenarios y sus variantes (D-279)
+
+Capas: **U** unitaria (`checkout-stage.test.ts`, `purchase-time-panel.test.ts`, `anonymous-cart.test.ts`,
+`server-actions-guard.test.ts`), **E** navegador (specs indicadas), **R** recorrido real con capturas en QA
+(`build/purchase-sales-v2/p02.1/v2.2/tools/capture.mts`, siete anchos), **D** base (sin cambios de esquema: la suite
+completa se vuelve a correr). **F** = pendiente de dispositivo físico (no se simula).
+
+| # | Escenario | Dónde se verificó |
+|---|---|---|
+| 01 | Carrito sin sesión: Selección editable, quitar/deshacer, vacío, «Elegir más boletas», «Continuar» a Tu cuenta sin reserva | E `carrito-anonimo`, `carrito-anonimo-movil`; R b01 (7 anchos); U pasos |
+| 02 | Iniciar sesión dentro de Tu cuenta: formulario en el paso 2, error en contexto, confirmación integrada, selección conservada | E `carrito-anonimo` («Iniciar sesión dentro de Tu cuenta…»: localStorage vacío, 0 compras y 0 reservas); R b02-elegir, b02-login, b02-error, b02-lista |
+| 03 | Registro y activación: formulario en el paso 2, «Revisa tu correo», enlace real de Mailpit → «¡Cuenta activada!» → Continuar al pago | E `carrito-anonimo` («Crear una cuenta…»: 0 compras y 0 reservas tras registrar y tras activar), `portal-comprador-movil` (registro → activación → pago → venta); R b03-registro, b03-correo, b03-activada |
+| 04 | Comprador con sesión: misma visual, «Tu cuenta» satisfecho, «Comprando como …», «Continuar al pago» | R b04 (7 anchos); E `portal-comprador-movil`, `compra-v2` (continuar al pago desde la selección de la cuenta) |
+| 05 | Pago y seguimiento: reserva real, cuentas, reporte → «Por confirmar» | E `compra-v2`, `compra-v2-movil` (declarar, reabrir WhatsApp sin duplicar, sin cuentas); R b05 (7 anchos) |
+| 06 | Confirmar una boleta: identidad, precio, «Dinero recibido por esta boleta», resultado agrupado; $40.000 → Abonada, $80.000; Pago total → Pago completo | R s06 (7 anchos); E `ventas-pendientes` («venta sin abono») |
+| 07 | Varias boletas: reparto 340.000 = 113.334 + 113.333 + 113.333; edición 100.000 / 0 / 110.000 → 210.000 y 150.000 | R s07; E `ventas-pendientes` («repartir un pago…»); U P02.1 |
+| 08 | Precios distintos: precio de venta con el de la rifa tachado; «Editar precio» desde el menú; precio por debajo de lo recibido → error sin truncar | E `ventas-pendientes` («precio acordado…», desde el menú nuevo); R s08 |
+| 09 | Abono de una boleta: «Abonado hasta hoy» $70.000 y «Saldo actual» $50.000 agrupados; $0 sin repetir el saldo; $20.000 → «Saldo después del abono» $30.000; Pagar saldo → «Quedará pagada»; sobrepago → error | R s09, s09-cero; E `payments`, `abono-desde-boleta-movil`, `abono-registrar-movil` |
+| 10 | Abonos de varias boletas desde el cliente, sin monto global | R s10; E `payments`, `abono-registrar-movil` |
+| 11 | Menú contextual: popover anclado (≥ 768) / hoja inferior (teléfono); asignar, dejar pendiente, devolver, editar precio; aviso con dinero escrito y con pago avisado | E `ventas-pendientes` (devolver, dejar pendiente, editar precio), `ventas-pendientes-movil` (hoja inferior con el dedo; 44 px), `compartir-afiche`, `portal-comprador-movil` (devolver); R s11 (7 anchos) |
+| 12 | Encabezados y plazos: pendiente (reserva), por confirmar (revisión), plazo vencido, pago no encontrado, confirmada, vencida, cancelada | R s12-* (7 estados × 7 anchos); U `purchase-time-panel` |
+
+**Variantes del comprador.**
+
+| Variante | Verificación |
+|---|---|
+| Cuenta existente / usuario nuevo | E `carrito-anonimo` (los dos); R b02-lista, b03-* |
+| Registro con activación | E `carrito-anonimo`, `portal-comprador-movil`; R b03-activada |
+| Registro sin activación adicional (Escenario F) | **No alcanzable con la configuración real**: `registerBuyer` crea la cuenta sin confirmar y Auth exige el correo. Documentado; no se inventa una activación ni un atajo |
+| Activación en otra pestaña | Código: una lectura al volver a la pestaña (`buyerCheckoutSessionReady`), cubierta por la guarda de acciones (U); **no hay E2E de dos pestañas** |
+| Activación en otro navegador | Revisión de código: el registro ya guarda lo elegido en la cuenta; la bienvenida sin vuelta va a `?cuenta=activada` (un carrito → se abre). **Sin E2E dedicada** |
+| Reenvío del correo / enlace inválido | Reenvío: misma acción de siempre, con límite; enlace inválido: `/auth/confirm` → «El enlace no es válido…» (E `portal-comprador-registro`, de antes) |
+| Login incorrecto | R b02-error (el error se ve dentro del paso, sin perder la selección) |
+| Recuperación de acceso | Inline en el paso 2 con el formulario de siempre; la vuelta se guarda. **Sin E2E nueva** (la recuperación de siempre sigue en `portal-comprador-registro`) |
+| Sesión vencida antes de reservar | Código: `CheckoutPayButton` lleva a `/comprador/ingresar?next=<selección>&motivo=sesion`, pintado en el Checkout Layout. **Sin E2E dedicada** |
+| Sesión vencida después de reservar | Sin cambios: la compra sigue en «Mis boletas» con su plazo (P01) |
+| Carrito vacío | E `carrito-anonimo` (vacío y deshacer desde el vacío) |
+| Boleta no disponible | E `compra-v2` (la de siempre: no se crea nada); la pantalla la marca junto a la boleta y bloquea continuar (revisión de código y captura) |
+| Precio actualizado | `submitCart` con `expectedPrice` (revisión de código). **Sin E2E dedicada** |
+| Rifa cerrada / vendedor desactivado / sin cuentas | E `compra-v2` (sin cuentas: «No hay cuentas disponibles.»), `desactivacion-segura` (de antes); catálogo cerrado → aviso en el resumen |
+| Doble clic / respuesta perdida | La clave por intento de siempre (BR-Y13) y el bloqueo del segundo toque; base: `purchase-v2.test.ts` (D) |
+| Recarga y atrás | Las etapas salen del servidor; volver a la selección no reserva (revisión de código) |
+| Cancelación permitida / no permitida | E `compra-v2` (de antes); el enlace «Cancelar compra» solo sin pago declarado |
+| Reporte correcto / fallo / WhatsApp / regreso | E `compra-v2` (de antes); **F**: WhatsApp real |
+
+**Variantes del vendedor:** pago completo, parcial, sin abono, rebaja, importes distintos, reparto exacto, cancelado y
+modificado, sobrepago, importe inválido, abono histórico, nuevo, último saldo, agregar otras, dejar pendiente, devolver y
+resolución parcial siguen cubiertos por las E2E de P02/P02.1 (§10) con los selectores nuevos. Los estados de la compra
+se verificaron con capturas reales (R s12-*). **Devolución bloqueada por protección financiera:** la base no la
+bloquea para el vendedor (V2-D-52); la pantalla avisa.

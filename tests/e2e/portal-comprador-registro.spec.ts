@@ -222,11 +222,11 @@ test('con la sesión del dueño abierta, «Crear cuenta» pide el correo y crea 
   }
   await page.getByRole('link', { name: 'Ver carrito' }).click()
   await page.waitForURL(`**/catalogo/${SLUG}/carrito`)
-  await page.getByRole('link', { name: 'Crear cuenta' }).first().click()
+  await page.getByRole('link', { name: 'Continuar', exact: true }).click()
+  await page.waitForURL(`**/catalogo/${SLUG}/carrito/cuenta`)
+  await page.getByRole('button', { name: /^Crear una cuenta/ }).click()
 
   // El registro, no la activación: el correo se pide y la sesión abierta se nombra.
-  await page.waitForURL('**/comprador/registro**')
-  expect(new URL(page.url()).pathname).toBe('/comprador/registro')
   await expect(page.getByLabel('Correo', { exact: true })).toBeVisible()
   await expect(page.getByLabel('Correo', { exact: true })).toHaveValue('')
   await expect(page.getByText(`la sesión de ${ACCOUNTS.owner}`, { exact: false })).toBeVisible()
@@ -263,8 +263,13 @@ test('con la sesión del dueño abierta, «Crear cuenta» pide el correo y crea 
   )
   expect(enlace, 'el correo trae el enlace de confirmación').toBeTruthy()
   await page.goto(enlace!)
-  await page.waitForURL(/\/comprador\/carritos\/[0-9a-f-]{36}/, { timeout: 30_000 })
-  await expect(page.getByText(etiqueta(BOLETAS[0]), { exact: true })).toBeVisible()
+  await page.waitForURL(/\/comprador\/carritos\/[0-9a-f-]{36}\?cuenta=activada/, {
+    timeout: 30_000,
+  })
+  // D-279: «¡Cuenta activada!» dentro de «Tu cuenta», con la selección conservada.
+  await expect(page.getByRole('heading', { name: '¡Cuenta activada!' })).toBeVisible()
+  await page.getByText('Ver números seleccionados').click()
+  await expect(page.getByRole('listitem', { name: `Boleta ${etiqueta(BOLETAS[0])}` })).toBeVisible()
 
   // Un comprador nuevo no entra a ningún portal interno.
   for (const interno of ['/owner/dashboard', '/seller/dashboard']) {

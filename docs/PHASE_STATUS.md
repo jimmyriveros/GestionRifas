@@ -3,7 +3,15 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-30, revisión de P02.1 — **`V2-P-16` resuelta por el dueño** (D-278: la flecha de BR-X09 junto al
+- **Actualizado:** 2026-11-30, **P02.1 Final Refinement V2.2 — Checkout & Seller Experience, SOLO EN LOCAL**
+  (encargo del dueño «RIFAS — P02.1 FINAL REFINEMENT»; **D-279**, BR-Y87..BR-Y91; **sin migración**; sin push ni
+  despliegue): el **Checkout Layout** del comprador —Selección · Tu cuenta · Pago, igual con sesión y sin ella; login,
+  registro, recuperación y activación dentro de «Tu cuenta»; «Continuar al pago», la única acción que reserva, con la
+  revalidación de precio y disponibilidad; «Realiza tu pago» en el mismo layout— y el refinamiento del vendedor
+  —resumen por contenedor, boleta en tres zonas, menú de la boleta anclado / hoja inferior y encabezado con la fecha
+  de la compra y su plazo—. P02.1 sigue en **`READY_FOR_REVIEW`**; P03 sin autorizar. Detalle en
+  `purchase-sales-v2/PHASE_STATUS.md` y `TEST_RESULTS`, «P02.1 Final Refinement V2.2».
+- **Antes:** 2026-11-30, revisión de P02.1 — **`V2-P-16` resuelta por el dueño** (D-278: la flecha de BR-X09 junto al
   título en «Confirmar venta», «Registrar abono» y «Compartir boletas», con destino de contexto y aviso de salir sin
   guardar, BR-Y86; **sin migración**); **I-229 analizado**: necesita la migración `0094`, propuesta `V2-P-17` sin aplicar;
   I-230 nueva. Entorno de revisión preparado sobre la base habitual (`0093`) sin escribir datos. P02.1 sigue en

@@ -36,7 +36,6 @@ import {
   editorPaymentStatus,
   operationFingerprint,
   parseAmountInput,
-  type EditorAction,
 } from '@/features/payments/editor/rules'
 import { TaskLayout, TaskSection } from '@/features/payments/editor/TaskLayout'
 import {
@@ -49,6 +48,7 @@ import {
   SummaryDetails,
   TransactionSummary,
 } from '@/features/payments/editor/TransactionSummary'
+import { TicketOptionsMenu } from '@/features/payments/editor/TicketOptionsMenu'
 import { useLeaveGuard } from '@/features/payments/editor/leave-guard'
 import { initialRaw, useAllocationDraft } from '@/features/payments/editor/use-allocation-draft'
 import { ticketCardNumbers } from '@/features/tickets/components/TicketCard'
@@ -95,6 +95,12 @@ type Props = {
   footer: ReactNode
   /** Avisos que van sobre las boletas: más de 100 por atender, ya resueltas antes. */
   linesNotice?: ReactNode
+  /** La compra tiene un pago avisado sin verificar: el menú lo recuerda antes de devolver. */
+  paymentDeclared?: boolean
+  /** «3 boletas · Compra del …»: la fecha de creación, a la vista (Escenario 12, D-279). */
+  purchaseLine?: string
+  /** El panel temporal de la compra, junto al cliente (Escenario 12, D-279). */
+  timePanel?: ReactNode
 }
 
 /**
@@ -128,6 +134,9 @@ export function SalePaymentEditor({
   contact,
   footer,
   linesNotice,
+  paymentDeclared = false,
+  purchaseLine,
+  timePanel,
 }: Props) {
   const router = useRouter()
   const reportOperation = useReportRequestOperation()
@@ -159,7 +168,6 @@ export function SalePaymentEditor({
   const [method, setMethod] = useState<PaymentMethod>('transfer')
   const [paymentDate, setPaymentDate] = useState(() => todayBogota())
   const [notes, setNotes] = useState('')
-  const [openOptions, setOpenOptions] = useState<Record<string, boolean>>({})
   const [priceEdit, setPriceEdit] = useState<{ id: string; raw: string } | null>(null)
   const [distributing, setDistributing] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -408,59 +416,30 @@ export function SalePaymentEditor({
 
       <div className="grid gap-3">
         {rows.map((row) => {
-          const showOptions = openOptions[row.id] === true
-          const panelId = `opciones-${row.id}`
           const optionButton = (
-            <Button
-              type="button"
-              variant="ghost"
-              className="text-muted-foreground size-11 p-0"
-              aria-label={E.ticket.options(row.data.label)}
-              aria-expanded={showOptions}
-              aria-controls={panelId}
-              onClick={() =>
-                setOpenOptions((current) => ({ ...current, [row.id]: !current[row.id] }))
+            <TicketOptionsMenu
+              label={row.data.label}
+              price={row.price}
+              action={row.action}
+              canAssign={row.data.canAssign && raffleActive}
+              assignBlockedReason={
+                !raffleActive
+                  ? E.menu.raffleClosed
+                  : !row.data.canAssign
+                    ? E.menu.unavailable
+                    : undefined
               }
-            >
-              <MoreHorizontalIcon className="size-5" aria-hidden />
-            </Button>
+              onEditPrice={
+                canDiscount ? () => setPriceEdit({ id: row.id, raw: String(row.price) }) : undefined
+              }
+              amount={row.action === 'assign' && !row.problem ? row.amount : 0}
+              paymentDeclared={paymentDeclared}
+              onChoose={(action) => {
+                draft.setAction(row.id, action)
+                announce(E.menu.announce[action])
+              }}
+            />
           )
-          const panel = showOptions ? (
-            <div id={panelId} className="bg-surface-muted grid gap-2 px-4 py-3">
-              <Label htmlFor={`accion-${row.id}`} className="text-xs font-semibold">
-                {C.editor.optionsTitle}
-              </Label>
-              <Select
-                value={row.action}
-                onValueChange={(value) => draft.setAction(row.id, value as EditorAction)}
-              >
-                <SelectTrigger id={`accion-${row.id}`} size="touch" className="bg-card w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="assign" disabled={!row.data.canAssign || !raffleActive}>
-                    {C.editor.optionAssign}
-                  </SelectItem>
-                  <SelectItem value="keep">{C.editor.optionKeep}</SelectItem>
-                  <SelectItem value="return">{C.editor.optionReturn}</SelectItem>
-                </SelectContent>
-              </Select>
-              {canDiscount && row.action === 'assign' ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="bg-card h-11 justify-self-start text-xs font-semibold"
-                  aria-label={C.editor.changePriceAria(row.data.label)}
-                  onClick={() => setPriceEdit({ id: row.id, raw: String(row.price) })}
-                >
-                  {C.editor.changePrice}
-                </Button>
-              ) : null}
-              {!row.data.canAssign ? (
-                <p className="text-status-warning-text text-sm">{E.ticket.unavailable}</p>
-              ) : null}
-            </div>
-          ) : null
           return (
             <div key={row.id}>
               <TicketAllocationCard
@@ -468,7 +447,6 @@ export function SalePaymentEditor({
                 ticket={row.data}
                 mode="sale"
                 options={optionButton}
-                panel={panel}
                 onRawChange={(raw) => draft.setRaw(row.id, raw)}
                 onTidy={() => draft.tidy(row.id)}
                 onFull={() => draft.full(row.id)}
@@ -588,47 +566,67 @@ export function SalePaymentEditor({
     />
   )
 
+  const customer = (
+    <CustomerContext
+      bare={Boolean(timePanel)}
+      meta={purchaseLine}
+      name={clientName}
+      caption={`${needsClient && clientChoice.mode === 'new' ? C.client.newCaption : C.client.existingCaption} · ${raffleName}`}
+      contact={contact}
+      contactLabel={C.client.contactLabel(buyerName)}
+      extra={
+        !fixedClient && totals.assigned > 0 ? (
+          <div className="space-y-2">
+            {linkedClients.length > 1 ? (
+              <p className="text-muted-foreground text-sm">{C.client.severalLinked}</p>
+            ) : null}
+            {choosing ? (
+              <ClientChooser
+                choice={clientChoice}
+                onChange={setClientChoice}
+                linkedClients={linkedClients}
+              />
+            ) : null}
+            {linkedClients.length === 0 ? (
+              <Button
+                type="button"
+                variant="link"
+                className="h-auto min-h-11 px-0"
+                onClick={() => {
+                  if (choosing) setClientChoice({ mode: 'new' })
+                  setChoosing((value) => !value)
+                }}
+              >
+                {choosing ? C.client.changeHide : C.client.change}
+              </Button>
+            ) : null}
+            {clientMissing ? (
+              <p className="text-status-error-text text-sm">{C.client.missing}</p>
+            ) : null}
+          </div>
+        ) : null
+      }
+    />
+  )
+
   return (
     <div className="group/task">
       {header}
-      <CustomerContext
-        name={clientName}
-        caption={`${needsClient && clientChoice.mode === 'new' ? C.client.newCaption : C.client.existingCaption} · ${raffleName}`}
-        contact={contact}
-        contactLabel={C.client.contactLabel(buyerName)}
-        extra={
-          !fixedClient && totals.assigned > 0 ? (
-            <div className="space-y-2">
-              {linkedClients.length > 1 ? (
-                <p className="text-muted-foreground text-sm">{C.client.severalLinked}</p>
-              ) : null}
-              {choosing ? (
-                <ClientChooser
-                  choice={clientChoice}
-                  onChange={setClientChoice}
-                  linkedClients={linkedClients}
-                />
-              ) : null}
-              {linkedClients.length === 0 ? (
-                <Button
-                  type="button"
-                  variant="link"
-                  className="h-auto min-h-11 px-0"
-                  onClick={() => {
-                    if (choosing) setClientChoice({ mode: 'new' })
-                    setChoosing((value) => !value)
-                  }}
-                >
-                  {choosing ? C.client.changeHide : C.client.change}
-                </Button>
-              ) : null}
-              {clientMissing ? (
-                <p className="text-status-error-text text-sm">{C.client.missing}</p>
-              ) : null}
-            </div>
-          ) : null
-        }
-      />
+      {timePanel ? (
+        // Escenario 12 (D-279): el cliente y la compra a la izquierda, el estado
+        // y sus plazos a la derecha; apilados cuando no hay sitio para los dos.
+        <div className="@container/purchase-head">
+          <div
+            className="mb-4 grid gap-2.5 border-b pt-2 pb-4 @min-[49rem]/purchase-head:mb-[1.375rem] @min-[49rem]/purchase-head:grid-cols-2 @min-[49rem]/purchase-head:items-center @min-[49rem]/purchase-head:gap-5 @min-[49rem]/purchase-head:pt-4 @min-[49rem]/purchase-head:pb-[1.375rem]"
+            data-purchase-head
+          >
+            <div className="min-w-0">{customer}</div>
+            {timePanel}
+          </div>
+        </div>
+      ) : (
+        customer
+      )}
       {notice ? <div className="-mt-1.5 mb-5">{notice}</div> : null}
 
       <fieldset disabled={!hydrated} className="min-w-0">

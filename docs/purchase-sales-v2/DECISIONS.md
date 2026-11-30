@@ -103,6 +103,19 @@ El resultado de P02.1 es favorable para empezar su revisión visual y funcional.
 | I-229 | Analizarlo antes de avanzar a P03, reutilizando la idempotencia existente. Sin migración, se puede implementar en QA; si hace falta migración o cambiar `create_payment`, **primero la propuesta**. Sigue siendo **requisito antes de producción** |
 | Entorno | Revisar con `npm run dev:local` sobre la base habitual en la `0093`, sin cambiar su esquema ni sus datos |
 
+## 0.h Encargado por el dueño el 2026-11-30 («RIFAS — P02.1 FINAL REFINEMENT · Checkout & Seller Experience V2.2»)
+
+El dueño probó P02.1 a mano y todo el checklist funcionó. Autoriza **P02.1 Final Refinement V2.2** sobre lo que ya
+funciona, **sin migraciones** y sin reconstruir nada. Implementada en D-279; queda en `READY_FOR_REVIEW`.
+
+| Tema | Lo que el dueño pidió |
+|---|---|
+| Referencia visual | `designs/Rifas_Experience_V2_2/` (12 escenarios, 7 anchos; comprador en Catalog, vendedor en Light y Dark) **prevalece** en las pantallas intervenidas; V2.1 sigue mandando en revisión, éxito y compartir. Sin controles de laboratorio, datos ficticios ni «Simular cuenta activada» |
+| Checkout | Un **Checkout Layout** común: Selección · Tu cuenta · Pago, con sesión y sin ella; login, registro, recuperación y activación dentro del paso 2; sin reservar hasta «Continuar al pago»; revalidar disponibilidad y precio; «Realiza tu pago» en el mismo layout; reportar el pago lleva a «Por confirmar» (BR-Y87..BR-Y89) |
+| Vendedor | Resumen proporcional (`clamp(320px, 30%, 400px)` en PC, 300 en tablet horizontal, apilado en estrecho); Ticket Card en tres zonas; menú contextual anclado / hoja inferior; encabezado con la fecha de la compra y su plazo (BR-Y90, BR-Y91) |
+| Reglas que no cambian | Reserva, duración por rifa, protección de pagos declarados, venta sin abono, rebajas, transacciones, abonos, permisos y RLS, desactivación segura, historial, comisiones y cierres |
+| Fuera | P03, la evolución global del dueño y del vendedor, push, merge, despliegue y Supabase remoto. I-229 (`V2-P-17`) y `V2-P-15` siguen siendo requisitos antes de producción |
+
 ## 1. Decisiones técnicas mías (`V2-D`)
 
 | Id | Decisión | Por qué | Alternativa descartada |
@@ -151,6 +164,17 @@ El resultado de P02.1 es favorable para empezar su revisión visual y funcional.
 | V2-D-43 | El rastreador apunta la dirección anterior completa y la olvida tras atrás/adelante del navegador | Elegir un cliente añade una entrada que solo cambia parámetros | Comparar solo la ruta |
 | V2-D-44 | Las confirmaciones de venta y de abono no llevan volver arriba; el aviso de salir no cubre el mensaje de compartir ni el «atrás» del navegador | Su botón «Volver a…» es la salida; el mensaje no se guarda; Next no deja detener el «atrás» | Flecha también en el éxito; bloquear la navegación |
 | V2-D-40 | Se retiran `PaymentForm`, `PaymentAllocationCards`, `PaymentClientBanner`, `listPayableTickets`, `distributeAmount` y `validateAllocations` | Sin uso tras P02.1 (CLAUDE.md §29); `create_payment` sigue validando el cuadre | Conservarlos sin uso |
+| V2-D-45 | «Tu cuenta» sin sesión es una ruta nueva bajo el catálogo (`/catalogo/{slug}/carrito/cuenta`); con sesión, la selección guardada (`/comprador/carritos/{id}?cuenta=…`) pinta el mismo paso satisfecho | La selección sin sesión vive en el navegador y la de la cuenta en la base: cada ruta lee la suya, sin un segundo carrito | Una sola ruta con dos fuentes de datos; un popup de login |
+| V2-D-46 | Los formularios de autenticación se reutilizan con dos ganchos (`onForgotPassword`, `onRegistered`) y un texto de botón; dentro del checkout los campos y el botón miden 44 px por CSS del contenedor | REUSE → EXTEND; el formulario no cambia de comportamiento | Formularios nuevos para el checkout |
+| V2-D-47 | El cambio de precio se detecta en `submitCart` leyendo el carrito antes de la RPC (`expectedPrice`) | Sin migración; la RPC sigue siendo la autoridad. La ventana entre la lectura y la reserva es de milisegundos y una compra reservada conserva su precio | Cambiar `buyer_submit_cart` |
+| V2-D-48 | Activación en otra pestaña: una lectura (`buyerCheckoutSessionReady`) al volver a la pestaña y con «Ya activé mi cuenta» | Sin polling; la cookie es del mismo navegador | Consultar cada pocos segundos; Realtime |
+| V2-D-49 | Activación en otro dispositivo: la bienvenida sin vuelta guardada va a `/comprador/carritos?cuenta=activada`, que abre la única selección o deja elegir | Lo elegido ya está en la cuenta desde el registro | Pasar el catálogo por el enlace del correo |
+| V2-D-50 | `TaskLayout` y el encabezado de la compra usan consultas de **contenedor** (784 y 980 px de contenido) | Las medidas del HTML se tomaron con un menú de 72 px; aquí el menú puede estar abierto o cerrado | Puntos de corte de la ventana |
+| V2-D-51 | El menú de la boleta es un `Popover` de Radix (nuevo `components/ui/popover.tsx`, del paquete `radix-ui` que ya estaba) desde 768 px y la `Sheet` inferior en el teléfono; abre siempre debajo de los tres puntos | Foco, Escape y vuelta del foco sin escribirlos; no estira la boleta | Un panel dentro de la boleta (P02.1); un `DropdownMenu`, que no admite avisos ni descripciones largas |
+| V2-D-52 | Devolver una boleta con un pago avisado **no se bloquea** en la pantalla: se avisa en la propia opción | La base lo permite al vendedor; el prototipo lo bloqueaba como simulación | Inventar una regla nueva desde el HTML |
+| V2-D-53 | La confirmación y la cancelación se fechan con la última boleta resuelta; el vencimiento con `expires_at` | La RPC del vendedor no expone `cancelled_at` y no se añade una migración | Una migración para exponerlo |
+| V2-D-54 | El subtítulo de «Realiza tu pago» sigue nombrando al vendedor («…cuentas de Laura») en vez de «tu vendedor» | Regla de D-272: se nombra al vendedor | El texto del HTML |
+| V2-D-55 | El enlace «Olvidé mi contraseña» se queda junto a la etiqueta de la contraseña, como en el formulario de siempre | Se reutiliza el formulario sin rehacer su composición | Moverlo debajo, como el HTML |
 
 ## 2. Decisiones pendientes del dueño (`V2-P`)
 

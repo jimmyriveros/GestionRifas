@@ -208,3 +208,75 @@ volvió a 44 px; el error de un monto movía «Pago total» y ahora va debajo de
 
 **No hecho en P02.1:** comparación automática de píxeles (no tendría sentido con datos y fuente distintos; R-24);
 dispositivo físico; lector de pantalla real.
+
+## 9. P02.1 Final Refinement V2.2 — Checkout & Seller Experience (2026-11-30, D-279)
+
+Contrato visual: `designs/Rifas_Experience_V2_2/` (fuera de Git). V2.1 sigue mandando en revisión, éxito y compartir.
+
+### 9.1 Cómo se comparó
+
+| Paso | Cómo |
+|---|---|
+| Datos | `build/purchase-sales-v2/p02.1/v2.2/tools/datos.mts`, **solo en la pila de QA**: catálogo de vendedor2 con 16 boletas libres, cinco cuentas, una compra en cada etapa (pendiente, por confirmar, plazo vencido, pago no encontrado, confirmada, vencida, cancelada) y un cliente con abonos (70.000 de 120.000) |
+| Capturas | `tools/capture.mts`: el prototipo (`#scenario`, `#variant`, `#theme`, acciones con `data-action`/`data-buyer`) y la app real (sesión de comprador o de vendedor, `localStorage` para la selección sin sesión) con el **mismo ancho**, reproduciendo las mismas acciones: elegir, iniciar sesión (correcto y con error), registrar con el correo real de Mailpit y abrir el enlace de activación, continuar al pago, escribir importes, repartir 340.000 y editar a 100.000/0/110.000, abrir el menú, abonar 20.000 |
+| Revisión | Inspección de cada par a 1.360 y 390 px y de los anchos intermedios; desborde horizontal y errores de consola medidos en **cada** captura |
+| Anchos | 320, 375, 390, 768, 1.024, 1.360 y 1.600 |
+
+**Resultado del barrido:** 144 capturas de la app (17 escenarios × 7 anchos, más estados extra a 1.360 y 390):
+**0 desbordes horizontales y 0 errores de consola**. Tema **oscuro** del vendedor: 24 capturas más (s06, s07, s09, s10, s11 y tres estados de s12, a 1.360, 768 y 390), también sin desbordes ni errores. Registro: `build/purchase-sales-v2/p02.1/v2.2/capturas.log`.
+
+### 9.2 Medidas comprobadas
+
+| Elemento | Prototipo | App |
+|---|---|---|
+| Checkout: contenido / resumen | 1.056 px; 340 px (>1.100), 300 (901–1.100), debajo (≤900); 24 px entre columnas | Igual (`CheckoutColumns`) |
+| Pasos | Círculo de 28 px, 13 px de texto (11 en el teléfono), línea de 32 px; en el teléfono, columnas repartidas | Igual (`CheckoutSteps`) |
+| Título del checkout | 28 px / 25 en el teléfono | Igual |
+| Tarjetas del checkout | Radio 14 px, tramos de 20 px (14 en el teléfono) | Igual |
+| Números de la selección | 24 px (20 en el teléfono), rótulo de 10 px en mayúsculas | Igual |
+| Total del resumen | 29 px | Igual |
+| Campos de la cuenta | 44 px | Igual (`CHECKOUT_FORM_CLASSES`) |
+| Resumen del vendedor | `clamp(320px, 30 %, 400px)` > 1.100 de app; 300 de 901 a 1.100; apilado ≤ 900 | Contenedor: ≈330 px a 1.360, ≈390 a 1.600, 300 a 1.024, apilado a 768 |
+| Superficie financiera | Gris, radio 10, 14–16 px, máx. 600 px; importes 19 px (17 en el teléfono) | Igual |
+| Campo de dinero | 46 px, cifra de 18 px, máx. 330 px | Igual |
+| Encabezado de la compra | Dos zonas (≥ 901 de app), panel gris de radio 10, 12×16 | Igual, por contenedor (784 px de contenido) |
+| Menú de la boleta | Panel anclado de 360 px (≥ 768), hoja inferior en el teléfono, opciones de 58 px | Popover de 360 px anclado debajo; `Sheet` inferior; opciones de 58 px |
+
+### 9.3 Diferencias corregidas durante la comparación
+
+| Diferencia | Corrección |
+|---|---|
+| «Elegir más boletas» a 16 px | 14 px, como el prototipo |
+| Icono de la rifa visible en el teléfono | Se oculta por debajo de 951 px |
+| Total del resumen a 25 px en el teléfono | 29 px en todos los anchos |
+| Campos y botón de ingreso de 36 px desde 640 px | 44 px dentro del checkout |
+| Botón «Continuar al pago» de la cuenta lista más estrecho | Ancho completo |
+| «Comprando como» con el nombre completo | Con el primer nombre, como pide el encargo |
+| Sin la nota de la reserva en «Tu cuenta» | Añadida |
+| Avisos de «Realiza tu pago» sin icono; acciones secundarias como botones | Icono de información; enlaces en una fila |
+| Menú de la boleta abriéndose hacia arriba sin espacio | Siempre anclado debajo, con desplazamiento interno |
+| Textos de la tarea del vendedor de P02.1 («registra el pago recibido», «Registra el dinero que recibiste por cada boleta.») | Los de V2.2 |
+
+### 9.4 Diferencias aceptadas (con motivo)
+
+| Diferencia | Motivo |
+|---|---|
+| Encabezados reales (`CatalogHeader`, `BuyerHeader`, `AppShell`) en vez de los del laboratorio | El encargo: conservar el shell real |
+| La selección dice «Tu selección está guardada en este navegador.» y la cuenta registra quitar/deshacer | Comportamiento aprobado en D-266 |
+| «Olvidé mi contraseña» junto a la etiqueta de la contraseña | Se reutiliza el formulario de siempre (V2-D-55) |
+| El registro pide también «Confirma la contraseña», «Autorizo el tratamiento…» y la nota de textos provisionales | Campos obligatorios reales (BR-Y02..BR-Y04); el encargo prohíbe quitarlos |
+| Subtítulo de pago con el nombre del vendedor | D-272 (V2-D-54) |
+| Cuentas con la fuente fija y los nombres de su dato («Celular», «Llave») | `PaymentAccountCard` de D-267: distingue ceros de «O» |
+| La reserva en el resumen dice la hora y los minutos («Tus boletas están reservadas hasta las 11:33 a. m. · Quedan 7 minutos») | `ReservationCountdown` de siempre, con la hora guardada |
+| La barra de progreso con el color de `PaymentProgressBar` y un riel visible (`bg-card`) | Componente del Design System que el encargo pide conservar; en el prototipo el riel no se ve sobre la superficie gris |
+| El aviso de la etapa («Compruébalo en tu cuenta…») sigue bajo el encabezado | D-275: un aviso de pago no es un pago |
+| Las opciones de la boleta miden 44 px también en el teléfono (el prototipo usa 36) | V2-D-39: dianas de 44 px |
+| «Devolver al catálogo» con un pago avisado no se bloquea: se avisa | V2-D-52 |
+| Sin «Simular cuenta activada» | El encargo |
+
+### 9.5 Evidencia
+
+`build/purchase-sales-v2/p02.1/v2.2/` (sin versionar): `comprador/<escenario>/<ancho>-catalog-{ref,app}.png` y
+`vendedor/<escenario>/<ancho>-<tema>-{ref,app}.png`, con `tools/` (datos y capturas) y `capturas.log`. Las capturas de
+página completa de un editor con un campo enfocado muestran la barra superior pegada a mitad de página: es un artefacto
+de la captura (el desplazamiento al enfocar), no de la pantalla.

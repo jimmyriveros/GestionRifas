@@ -433,6 +433,15 @@
    */
   --ring: oklch(0.92 0.06 300);
 
+  /*
+   * El violeta claro de los ENLACES de texto del checkout (D-279): «Elegir más
+   * boletas», «Iniciar sesión», «Olvidé mi contraseña». El primario —el violeta
+   * de los botones— mide 3.3:1 sobre la tarjeta y no sirve para un texto de
+   * 13 px; este, el de `designs/Rifas_Experience_V2_2`, pasa de 6:1. Solo
+   * existe dentro del catalogo: fuera, un enlace usa los tokens de siempre.
+   */
+  --catalog-link: #b68afb;
+
   background-color: var(--background);
 }
 

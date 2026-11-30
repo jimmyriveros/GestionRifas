@@ -92,13 +92,15 @@ test('«Realiza tu pago» en el teléfono: cuánto, a dónde y, al final, el com
   page,
 }) => {
   await abrir(page, `/comprador/solicitudes/${compra}/pago`)
-  const total = page.getByText('Total de la compra')
+  const total = page.getByText('Total de tu compra')
   const cuentas = page.getByRole('heading', { name: '¿A dónde transfiero?' })
   const comprobante = page.getByRole('link', { name: 'Enviar comprobante por WhatsApp' })
   await expect(comprobante).toBeVisible()
 
-  expect(await arriba(total)).toBeLessThan(await arriba(cuentas))
-  expect(await arriba(cuentas)).toBeLessThan(await arriba(comprobante))
+  // V2.2 (D-279): en el teléfono, como en el prototipo, primero a dónde transferir y
+  // debajo el resumen con el total, la reserva y el comprobante.
+  expect(await arriba(cuentas)).toBeLessThan(await arriba(total))
+  expect(await arriba(total)).toBeLessThan(await arriba(comprobante))
   expect(await arriba(comprobante)).toBeLessThan(
     await arriba(page.getByRole('link', { name: 'Tengo una pregunta' })),
   )

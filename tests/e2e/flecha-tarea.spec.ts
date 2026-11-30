@@ -74,7 +74,9 @@ test('abierta por su dirección y con algo escrito: pregunta, conserva lo escrit
   const antes = await pagos()
   await loginAs(page, ACCOUNTS.otherSeller)
   await page.goto(`/seller/carritos/${id}`)
-  const campo = page.getByLabel(new RegExp(`^Recibido hoy por la boleta ${ctx.diarios[0]} /`))
+  const campo = page.getByLabel(
+    new RegExp(`^Dinero recibido por esta boleta \\(boleta ${ctx.diarios[0]} /`),
+  )
   await campo.fill('50000')
 
   const flecha = page.getByRole('main').getByRole('button', { name: 'Volver a Ventas pendientes' })

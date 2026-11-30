@@ -3,12 +3,9 @@
 import { MessageCircleIcon } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 
-/** Las iniciales de un nombre, como en el avatar: «Darío López» → «DL». */
-export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean)
-  const letters = parts.length > 1 ? [parts[0]![0], parts[parts.length - 1]![0]] : [parts[0]?.[0]]
-  return letters.filter(Boolean).join('').toLocaleUpperCase('es-CO')
-}
+import { initials } from '@/lib/initials'
+
+export { initials }
 
 /**
  * Customer Context (P02.1 §6.1, D-277): el cliente UNA sola vez, arriba de la
@@ -26,6 +23,8 @@ export function CustomerContext({
   contact,
   contactLabel,
   extra,
+  meta,
+  bare = false,
 }: {
   name: string
   /** «Cliente existente · Rifa Navidad 2026». */
@@ -34,11 +33,21 @@ export function CustomerContext({
   contact?: ReactNode
   contactLabel?: string
   extra?: ReactNode
+  /** Una línea más bajo el nombre: «3 boletas · Compra del 30 nov 2026, 9:45 a. m.» (D-279). */
+  meta?: ReactNode
+  /**
+   * Dentro del encabezado de una compra (D-279), que ya pone su línea y su aire:
+   * sin borde ni márgenes propios.
+   */
+  bare?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const panelId = useId()
   return (
-    <div className="mb-[1.125rem] border-b pb-[1.125rem] md:mb-6" data-customer-context>
+    <div
+      className={bare ? undefined : 'mb-[1.125rem] border-b pb-[1.125rem] md:mb-6'}
+      data-customer-context
+    >
       <div className="flex items-center gap-3">
         <span
           aria-hidden
@@ -63,6 +72,7 @@ export function CustomerContext({
           </button>
         ) : null}
       </div>
+      {meta ? <p className="text-muted-foreground mt-2 text-[0.8125rem]">{meta}</p> : null}
       {contact ? (
         <div id={panelId} hidden={!open} className="mt-3">
           {open ? contact : null}

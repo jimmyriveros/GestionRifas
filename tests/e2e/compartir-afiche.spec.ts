@@ -98,19 +98,22 @@ function vista(page: Page): Locator {
 async function opcion(
   page: Page,
   diario: string,
-  nombre: 'Devolver al catálogo' | 'Dejar pendiente' | 'Asignar en esta venta',
+  nombre: 'Devolver al catálogo' | 'Dejar pendiente' | 'Asignar al cliente',
 ) {
-  // El botón abre y cierra el panel: si ya está abierto, no se vuelve a tocar.
-  const boton = linea(page, diario).getByRole('button', { name: /^Opciones de la boleta/ })
-  if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click()
-  await linea(page, diario).getByLabel('Qué hacer con esta boleta').click()
-  await page.getByRole('option', { name: nombre }).click()
+  // Desde V2.2 (D-279) las opciones se abren en un panel anclado a los tres puntos.
+  await linea(page, diario)
+    .getByRole('button', { name: /^Opciones de la boleta/ })
+    .click()
+  await page
+    .getByRole('dialog', { name: 'Opciones de la boleta' })
+    .getByRole('button', { name: new RegExp(`^${nombre}`) })
+    .click()
 }
 
 /** Lo recibido por una boleta: su precio entero. */
 async function pagoCompleto(page: Page, diario: string) {
   await linea(page, diario)
-    .getByLabel(/^Recibido hoy por la boleta/)
+    .getByLabel(/^Dinero recibido por esta boleta \(boleta/)
     .fill(String(precio))
 }
 
@@ -252,7 +255,9 @@ test('confirmar una parte con una devuelta: dice lo guardado, deja seguir y prep
   // Volver de compartir lleva a la venta confirmada, y de ahí a la boleta que quedó.
   await page.getByRole('button', { name: 'Volver a la venta confirmada' }).click()
   await page.getByRole('button', { name: 'Atender las pendientes' }).click()
-  await expect(linea(page, ctx.diarios[2]!).getByLabel(/^Recibido hoy por la boleta/)).toBeVisible()
+  await expect(
+    linea(page, ctx.diarios[2]!).getByLabel(/^Dinero recibido por esta boleta \(boleta/),
+  ).toBeVisible()
 })
 
 test('la última boleta, con pago completo: la lista se va y la propuesta sigue', async ({

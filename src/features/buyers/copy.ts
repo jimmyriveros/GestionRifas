@@ -271,10 +271,122 @@ export const BUYER_COPY = {
     // Lo que se anuncia al quitar o al deshacer (región `polite`).
     announceRemoved: (ticket: string, count: number, total: string) =>
       count === 0
-        ? `Quitaste la boleta ${ticket}. Tu carrito quedó vacío.`
+        ? `Quitaste la boleta ${ticket}. Tu selección quedó vacía.`
         : `Quitaste la boleta ${ticket}. ${count === 1 ? 'Queda' : 'Quedan'} ${plural(count, 'boleta', 'boletas')}, ${total} en total.`,
     announceRestored: (ticket: string, count: number, total: string) =>
       `Volviste a agregar la boleta ${ticket}. Tienes ${plural(count, 'boleta', 'boletas')}, ${total} en total.`,
+  },
+
+  // El Checkout Layout (P02.1 Final Refinement V2.2, D-279): las tres etapas
+  // de una compra desde un catálogo, iguales con sesión y sin ella. Le habla a
+  // quien compra; el vendedor y la rifa se nombran, nunca «tu vendedora».
+  // Nada de lo que dicen las dos primeras etapas reserva una boleta: la reserva
+  // empieza al pulsar «Continuar al pago» y la crea la base (BR-Y13).
+  checkout: {
+    steps: {
+      label: 'Pasos de tu compra',
+      // Solo lo oye un lector de pantalla, delante y detrás de cada paso.
+      number: (step: number, total: number) => `Paso ${step} de ${total}: `,
+      done: ', completado',
+      selection: 'Selección',
+      account: 'Tu cuenta',
+      payment: 'Pago',
+    },
+    back: {
+      catalog: 'Volver al catálogo',
+      selection: 'Volver a la selección',
+      purchase: 'Volver a la compra',
+    },
+    selection: {
+      title: 'Tu selección',
+      subtitle: 'Revisa tus números antes de continuar.',
+      raffleKicker: 'Rifa',
+      sellerLine: (seller: string) => `Vendedor · ${seller}`,
+      price: 'Precio de venta',
+      remove: 'Quitar',
+      chooseMore: 'Elegir más boletas',
+      unavailable: 'Esta boleta ya no está disponible. Retírala para continuar.',
+      conflict: (count: number) =>
+        count === 1
+          ? 'Una boleta dejó de estar disponible. Revisa tu selección.'
+          : `${count.toLocaleString('es-CO')} boletas dejaron de estar disponibles. Revisa tu selección.`,
+      removeUnavailable: 'Quitar las no disponibles',
+      emptyTitle: 'Tu selección está vacía',
+      emptyDescription: 'Elige nuevas boletas en el catálogo para continuar.',
+      emptyAction: 'Elegir boletas',
+      ticketsTitle: 'Boletas seleccionadas',
+    },
+    summary: {
+      title: 'Resumen de tu selección',
+      total: 'Total de tu compra',
+      currency: 'COP',
+      buyingAs: (name: string) => `Comprando como ${name}`,
+      session: 'Sesión iniciada',
+      notReserved: 'Tus boletas aún no están reservadas. La reserva empieza al continuar al pago.',
+      reservationMinutes: (minutes: number) =>
+        `Al continuar, reservamos tus boletas por ${minutes} minutos para que hagas el pago.`,
+      showNumbers: 'Ver números seleccionados',
+      continue: 'Continuar',
+      continueToPay: 'Continuar al pago',
+      reserving: 'Reservando tus boletas…',
+      priceChanged:
+        'Cambió el precio de las boletas de esta rifa. Revisa el nuevo total y vuelve a continuar.',
+      closed:
+        'Este catálogo ya no recibe compras. Escríbele al vendedor para saber si sigue vendiendo.',
+    },
+    account: {
+      title: 'Tu cuenta',
+      subtitle: 'Continúa sin perder tu selección.',
+      chooseTitle: '¿Cómo quieres continuar?',
+      chooseBody: 'Tu cuenta te permite consultar tus boletas y pagos.',
+      login: 'Iniciar sesión',
+      loginHint: 'Ya tengo una cuenta',
+      register: 'Crear una cuenta',
+      registerHint: 'Es mi primera compra',
+      loginTitle: 'Inicia sesión',
+      loginBody: 'Ingresa con la cuenta que ya tienes.',
+      registerTitle: 'Crea tu cuenta',
+      registerBody: 'Completa tus datos para consultar tus boletas.',
+      noAccount: '¿Aún no tienes cuenta?',
+      createAccount: 'Crear cuenta',
+      haveAccount: '¿Ya tienes cuenta?',
+      forgot: 'Olvidé mi contraseña',
+      recoverTitle: 'Recupera tu acceso',
+      recoverBody:
+        'Escribe tu correo o tu celular y te enviaremos un enlace a tu correo. Al volver, seguirás con tu compra.',
+      backToLogin: 'Volver a iniciar sesión',
+      backToChoices: 'Ver otras opciones',
+      sentTitle: 'Revisa tu correo',
+      sentBody: (email: string) =>
+        `Te enviamos un enlace de activación a ${email}. Activa tu cuenta para continuar con tu compra.`,
+      sentNotReserved: 'Tus boletas aún no están reservadas.',
+      // La misma frase para todo el mundo: no dice si el correo ya tenía cuenta (BR-Y03).
+      sentExisting:
+        'Si ya tenías una cuenta con ese correo, no creamos otra: inicia sesión o recupera tu contraseña.',
+      resend: 'Reenviar correo',
+      resending: 'Reenviando…',
+      resent:
+        'Si tu cuenta todavía no está activada, te enviamos otro enlace. Revisa también la carpeta de spam.',
+      resendFailed: 'No pudimos pedir otro correo. Revisa la conexión e inténtalo de nuevo.',
+      changeEmail: 'Cambiar correo',
+      checkAgain: 'Ya activé mi cuenta',
+      checking: 'Comprobando…',
+      stillPending:
+        'Todavía no vemos tu cuenta activada en este navegador. Si la activaste en otro teléfono, inicia sesión aquí para continuar.',
+      readyTitle: '¡Tu cuenta está lista!',
+      activatedTitle: '¡Cuenta activada!',
+      readyBody: (firstName: string) =>
+        `Hola, ${firstName}. Conservamos tus boletas. Ya puedes continuar con tu compra.`,
+      readyNote: 'Tu reserva comenzará al continuar.',
+      sessionExpired:
+        'Tu sesión terminó. Inicia sesión otra vez para continuar: conservamos tu selección.',
+      syncing: 'Guardando tu selección en tu cuenta…',
+      activatedChoose: 'Tu cuenta está activada. Elige tu selección para continuar con tu compra.',
+    },
+    payment: {
+      reserved: 'Tus boletas están reservadas.',
+      direct: (seller: string) => `${seller} recibe el dinero directamente.`,
+    },
   },
 
   submitted: {
@@ -557,7 +669,6 @@ export const BUYER_COPY = {
     checkout: {
       title: 'Realiza tu pago',
       description: (seller: string) => `Transfiere a una de las cuentas de ${seller}.`,
-      totalLabel: 'Total de la compra',
       summary: (count: number, seller: string) =>
         `${plural(count, 'boleta', 'boletas')} · ${seller}`,
       ticketsToggle: 'Ver boletas de la compra',
@@ -575,7 +686,7 @@ export const BUYER_COPY = {
       later: 'Continuar más tarde',
       declared: (seller: string) =>
         `Ya indicaste que pagaste. ${seller} tiene que verificarlo; tu saldo cambia cuando lo registre.`,
-      noAccountsTitle: 'Este vendedor no tiene cuentas en Rifas',
+      noAccountsTitle: 'No hay cuentas disponibles.',
       noAccounts: (seller: string) =>
         `Escríbele a ${seller} para saber cómo pagarle. No transfieras a una cuenta que no te confirme.`,
       accountsError: (seller: string) =>

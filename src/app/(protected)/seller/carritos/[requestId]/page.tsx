@@ -9,6 +9,7 @@ import {
   RequestShareCoordinator,
   SaleWorkspace,
 } from '@/features/buyer-requests/components/RequestShareCoordinator'
+import { PurchaseTimePanel } from '@/features/buyer-requests/components/PurchaseTimePanel'
 import { SalePaymentEditor } from '@/features/buyer-requests/components/SalePaymentEditor'
 import { SaleShareView } from '@/features/buyer-requests/components/SaleShareView'
 import { SaleSuccess } from '@/features/buyer-requests/components/SaleSuccess'
@@ -21,7 +22,7 @@ import {
   listSellerRequestClients,
 } from '@/features/buyer-requests/queries'
 import { SELLER_SALES_COPY } from '@/features/buyer-requests/sales-copy'
-import { PurchaseStageBadge } from '@/features/buyers/components/PurchaseStatus'
+import { purchaseTimeInfo } from '@/features/buyer-requests/time-panel'
 import { ReservationCountdown } from '@/features/buyers/components/ReservationCountdown'
 import { BUYER_OPERATION_MAX_LINES, formatE164 } from '@/features/buyers/rules'
 import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefreshOnFocus'
@@ -89,7 +90,26 @@ export default async function SellerSaleDetailPage({ params }: Props) {
   ])
   const groupCount = request.numberFormat.groups.length
   const phoneDigits = request.buyerPhone.replace(/\D/g, '')
-  const badge = <PurchaseStageBadge stage={stage} />
+
+  // Escenario 12 (D-279): la fecha de la compra a la vista y el plazo que corre,
+  // cada uno con su significado. La confirmación y la cancelación se fechan con
+  // la última boleta resuelta, que es cuando ocurrieron.
+  const lastResolvedAt =
+    resolvedLines
+      .map((line) => line.resolvedAt)
+      .filter((value): value is string => value !== null)
+      .sort()
+      .at(-1) ?? null
+  const timeInfo = purchaseTimeInfo({
+    stage,
+    attentionReason: progress.attentionReason,
+    expiresAt: request.expiresAt,
+    reviewDueAt: progress.reviewDueAt,
+    now: request.serverNow,
+    lastResolvedAt,
+  })
+  const timePanel = <PurchaseTimePanel info={timeInfo} serverNow={request.serverNow} />
+  const purchaseLine = D.purchaseLine(request.lineCount, formatDateTimeEs(request.submittedAt))
 
   // El contacto de quien compra: se abre desde el cliente, sin una segunda tarjeta.
   const contact = (
@@ -208,6 +228,9 @@ export default async function SellerSaleDetailPage({ params }: Props) {
             linkedClients={linkedClients}
             buyerName={request.buyerName}
             canFlag={progress.canFlag}
+            paymentDeclared={progress.paymentDeclaredAt !== null}
+            purchaseLine={purchaseLine}
+            timePanel={timePanel}
             header={
               <TaskHeader
                 back={
@@ -219,7 +242,6 @@ export default async function SellerSaleDetailPage({ params }: Props) {
                 }
                 title={D.title}
                 description={D.description}
-                badge={badge}
               />
             }
             notice={stageNotice}
@@ -229,7 +251,8 @@ export default async function SellerSaleDetailPage({ params }: Props) {
           />
         ) : (
           <ClosedPurchase
-            badge={badge}
+            timePanel={timePanel}
+            purchaseLine={purchaseLine}
             name={request.clientName ?? request.buyerName}
             existing={request.clientId !== null}
             raffleName={request.raffleName}
@@ -262,7 +285,13 @@ export default async function SellerSaleDetailPage({ params }: Props) {
           de su pago mientras tanto, o la reserva venció, se ve sin recargar. */}
       {open ? (
         <CatalogRefreshOnFocus
-          refreshAt={stage === 'awaiting_payment' ? [Date.parse(request.expiresAt)] : undefined}
+          refreshAt={
+            stage === 'awaiting_payment'
+              ? [Date.parse(request.expiresAt)]
+              : progress.reviewDueAt && (stage === 'reported' || stage === 'attention')
+                ? [Date.parse(progress.reviewDueAt)]
+                : undefined
+          }
         />
       ) : null}
     </RequestShareCoordinator>
@@ -275,7 +304,8 @@ export default async function SellerSaleDetailPage({ params }: Props) {
  * Ningún «Por confirmar» queda a la vista cuando ya no hay nada que confirmar.
  */
 function ClosedPurchase({
-  badge,
+  timePanel,
+  purchaseLine,
   name,
   existing,
   raffleName,
@@ -284,7 +314,8 @@ function ClosedPurchase({
   lines,
   referenceDetails,
 }: {
-  badge: React.ReactNode
+  timePanel: React.ReactNode
+  purchaseLine: string
   name: string
   existing: boolean
   raffleName: string
@@ -310,14 +341,25 @@ function ClosedPurchase({
         back={<TaskBackButton href="/seller/carritos" label={D.back} />}
         title={D.titleClosed}
         description={D.descriptionClosed}
-        badge={badge}
       />
-      <CustomerContext
-        name={name}
-        caption={`${existing ? C.client.existingCaption : C.client.newCaption} · ${raffleName}`}
-        contact={contact}
-        contactLabel={C.client.contactLabel(name)}
-      />
+      <div className="@container/purchase-head">
+        <div
+          className="mb-4 grid gap-2.5 border-b pt-2 pb-4 @min-[49rem]/purchase-head:mb-[1.375rem] @min-[49rem]/purchase-head:grid-cols-2 @min-[49rem]/purchase-head:items-center @min-[49rem]/purchase-head:gap-5 @min-[49rem]/purchase-head:pt-4 @min-[49rem]/purchase-head:pb-[1.375rem]"
+          data-purchase-head
+        >
+          <div className="min-w-0">
+            <CustomerContext
+              bare
+              meta={purchaseLine}
+              name={name}
+              caption={`${existing ? C.client.existingCaption : C.client.newCaption} · ${raffleName}`}
+              contact={contact}
+              contactLabel={C.client.contactLabel(name)}
+            />
+          </div>
+          {timePanel}
+        </div>
+      </div>
       <div className="-mt-1.5 mb-5">
         <Notice tone="neutral" density="compact">
           {notice}

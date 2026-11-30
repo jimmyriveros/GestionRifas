@@ -110,7 +110,7 @@ test.describe('Recordatorios y abonos en el teléfono', () => {
 
     await loginAs(page, ACCOUNTS.seller)
     await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
-    const campo = page.getByLabel(/^Recibido en este abono por la boleta/)
+    const campo = page.getByLabel(/^¿Cuánto recibiste en este abono\? \(boleta/)
     const boton = page.getByRole('button', { name: /^Pagar el saldo de la boleta/ })
     await expect(campo).toBeVisible()
     const c = await boxOf(campo.locator('..'))

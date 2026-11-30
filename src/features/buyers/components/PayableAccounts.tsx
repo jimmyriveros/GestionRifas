@@ -37,10 +37,13 @@ export function PayableAccounts({
   result,
   sellerName,
   catalogOpen,
+  variant = 'default',
 }: {
   result: PaymentAccountsResult
   sellerName: string
   catalogOpen: boolean
+  /** `checkout`: la tarjeta de «Realiza tu pago» del Checkout Layout (D-279). */
+  variant?: 'default' | 'checkout'
 }) {
   if (result.status === 'error') {
     return (
@@ -59,6 +62,32 @@ export function PayableAccounts({
         </strong>{' '}
         {catalogOpen ? C.noAccounts(sellerName) : null}
       </Notice>
+    )
+  }
+
+  if (variant === 'checkout') {
+    return (
+      <section
+        aria-labelledby="cuentas-para-pagar"
+        className="bg-card overflow-hidden rounded-[14px] border"
+        data-payable-accounts="checkout"
+      >
+        <div className="p-3.5 md:p-5">
+          <h2 id="cuentas-para-pagar" className="text-lg font-bold">
+            {C.accountsTitle}
+          </h2>
+          <p className="text-muted-foreground mt-[3px] text-[0.8125rem]">
+            {BUYER_COPY.checkout.payment.direct(sellerName)}
+          </p>
+        </div>
+        <ul aria-label={BUYER_COPY.payment.accountsLabel(sellerName)}>
+          {accounts.map((account) => (
+            <li key={account.sortOrder} className="border-t p-3.5 md:p-5">
+              <PaymentAccountCard account={account} plain />
+            </li>
+          ))}
+        </ul>
+      </section>
     )
   }
 

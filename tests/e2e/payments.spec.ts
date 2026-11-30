@@ -61,8 +61,10 @@ async function clientWithDebt(label: string, salePrice = PRICE) {
  */
 function campo(page: Page, numbers?: { daily: string; weekly: string }) {
   return numbers
-    ? page.getByLabel(`Recibido en este abono por la boleta ${numbers.daily} / ${numbers.weekly}`)
-    : page.getByLabel(/^Recibido en este abono por la boleta/).first()
+    ? page.getByLabel(
+        `¿Cuánto recibiste en este abono? (boleta ${numbers.daily} / ${numbers.weekly})`,
+      )
+    : page.getByLabel(/^¿Cuánto recibiste en este abono\? \(boleta/).first()
 }
 
 async function escribirAbono(
@@ -293,12 +295,14 @@ test.describe('Registro de abonos por el vendedor', () => {
     await expect(boleta.getByRole('button', { name: /precio/i })).toHaveCount(0)
 
     await escribirAbono(page, '40000', numbers)
-    await expect(boleta.getByText('Abonada')).toBeVisible()
-    await expect(boleta).toContainText(formatCOP(PRICE - 40_000))
+    const proyectado = boleta.locator('[data-ticket-projected]')
+    await expect(proyectado).toContainText('Saldo después del abono')
+    await expect(proyectado).toContainText(formatCOP(PRICE - 40_000))
+    // El estado de hoy no cambia por escribir: sigue «Sin pagar» hasta guardar.
+    await expect(boleta.getByText('Sin pagar')).toBeVisible()
 
     await boleta.getByRole('button', { name: /^Pagar el saldo de la boleta/ }).click()
-    await expect(boleta.getByText('Pagada')).toBeVisible()
-    await expect(boleta).toContainText('Pago completo')
+    await expect(proyectado).toContainText('Quedará pagada')
 
     // Nada se ha guardado todavia: es solo la vista previa.
     expect((await ticketBalance(ticket.id)).paidAmount).toBe(0)
@@ -453,7 +457,9 @@ test.describe('Abono abierto desde el detalle de una boleta', () => {
     // «Seguir editando» no sale y conserva lo escrito.
     await page.getByRole('button', { name: 'Volver a la boleta', exact: true }).click()
     await page.getByRole('button', { name: 'Seguir editando' }).click()
-    await expect(page.getByLabel(/^Recibido en este abono por la boleta/)).toHaveValue('10.000')
+    await expect(page.getByLabel(/^¿Cuánto recibiste en este abono\? \(boleta/)).toHaveValue(
+      '10.000',
+    )
 
     await salirSinGuardar(page, 'Volver a la boleta')
     await page.waitForURL(new RegExp(`/seller/tickets/${ticket.id}$`))

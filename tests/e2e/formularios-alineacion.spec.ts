@@ -372,7 +372,7 @@ test.describe('Rifas, boletas y abonos', () => {
     await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
     // P02.1 (D-277): la fecha y la forma de pago viven en el resumen; la fila que
     // comparten dos controles es la del dinero de cada boleta.
-    const campo = page.getByLabel(/^Recibido en este abono por la boleta/)
+    const campo = page.getByLabel(/^¿Cuánto recibiste en este abono\? \(boleta/)
     const boton = page.getByRole('button', { name: /^Pagar el saldo de la boleta/ })
     await expect(campo).toBeVisible()
     const alinean = async (etiqueta: string) => {

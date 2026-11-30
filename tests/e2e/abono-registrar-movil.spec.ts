@@ -107,7 +107,7 @@ test.describe('Registrar abono en el teléfono', () => {
       })
       await expect(tarjeta).toContainText('Precio de venta')
       await expect(tarjeta).toContainText(formatCOP(PRICE))
-      await expect(tarjeta).toContainText('Abonado anteriormente')
+      await expect(tarjeta).toContainText('Abonado hasta hoy')
       await expect(tarjeta).toContainText('Saldo actual')
     }
     for (const control of [
@@ -137,7 +137,7 @@ test.describe('Registrar abono en el teléfono', () => {
     expect(cajaBarra.y + cajaBarra.height).toBeLessThanOrEqual(cajaNav.y + 1)
 
     // Con el teclado del teléfono abierto la barra no compite por el alto.
-    const campo = page.getByLabel(/^Recibido en este abono por la boleta/).last()
+    const campo = page.getByLabel(/^¿Cuánto recibiste en este abono\? \(boleta/).last()
     await campo.tap()
     await expect(barra).toHaveCSS('position', 'static')
     await campo.fill(String(PRICE + 40_000))
@@ -160,7 +160,7 @@ test.describe('Registrar abono en el teléfono', () => {
     })
     await expect(tarjeta.getByText(numbers.daily, { exact: true })).toBeVisible()
     await expect(tarjeta.getByText(numbers.weekly, { exact: true })).toBeVisible()
-    await expect(page.getByLabel(/^Recibido en este abono por la boleta/)).toBeVisible()
+    await expect(page.getByLabel(/^¿Cuánto recibiste en este abono\? \(boleta/)).toBeVisible()
     expect(await desborde(page)).toBeLessThanOrEqual(2)
   })
 
@@ -172,10 +172,14 @@ test.describe('Registrar abono en el teléfono', () => {
 
     await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
     await page
-      .getByLabel(`Recibido en este abono por la boleta ${a.numbers.daily} / ${a.numbers.weekly}`)
+      .getByLabel(
+        `¿Cuánto recibiste en este abono? (boleta ${a.numbers.daily} / ${a.numbers.weekly})`,
+      )
       .fill(String(PRICE))
     await page
-      .getByLabel(`Recibido en este abono por la boleta ${b.numbers.daily} / ${b.numbers.weekly}`)
+      .getByLabel(
+        `¿Cuánto recibiste en este abono? (boleta ${b.numbers.daily} / ${b.numbers.weekly})`,
+      )
       .fill('40000')
     const tarjetaA = page.getByRole('article', {
       name: `Boleta ${a.numbers.daily} / ${a.numbers.weekly}`,

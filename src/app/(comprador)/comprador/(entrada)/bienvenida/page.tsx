@@ -19,7 +19,7 @@ type Props = { searchParams: Promise<{ origen?: string | string[] }> }
  * Recoge lo que eligio en ESTE navegador, lo pasa a su cuenta y lo lleva a
  * donde iba —el carrito del catalogo del que vino—. En otro telefono no hay nada
  * que recoger: lo elegido ya se guardo en la cuenta al registrarse, y va a sus
- * carritos. Despues de una contraseña nueva, sin un sitio al que volver, va a
+ * carritos —«Tu cuenta» del checkout, satisfecho (D-279)—. Despues de una contraseña nueva, sin un sitio al que volver, va a
  * «Mis boletas»: quien recupera el acceso no viene necesariamente a comprar.
  */
 export default async function BuyerWelcomePage({ searchParams }: Props) {
@@ -30,7 +30,9 @@ export default async function BuyerWelcomePage({ searchParams }: Props) {
   const params = await searchParams
   const origin = Array.isArray(params.origen) ? params.origen[0] : params.origen
   const afterPassword = origin === 'contrasena'
-  const fallback = afterPassword ? BUYER_HOME : '/comprador/carritos'
+  // Sin una vuelta guardada en este navegador —activó la cuenta en otro teléfono—,
+  // su selección ya está en la cuenta: «Tu cuenta» satisfecho, sin inventar nada (D-279).
+  const fallback = afterPassword ? BUYER_HOME : '/comprador/carritos?cuenta=activada'
 
   return (
     <BuyerAuthCard title={afterPassword ? C.passwordTitle : C.title} description={C.description}>

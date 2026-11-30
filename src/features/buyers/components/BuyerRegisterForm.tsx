@@ -42,7 +42,17 @@ const C = BUYER_COPY.register
  * Lo aceptado se guarda con su version; la autorizacion comercial es aparte y
  * no hace falta para crear la cuenta.
  */
-export function BuyerRegisterForm({ next }: { next?: string }) {
+export function BuyerRegisterForm({
+  next,
+  onRegistered,
+}: {
+  next?: string
+  /**
+   * Dentro del checkout (D-279), «Revisa tu correo» lo pinta el propio paso
+   * «Tu cuenta», con la selección al lado; aquí solo se avisa del correo.
+   */
+  onRegistered?: (email: string) => void
+}) {
   const [serverError, setServerError] = useState<string | null>(null)
   const [done, setDone] = useState<{ email: string; carried: boolean } | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -70,6 +80,13 @@ export function BuyerRegisterForm({ next }: { next?: string }) {
       const result = await registerBuyer({ ...values, next, cart })
       if ('error' in result) {
         setServerError(result.error)
+        // Por seguridad, las contraseñas no se conservan tras un error (D-279).
+        form.resetField('password')
+        form.resetField('confirmPassword')
+        return
+      }
+      if (onRegistered) {
+        onRegistered(result.data.email)
         return
       }
       setDone({ email: result.data.email, carried: cart.length > 0 })

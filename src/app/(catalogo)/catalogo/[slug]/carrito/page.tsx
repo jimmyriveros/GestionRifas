@@ -1,12 +1,10 @@
-import { ArrowLeftIcon } from 'lucide-react'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { Button } from '@/components/ui/button'
+import { CheckoutLayout } from '@/features/buyers/checkout/CheckoutLayout'
+import { checkoutPaths } from '@/features/buyers/checkout/stage'
 import { BUYER_COPY } from '@/features/buyers/copy'
 import { AnonymousCartView } from '@/features/buyers/components/AnonymousCartView'
-import { CartSteps } from '@/features/buyers/components/CartSteps'
 import { LocalCartSync } from '@/features/buyers/components/LocalCartSync'
 import { CatalogHeader } from '@/features/catalog/components/CatalogHeader'
 import { getPublicCatalog } from '@/features/catalog/queries'
@@ -15,18 +13,21 @@ import { catalogCartEnabled } from '@/lib/buyer-portal-flag'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = { title: 'Tu carrito' }
+export const metadata: Metadata = { title: 'Tu selección' }
+
+const K = BUYER_COPY.checkout
 
 /**
- * El carrito de un catalogo, antes de ingresar (D-263, BR-Y08; rediseñado en D-266).
+ * Paso 1 · Selección de un catálogo, antes de iniciar sesión (D-263, BR-Y08;
+ * D-266; en el Checkout Layout desde D-279).
  *
- * Sin sesion de comprador, ensena lo elegido en este navegador con el MISMO
- * encabezado del catalogo, un unico «Volver al catalogo», los pasos del recorrido
- * y dos columnas en pantallas anchas: la seleccion y el resumen con el camino a
- * crear la cuenta o a ingresar, con la vuelta guardada. Con sesion —vuelve de
- * ingresar, de confirmar el correo o ya la tenia—, NO repite nada: pasa lo
- * elegido a su cuenta y abre su carrito de este catalogo, donde se revisa la
- * disponibilidad y se envia la solicitud. Nada de esto envia ni reserva.
+ * Sin sesión de comprador, enseña lo elegido en este navegador con el MISMO
+ * encabezado del catálogo y el Checkout Layout: los tres pasos, la selección y
+ * el resumen. «Continuar» lleva a «Tu cuenta» sin reservar nada.
+ *
+ * Con sesión —vuelve de iniciarla, de activar la cuenta o ya la tenía—, NO
+ * repite nada: pasa lo elegido a su cuenta y abre su selección guardada de este
+ * catálogo, que es la misma pantalla con «Tu cuenta» satisfecho.
  */
 export default async function CatalogCartPage({ params }: { params: Promise<{ slug: string }> }) {
   if (!(await catalogCartEnabled())) notFound()
@@ -34,41 +35,46 @@ export default async function CatalogCartPage({ params }: { params: Promise<{ sl
   const catalog = await getPublicCatalog({ slug })
   if (!catalog) notFound()
 
+  const back = { href: `/catalogo/${slug}`, label: K.back.catalog }
+
   if (await isActiveBuyer()) {
     return (
-      <main className="mx-auto w-full max-w-2xl px-4 py-10">
-        <LocalCartSync afterwards={`/comprador/carritos?catalogo=${encodeURIComponent(slug)}`} />
-      </main>
+      <>
+        <CatalogHeader sellerName={catalog.sellerName} raffleName={catalog.raffleName} narrow />
+        <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-12 sm:pt-6 md:px-8">
+          <CheckoutLayout
+            back={back}
+            step={1}
+            accountDone
+            title={K.selection.title}
+            subtitle={K.selection.subtitle}
+          >
+            <LocalCartSync afterwards={checkoutPaths.accountCart(slug)} />
+          </CheckoutLayout>
+        </main>
+      </>
     )
   }
 
   return (
     <>
       <CatalogHeader sellerName={catalog.sellerName} raffleName={catalog.raffleName} narrow />
-      <main className="mx-auto w-full max-w-5xl px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:pt-6 md:pb-12">
-        <Button asChild variant="ghost" size="touch" className="-ms-2 gap-1.5 px-2 sm:h-11">
-          <Link href={`/catalogo/${slug}`}>
-            <ArrowLeftIcon className="size-4" aria-hidden />
-            {BUYER_COPY.cart.backToCatalog}
-          </Link>
-        </Button>
-
-        <div className="mt-4">
-          <CartSteps current={1} />
-        </div>
-
-        <div className="mt-6 mb-6 space-y-1">
-          <h1 className="text-3xl font-semibold tracking-tight">{BUYER_COPY.cart.title}</h1>
-          <p className="text-muted-foreground">{BUYER_COPY.anonymous.subtitle}</p>
-        </div>
-
-        <AnonymousCartView
-          slug={slug}
-          ticketPrice={catalog.ticketPrice}
-          raffleName={catalog.raffleName}
-          sellerName={catalog.sellerName}
-          groups={catalog.numberFormat.groups}
-        />
+      <main className="mx-auto w-full max-w-6xl px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] min-[901px]:pb-12 sm:pt-6 md:px-8">
+        <CheckoutLayout
+          back={back}
+          step={1}
+          accountDone={false}
+          title={K.selection.title}
+          subtitle={K.selection.subtitle}
+        >
+          <AnonymousCartView
+            slug={slug}
+            ticketPrice={catalog.ticketPrice}
+            raffleName={catalog.raffleName}
+            sellerName={catalog.sellerName}
+            groups={catalog.numberFormat.groups}
+          />
+        </CheckoutLayout>
       </main>
     </>
   )

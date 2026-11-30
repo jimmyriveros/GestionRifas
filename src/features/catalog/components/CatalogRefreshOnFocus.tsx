@@ -53,8 +53,18 @@ export function CatalogRefreshOnFocus({
       if (document.visibilityState === 'visible') router.refresh()
     }
 
+    // Volver a tener conexión también revalida (D-279): la reserva o el plazo
+    // pudieron cambiar mientras el teléfono estaba sin señal.
+    function onOnline() {
+      router.refresh()
+    }
+
     document.addEventListener('visibilitychange', onVisibilityChange)
-    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('online', onOnline)
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('online', onOnline)
+    }
   }, [router])
 
   useEffect(() => {

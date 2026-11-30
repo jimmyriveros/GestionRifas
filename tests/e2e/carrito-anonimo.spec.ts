@@ -17,7 +17,8 @@ import { serviceClient } from './db-setup'
 import { mailIds, waitForMail } from './mailpit'
 
 /**
- * El carrito de quien todavía no ingresó (D-266), en pantalla ancha:
+ * El carrito de quien todavía no ingresó (D-266; en el Checkout Layout desde
+ * D-279, «Tu selección»), en pantalla ancha:
  *
  *   · qué eligió, cuánto cuesta, cómo sigue y cuándo empieza la reserva, con los
  *     números que define cada rifa —dos o uno, con sus ceros—;
@@ -25,8 +26,9 @@ import { mailIds, waitForMail } from './mailpit'
  *     misma boleta a su sitio, el foco no se pierde y todo se anuncia;
  *   · quitar la última deja el estado vacío, sin camino a una solicitud vacía;
  *   · con una lista larga el resumen sigue a la vista;
- *   · «Crear cuenta y continuar» e «Ingresar» abren los recorridos de siempre y
- *     vuelven al carrito de la cuenta con lo elegido, sin enviar ni reservar nada.
+ *   · «Continuar» lleva a «Tu cuenta» del checkout; «Crear una cuenta» e «Iniciar
+ *     sesión» se hacen ahí y vuelven a la selección de la cuenta con lo elegido, sin
+ *     enviar ni reservar nada.
  *
  * La gemela del teléfono —barra inferior, 320 px, foco y tamaños— está en
  * `carrito-anonimo-movil.spec.ts`; el orden y los textos, en
@@ -76,14 +78,14 @@ test('dos números: qué elegí, cuánto cuesta, cómo sigo y cuándo empieza la
   const steps = page.getByRole('navigation', { name: 'Pasos de tu compra' })
   const stepItems = steps.getByRole('listitem')
   await expect(stepItems).toHaveCount(3)
-  await expect(stepItems.nth(0)).toContainText('Paso 1 de 3: Carrito')
+  await expect(stepItems.nth(0)).toContainText('Paso 1 de 3: Selección')
   await expect(stepItems.nth(1)).toContainText('Paso 2 de 3: Tu cuenta')
   await expect(stepItems.nth(2)).toContainText('Paso 3 de 3: Pago')
   await expect(steps.locator('[aria-current="step"]')).toHaveCount(1)
-  await expect(steps.locator('[aria-current="step"]')).toContainText('Carrito')
+  await expect(steps.locator('[aria-current="step"]')).toContainText('Selección')
   await expect(steps.getByRole('link')).toHaveCount(0)
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Tu carrito' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Tu selección' })).toBeVisible()
   await expect(page.getByText('Revisa tus números antes de continuar.')).toBeVisible()
 
   // La rifa real, su vendedor y cada boleta con los nombres de sus números.
@@ -91,7 +93,7 @@ test('dos números: qué elegí, cuánto cuesta, cómo sigo y cuándo empieza la
   await expect(selection.getByText(`Vendedor · ${fx.sellerName}`)).toBeVisible()
   await expect(selection.getByText('2 boletas', { exact: true })).toBeVisible()
   const first = ticketRows(page).first()
-  await expect(first).toContainText('Boleta 01')
+  await expect(first).toHaveAccessibleName(`Boleta 01: ${a}`)
   await expect(first.getByRole('term')).toHaveText(['Diario', 'Semanal'])
   await expect(first.getByRole('definition')).toHaveText([fx.daily, fx.weeklies[0]!])
   await expect(first).toContainText(money(fx.ticketPrice))
@@ -100,26 +102,21 @@ test('dos números: qué elegí, cuánto cuesta, cómo sigo y cuándo empieza la
     `/catalogo/${fx.slug}`,
   )
 
-  // El resumen: cantidad × precio, total y COP.
+  // El resumen: cantidad, total y COP.
   const summary = page.getByRole('region', { name: 'Resumen de tu selección' })
-  await expect(summary.getByText(`2 boletas × ${money(fx.ticketPrice)}`)).toBeVisible()
+  await expect(summary.getByText('2 boletas', { exact: true })).toBeVisible()
   await expect(summary.getByText(money(fx.ticketPrice * 2)).first()).toBeVisible()
   await expect(summary.getByText('COP', { exact: true })).toBeVisible()
 
-  // Cómo seguir: los recorridos de siempre, con la vuelta guardada.
-  const next = encodeURIComponent(`/catalogo/${fx.slug}/carrito`)
-  await expect(summary.getByRole('link', { name: 'Crear cuenta y continuar' })).toHaveAttribute(
+  // Cómo seguir (D-279): «Continuar» lleva a «Tu cuenta», dentro del checkout.
+  await expect(summary.getByRole('link', { name: 'Continuar', exact: true })).toHaveAttribute(
     'href',
-    `/comprador/registro?next=${next}`,
+    `/catalogo/${fx.slug}/carrito/cuenta`,
   )
-  await expect(summary.getByText('Ya tengo cuenta')).toBeVisible()
-  await expect(summary.getByRole('link', { name: 'Ingresar', exact: true })).toHaveAttribute(
-    'href',
-    `/comprador/ingresar?next=${next}`,
-  )
-  await expect(page.getByText('Aún no están reservadas')).toBeVisible()
   await expect(
-    page.getByText('La reserva empieza al continuar al pago.', { exact: false }),
+    summary.getByText(
+      'Tus boletas aún no están reservadas. La reserva empieza al continuar al pago.',
+    ),
   ).toBeVisible()
   await expect(page.getByText('Tu selección está guardada en este navegador.')).toBeVisible()
   // En pantalla ancha no hay barra inferior.
@@ -144,10 +141,12 @@ test('quitar, deshacer y el estado vacío, con el teclado y anunciado', async ({
   await expect(status).toHaveText(
     `Quitaste la boleta ${a}. Queda 1 boleta, ${money(fx.ticketPrice)} en total.`,
   )
-  await expect(page.getByText('1 boleta', { exact: true })).toBeVisible()
-  await expect(summary.getByText(`1 boleta × ${money(fx.ticketPrice)}`)).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: fx.raffleName }).getByText('1 boleta', { exact: true }),
+  ).toBeVisible()
+  await expect(summary.getByText(money(fx.ticketPrice)).first()).toBeVisible()
   await expect(ticketRows(page).first()).toContainText(`Quitaste la boleta ${a}.`)
-  await expect(ticketRows(page).nth(1)).toContainText('Boleta 01')
+  await expect(ticketRows(page).nth(1)).toHaveAccessibleName(`Boleta 01: ${b}`)
   expect(
     await page.evaluate((slug) => localStorage.getItem(`rifas:carrito:${slug}`), fx.slug),
   ).not.toContain(`"${fx.weeklies[0]}"`)
@@ -174,32 +173,33 @@ test('quitar, deshacer y el estado vacío, con el teclado y anunciado', async ({
   // Quitar las dos: el vacío lleva al catálogo y no hay cómo seguir con nada.
   await removeButton(page, a).click()
   await removeButton(page, b).click()
-  await expect(status).toHaveText(`Quitaste la boleta ${b}. Tu carrito quedó vacío.`)
-  await expect(page.getByText('Tu carrito está vacío')).toBeVisible()
+  await expect(status).toHaveText(`Quitaste la boleta ${b}. Tu selección quedó vacía.`)
+  await expect(page.getByText('Tu selección está vacía')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Elegir boletas' })).toHaveAttribute(
     'href',
     `/catalogo/${fx.slug}`,
   )
-  await expect(page.getByRole('link', { name: 'Crear cuenta y continuar' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Ingresar', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Continuar', exact: true })).toHaveCount(0)
   await expect(undoButton(page, b)).toBeFocused()
 
   // Y desde el vacío también se deshace.
   await undoButton(page, b).click()
-  await expect(page.getByText('1 boleta', { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Crear cuenta y continuar' })).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: fx.raffleName }).getByText('1 boleta', { exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Continuar', exact: true })).toBeVisible()
 })
 
 test('una rifa de un número: su nombre, sus ceros y su precio', async ({ page }) => {
   await addFromCatalog(page, fx.oneSlug, ['007', '101'], '')
-  const row = page.getByRole('listitem').filter({ hasText: 'Boleta 01' })
+  const row = page.getByRole('listitem', { name: /^Boleta 01/ })
   await expect(row.getByRole('term')).toHaveText(['Número'])
   await expect(row.getByRole('definition')).toHaveText(['007'])
   await expect(
     page.getByRole('button', { name: 'Quitar la boleta 007', exact: true }),
   ).toBeVisible()
   const summary = page.getByRole('region', { name: 'Resumen de tu selección' })
-  await expect(summary.getByText(`2 boletas × ${money(ONE_NUMBER_PRICE)}`)).toBeVisible()
+  await expect(summary.getByText('2 boletas', { exact: true })).toBeVisible()
   await expect(summary.getByText(money(ONE_NUMBER_PRICE * 2)).first()).toBeVisible()
 })
 
@@ -211,9 +211,13 @@ test('con una lista larga el resumen sigue a la vista, debajo del encabezado', a
     fx.weeklies.map((weekly) => ({ daily: fx.daily, weekly })),
   )
   await page.goto(`/catalogo/${fx.slug}/carrito`)
-  await expect(page.getByText('14 boletas', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: fx.raffleName }).getByText('14 boletas', { exact: true }),
+  ).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-  const cta = page.getByRole('link', { name: 'Crear cuenta y continuar' })
+  const cta = page
+    .getByRole('region', { name: 'Resumen de tu selección' })
+    .getByRole('link', { name: 'Continuar', exact: true })
   await expect(cta).toBeInViewport()
   const box = (await cta.boundingBox())!
   const header = (await page.locator('header').first().boundingBox())!
@@ -221,14 +225,22 @@ test('con una lista larga el resumen sigue a la vista, debajo del encabezado', a
   expect(box.y + box.height).toBeLessThanOrEqual(720)
 })
 
-test('«Crear cuenta y continuar» pide el correo y, al confirmarlo, vuelve al carrito de la cuenta sin enviar nada', async ({
+test('«Crear una cuenta» dentro de «Tu cuenta» pide el correo y, al confirmarlo, vuelve a la selección de la cuenta sin enviar nada', async ({
   page,
 }) => {
   const email = `registro-${sufijo}${EMAIL_DOMAIN}`
   const [a, b] = [label(fx.weeklies[2]!), label(fx.weeklies[3]!)]
   await addFromCatalog(page, fx.slug, [a, b], fx.daily)
-  await page.getByRole('link', { name: 'Crear cuenta y continuar' }).click()
-  await page.waitForURL('**/comprador/registro?next=**')
+  await page.getByRole('link', { name: 'Continuar', exact: true }).click()
+  await page.waitForURL(`**/catalogo/${fx.slug}/carrito/cuenta`)
+  // D-279: el paso 2 conserva la selección y los pasos; la cuenta se crea aquí.
+  await expect(
+    page.getByRole('navigation', { name: 'Pasos de tu compra' }).locator('[aria-current="step"]'),
+  ).toContainText('Tu cuenta')
+  await expect(page.getByRole('region', { name: 'Resumen de tu selección' })).toContainText(
+    '2 boletas',
+  )
+  await page.getByRole('button', { name: /^Crear una cuenta/ }).click()
 
   await page.getByLabel('Nombres').fill('Carla Carrito E2E')
   await expect(page.getByLabel('Correo', { exact: true })).toHaveValue('')
@@ -253,15 +265,22 @@ test('«Crear cuenta y continuar» pide el correo y, al confirmarlo, vuelve al c
   const link = mail.links.find((l) => l.includes('/auth/confirm') && l.includes('type=signup'))
   expect(link, 'el correo trae el enlace de confirmación').toBeTruthy()
   await page.goto(link!)
-  await page.waitForURL(/\/comprador\/carritos\/[0-9a-f-]{36}/, { timeout: 30_000 })
-  await expect(page.getByText(a, { exact: true })).toBeVisible()
-  await expect(page.getByText(b, { exact: true })).toBeVisible()
+  await page.waitForURL(/\/comprador\/carritos\/[0-9a-f-]{36}\?cuenta=activada/, {
+    timeout: 30_000,
+  })
+  await expect(page.getByRole('heading', { name: '¡Cuenta activada!' })).toBeVisible()
+  await expect(
+    page.getByText('Hola, Carla. Conservamos tus boletas.', { exact: false }),
+  ).toBeVisible()
+  await page.getByText('Ver números seleccionados').click()
+  await expect(page.getByText(fx.weeklies[2]!, { exact: true })).toBeVisible()
+  await expect(page.getByText(fx.weeklies[3]!, { exact: true })).toBeVisible()
   // Está para enviarla, pero nadie la envió ni reservó nada.
   await expect(page.getByRole('button', { name: 'Continuar al pago' })).toBeVisible()
   expect(await requestsAndReservations(email)).toEqual({ requests: 0, holds: 0 })
 })
 
-test('«Ingresar» con una cuenta existente vuelve al carrito de la cuenta con lo elegido, sin enviar nada', async ({
+test('«Iniciar sesión» dentro de «Tu cuenta» con una cuenta existente vuelve a la selección de la cuenta, sin enviar nada', async ({
   page,
 }) => {
   const email = `ingreso-${sufijo}${EMAIL_DOMAIN}`
@@ -286,13 +305,18 @@ test('«Ingresar» con una cuenta existente vuelve al carrito de la cuenta con l
 
   const ticket = label(fx.weeklies[4]!)
   await addFromCatalog(page, fx.slug, [ticket], fx.daily)
-  await page.getByRole('link', { name: 'Ingresar', exact: true }).click()
-  await page.waitForURL('**/comprador/ingresar?next=**')
+  await page.getByRole('link', { name: 'Continuar', exact: true }).click()
+  await page.waitForURL(`**/catalogo/${fx.slug}/carrito/cuenta`)
+  await page.getByRole('button', { name: /^Iniciar sesión/ }).click()
   await page.getByLabel('Correo o celular').fill(email)
   await page.getByLabel('Contraseña', { exact: true }).fill(PASSWORD)
-  await page.getByRole('button', { name: 'Ingresar' }).click()
-  await page.waitForURL(/\/comprador\/carritos\/[0-9a-f-]{36}/, { timeout: 30_000 })
-  await expect(page.getByText(ticket, { exact: true })).toBeVisible()
+  await page.locator('form').getByRole('button', { name: 'Iniciar sesión' }).click()
+  await page.waitForURL(/\/comprador\/carritos\/[0-9a-f-]{36}\?cuenta=lista/, { timeout: 30_000 })
+  // D-279: la confirmación integrada, sin diálogo, con «Tu cuenta» satisfecho.
+  await expect(page.getByRole('heading', { name: '¡Tu cuenta está lista!' })).toBeVisible()
+  await expect(page.locator('[data-checkout-summary]')).toContainText('Comprando como Iván')
+  await page.getByText('Ver números seleccionados').click()
+  await expect(page.getByText(fx.weeklies[4]!, { exact: true })).toBeVisible()
   expect(await requestsAndReservations(email)).toEqual({ requests: 0, holds: 0 })
   // Lo elegido pasó a la cuenta y salió del navegador.
   expect(

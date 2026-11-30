@@ -122,6 +122,21 @@ HTML de P02 en estas pantallas). Notion: sección 16 de la especificación V2.
 **Cierre:** las acciones de P02 siguen funcionando; validación visual contra los HTML en los siete anchos y los dos
 temas; pruebas financieras y de seguridad; patrones documentados (`ARCHITECTURE.md` §11); detenerse **antes de P03**.
 
+### P02.1 — Final Refinement V2.2 (Checkout & Seller Experience)
+
+Encargo del dueño tras probar P02.1 (DECISIONS V2 §0.h, D-279). **Sin migraciones.** Contrato visual:
+`designs/Rifas_Experience_V2_2/` (12 escenarios); V2.1 sigue mandando en revisión, éxito y compartir. Notion:
+sección 17 de la especificación V2.
+
+| Bloque | Qué se construye |
+|---|---|
+| A. Checkout unificado | Checkout Layout: Selección · Tu cuenta · Pago, iguales con sesión y sin ella; login, registro, recuperación y activación dentro de «Tu cuenta»; «Continuar al pago» es lo único que reserva; revalidar disponibilidad y precio; «Realiza tu pago» en el mismo layout (BR-Y87..BR-Y89) |
+| B. Vendedor | Resumen proporcional por contenedor; Ticket Card en tres zonas; menú contextual anclado / hoja inferior; encabezado con la fecha de la compra y su plazo (BR-Y90, BR-Y91) |
+| C. Design System | Tokens existentes; `--catalog-link` para los enlaces del checkout; Popover nuevo sobre Radix |
+| D/E. Pruebas y validación 1:1 | Unitarias, base, E2E de comprador y vendedor; capturas del prototipo y de la app con el mismo ancho en `build/purchase-sales-v2/p02.1/v2.2/` |
+
+**Cierre:** `READY_FOR_REVIEW` hasta la aprobación del dueño; detenerse **antes de P03**.
+
 ### P03 — Motores transversales y automatización
 
 | Bloque | Qué se construye |

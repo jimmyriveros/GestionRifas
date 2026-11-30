@@ -225,11 +225,13 @@ test('sin cuenta: elige dos boletas, crea su cuenta, confirma el correo y envía
   ).toBeVisible()
   expect(await desborde(page)).toBeLessThanOrEqual(0)
 
+  // D-279: «Continuar» lleva a «Tu cuenta» del checkout, sin reservar; la cuenta se crea ahí mismo.
   await page
     .getByRole('region', { name: 'Resumen de tu selección' })
-    .getByRole('link', { name: 'Crear cuenta y continuar' })
+    .getByRole('link', { name: 'Continuar' })
     .tap()
-  await page.waitForURL('**/comprador/registro**')
+  await page.waitForURL(`**/catalogo/${SLUG}/carrito/cuenta`)
+  await page.getByRole('button', { name: /^Crear una cuenta/ }).tap()
   await page.getByLabel('Nombres').fill(NOMBRE)
   await page.getByLabel('Correo', { exact: true }).fill(EMAIL)
   await page.getByLabel('Celular', { exact: true }).fill(CELULAR_VISIBLE)
@@ -256,13 +258,16 @@ test('sin cuenta: elige dos boletas, crea su cuenta, confirma el correo y envía
   )
   expect(enlace, 'el correo trae el enlace de confirmación').toBeTruthy()
 
-  // La bienvenida pasa lo elegido a la cuenta y vuelve al carrito.
+  // La bienvenida pasa lo elegido a la cuenta y vuelve a «Tu cuenta», ya activada (D-279).
   await page.goto(enlace!)
-  await page.waitForURL(/\/comprador\/carritos\/[0-9a-f-]{36}/, { timeout: 30_000 })
-  await expect(page.getByText(etiqueta(BOLETAS[1]), { exact: true })).toBeVisible()
-  await expect(
-    page.getByText('Al continuar, reservamos estas boletas por 15 minutos', { exact: false }),
-  ).toBeVisible()
+  await page.waitForURL(/\/comprador\/carritos\/[0-9a-f-]{36}\?cuenta=activada/, {
+    timeout: 30_000,
+  })
+  await expect(page.getByRole('heading', { name: '¡Cuenta activada!' })).toBeVisible()
+  await expect(page.getByText('Tu reserva comenzará al continuar.')).toBeVisible()
+  await expect(page.locator('[data-checkout-summary]')).toContainText('2 boletas')
+  await page.getByText('Ver números seleccionados').tap()
+  await expect(page.getByText(BOLETAS[1].weekly, { exact: true })).toBeVisible()
 
   // D-272: continuar al pago inicia la compra —reserva todo o nada— y lleva a pagar.
   await page.getByRole('button', { name: 'Continuar al pago' }).tap()
@@ -297,8 +302,10 @@ test('el vendedor la ve en «Carritos» y la atiende: una pagada y otra devuelta
   await page.getByRole('button', { name: 'Marcar todas como pagadas' }).tap()
   const segunda = page.getByRole('article', { name: `Boleta ${etiqueta(BOLETAS[1])}` })
   await segunda.getByRole('button', { name: /^Opciones de la boleta/ }).tap()
-  await segunda.getByLabel('Qué hacer con esta boleta').tap()
-  await page.getByRole('option', { name: 'Devolver al catálogo' }).tap()
+  await page
+    .getByRole('dialog', { name: 'Opciones de la boleta' })
+    .getByRole('button', { name: /^Devolver al catálogo/ })
+    .tap()
   expect(await desborde(page)).toBeLessThanOrEqual(0)
 
   await page
@@ -322,7 +329,7 @@ test('el vendedor la ve en «Carritos» y la atiende: una pagada y otra devuelta
   await expect(guardado).toContainText('Además, 1 boleta volvió a tu catálogo.')
   await expect(guardado).toContainText(`Agregamos a ${NOMBRE} a tus clientes.`)
   await page.reload()
-  await expect(page.getByRole('main').getByText('Compra confirmada', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-purchase-time-panel]')).toContainText('Compra confirmada')
 
   // La devuelta vuelve a publicarse; la vendida, no.
   await page.goto(`/catalogo/${SLUG}?q=${DIARIO}`)

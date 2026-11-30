@@ -216,6 +216,9 @@ describe('F7-25 toda Server Action se autoriza a si misma', () => {
       'requestBuyerPasswordReset', // limite de intentos; respuesta igual exista o no
       'setBuyerNewPassword', // la sesion que abrio el enlace del correo
       'activateBuyerAccount', // la sesion interna; la base exige `require_auth`
+      // D-279: solo LEE si hay sesion de comprador, para «Revisa tu correo» del
+      // checkout. No crea nada, no reserva y no dice nada de otra cuenta.
+      'buyerCheckoutSessionReady',
       'logoutBuyer', // cerrar sesion no puede exigir permisos
     ])
   })

@@ -391,7 +391,7 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Las que terminaron sin boletas —vencidas o canceladas—, durante 7 días | **Compras cerradas hace poco** (D-272) | Historial, Rechazadas, Fallidas |
 | Las boletas que el vendedor ya asignó al comprador | **Boletas confirmadas** (D-272) | Compradas, Mis números, Adquiridas |
 | Las compras por atender, para el vendedor | **Ventas pendientes** (D-272, D-275: en pantalla desde P02; antes, «Carritos»); en la barra inferior del teléfono, **Ventas** | Pedidos, Órdenes, Bandeja, Carritos |
-| La pantalla con el total y las cuentas del vendedor | **Realiza tu pago**, con **«Total de la compra»** y **«¿A dónde transfiero?»** (D-272) | Checkout, Pasarela, Pagar ahora, «Cómo pagar» —su nombre hasta D-272— |
+| La pantalla con el total y las cuentas del vendedor | **Realiza tu pago**, con **«Total de tu compra»** (D-279; «Total de la compra» hasta V2.2) y **«¿A dónde transfiero?»** (D-272) | Checkout, Pasarela, Pagar ahora, «Cómo pagar» —su nombre hasta D-272— |
 | Avisar del pago y abrir WhatsApp con el mensaje | **Enviar comprobante por WhatsApp**; ya avisado, **Abrir WhatsApp otra vez**. Lo que quedó se dice **«Indicaste que realizaste un pago»** (D-272) | Ya pagué, Confirmar pago, Reportar pago, Pagado; y «enviado», que Rifas no sabe (BR-W08) |
 | Escribirle al vendedor sin avisar de ningún pago | **Tengo una pregunta**; en una compra ya avisada, **Escribirle a {nombre}** (D-272) | Contactar, Soporte, Ayuda —la ayuda es otra cosa (P03)— |
 | Salir de «Realiza tu pago» sin perder nada | **Continuar más tarde** (D-272) | Cancelar, Cerrar, Salir |
@@ -645,6 +645,19 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | Quién es el cliente, arriba de la tarea (D-277) | **Cliente existente** o **Se agregará a tus clientes**, con la rifa: «Cliente existente · Rifa Navidad 2026»; tras guardar, **«Ya formaba parte de tus clientes.»** o **«Agregamos a {nombre} a tus clientes.»** | Cliente vinculado, Cliente nuevo como interruptor |
 | Una boleta que no entra en la operación, en su insignia (D-277) | **Pendiente** y **Por devolver** | Excluida, Omitida, Rechazada |
 | La flecha de volver de una tarea, en su nombre accesible y su globo (D-278) | **Volver a Ventas pendientes**, **Volver a la boleta**, **Volver al cliente**, **Volver a Mis pagos**, **Volver al panel**, **Volver a la venta confirmada**, **Volver a la compra** | «Volver» a secas en una tarea, «Atrás», «Regresar»; y un enlace de texto «← Ventas pendientes» encima del título (BR-X09) |
+| Las tres etapas de una compra desde un catálogo, con sesión y sin ella (D-279) | **Selección · Tu cuenta · Pago**; el conjunto se anuncia «Pasos de tu compra»; uno satisfecho se oye «…, completado» | Carrito · Tu cuenta · Pago —sus nombres desde D-266—, Checkout, Paso 1 |
+| Lo elegido antes de pagar, como título del primer paso (D-279) | **Tu selección**, con «Revisa tus números antes de continuar.» | Tu carrito —su título hasta D-279—, Pedido |
+| Seguir del primer paso sin sesión (D-279) | **Continuar**; con sesión, **Continuar al pago** | Crear cuenta y continuar —su texto hasta D-279—, Siguiente |
+| Las dos maneras de seguir en «Tu cuenta» (D-279) | **Iniciar sesión** («Ya tengo una cuenta») y **Crear una cuenta** («Es mi primera compra»), bajo «¿Cómo quieres continuar?» | Ingresar —es el botón de la página de ingreso—, Registrarse, Login |
+| La cuenta lista dentro del checkout (D-279) | **¡Tu cuenta está lista!** o **¡Cuenta activada!**, con «Hola, {nombre}. Conservamos tus boletas. Ya puedes continuar con tu compra.» y «Tu reserva comenzará al continuar.» | Bienvenido, Éxito, «Ya puedes comprar» |
+| Esperar la activación (D-279) | **Revisa tu correo**, con el correo enmascarado («da•••@correo.com»), **Ya activé mi cuenta**, **Reenviar correo**, **Cambiar correo** | Verifica tu email, Simular activación, «Te enviamos el correo» —no se sabe si salió— |
+| Quien compra, en el resumen (D-279) | **Comprando como {primer nombre}** · **Sesión iniciada** | Usuario, Cliente, Logueado |
+| El dinero de UNA boleta en el editor, desde V2.2 (D-279) | **Dinero recibido por esta boleta** (venta) y **¿Cuánto recibiste en este abono?** (abono); se oyen con «(boleta 0301 / 3001)» | Recibido hoy y Recibido en este abono, sus rótulos de D-277 |
+| La situación de HOY de una boleta en un abono (D-279) | **Abonado hasta hoy** y **Saldo actual**, juntos en una superficie | Abonado anteriormente —su nombre en D-277—, Pagado, Historial |
+| Lo que QUEDARÍA al confirmar, bajo el campo (D-279) | **Quedará pendiente** (venta), **Saldo después del abono** (abono), **Pago completo** y **Quedará pagada** | Saldo pendiente bajo el campo —es la cifra del resumen—, Saldo final, Restante |
+| Las opciones de una boleta en una venta (D-279) | **Opciones de la boleta**, «¿Qué quieres hacer con esta boleta?»: **Asignar al cliente**, **Dejar pendiente**, **Devolver al catálogo**, **Editar precio** | Asignar en esta venta —su texto hasta D-279—, Excluir, Liberar |
+| El panel temporal de una compra (D-279) | **Reserva temporal** («Vence en 12 min»), **Plazo de revisión** («Quedan 23 h 42 min»), **Boletas protegidas**, **Pago no encontrado**, y la fecha: «Confirmada el …», «Venció el …», «Cancelada el …» | «Tus boletas se liberarán en …» —el plazo de revisión no libera nada—, Expira, Caduca |
+| La fecha de la compra en su encabezado (D-279) | **«3 boletas · Compra del 30 nov 2026, 9:45 a. m.»** | Creada el, Fecha de registro, Solicitud del |
 | Salir de una venta o un abono con lo escrito sin guardar (D-278) | El aviso: **Salir sin confirmar la venta** / **Salir sin registrar el abono**, con «Lo que escribiste todavía no se ha guardado. Si sales ahora, se pierde.»; los botones, **Seguir editando** y **Salir sin guardar** | «¿Estás seguro?», «Descartar cambios», «Cancelar» —que en este diálogo no dice si se queda o se va— |
 
 **«Rebaja», no «descuento» (D-099).** Un vendedor puede vender una boleta más barata, y en pantalla
@@ -2410,6 +2423,9 @@ El cierre de cuentas pendiente va en un aviso aparte y **no** se presenta como u
 | Los del Share Composer que no existían: «Mensaje para {nombre}», «Ver mensaje final», las pistas por dispositivo y la imagen que falta | `PROMO_SHARE_COPY` en `src/features/promo-posters/copy.ts`, con los de D-269 (D-277) |
 | El nombre de la flecha de cada tarea | «Volver a Ventas pendientes», en `SELLER_SALES_COPY.detail.back`; los de compartir, en `SELLER_SALES_COPY.share`; los del abono, en `INSTALLMENT_COPY.backTo`, elegido por `paymentReturnKind` (D-278) |
 | El aviso de salir sin guardar | `EDITOR_COPY.leave` en `src/features/payments/editor/copy.ts`; lo pinta `TaskBackButton` (D-278) |
+| Todos los textos del Checkout Layout: los tres pasos, volver, «Tu selección», el resumen, «Tu cuenta» y sus vistas, «Revisa tu correo», la cuenta lista y la sesión vencida | `src/features/buyers/copy.ts` (`BUYER_COPY.checkout`), **todos juntos** (D-279). Los pintan las piezas de `src/features/buyers/checkout/`, que no escriben ninguno |
+| Las opciones de una boleta en el editor del vendedor | `EDITOR_COPY.menu` en `src/features/payments/editor/copy.ts`; lo pinta `TicketOptionsMenu` (D-279) |
+| El panel temporal de una compra y la línea «Compra del …» | `SELLER_SALES_COPY.timePanel` y `SELLER_SALES_COPY.detail.purchaseLine` en `src/features/buyer-requests/sales-copy.ts`; lo pinta `PurchaseTimePanel` (D-279) |
 
 Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extrae.
 
@@ -2459,6 +2475,11 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | El Anexo A prohibía «Pago total» para poner el precio a cada boleta, y el encargo P02.1 lo pide **dentro de cada boleta** | La prohibición era para la acción de **todas**: esa sigue siendo «Marcar todas como pagadas». «Pago total» queda para una boleta en una venta, y «Pagar saldo» en un abono (D-277) |
 | El encargo P02.1 dice «Monto a distribuir» y el botón dice «Repartir un pago» | Se escribe **Monto a repartir**: un verbo para la acción, el campo y «Aplicar reparto» (D-277) |
 | El HTML de P02.1 vuelve con un enlace de texto, «← Ventas pendientes», y **BR-X09** pide una flecha junto al título, sin texto | **Resuelto por el dueño el 2026-11-30 (`V2-P-16`, D-278): manda BR-X09.** La flecha va junto al título y su nombre dice a dónde vuelve |
+| El encargo V2.2 pide «Iniciar sesión» y la página de ingreso del comprador dice «Ingresar» | Dentro del checkout se escribe **Iniciar sesión** —es el texto del encargo y del prototipo—; la página de ingreso conserva **Ingresar**, que comparte con el ingreso del personal. Si algún día se unifican, se cambian las dos a la vez (D-279) |
+| El encargo V2.2 escribe «Transfiere a una de las cuentas de tu vendedor» | Se **nombra al vendedor**, como manda D-272: «…cuentas de Laura» dice a quién se le paga (V2-D-54) |
+| El prototipo V2.2 bloquea «Devolver al catálogo» con un pago en revisión | La base permite al vendedor devolver; la pantalla **avisa** en la propia opción y no inventa una regla (V2-D-52) |
+| «Total de la compra» en «Realiza tu pago» (D-272) y «Total de tu compra» en el resumen del checkout (V2.2) | Manda V2.2: el resumen es el mismo en las tres etapas y dice **Total de tu compra** también en el pago (D-279) |
+| «Carrito · Tu cuenta · Pago» (D-266) y «Selección · Tu cuenta · Pago» (V2.2) | Manda el encargo V2.2: **Selección**. «Carrito» sigue siendo lo que se elige y la sección «Comprar» (D-272) |
 
 ## Anexo D — Estado de aplicación
 

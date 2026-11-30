@@ -150,7 +150,7 @@ test('sin cuentas: lo dice, no ofrece el comprobante y deja preguntar sin declar
   const antes = await huella()
   await abrir(page, `/comprador/solicitudes/${pagada}/pago`)
   await expect(etapa(page)).toHaveText('Realiza tu pago')
-  await expect(page.getByText('Este vendedor no tiene cuentas en Rifas')).toBeVisible()
+  await expect(page.getByText('No hay cuentas disponibles.')).toBeVisible()
   await expect(
     page.getByText('No transfieras a una cuenta que no te confirme.', { exact: false }),
   ).toBeVisible()
@@ -179,7 +179,7 @@ test('con cuentas: las del vendedor de esta compra, con su botón, y el total de
   const cuentas = page.getByRole('list', { name: /^Cuentas de / })
   await expect(cuentas.getByRole('article')).toHaveCount(CUENTAS.length)
   expect(await page.content()).not.toContain(LABEL)
-  await expect(page.getByText('Total de la compra')).toBeVisible()
+  await expect(page.getByText('Total de tu compra')).toBeVisible()
   await expect(page.getByText(formatCOP(2 * price), { exact: true })).toBeVisible()
   await expect(page.getByText('Rifas no recibe el dinero.', { exact: false })).toBeVisible()
 
@@ -373,7 +373,9 @@ test('vencida al abrir: lo dice, no ofrece pagar y «Volver a intentarlo» la de
 
   await page.getByRole('button', { name: 'Volver a intentarlo' }).click()
   await page.waitForURL(/\/comprador\/carritos\/[0-9a-f-]{36}/)
-  await expect(page.getByText(new RegExp(`^${diario} / `)).first()).toBeVisible()
+  await expect(
+    page.getByRole('listitem', { name: new RegExp(`^Boleta ${diario} / `) }).first(),
+  ).toBeVisible()
   await expect(page.getByRole('button', { name: 'Continuar al pago' })).toBeVisible()
   // Volver a intentarlo no reserva nada: agregar al carrito no reserva.
   const reservadas = await conDb(async (db) => {
@@ -533,7 +535,7 @@ test('error al leer las cuentas: no es «sin cuentas», y «Reintentar» solo vu
   try {
     await abrir(page, `/comprador/solicitudes/${id}/pago`)
     await expect(page.getByText(/^No pudimos cargar las cuentas de /)).toBeVisible()
-    await expect(page.getByText('Este vendedor no tiene cuentas en Rifas')).toHaveCount(0)
+    await expect(page.getByText('No hay cuentas disponibles.')).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Enviar comprobante por WhatsApp' })).toHaveCount(0)
     await permisoCuentas(true)
     await page.getByRole('button', { name: 'Reintentar' }).click()
@@ -748,7 +750,7 @@ test('las siete medidas: sin desbordes, con su captura', async ({ page }) => {
     for (const width of [320, 375, 390, 768, 1024, 1360, 1600]) {
       await page.setViewportSize({ width, height: width < 768 ? 780 : 900 })
       await page.goto(`/comprador/solicitudes/${pendiente}/pago`)
-      await expect(page.getByText('Este vendedor no tiene cuentas en Rifas')).toBeVisible()
+      await expect(page.getByText('No hay cuentas disponibles.')).toBeVisible()
       await expect(page.getByRole('link', { name: 'Enviar comprobante por WhatsApp' })).toHaveCount(
         0,
       )

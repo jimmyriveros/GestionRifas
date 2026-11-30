@@ -121,7 +121,7 @@ describe('lo que se dice y lo que se anuncia', () => {
       'Quitaste la boleta 0102 / 2002. Quedan 3 boletas, $360.000 en total.',
     )
     expect(A.announceRemoved('007', 0, '$0')).toBe(
-      'Quitaste la boleta 007. Tu carrito quedó vacío.',
+      'Quitaste la boleta 007. Tu selección quedó vacía.',
     )
     expect(A.announceRestored('007', 2, '$100.000')).toBe(
       'Volviste a agregar la boleta 007. Tienes 2 boletas, $100.000 en total.',

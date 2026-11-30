@@ -26,16 +26,17 @@ export const EDITOR_COPY = {
     /** Las dos etiquetas de una boleta que no entra en la operación. Se pintan junto a las de pago. */
     keep: 'Pendiente',
     return: 'Por devolver',
-    keepNote: 'No se asigna ni se registra dinero en esta operación.',
+    keepNote: 'No se asignará ni se registrará dinero en esta operación.',
     returnNote: 'Vuelve a tu catálogo al confirmar. No se registra dinero.',
     unavailable: 'Ya no está disponible: solo puedes devolverla.',
   },
 
   amount: {
-    sale: 'Recibido hoy',
-    installment: 'Recibido en este abono',
+    // V2.2 (D-279): la pregunta dice qué dinero se escribe y de qué boleta.
+    sale: 'Dinero recibido por esta boleta',
+    installment: '¿Cuánto recibiste en este abono?',
     /** Lo que se oye después de la etiqueta: la boleta a la que se refiere. */
-    forTicket: (label: string) => ` por la boleta ${label}`,
+    forTicket: (label: string) => ` (boleta ${label})`,
     full: 'Pago total',
     fullInstallment: 'Pagar saldo',
     fullAria: (label: string) => `Pago total de la boleta ${label}`,
@@ -54,12 +55,51 @@ export const EDITOR_COPY = {
   },
 
   balance: {
-    pending: 'Saldo pendiente',
+    /** Bajo el campo de una venta: lo que QUEDARÍA por cobrar de esa boleta. */
+    pending: 'Quedará pendiente',
     after: 'Saldo después del abono',
     complete: 'Pago completo',
-    paidBefore: 'Abonado anteriormente',
+    completeInstallment: 'Quedará pagada',
+    /** La situación de HOY, confirmada por la base, en la superficie agrupada (D-279). */
+    paidBefore: 'Abonado hasta hoy',
     current: 'Saldo actual',
+    /** Lo que se oye de la superficie agrupada, que se lee junta. */
+    currentGroup: 'Situación actual de la boleta',
+    projectedGroup: 'Resultado si confirmas',
     progressAria: (percentage: number) => `${percentage} % abonado`,
+  },
+
+  /**
+   * El menú de una boleta (Escenario 11, D-279): qué hacer con ella en esta
+   * operación. Anclado a sus tres puntos en pantallas anchas; panel inferior en
+   * el teléfono. Elegir no cambia nada guardado: se decide al confirmar.
+   */
+  menu: {
+    title: 'Opciones de la boleta',
+    caption: (label: string, price: number) => `${label} · Precio de venta ${formatCOP(price)}`,
+    question: '¿Qué quieres hacer con esta boleta?',
+    assign: 'Asignar al cliente',
+    assignHint: 'La boleta quedará a su nombre al confirmar la venta.',
+    keep: 'Dejar pendiente',
+    keepHint: 'Resolverás esta boleta más adelante.',
+    return: 'Devolver al catálogo',
+    returnHint: 'No se asignará al cliente y volverá a estar disponible.',
+    editPrice: 'Editar precio',
+    close: 'Cerrar',
+    chosen: 'Elegida',
+    /** Con dinero escrito: qué pasa con él si la boleta no se asigna. */
+    amountKept: (amount: number) =>
+      `Si la dejas pendiente o la devuelves, sus ${formatCOP(amount)} no se registrarán. Si vuelves a «Asignar al cliente», recuperas lo que escribiste.`,
+    /** Con un pago avisado sin verificar: devolverla es una decisión del vendedor, y se dice antes. */
+    returnHintDeclared:
+      'Tu cliente avisó de un pago: devuélvela solo si comprobaste que no recibiste su dinero.',
+    unavailable: 'Esta boleta ya no se puede asignar: solo puedes devolverla o dejarla pendiente.',
+    raffleClosed: 'La rifa ya no está activa: esta boleta no se puede asignar.',
+    announce: {
+      assign: 'Boleta incluida en la venta.',
+      keep: 'La boleta queda pendiente. Conservamos lo que escribiste.',
+      return: 'La boleta se devolverá al catálogo al confirmar. Conservamos lo que escribiste.',
+    },
   },
 
   bulk: {

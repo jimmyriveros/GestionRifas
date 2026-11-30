@@ -243,6 +243,38 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 > migración, a la espera de autorización (V2-P-17); V2-P-15 antes de producción; pruebas en dispositivo físico.
 
 
+## 2.h Texto para la sección 17 — P02.1 Final Refinement V2.2, 30/11/2026
+
+> **P02.1 Final Refinement — Checkout & Seller Experience V2.2. Terminada en local, pendiente de la revisión del
+> dueño.** Sin migraciones. Referencia visual: el paquete `Rifas_Experience_V2_2`.
+>
+> **Checkout continuo.** Una compra desde un catálogo tiene siempre tres pasos —Selección, Tu cuenta y Pago— con el
+> mismo dibujo, con sesión y sin ella. Sin sesión, «Tu selección» enseña la rifa, el vendedor, cada boleta con su
+> precio de venta, «Quitar», «Elegir más boletas» y el total, y «Continuar» lleva a «Tu cuenta» **sin reservar
+> nada**. En «Tu cuenta» se elige «Iniciar sesión» o «Crear una cuenta», y los dos formularios —los de siempre— se
+> abren dentro del paso, con la selección al lado. Con la sesión lista aparece «¡Tu cuenta está lista!» (o «¡Cuenta
+> activada!» después del correo) y «Continuar al pago», sin un diálogo que cerrar. Si hay que activar la cuenta,
+> «Revisa tu correo» dice a qué correo se envió (enmascarado), deja reenviarlo o cambiarlo, y al volver a la pestaña
+> comprueba una vez si ya se activó. Quien ya tenía sesión ve la misma pantalla con «Tu cuenta» satisfecho y
+> «Comprando como …».
+>
+> **Reserva y conflictos.** Solo «Continuar al pago» reserva, en la base, y un doble toque no crea dos compras. Una
+> boleta que ya no está disponible se dice junto a ella y hay que quitarla para seguir; si el precio cambió, no se
+> reserva y se enseña el total nuevo. «Realiza tu pago» usa el mismo layout: cuentas del vendedor, reserva con su hora,
+> «Enviar comprobante por WhatsApp» —que lleva a «Por confirmar»—, «Tengo una pregunta», «Continuar más tarde» y
+> «Cancelar compra».
+>
+> **Vendedor.** El resumen lateral se ajusta al espacio real (unos 326 px en un PC de 1.360 y 390 en uno de 1.600;
+> 300 en tablet horizontal; debajo en pantallas estrechas). Cada boleta tiene tres zonas: identidad con el precio de
+> venta; en un abono, «Abonado hasta hoy» y «Saldo actual» juntos; y el campo —«Dinero recibido por esta boleta» o
+> «¿Cuánto recibiste en este abono?»— con lo que quedaría debajo. Las opciones de la boleta se abren ancladas a sus
+> tres puntos (hoja inferior en el teléfono): Asignar al cliente, Dejar pendiente, Devolver al catálogo y Editar
+> precio, cada una con su consecuencia. El encabezado de «Confirmar venta» enseña la fecha de la compra y, a la
+> derecha, su estado con el plazo que corresponde: la reserva temporal, el plazo de revisión —que no libera boletas—,
+> «Requiere atención», o la fecha de confirmación, vencimiento o cancelación.
+>
+> **Pendiente.** I-229 (V2-P-17) y V2-P-15 antes de producción; pruebas en dispositivo físico; la revisión del dueño.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -255,3 +287,4 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 | 2026-11-29 | Añadido a la sección 18 (revisión manual de P02 y V2-P-15), texto de §2.f | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-29 | Sección 19 (P02.1), texto de §2.g. La sección 16 se volvió a leer por enlace para contrastar lo implementado | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-30 | Sección 19 (P02.1): el párrafo final de §2.g, actualizado con V2-P-16 decidida y la propuesta de I-229 | **Sin sincronizar**: sigue sin acceso de escritura |
+| 2026-11-30 | Sección 17 (P02.1 Final Refinement V2.2), texto de §2.h. La página se abrió por enlace: se confirmó el índice 17.1–17.7, pero sus apartados están plegados y no se pudieron leer desde este entorno; la fuente funcional fue el encargo del dueño y el `LEEME.md` del prototipo V2.2 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

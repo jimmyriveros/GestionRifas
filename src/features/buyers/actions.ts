@@ -8,6 +8,7 @@ import { mapPgError } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 
 import { BUYER_COPY } from './copy'
+import { listBuyerCarts } from './queries'
 import { localCartItemsSchema, buyerProfileSchema } from './schemas'
 import { toE164 } from './rules'
 import { authorizeBuyerAction } from './session'
@@ -137,6 +138,11 @@ export type SubmitCartResult =
       unavailable: { itemId: string; dailyNumber: string; weeklyNumber: string | null }[]
       remainingCount: number
     }
+  | {
+      /** El precio de la rifa no es el que la persona vio: no se reservó nada (D-279). */
+      outcome: 'price_changed'
+      ticketPrice: number
+    }
 
 /**
  * Envia el carrito: la base reserva todo el bloque o nada (BR-Y12..BR-Y15).
@@ -147,8 +153,28 @@ export type SubmitCartResult =
 export async function submitCart(input: unknown): Promise<ActionResultWith<SubmitCartResult>> {
   const auth = await authorizeBuyerAction()
   if ('error' in auth) return auth
-  const parsed = z.object({ cartId: z.uuid(), requestKey: z.uuid() }).safeParse(input)
+  const parsed = z
+    .object({
+      cartId: z.uuid(),
+      requestKey: z.uuid(),
+      // El precio de cada boleta que la persona tenía delante al pulsar (D-279).
+      expectedPrice: z.number().int().positive().optional(),
+    })
+    .safeParse(input)
   if (!parsed.success) return { error: BUYER_COPY.errors.generic }
+
+  // CAMBIO DE PRECIO ANTES DE RESERVAR (D-279). Si el precio de la rifa cambió
+  // desde que se pintó el resumen, no se reserva: se enseña el nuevo total y se
+  // pide otra acción explícita. Solo LEE; la reserva la sigue creando
+  // `buyer_submit_cart` con su precio, y una compra ya reservada conserva el
+  // suyo. Un carrito que ya no existe —la reserva se hizo y la respuesta se
+  // perdió— no se compara: el mismo `requestKey` devuelve la compra que ya hay.
+  if (parsed.data.expectedPrice !== undefined) {
+    const [current] = await listBuyerCarts(parsed.data.cartId)
+    if (current && current.itemCount > 0 && current.ticketPrice !== parsed.data.expectedPrice) {
+      return { ok: true, data: { outcome: 'price_changed', ticketPrice: current.ticketPrice } }
+    }
+  }
 
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('buyer_submit_cart', {

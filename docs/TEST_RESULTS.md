@@ -20421,3 +20421,36 @@ solicitud» y la pestaña de una compra cerrada se titula «Confirmar venta» (I
 | Las unitarias bajan de 2.505 (P02) a 2.493 (P02.1) | Salen **23** de `payment-status.test.ts`, que probaban funciones retiradas con `PaymentForm` (V2-D-40): `previewPaymentStatus` (4), `distributeAmount` (8), `validateAllocations` (9) y `sumAllocations`/`nonZeroAllocations` (2); se conservan sus 12 de los esquemas del servidor. Entran **11** en `payment-editor.test.ts`. La cobertura de lo que sigue existiendo se conserva en otro sitio: el estado de pago, en `editorPaymentStatus` (unitaria) y el «CASO CRÍTICO» de `payments.spec`; el reparto, en `splitEvenly` (siete pruebas, una con mil combinaciones) y en el navegador; el sobrepago y los importes que no sirven, en `amountProblem`/`parseAmountInput` y en `create_payment` (`payments*.test.ts` de base); la boleta de otro cliente, en la base. **Lo que ya no existe** —el reparto de la primera boleta a la última y el cuadre de un total escrito aparte— lo sustituyó el encargo: el total se deriva y no puede descuadrar |
 | «Un comando de segundo plano que no finalizó» | Era el **vigilante** (`Monitor`) del registro de la tercera pasada de las suites afectadas: un `tail` que filtraba sus líneas. Entregó su resultado (64 ✅, 1 ❌, 2 sin ejecutar), caducó a los 30 minutos y el aviso llegó al empezar esta sesión. **No era una prueba**: esa pasada terminó y su fallo se repitió en verde (7/7) |
 
+
+## P02.1 Final Refinement V2.2 de V2 — Checkout & Seller Experience (2026-11-30, D-279, sin migración)
+
+Encargo del dueño («RIFAS — P02.1 FINAL REFINEMENT»). **Todo en la pila de QA** (`qa:start`, que detuvo la habitual
+sin borrarla); la base habitual sigue en la `0093` y no se tocó. Sin push ni despliegue.
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npx tsc --noEmit` y `eslint` de las carpetas tocadas (durante el trabajo) | ✅ | Un tipo importado sin uso en `SalePaymentEditor`, quitado |
+| `npx vitest run` (primera pasada) | ❌ 1 de 2.506 | `server-actions-guard`: la lista fija de acciones de acceso del comprador no tenía `buyerCheckoutSessionReady`. Se añadió con su motivo (solo lee) |
+| Unitarias nuevas `checkout-stage` y `purchase-time-panel` | ✅ 31/31 con la guarda | — |
+| Capturas con `tools/capture.mts` (prototipo y app, mismo ancho) | ✅ **144 de la app**: 17 escenarios × 7 anchos y estados extra, **0 desbordes, 0 errores de consola**; recorridos reales: ingreso correcto y con error, registro con el correo de Mailpit, enlace de activación → «¡Cuenta activada!», pago | Diferencias corregidas en `purchase-sales-v2/VISUAL_VALIDATION.md` §9.3. La herramienta esperaba la URL del portal antes de tiempo (`/comprador/` también casaba con la página de ingreso): se espera `/comprador/boletas` |
+| E2E de las 15 suites afectadas, pasada 1 (134 pruebas), sobre `qa:reset` | ❌ 93 ✅, 8 ❌, 33 sin ejecutar (en serie tras un fallo) | **Todos de las pruebas**, ninguno del producto: (1) la cantidad sale en la selección y en el resumen —`getByText('1 boleta')` encontraba dos—; (2) «Total de la compra» es ahora «Total de tu compra»; (3) en el teléfono el resumen va debajo de las cuentas, como el prototipo; (4) en un abono, el estado de HOY va arriba y lo proyectado debajo del campo; (5) la etapa sale también en el panel temporal; (6) «Crear cuenta» ya no es un enlace del carrito sino una opción de «Tu cuenta». Se ajustaron los selectores **conservando cada aserción de comportamiento** |
+| Pasada 2 (134), sobre `qa:reset` | ❌ 113 ✅, 3 ❌, 18 sin ejecutar | De las pruebas: los números de una boleta ya no se escriben en una línea («7769 / 9401») sino con su nombre —se busca la fila por su nombre accesible, `Boleta 7769 / 9401`—; una boleta pagada del todo dice «Pago completo» sin repetir la insignia (como el prototipo). Se dio nombre accesible a las filas de «Ver números seleccionados». Entre las pasadas 1 y 2 se cambió `src/features/buyers/copy.ts` (quitar una clave sin uso) con la suite en marcha: un cambio sin efecto en pantalla |
+| Pasada 3 de las tres suites que faltaban (`compra-v2`, `portal-comprador-registro`, `ventas-pendientes`, escritorio y teléfono), sobre `qa:reset` | ❌ 29 ✅, 1 ❌, 4 sin ejecutar → corregido → ✅ **34/34** | `ventas-pendientes:316` y `:466` buscaban la etapa con `getByText` exacto en `main`: ahora sale también en el panel temporal y en su región `status`; se busca en `[data-purchase-time-panel]` |
+| **Resultado de las 15 suites afectadas** | ✅ **todas en verde**: 113 de la pasada 2 en las suites sin fallos + 34/34 de las tres restantes | — |
+| Capturas en tema oscuro del vendedor (s06, s07, s09, s10, s11, s12 por confirmar, plazo vencido y confirmada; 1.360, 768 y 390) | ✅ **24**, 0 desbordes, 0 errores de consola | La herramienta tenía los números de las boletas fijos y la siembra los cambia: ahora los deriva de `datos.json` |
+| `npm run verify` (servidor de desarrollo detenido) | ✅ `tsc`; lint **0 errores** y las 2 advertencias de siempre; **132 archivos, 2.527 unitarias** (21 más que antes: `checkout-stage` y `purchase-time-panel`); `next build` correcto | — |
+| `npm run test:db`, sobre `qa:reset` | ✅ **72 archivos, 1.783 + 1 omitida**, igual que P02.1: sin cambio de esquema | — |
+| E2E completa, sobre `qa:reset` y con un servidor de desarrollo nuevo (lo arrancó Playwright) | ⚠️ **1.151/1.152** en 1,2 h (escritorio y teléfono), con el código inmóvil durante la pasada | El único fallo, `premios-ganados:443`, es **I-148** (la dirección sigue en `dateFrom=…` tras recargar y pulsar Atrás); repetido aislado con `--repeat-each=3` sobre `qa:reset`: **2/3**, la misma firma y tasa que su historial. «Premios ganados» no usa ninguna pieza que V2.2 cambie. El log del servidor trae un aviso de hidratación en el catálogo público: lo provoca `catalogo-publico-movil:312`, que reescribe el nombre del vendedor en el DOM para medir el encabezado (pantalla sin cambios en esta fase) |
+
+**No se ejecutó ni se probó:** nada en un dispositivo físico (teclado en pantalla, lector de pantalla, WhatsApp real);
+pruebas de navegador dedicadas a la activación en otra pestaña o en otro navegador, al precio cambiado y a la sesión
+vencida antes de reservar (cubiertas por revisión de código y unitarias, `purchase-sales-v2/TEST_MATRIX.md` §11);
+comparación automática de píxeles (la comparación fue por pares de capturas con el mismo ancho e inspección); la
+base habitual, que no se tocó.
+
+**Errores míos de herramienta, sin efecto en el producto:** `prettier --write` sobre carpetas enteras reformateó 19
+pruebas y 7 archivos de `src/` que esta fase no tocaba (solo formato o fin de línea): se devolvieron con
+`git checkout`. Varias ediciones desde la terminal perdieron las barras invertidas de las expresiones regulares; se
+rehicieron con scripts escritos con la herramienta de archivos.
+
+---

@@ -91,7 +91,7 @@ const fila = (page: Page, diario: string) =>
   page.getByRole('article', { name: new RegExp(`^Boleta ${diario} /`) })
 
 async function recibido(page: Page, diario: string) {
-  return page.getByLabel(new RegExp(`^Recibido hoy por la boleta ${diario} /`))
+  return page.getByLabel(new RegExp(`^Dinero recibido por esta boleta \\(boleta ${diario} /`))
 }
 
 /** Abre la revisión: en el resumen lateral desde 768 px, en la barra inferior en el teléfono. */
@@ -133,7 +133,7 @@ test('Ventas pendientes: todo al día, y después lo que le toca al vendedor pri
   await porConfirmar.getByRole('link').click()
   await expect(page).toHaveURL(new RegExp(`/seller/carritos/${avisada}$`))
   await expect(page.getByRole('heading', { level: 1, name: 'Confirmar venta' })).toBeVisible()
-  await expect(page.getByRole('main').getByText('Por confirmar', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-purchase-time-panel]')).toContainText('Por confirmar')
   await expect(page.getByText(/el aviso no es un pago/)).toBeVisible()
   expect(espera).toBeTruthy()
 })
@@ -164,8 +164,9 @@ test('pago completo: marcar todas, revisar cada boleta, una confirmación y el �
 
   await page.getByRole('button', { name: 'Marcar todas como pagadas' }).click()
   for (const diario of [a, b]) {
-    await expect(fila(page, diario)).toContainText('Pagada')
-    await expect(fila(page, diario)).toContainText('Pago completo')
+    await expect(fila(page, diario).locator('[data-ticket-projected="complete"]')).toHaveText(
+      'Pago completo',
+    )
   }
   await expect(page.locator('[data-summary-received]')).toHaveText(formatCOP(2 * price))
   await revisar(page)
@@ -229,8 +230,10 @@ test('repartir un pago: $340.000 exactos, cancelar no toca nada y después cada 
 
   // La cuarta boleta se devuelve dentro de la misma operación, desde sus opciones.
   await page.getByRole('button', { name: new RegExp(`^Opciones de la boleta ${d} /`) }).click()
-  await page.getByLabel('Qué hacer con esta boleta').click()
-  await page.getByRole('option', { name: 'Devolver al catálogo' }).click()
+  await page
+    .getByRole('dialog', { name: 'Opciones de la boleta' })
+    .getByRole('button', { name: /^Devolver al catálogo/ })
+    .click()
   await expect(fila(page, d)).toContainText('Por devolver')
   await expect(fila(page, d)).toContainText('Vuelve a tu catálogo al confirmar.')
 
@@ -325,7 +328,7 @@ test('venta sin abono: se puede confirmar con $0, y la revisión dice la consecu
   const antes = await huella()
   await loginAs(page, ACCOUNTS.otherSeller)
   await page.goto(`/seller/carritos/${id}`)
-  await expect(page.getByRole('main').getByText('Pendiente de pago', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-purchase-time-panel]')).toContainText('Pendiente de pago')
   await expect(page.getByText(/Todavía no ha avisado de un pago/)).toBeVisible()
   // Una sola boleta: sin acciones para todas, con Pago total en la propia boleta.
   await expect(page.getByRole('button', { name: 'Marcar todas como pagadas' })).toHaveCount(0)
@@ -355,9 +358,13 @@ test('resolución parcial: una queda pendiente, se dice «parcialmente confirmad
   await page.goto(`/seller/carritos/${id}`)
   await (await recibido(page, x)).fill('50000')
   await page.getByRole('button', { name: new RegExp(`^Opciones de la boleta ${y} /`) }).click()
-  await page.getByLabel('Qué hacer con esta boleta').click()
-  await page.getByRole('option', { name: 'Dejar pendiente' }).click()
-  await expect(fila(page, y)).toContainText('No se asigna ni se registra dinero en esta operación.')
+  await page
+    .getByRole('dialog', { name: 'Opciones de la boleta' })
+    .getByRole('button', { name: /^Dejar pendiente/ })
+    .click()
+  await expect(fila(page, y)).toContainText(
+    'No se asignará ni se registrará dinero en esta operación.',
+  )
   await expect(page.locator('[data-transaction-summary]')).toContainText('Sin asignar ahora')
 
   await revisar(page)
@@ -398,7 +405,8 @@ test('precio acordado: la rebaja se ve con el de la rifa tachado, y por debajo d
   await (await recibido(page, x)).fill(String(price))
   await page.getByRole('button', { name: `Opciones de la boleta ${x} / 9401` }).click()
   await page
-    .getByRole('button', { name: `Cambiar el precio de venta de la boleta ${x} / 9401` })
+    .getByRole('dialog', { name: 'Opciones de la boleta' })
+    .getByRole('button', { name: 'Editar precio' })
     .click()
   const dialogo = page.getByRole('dialog', { name: 'Precio de venta' })
   await expect(dialogo).toContainText('La rebaja sale de tu ganancia.')
@@ -455,7 +463,7 @@ test('«No encuentro el pago»: requiere atención, conserva las boletas, y el c
   await expect(
     page.getByText('Quedó marcada: el comprador ya ve que debe revisar su pago.'),
   ).toBeVisible()
-  await expect(page.getByRole('main').getByText('Requiere atención', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-purchase-time-panel]')).toContainText('Requiere atención')
   await expect(page.getByText(/Marcaste que no encuentras el pago/)).toBeVisible()
 
   // Ni dinero ni inventario: la boleta sigue reservada y fuera del catálogo.

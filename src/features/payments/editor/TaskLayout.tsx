@@ -14,15 +14,31 @@ import { EDITOR_COPY } from './copy'
  * principal y el resumen financiero, con la acción principal, en una columna
  * lateral que acompaña el desplazamiento.
  *
- * Medidas del prototipo P02.1: columna lateral de 310 px con 28 px de
- * separación desde 951 px; 260 px y 16 px entre 768 y 950; una sola columna en
- * el teléfono, con el resumen DEBAJO de las boletas.
+ * EL ANCHO SE DECIDE CON EL ESPACIO REAL, NO CON LA VENTANA (V2.2, D-279). Es
+ * una consulta de CONTENEDOR: cuenta el menú lateral abierto o cerrado, el
+ * relleno de la página y la barra de desplazamiento. Medidas de
+ * `designs/Rifas_Experience_V2_2`, traducidas al ancho del contenido:
+ *
+ *   · menos de 784 px: una columna, con el resumen DEBAJO de las boletas
+ *     (teléfono y tablet vertical);
+ *   · de 784 a 979 px: resumen de 300 px (tablet horizontal);
+ *   · desde 980 px: `clamp(320px, 30 %, 400px)` —unos 326 px en un PC de
+ *     1.360 y 390 en uno de 1.600—, sin pasar nunca de 400.
+ *
+ * 16 px entre columnas hasta 832 px de contenido y 28 después.
  */
 export function TaskLayout({ main, aside }: { main: ReactNode; aside: ReactNode }) {
   return (
-    <div className="flex flex-col gap-[1.125rem] min-[951px]:grid-cols-[minmax(0,1fr)_19.375rem] min-[951px]:gap-7 md:grid md:grid-cols-[minmax(0,1fr)_16.25rem] md:items-start md:gap-4">
-      <div className="min-w-0">{main}</div>
-      <div className="min-w-0 md:sticky md:top-[calc(var(--app-header-height)+1rem)]">{aside}</div>
+    <div className="@container/task-layout">
+      <div
+        className="flex flex-col gap-[1.125rem] @min-[49rem]/task-layout:grid @min-[49rem]/task-layout:grid-cols-[minmax(0,1fr)_18.75rem] @min-[49rem]/task-layout:items-start @min-[49rem]/task-layout:gap-4 @min-[52rem]/task-layout:gap-7 @min-[61.25rem]/task-layout:grid-cols-[minmax(0,1fr)_clamp(20rem,30%,25rem)]"
+        data-task-layout
+      >
+        <div className="min-w-0">{main}</div>
+        <div className="min-w-0 @min-[49rem]/task-layout:sticky @min-[49rem]/task-layout:top-[calc(var(--app-header-height)+1rem)]">
+          {aside}
+        </div>
+      </div>
     </div>
   )
 }

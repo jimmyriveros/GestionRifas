@@ -34,8 +34,10 @@ test.beforeAll(async () => {
  */
 function campo(page: Page, numbers?: { daily: string; weekly: string }) {
   return numbers
-    ? page.getByLabel(`Recibido en este abono por la boleta ${numbers.daily} / ${numbers.weekly}`)
-    : page.getByLabel(/^Recibido en este abono por la boleta/).first()
+    ? page.getByLabel(
+        `¿Cuánto recibiste en este abono? (boleta ${numbers.daily} / ${numbers.weekly})`,
+      )
+    : page.getByLabel(/^¿Cuánto recibiste en este abono\? \(boleta/).first()
 }
 
 async function escribirAbono(

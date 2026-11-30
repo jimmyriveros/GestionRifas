@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation'
 
 import { EmptyState } from '@/components/data/EmptyState'
 import { Button } from '@/components/ui/button'
+import { Notice } from '@/components/feedback/Notice'
+import { parseReadyKind } from '@/features/buyers/checkout/stage'
 import { cartTotalText, BUYER_COPY } from '@/features/buyers/copy'
 import { listBuyerCatalogs } from '@/features/buyers/purchase-queries'
 import { listBuyerCarts } from '@/features/buyers/queries'
@@ -14,7 +16,7 @@ const B = BUYER_COPY.purchase.buy
 
 export const metadata = { title: 'Comprar' }
 
-type Props = { searchParams: Promise<{ catalogo?: string }> }
+type Props = { searchParams: Promise<{ catalogo?: string; cuenta?: string | string[] }> }
 
 /**
  * «Comprar» (D-272): por dónde sigue comprando quien ya tiene cuenta. No existe
@@ -24,16 +26,25 @@ type Props = { searchParams: Promise<{ catalogo?: string }> }
  *
  * El carrito solo existe mientras se eligen boletas (BR-Y07): no reserva nada.
  * `?catalogo=` sigue llevando directo al carrito de ese catálogo: es por donde
- * vuelve quien eligió sin sesión y acaba de ingresar.
+ * vuelve quien eligió sin sesión y acaba de ingresar. Con `?cuenta=` (D-279) la
+ * selección se abre en «Tu cuenta», con la sesión ya lista.
+ *
+ * ACTIVACIÓN EN OTRO TELÉFONO (D-279). Quien abre el enlace de activación en un
+ * dispositivo que no tiene su selección llega aquí con `?cuenta=activada`: lo
+ * elegido ya se guardó en su cuenta al registrarse. Con un solo carrito se abre
+ * ese; con varios, se elige. Nunca se inventa una compra ni se reserva nada.
  */
 export default async function BuyerBuyPage({ searchParams }: Props) {
-  const { catalogo } = await searchParams
+  const { catalogo, cuenta } = await searchParams
+  const ready = parseReadyKind(cuenta)
   const carts = await listBuyerCarts()
+  const withReady = (id: string) => `/comprador/carritos/${id}${ready ? `?cuenta=${ready}` : ''}`
 
   if (catalogo && isValidSlug(catalogo)) {
     const match = carts.find((cart) => cart.catalogSlug === catalogo)
-    if (match) redirect(`/comprador/carritos/${match.id}`)
+    if (match) redirect(withReady(match.id))
   }
+  if (ready === 'activada' && carts.length === 1) redirect(withReady(carts[0]!.id))
 
   const catalogs = await listBuyerCatalogs()
 
@@ -43,6 +54,10 @@ export default async function BuyerBuyPage({ searchParams }: Props) {
         <h1 className="text-2xl font-semibold">{B.title}</h1>
         <p className="text-muted-foreground text-sm">{B.description}</p>
       </div>
+
+      {ready === 'activada' && carts.length > 1 ? (
+        <Notice tone="success">{BUYER_COPY.checkout.account.activatedChoose}</Notice>
+      ) : null}
 
       {carts.length > 0 ? (
         <section aria-labelledby="tu-carrito" className="space-y-3">
@@ -59,7 +74,7 @@ export default async function BuyerBuyPage({ searchParams }: Props) {
                 className="border-border-glass bg-surface-glass-subtle hover:border-primary/50 relative rounded-xl border p-4 transition-colors"
               >
                 <Link
-                  href={`/comprador/carritos/${cart.id}`}
+                  href={withReady(cart.id)}
                   className="text-base font-semibold after:absolute after:inset-0 hover:underline"
                 >
                   {cart.raffleName}

@@ -271,6 +271,24 @@ export async function activateBuyerAccount(input: unknown): Promise<ActionResult
   redirect(destination(parsed.data.next))
 }
 
+/**
+ * Si este navegador ya tiene una sesión de comprador lista para comprar (D-279).
+ *
+ * La usa «Revisa tu correo» del checkout cuando la persona vuelve a la pestaña
+ * —quizá activó la cuenta en otra— o toca «Ya activé mi cuenta». Solo LEE: no
+ * crea sesión, no reserva nada y no dice nada de ninguna otra cuenta. Una vez
+ * por vuelta, nunca en bucle.
+ */
+export async function buyerCheckoutSessionReady(): Promise<{ ready: boolean }> {
+  if (!buyerPortalEnabled()) return { ready: false }
+  const supabase = await createClient()
+  const { data: user } = await supabase.auth.getUser()
+  if (!user.user) return { ready: false }
+  const { data } = await supabase.rpc('buyer_session_state')
+  const row = data?.[0]
+  return { ready: Boolean(row?.portal_enabled && row.has_account && row.email_confirmed) }
+}
+
 export async function logoutBuyer(): Promise<never> {
   const supabase = await createClient()
   await supabase.auth.signOut()

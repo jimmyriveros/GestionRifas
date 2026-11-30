@@ -9,7 +9,7 @@ revisó la fase**.
 | P00 | Auditoría y preparación | **VERIFIED** | 2026-11-29 | — |
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
 | P02 | Experiencia unificada del vendedor | **READY_FOR_REVIEW** | 2026-11-29 | — (a la espera de la revisión del dueño) |
-| P02.1 | Seller Experience Refinement | **READY_FOR_REVIEW** | 2026-11-29 | — (a la espera de la aprobación visual y funcional del dueño; `V2-P-16` resuelta el 2026-11-30, D-278) |
+| P02.1 | Seller Experience Refinement + **Final Refinement V2.2** (Checkout & Seller Experience) | **READY_FOR_REVIEW** | 2026-11-30 | — (a la espera de la aprobación final del dueño; V2.2 implementada el 2026-11-30, D-279) |
 | P03 | Motores transversales y automatización | NOT_STARTED | — | La revisión de P02 y de P02.1. `V2-P-15` quedó resuelta de forma provisional (D-276). Migraciones desde la `0094` |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03 |
 
@@ -237,6 +237,42 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 3. **Migraciones:** ninguna. Las de V2 siguen siendo `0091`, `0092` y `0093`.
 4. **Variables de entorno:** sin cambios.
 5. **Problemas reales que permanecen:** I-229 (con su propuesta, `V2-P-17`), I-230, I-228, I-227, I-224, I-219, I-220 e I-223; `V2-P-15` antes de producción.
+6. **Qué revisar antes de empezar P03:** [`HANDOFF.md`](HANDOFF.md) §3.
+
+## P02.1 Final Refinement V2.2 — Checkout & Seller Experience
+
+| Campo | Registro |
+|---|---|
+| Objetivo | Un checkout continuo para quien compra —con sesión y sin ella— y el refinamiento del vendedor que pidió el dueño tras probar P02.1 (resumen, boleta, menú, encabezado) |
+| Alcance | [`MASTER_PLAN.md`](MASTER_PLAN.md) §4 «P02.1 — Final Refinement V2.2». **Sin migraciones.** **Fuera:** P03, la evolución global del dueño y del vendedor, producción |
+| Fecha | 2026-11-30 |
+| Estado | **`READY_FOR_REVIEW`** dentro de P02.1: implementado y probado en local; queda a la espera de la aprobación final del dueño |
+| Cambios realizados | **Comprador:** `CheckoutLayout` con los tres pasos en `/catalogo/{slug}/carrito`, la nueva `/catalogo/{slug}/carrito/cuenta`, `/comprador/carritos/{id}` (y `?cuenta=lista|activada`), `/comprador/ingresar` con la sesión vencida y `/comprador/solicitudes/{id}/pago`; «Tu cuenta» con los formularios de siempre dentro del paso; «Revisa tu correo» y la comprobación al volver a la pestaña; activación en otro dispositivo; «Continuar al pago» con el cambio de precio y las boletas no disponibles (BR-Y87..BR-Y89). **Vendedor:** `TaskLayout` por contenedor; `TicketAllocationCard` en tres zonas; `TicketOptionsMenu` (Popover / Sheet); `PurchaseTimePanel` y la fecha de la compra (BR-Y90, BR-Y91) |
+| Componentes | [`ARCHITECTURE.md`](ARCHITECTURE.md) §12 |
+| Migraciones | **Ninguna** |
+| Decisiones | Del dueño: [`DECISIONS.md`](DECISIONS.md) §0.h. **D-279**. Mías: V2-D-45 a V2-D-55 |
+| Pruebas | Unitarias **2.527/2.527** (132 archivos; +21 nuevas); base **1.783 + 1 omitida** (72 archivos, sin cambio de esquema); `verify` ✅; las 15 suites E2E afectadas en verde tras ajustar selectores (8 + 3 + 1 fallos, todos de las pruebas, ninguno del producto); E2E completa **1.151/1.152** —el fallo es I-148, repetido 2/3 con su firma de siempre—. Detalle en `docs/TEST_RESULTS.md`, «P02.1 Final Refinement V2.2» |
+| Evidencias | 144 capturas de la app (17 escenarios × 7 anchos y estados extra) y 24 en tema oscuro (0 desbordes, 0 errores de consola) y las del prototipo con el mismo ancho, en `build/purchase-sales-v2/p02.1/v2.2/`; [`VISUAL_VALIDATION.md`](VISUAL_VALIDATION.md) §9; [`TEST_MATRIX.md`](TEST_MATRIX.md) §11 |
+| Bloqueos | Ninguno |
+| Próxima acción | Revisión del dueño. **P03 no se empieza sin su autorización** |
+
+### Observaciones de V2.2
+
+| # | Observación | Dónde |
+|---|---|---|
+| 1 | Registro sin activación (Escenario F) no es alcanzable con la configuración real | I-231 (1) |
+| 2 | El cambio de precio se detecta con una lectura antes de reservar | I-231 (2), V2-D-47 |
+| 3 | Sin E2E dedicadas para activación en otra pestaña u otro navegador, precio cambiado y sesión vencida antes de reservar | I-231 (5), `TEST_MATRIX` §11 |
+| 4 | Notion abre por enlace pero sus apartados de §17 están plegados: la fuente funcional fue el encargo y el `LEEME.md` | `NOTION_SYNC` §3 |
+| 5 | Nada probado en dispositivo físico | I-231 (6) |
+
+### Los seis puntos de `CLAUDE.md` §34.3
+
+1. **Funcionalidades implementadas:** las de «Cambios realizados»; BR-Y87 a BR-Y91.
+2. **Pruebas y resultados:** `docs/TEST_RESULTS.md`, «P02.1 Final Refinement V2.2».
+3. **Migraciones:** ninguna. Las de V2 siguen siendo `0091`, `0092` y `0093`.
+4. **Variables de entorno:** sin cambios.
+5. **Problemas reales que permanecen:** I-231, I-229 (`V2-P-17`), I-230, I-228, I-227, I-224, I-219, I-220 e I-223; `V2-P-15` antes de producción.
 6. **Qué revisar antes de empezar P03:** [`HANDOFF.md`](HANDOFF.md) §3.
 
 ## P03 — Motores transversales y automatización

@@ -357,3 +357,69 @@ Lo que se implementó y en qué se apartó de las secciones de arriba, que se co
 Ver `VISUAL_VALIDATION.md` §8 y D-277. Lo principal: forma de pago y fecha solo con dinero en la venta (V2-D-38),
 opciones de 44 px (V2-D-39) y el aviso de la etapa de la compra bajo el cliente (P02 lo necesita). Volver con texto,
 como el HTML, se sustituyó por la flecha de BR-X09 (`V2-P-16`, D-278).
+
+## 12. P02.1 Final Refinement V2.2 tal como quedó (2026-11-30, D-279)
+
+Contrato visual: `designs/Rifas_Experience_V2_2/`. Sin migración. Decisiones: D-279 y V2-D-45..V2-D-55.
+
+### 12.1 Checkout Layout (comprador)
+
+| Pieza | Clase | Qué hace | Cómo reutilizarla |
+|---|---|---|---|
+| `buyers/checkout/CheckoutLayout.tsx`: `CheckoutLayout`, `CheckoutColumns`, `CheckoutSteps` | NEW (sustituye a `CartSteps`) | Volver, los tres pasos, título y avisos; `CheckoutColumns` pone el contenido y el resumen (300 px de 901 a 1.100; 340 después; debajo por debajo de 901) | `<CheckoutLayout back step accountDone title subtitle banner><CheckoutColumns main aside/></CheckoutLayout>`. Una vista del navegador pinta `CheckoutColumns` ella misma |
+| `buyers/checkout/stage.ts` | NEW | `checkoutStepStates`, `parseReadyKind`, `maskEmail`, `firstNameOf`, `checkoutPaths` (lógica pura, `tests/unit/checkout-stage.test.ts`) | Las direcciones del checkout se escriben solo aquí |
+| `buyers/checkout/CheckoutSelection.tsx`: `CheckoutSelectionCard`, `CheckoutTicketItem`, `CheckoutTicketLine`, `Inside` y las clases `CHECKOUT_REMOVE_CLASSES`, `CHECKOUT_LINK_CLASSES`, `CHECKOUT_FORM_CLASSES` | NEW | La rifa y el vendedor, cada boleta con sus números (formato de su rifa), **precio de venta** y «Quitar»; el aviso de no disponible junto a la boleta | Solo presenta; las filas vienen del navegador o de la cuenta |
+| `buyers/checkout/CheckoutSummary.tsx` | NEW | Cuántas, el total, «Comprando como …» · «Sesión iniciada», la acción y la nota | Uno por pantalla |
+| `buyers/checkout/CheckoutAccountStep.tsx` | NEW | «Tu cuenta» sin sesión: elegir, iniciar sesión, crear la cuenta, recuperar el acceso y «Revisa tu correo», con la selección al lado | Reutiliza `BuyerLoginForm`, `BuyerRegisterForm` y `BuyerRecoveryRequestForm` |
+| `buyers/checkout/CheckoutPayButton.tsx` | NEW (sustituye a `CartSubmitPanel`, con su clave por intento) | «Continuar al pago»: la única acción que reserva; precio cambiado, boletas no disponibles, sesión vencida y doble toque | `submitCart({ cartId, requestKey, expectedPrice })` |
+| `BuyerLoginForm` (`submitLabel`, `onForgotPassword`), `BuyerRegisterForm` (`onRegistered`; borra las contraseñas tras un error), `PayableAccounts` (`variant="checkout"`), `PaymentAccountCard` (`plain`) | EXTEND | — | — |
+| `auth-actions.ts` `buyerCheckoutSessionReady` | NEW | Solo lee si hay sesión de comprador lista (`buyer_session_state`) | «Revisa tu correo» al volver a la pestaña |
+| `actions.ts` `submitCart` | EXTEND | `expectedPrice` opcional → `price_changed` sin reservar | — |
+
+**Etapas y transiciones.**
+
+| Dónde | Sesión | Etapa | Acción | A dónde lleva |
+|---|---|---|---|---|
+| `/catalogo/{slug}/carrito` | No | 1 Selección | «Continuar» | `/catalogo/{slug}/carrito/cuenta` (sin reservar) |
+| `/catalogo/{slug}/carrito` | Sí | — | — | pasa lo elegido a la cuenta → `/comprador/carritos?catalogo={slug}` → su selección |
+| `/catalogo/{slug}/carrito/cuenta` | No | 2 Tu cuenta | Iniciar sesión | `loginBuyer` → `…/cuenta?listo=lista` |
+| ídem | No | 2 Tu cuenta | Crear cuenta | `registerBuyer` (guarda lo elegido en la cuenta) → «Revisa tu correo»; el enlace → bienvenida → `…/cuenta?listo=activada` |
+| `/catalogo/{slug}/carrito/cuenta` | Sí | — | — | pasa lo elegido → `/comprador/carritos/{id}?cuenta=lista|activada` |
+| `/comprador/carritos/{id}` | Sí | 1 Selección (cuenta satisfecha) | «Continuar al pago» | `buyer_submit_cart` → `/comprador/solicitudes/{id}/pago` |
+| `/comprador/carritos/{id}?cuenta=…` | Sí | 2 Tu cuenta (satisfecho) | «Continuar al pago» | ídem; si hay boletas no disponibles, vuelve a Selección |
+| `/comprador/ingresar?next=/comprador/carritos/{id}…` | No (venció) | 2 Tu cuenta | Iniciar sesión | la selección guardada |
+| `/comprador/solicitudes/{id}/pago` | Sí | 3 Pago | «Enviar comprobante por WhatsApp» | declara (`buyer_declare_payment`) → `/comprador/solicitudes/{id}` («Por confirmar», P01) |
+
+**Momento de la reserva:** solo `buyer_submit_cart`, al pulsar «Continuar al pago». Iniciar sesión, registrarse,
+activar, volver o recargar no reservan ni extienden nada. **Recuperar el contexto:** el navegador guarda la selección
+y la vuelta (`local-cart.ts`); el registro la pasa a la cuenta, así que sobrevive a otro dispositivo. **Conflictos:**
+disponibilidad y precio los revalida la base (y `submitCart` el precio, antes); nada se sustituye.
+
+### 12.2 Vendedor
+
+| Pieza | Clase | Qué cambió |
+|---|---|---|
+| `TaskLayout` | EXTEND | Columnas por **consulta de contenedor**: una por debajo de 784 px de contenido; 300 px hasta 979; `clamp(320px, 30 %, 400px)` desde 980; 16 px entre columnas hasta 832 y 28 después; el resumen acompaña el desplazamiento |
+| `TicketAllocationCard` | EXTEND | Tres zonas: identidad (precio de venta siempre; estado de HOY en un abono); situación actual agrupada (`data-ticket-current`, solo abono); acción y resultado proyectado (`data-ticket-projected`). Grupo de dinero de 600 px como máximo; campo de 330 |
+| `TicketOptionsMenu` (`payments/editor/`) | NEW | Opciones de la boleta: Popover anclado (≥ 768 px) u hoja inferior; «Editar precio», «Asignar al cliente», «Dejar pendiente», «Devolver al catálogo». Sustituye al panel expandido de P02.1 |
+| `components/ui/popover.tsx` | NEW | Popover de shadcn sobre `radix-ui` |
+| `PurchaseTimePanel` + `buyer-requests/time-panel.ts` | NEW | El panel temporal por etapa (`purchaseTimeInfo`, `formatRemaining`); `tests/unit/purchase-time-panel.test.ts` |
+| `CustomerContext` | EXTEND | `bare` (dentro del encabezado de la compra) y `meta` («N boletas · Compra del …») |
+| `SalePaymentEditor` | EXTEND | `timePanel`, `purchaseLine`, `paymentDeclared`; el menú nuevo |
+| `/seller/carritos/{id}` | EXTEND | Encabezado de dos zonas (cliente / panel temporal), apiladas por debajo de 784 px de contenido; la insignia sale de `TaskHeader`; se vuelve a pedir la página al terminar el plazo de revisión |
+| `lib/initials.ts` | REFACTOR | Las iniciales, compartidas por el vendedor y el checkout |
+
+**TransactionSummary** no cambia de forma: lo que cambia es su columna (arriba). En el teléfono la acción sigue en
+`MobileReviewBar`, que deja de flotar con un campo enfocado.
+
+### 12.3 Lo que estas piezas no rompen
+
+| Regla | Cómo |
+|---|---|
+| Nada reserva antes de «Continuar al pago» | Ninguna pieza del checkout llama a `buyer_submit_cart` salvo `CheckoutPayButton` |
+| Sin compras duplicadas | La clave por intento de siempre; el chequeo de precio no consume la clave |
+| Sin contraseñas en el carrito ni en la URL | Las vueltas solo llevan rutas y `listo`/`cuenta`; los formularios de siempre |
+| No se revela si una cuenta existe | Reenviar y recuperar responden igual siempre |
+| El menú no guarda | Elegir cambia el borrador; la base decide al confirmar |
+| El plazo de revisión no libera | El panel lo dice; nada en el cliente libera ni cambia etapas |
+| Sin migraciones | `buyer_submit_cart`, `seller_process_buyer_request` y `create_payment` intactas |

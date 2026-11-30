@@ -90,7 +90,7 @@ test('el editor de pago se usa con el dedo: controles de 44 px, barra inferior y
       await control.evaluate((el) => el.textContent ?? el.id),
     ).toBeGreaterThanOrEqual(44)
   }
-  const campo = page.getByLabel(/^Recibido hoy por la boleta/).first()
+  const campo = page.getByLabel(/^Dinero recibido por esta boleta \(boleta/).first()
   expect((await campo.locator('..').boundingBox())!.height).toBeGreaterThanOrEqual(44)
 
   // Con un campo enfocado la barra deja de flotar: no tapa el campo ni su error.
@@ -106,10 +106,12 @@ test('el editor de pago se usa con el dedo: controles de 44 px, barra inferior y
     .getByRole('button', { name: /^Opciones de la boleta/ })
     .first()
     .tap()
-  await page.getByLabel('Qué hacer con esta boleta').tap()
-  await page.getByRole('option', { name: 'Dejar pendiente' }).tap()
+  await page
+    .getByRole('dialog', { name: 'Opciones de la boleta' })
+    .getByRole('button', { name: /^Dejar pendiente/ })
+    .tap()
   await expect(
-    page.getByText('No se asigna ni se registra dinero en esta operación.'),
+    page.getByText('No se asignará ni se registrará dinero en esta operación.'),
   ).toBeVisible()
 
   await page
@@ -126,6 +128,6 @@ test('el editor de pago se usa con el dedo: controles de 44 px, barra inferior y
   await resumen.getByRole('button', { name: 'Volver a editar' }).tap()
   // Volver no pierde nada de lo escrito.
   await expect(
-    page.getByText('No se asigna ni se registra dinero en esta operación.'),
+    page.getByText('No se asignará ni se registrará dinero en esta operación.'),
   ).toBeVisible()
 })

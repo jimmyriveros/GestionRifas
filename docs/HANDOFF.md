@@ -240,7 +240,37 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — P02.1 de Purchase & Sales Experience V2: Seller Experience Refinement, SOLO EN LOCAL (2026-11-29, sin migración)
+## 1.a Último relevo significativo — P02.1 Final Refinement V2.2 de Purchase & Sales Experience: Checkout & Seller Experience, SOLO EN LOCAL (2026-11-30, sin migración)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo del dueño «RIFAS — P02.1 FINAL REFINEMENT». **Comprador:** el **Checkout Layout** —Selección · Tu cuenta · Pago—, la misma pantalla con sesión y sin ella; iniciar sesión, crear la cuenta, recuperar el acceso y esperar la activación ocurren dentro de «Tu cuenta», sin perder la selección; «Continuar al pago» es la única acción que reserva y revalida precio y disponibilidad; «Realiza tu pago» en el mismo layout (BR-Y87..BR-Y89). **Vendedor:** resumen por contenedor (≈330 px a 1.360, ≈390 a 1.600, 300 en tablet horizontal, debajo en estrecho), boleta en tres zonas, menú de la boleta anclado / hoja inferior, encabezado con la fecha de la compra y su plazo (BR-Y90, BR-Y91). **Sin migración.** `READY_FOR_REVIEW` |
+| Archivos | `src/features/buyers/checkout/` (nueva), `app/(catalogo)/catalogo/[slug]/carrito/{page,cuenta/page}.tsx`, `app/(comprador)/comprador/(portal)/carritos/{page,[cartId]/page}.tsx`, `…/solicitudes/[requestId]/pago/page.tsx`, `…/(entrada)/{ingresar,bienvenida}/page.tsx`, `buyers/{actions,auth-actions,copy}.ts`, `buyers/components/{AnonymousCartView,BuyerLoginForm,BuyerRegisterForm,CartItemRemoveButton,PayableAccounts,PaymentAccountCard}.tsx`; `payments/editor/{TaskLayout,TicketAllocationCard,TicketOptionsMenu,copy}`; `buyer-requests/{time-panel,sales-copy}.ts`, `buyer-requests/components/{PurchaseTimePanel,SalePaymentEditor}.tsx`, `seller/carritos/[requestId]/page.tsx`; `clients/components/CustomerContext.tsx`; `components/ui/popover.tsx`; `lib/initials.ts`; `globals.css` (`--catalog-link`). Retirados `CartSteps` y `CartSubmitPanel` |
+| Decisiones | **D-279** (BR-Y87..BR-Y91). Del dueño: V2 `DECISIONS` §0.h. Mías: `V2-D-45` a `V2-D-55`. Sin cambios: `V2-P-17` (I-229) y `V2-P-15`, antes de producción |
+| Verificación | Unitarias **2.527/2.527** (132 archivos); base **1.783 + 1 omitida**; `verify` ✅; E2E completa **1.151/1.152**: el fallo es I-148 (`premios-ganados:443`, 2/3 aislada, anterior). 168 capturas de la app contra el prototipo, 0 desbordes y 0 errores. Detalle en `TEST_RESULTS`, «P02.1 Final Refinement V2.2» |
+| Advertencias | La etapa del checkout la decide la sesión del servidor; `?listo=`/`?cuenta=` solo eligen un título. Las capturas de `build/purchase-sales-v2/p02.1/v2.2/tools/` crean datos en QA: `qa:reset` antes de las suites de navegador. El menú de la boleta está portalizado |
+| Pendiente | Aprobación final del dueño; I-231; dispositivo físico; Notion sin sincronizar (`purchase-sales-v2/NOTION_SYNC.md` §2.h) |
+| Git | `feature/portal-comprador`. Un commit local «feat(v2): P02.1 Final Refinement V2.2…»; su hash está en el reporte. Sin push. Sin tocar: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` |
+
+**Revisión manual de V2.2, sin tocar los datos del dueño.** La base habitual sigue en la `0093` y V2.2 no tiene
+migraciones: no hay nada que aplicar.
+
+1. `npm run qa:status` debe decir que corre la pila **habitual**; si corre la de QA, `npm run qa:stop`.
+2. `npm run dev:local` y abrir `http://localhost:3000`.
+3. **Checkout sin sesión:** en una ventana privada, abrir el catálogo `/catalogo/julian-vargas-3b5r`, agregar boletas,
+   «Ver carrito» → «Tu selección» → «Continuar» → «Tu cuenta» (elegir «Iniciar sesión» o «Crear una cuenta»). Ni
+   elegir ni iniciar sesión reservan nada.
+4. **Checkout con sesión:** ingresar como comprador (`/comprador/ingresar`), agregar boletas y abrir «Comprar» →
+   la selección: «Tu cuenta» aparece satisfecho y el botón es «Continuar al pago». **Pulsarlo sí reserva** en tus
+   datos de revisión; «Realiza tu pago» se puede ver y abandonar con «Continuar más tarde» o «Cancelar compra».
+5. **Vendedor:** `vendedor1@demo.test` → «Ventas pendientes» → una compra: el encabezado con la fecha y el plazo, la
+   boleta en tres zonas, el menú de los tres puntos y el resumen a la derecha. «Registrar abono» desde una boleta con
+   saldo. La flecha y «Salir sin guardar» permiten recorrerlo todo sin confirmar nada.
+6. Para revisar con datos de prueba: `npm run qa:start`, `npm run qa:reset`,
+   `npx tsx build/purchase-sales-v2/p02.1/v2.2/tools/datos.mts` (una compra en cada etapa, abonos con historia y
+   boletas libres en `/catalogo/comprador-pago-e2e-7k2m` de `vendedor2@demo.test`) y al terminar `npm run qa:stop`.
+
+## 1.a.0 Relevo anterior — P02.1 de Purchase & Sales Experience V2: Seller Experience Refinement, SOLO EN LOCAL (2026-11-29, sin migración)
 
 | Campo | Entrega |
 |---|---|
