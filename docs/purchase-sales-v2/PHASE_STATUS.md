@@ -9,7 +9,7 @@ revisó la fase**.
 | P00 | Auditoría y preparación | **VERIFIED** | 2026-11-29 | — |
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
 | P02 | Experiencia unificada del vendedor | **READY_FOR_REVIEW** | 2026-11-29 | — (a la espera de la revisión del dueño) |
-| P02.1 | Seller Experience Refinement | **READY_FOR_REVIEW** | 2026-11-29 | — (a la espera de la aprobación visual y funcional del dueño; `V2-P-16` por decidir) |
+| P02.1 | Seller Experience Refinement | **READY_FOR_REVIEW** | 2026-11-29 | — (a la espera de la aprobación visual y funcional del dueño; `V2-P-16` resuelta el 2026-11-30, D-278) |
 | P03 | Motores transversales y automatización | NOT_STARTED | — | La revisión de P02 y de P02.1. `V2-P-15` quedó resuelta de forma provisional (D-276). Migraciones desde la `0094` |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03 |
 
@@ -211,9 +211,10 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 | Archivos | `src/features/payments/editor/` (nueva), `tickets/components/TicketCard.tsx`, `clients/components/CustomerContext.tsx`, `buyer-requests/components/` (`SalePaymentEditor`, `RequestShareCoordinator`, `SaleSuccess`, `SaleShareView`), `buyer-requests/sales-copy.ts`, `payments/components/InstallmentEditor.tsx`, `payments/installment-copy.ts`, `payments/actions.ts`, `payments/queries.ts`, `promo-posters/components/PromoShareView.tsx`, las dos páginas; retirados `PaymentForm`, `PaymentAllocationCards`, `PaymentClientBanner`; pruebas en `tests/unit` y `tests/e2e` |
 | Componentes | [`ARCHITECTURE.md`](ARCHITECTURE.md) §11: reutilizados, extendidos, refactorizados y nuevos |
 | Migraciones | **Ninguna** |
-| Decisiones | Del dueño: [`DECISIONS.md`](DECISIONS.md) §0.f. **D-277**. Mías: V2-D-33 a V2-D-40. Pendiente: **`V2-P-16`** (volver con texto o con flecha) |
+| Decisiones | Del dueño: [`DECISIONS.md`](DECISIONS.md) §0.f y §0.g. **D-277** y **D-278** (la flecha de BR-X09, `V2-P-16`). Mías: V2-D-33 a V2-D-44. Pendiente: **`V2-P-17`** (I-229, migración `0094`, antes de producción) |
 | Pruebas | Unitarias **2.493/2.493** (129 archivos); base **1.783 + 1 omitida** (72 archivos, sin cambio de esquema); `verify` ✅; E2E completa **1.142/1.147**: un fallo lo provocó P02.1 en una prueba —la línea de recuentos de la revisión—, corregido y repetido **3/3**; los otros tres son anteriores (I-179, I-148, I-164) y se repitieron. Detalle en `TEST_RESULTS`, «P02.1» |
 | Evidencias | 74 capturas de la aplicación con el código final (0 desbordes, 0 errores de consola), 14 del prototipo y 28 de las pruebas de navegador, en `build/purchase-sales-v2/p02.1/` (sin versionar); registro en `VISUAL_VALIDATION.md` §8.4 y matriz de los 15 escenarios en `TEST_MATRIX.md` §10 |
+| Revisión preparada (2026-11-30) | La flecha de BR-X09 en las tres tareas (D-278): unitarias **2.506/2.506**, `verify` ✅, las 17 suites afectadas en verde tras repetir 4 (`TEST_RESULTS`, «Preparación de la revisión manual de P02.1»). El entorno, en la base habitual (`0093`) con `dev:local`, comprobado sin escribir datos: 0 diferencias en 14 tablas |
 | Bloqueos | Ninguno |
 | Próxima acción | Revisión del dueño. **P03 no se empieza sin su autorización** |
 
@@ -221,8 +222,9 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 
 | # | Observación | Dónde |
 |---|---|---|
-| 1 | Volver con texto, como el HTML, contradice BR-X09 | `V2-P-16` |
-| 2 | El registro de abonos sigue sin reintento seguro: ante una respuesta perdida se pide revisar los pagos antes de repetir | I-229 (1), R-04, R-23 |
+| 1 | ~~Volver con texto, como el HTML, contradice BR-X09~~ **Resuelta el 2026-11-30:** la flecha de BR-X09 (D-278) | `V2-P-16` |
+| 2 | El registro de abonos sigue sin reintento seguro: ante una respuesta perdida se pide revisar los pagos antes de repetir. **Analizado:** necesita una migración; propuesta sin aplicar | I-229 (1), R-04, R-23, `V2-P-17` |
+| 7 | La paginación de «Ventas pendientes» dice «solicitud» y la pestaña de una compra cerrada, «Confirmar venta»: anteriores, de P02 | I-230 |
 | 3 | La comparación con los HTML es de composición y medidas, no de píxeles | R-24, `VISUAL_VALIDATION` §8 |
 | 4 | Nada probado en un dispositivo físico: teclado en pantalla con la barra inferior, WhatsApp real, lector de pantalla | `TESTING.md` §4.27 |
 | 5 | La prueba de navegador de la rebaja depende de que el vendedor de la suite tenga margen en la rifa sembrada: hoy lo tiene y pasa; si no, se omite sola | `TEST_MATRIX` §10 |
@@ -230,11 +232,11 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 
 ### Los seis puntos de `CLAUDE.md` §34.3
 
-1. **Funcionalidades implementadas:** las de «Cambios realizados», reglas BR-P14 y BR-Y79 a BR-Y85.
+1. **Funcionalidades implementadas:** las de «Cambios realizados», reglas BR-P14 y BR-Y79 a BR-Y86, y BR-X09 en las tareas (D-278).
 2. **Pruebas y resultados:** los de la tabla; los errores encontrados y corregidos están en `docs/TEST_RESULTS.md`, «P02.1».
 3. **Migraciones:** ninguna. Las de V2 siguen siendo `0091`, `0092` y `0093`.
 4. **Variables de entorno:** sin cambios.
-5. **Problemas reales que permanecen:** I-229, I-228, I-227, I-224, I-219, I-220 e I-223; `V2-P-15` antes de producción; `V2-P-16`.
+5. **Problemas reales que permanecen:** I-229 (con su propuesta, `V2-P-17`), I-230, I-228, I-227, I-224, I-219, I-220 e I-223; `V2-P-15` antes de producción.
 6. **Qué revisar antes de empezar P03:** [`HANDOFF.md`](HANDOFF.md) §3.
 
 ## P03 — Motores transversales y automatización

@@ -39,6 +39,12 @@ export type DraftRowState<T> = DraftRow<T> & {
   problem: AmountInputProblem | 'above' | null
 }
 
+/** «120000» y «120.000» son lo mismo; lo que no se lee se compara tal cual. */
+function parseOrRaw(raw: string): string {
+  const parsed = parseAmountInput(raw)
+  return parsed.ok ? String(parsed.value) : raw.trim()
+}
+
 export function initialRaw(amount: number): string {
   return amountText(amount)
 }
@@ -56,6 +62,11 @@ export type AllocationDraft<T> = {
   totals: EditorTotals
   /** Todas las boletas que se asignan tienen un valor que se puede registrar. */
   valid: boolean
+  /**
+   * Algo cambió respecto de como empezó: un valor, qué hacer con una boleta o su
+   * precio. Lo usa el aviso de salir sin guardar (D-278).
+   */
+  dirty: boolean
   /** Lo que sale hacia la transacción: las filas como `EditorLine`. */
   lines: EditorLine[]
   setRaw: (id: string, raw: string) => void
@@ -70,7 +81,9 @@ export type AllocationDraft<T> = {
 }
 
 export function useAllocationDraft<T>(initial: () => DraftRow<T>[]): AllocationDraft<T> {
-  const [draft, setDraft] = useState<DraftRow<T>[]>(initial)
+  // Lo de partida se guarda una vez: contra eso se mide si hay cambios sin guardar.
+  const [start] = useState<DraftRow<T>[]>(initial)
+  const [draft, setDraft] = useState<DraftRow<T>[]>(start)
 
   const rows = useMemo(() => draft.map(rowState), [draft])
   const lines = useMemo<EditorLine[]>(
@@ -86,6 +99,20 @@ export function useAllocationDraft<T>(initial: () => DraftRow<T>[]): AllocationD
   )
   const totals = useMemo(() => editorTotals(lines), [lines])
   const valid = rows.every((row) => row.problem === null)
+  const dirty = useMemo(
+    () =>
+      draft.some((row, index) => {
+        const first = start[index]
+        return (
+          !first ||
+          first.id !== row.id ||
+          first.action !== row.action ||
+          first.price !== row.price ||
+          parseOrRaw(first.raw) !== parseOrRaw(row.raw)
+        )
+      }),
+    [draft, start],
+  )
 
   const patch = useCallback((id: string, change: (row: DraftRow<T>) => DraftRow<T>) => {
     setDraft((current) => current.map((row) => (row.id === id ? change(row) : row)))
@@ -95,6 +122,7 @@ export function useAllocationDraft<T>(initial: () => DraftRow<T>[]): AllocationD
     rows,
     totals,
     valid,
+    dirty,
     lines,
     setRaw: (id, raw) => patch(id, (row) => ({ ...row, raw })),
     tidy: (id) =>

@@ -267,7 +267,12 @@ describe('Venta confirmada', () => {
     expect(text()).toContain(C.title)
     act(() => buttons(C.share)[0]!.click())
     expect(container.querySelectorAll('[data-share-view]')).toHaveLength(1)
-    act(() => buttons(SELLER_SALES_COPY.share.backToSuccess)[0]!.click())
+    // La flecha junto al título (V2-P-16): sin texto, con su nombre accesible.
+    const back = container.querySelector<HTMLButtonElement>(
+      `button[aria-label="${SELLER_SALES_COPY.share.backToSuccess}"]`,
+    )
+    expect(back?.getAttribute('title')).toBe(SELLER_SALES_COPY.share.backToSuccess)
+    act(() => back!.click())
     expect(text()).toContain(C.title)
   })
 

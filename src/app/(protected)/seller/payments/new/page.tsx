@@ -9,11 +9,17 @@ import { WhatsappIcon } from '@/features/catalog/components/WhatsappIcon'
 import { getClientDetail } from '@/features/clients/queries'
 import { ClientPicker } from '@/features/payments/components/ClientPicker'
 import { InstallmentTask } from '@/features/payments/components/InstallmentEditor'
-import { TaskBackLink } from '@/features/payments/editor/TaskBackLink'
+import { EDITOR_COPY } from '@/features/payments/editor/copy'
+import { TaskBackButton } from '@/features/payments/editor/TaskBackButton'
 import { TaskHeader } from '@/features/payments/editor/TaskLayout'
 import { INSTALLMENT_COPY } from '@/features/payments/installment-copy'
 import { listClientsWithBalance, listPayableTicketsWithRaffle } from '@/features/payments/queries'
-import { parsePaymentOrigin, paymentNewHref, paymentReturnTo } from '@/features/payments/return-to'
+import {
+  parsePaymentOrigin,
+  paymentNewHref,
+  paymentReturnKind,
+  paymentReturnTo,
+} from '@/features/payments/return-to'
 import { buyerPortalEnabled } from '@/lib/buyer-portal'
 import { formatDateTimeEs } from '@/lib/dates'
 import { normalizeWhatsappNumber, whatsappUrl } from '@/lib/whatsapp'
@@ -52,7 +58,9 @@ export default async function NewPaymentPage({ searchParams }: { searchParams: S
     fromTicketId,
     payableTicketIds: [],
   }).href
-  const back = <TaskBackLink label={C.back} fallbackHref={fallbackHref} />
+  const back = (
+    <TaskBackButton href={fallbackHref} label={C.backTo[paymentReturnKind(fallbackHref)]} />
+  )
 
   if (!clientId) {
     const clients = await listClientsWithBalance()
@@ -159,7 +167,13 @@ export default async function NewPaymentPage({ searchParams }: { searchParams: S
       pickerHref={pickerHref}
       header={
         <TaskHeader
-          back={<TaskBackLink label={C.back} fallbackHref={returnTo} />}
+          back={
+            <TaskBackButton
+              href={returnTo}
+              label={C.backTo[paymentReturnKind(returnTo)]}
+              leaveTitle={EDITOR_COPY.leave.installment}
+            />
+          }
           title={C.title}
           description={C.description}
         />

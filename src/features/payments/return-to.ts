@@ -59,6 +59,16 @@ export function paymentNewHref(
   return query ? `${NEW_PAYMENT_HREF}?${query}` : NEW_PAYMENT_HREF
 }
 
+/** A qué tipo de pantalla lleva un destino de `paymentReturnTo`: la flecha lo nombra (D-278). */
+export type PaymentReturnKind = 'ticket' | 'client' | 'payments' | 'dashboard'
+
+export function paymentReturnKind(href: string): PaymentReturnKind {
+  if (href.startsWith('/seller/tickets/')) return 'ticket'
+  if (href.startsWith('/seller/clients/')) return 'client'
+  if (href === DASHBOARD_HREF) return 'dashboard'
+  return 'payments'
+}
+
 export function paymentReturnTo(input: {
   from?: string
   fromTicketId?: string

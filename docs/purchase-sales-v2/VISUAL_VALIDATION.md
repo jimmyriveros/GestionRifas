@@ -174,7 +174,7 @@ mismo prototipo con otro ancho inicial). Prevalece sobre los HTML de §1 para es
 | Prototipo | Aplicación | Por qué |
 |---|---|---|
 | El «shell» del laboratorio (barra de 72 px, cabecera «rifas. Demo», márgenes de 28×32 y 12 px a 320) | `AppShell` real (barra de 56 px recogida, 208–232 abierta; márgenes de 24 y 16 px) | Encargo §4 y §15: no se sustituye el shell |
-| Volver con texto «← Ventas pendientes» | Igual, con el comportamiento de BR-X09 | **Pendiente del dueño (`V2-P-16`)**: BR-X09 pide una flecha junto al título |
+| Volver con texto «← Ventas pendientes» | La flecha de BR-X09 junto al título, de 44 px, con su nombre («Volver a Ventas pendientes») en el globo | **Decidido por el dueño (`V2-P-16`, 2026-11-30, D-278)**: manda la consistencia de Rifas |
 | No hay aviso de la etapa | Bajo el cliente: «Compruébalo en tu cuenta antes de confirmar: el aviso no es un pago. Avisó el …», «Todavía no ha avisado de un pago…», «El plazo para revisar…» | BR-Y70 y P02: lo único que el vendedor no puede deducir |
 | Forma de pago y «Fecha y nota» también con $0 | En la venta, solo con dinero recibido; en el abono, siempre | V2-D-38 (V2-D-04): sin dinero no hay pago que describir |
 | «···» de 36 px en el teléfono | 44 px | CLAUDE.md §27, D-085 |
@@ -203,6 +203,8 @@ volvió a 44 px; el error de un monto movía «Pago total» y ahora va debajo de
 | 2026-11-29 | Aplicación, recorridos que guardan: revisión de una boleta (01), venta confirmada con cliente existente (08) y nuevo (09), sin abono (06), compartir con imagen real (10: `app-10-compartir-imagen-*`) y **sin plantilla (11: `app-10-compartir-*`, tomada antes de activar la boleta promocional)**, compra cerrada, errores, pendiente, revisión y venta parcial (15), abono editado, agregado, revisado y registrado (12) | 1360 (compartir y compra cerrada, también 390) | Light | ✅ Sin errores de consola; revisadas a ojo contra el prototipo | `app-*.png` en la misma carpeta |
 | 2026-11-29 | **Regeneración final** de las 74 capturas de la aplicación con el código que se entrega, sobre `qa:reset` y los datos sintéticos: la de «sin plantilla» era anterior a quitar la frase repetida y la de la revisión, anterior a la línea de recuentos | Los de arriba | Los de arriba | ✅ 0 desbordes y 0 errores de consola | `build/purchase-sales-v2/p02.1/capturas-regeneracion.log` |
 | 2026-11-29 | Pruebas de navegador: siete anchos de «Ventas pendientes», el editor, el editor con un reparto y la revisión | 320–1600 | Light | ✅ Sin desbordes | `build/purchase-sales-v2/p02.1/capturas-e2e/` |
+
+| 2026-11-30 | **La flecha de BR-X09 (`V2-P-16`, D-278):** «Confirmar venta» (02); «Registrar abono» desde el cliente (13) y desde «Mis pagos» (14); venta confirmada, compartir y abono registrado | 02 a 320, 390 y 1360; 13 y 14 a 390 y 1360; los recorridos a 1360 | 02 en Light y Dark; el resto, Light | ✅ La flecha junto al título, centrada en su primera línea; 0 desbordes y 0 errores de consola | `app-*.png`; `capturas-v2p16.log` |
 
 **No hecho en P02.1:** comparación automática de píxeles (no tendría sentido con datos y fuente distintos; R-24);
 dispositivo físico; lector de pantalla real.

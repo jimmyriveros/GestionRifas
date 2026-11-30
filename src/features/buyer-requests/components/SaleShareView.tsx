@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 
 import { CustomerContext } from '@/features/clients/components/CustomerContext'
-import { TaskBackLink } from '@/features/payments/editor/TaskBackLink'
+import { TaskBackButton } from '@/features/payments/editor/TaskBackButton'
 import { TaskHeader } from '@/features/payments/editor/TaskLayout'
 import { PromoShareView } from '@/features/promo-posters/components/PromoShareView'
 
@@ -29,7 +29,8 @@ export function SaleShareView({ raffleName, contact }: { raffleName: string; con
     <div>
       <TaskHeader
         back={
-          <TaskBackLink
+          <TaskBackButton
+            href="/seller/carritos"
             label={saved ? C.share.backToSuccess : C.share.backToPurchase}
             onClick={() => setView(saved ? 'success' : 'task')}
           />

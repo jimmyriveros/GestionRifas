@@ -316,7 +316,7 @@ Lo que se implementó y en qué se apartó de las secciones de arriba, que se co
 
 | Patrón (encargo) | Pieza | Clase | Dónde se usa | Para reutilizarla |
 |---|---|---|---|---|
-| Task Layout | `payments/editor/TaskLayout.tsx`: `TaskHeader`, `TaskLayout`, `TaskSection`; `TaskBackLink.tsx` | NEW | Confirmar venta, su éxito y compartir; Registrar abono | Una pantalla de UNA tarea: `TaskHeader` (volver con nombre, título de 28/25 px, insignia) + `TaskLayout main/aside` (310 px y 28 px desde 951; 260 y 16 de 768 a 950; una columna en el teléfono) |
+| Task Layout | `payments/editor/TaskLayout.tsx`: `TaskHeader`, `TaskLayout`, `TaskSection`; `TaskBackButton.tsx` y `leave-guard.ts` (D-278) | NEW | Confirmar venta, su éxito y compartir; Registrar abono | Una pantalla de UNA tarea: `TaskHeader` (la flecha de `TaskBackButton` junto al título —BR-X09—, título de 28/25 px, insignia) + `TaskLayout main/aside` (310 px y 28 px desde 951; 260 y 16 de 768 a 950; una columna en el teléfono) |
 | Ticket Card | `tickets/components/TicketCard.tsx` (+ `ticketCardNumbers`) | NEW | Editor de venta y de abono; compra cerrada | Solo presenta: números con el nombre de su rifa, **precio de venta siempre** (BR-P14), insignia, opciones, panel y cuerpo. Exige el formato de la rifa: nunca supone «Diario/Semanal» |
 | Customer Context | `clients/components/CustomerContext.tsx` | NEW | Venta, compartir, compra cerrada, abono | El cliente una vez: iniciales, nombre, una línea de contexto y el contacto que se abre en el sitio; `extra` para lo que la pantalla necesite debajo |
 | Payment Allocation Editor | `payments/editor/rules.ts` (lógica pura), `use-allocation-draft.ts` (borrador), `AmountField.tsx`, `TicketAllocationCard.tsx`, `DistributionDialog.tsx` | REFACTOR (de `buyer-requests/payment-editor.ts`) + NEW | Venta y abono | Filas `{id, price, paid, raw, action}`; el tope es `price - paid`. `useAllocationDraft` deriva montos, problemas, totales y estados en cada pulsación. **No es la autoridad**: lo decide la transacción de cada flujo |
@@ -328,6 +328,17 @@ Lo que se implementó y en qué se apartó de las secciones de arriba, que se co
 | Coordinación de vistas | `buyer-requests/components/RequestShareCoordinator.tsx` (`SaleWorkspace`, `useSaleTask`, `OpenShareButton`), `SaleSuccess.tsx`, `SaleShareView.tsx` | REFACTOR + NEW | `/seller/carritos/{id}` | Tres vistas en una dirección: tarea, éxito, compartir |
 | Abono | `payments/components/InstallmentEditor.tsx` (`InstallmentTask`), `payments/installment-copy.ts`, `listPayableTicketsWithRaffle` | NEW (sustituye a `PaymentForm`) | `/seller/payments/new` | Mismas piezas; `create_payment` |
 | Reutilizados sin cambios | `PaymentProgressBar` (5 px), `StatusBadge`/`PaymentStatusBadge`, `Notice`, `Dialog`, `Select`, `Button`, `Skeleton`, `useHydrated`, `ClientChooser`, `ClientPicker`, `processBuyerRequest`, `flagBuyerRequest`, `seller_process_buyer_request`, `create_payment`, `AppShell` | REUSE | — | — |
+
+### 11.1.b La flecha de las tareas (D-278, V2-P-16)
+
+| Pieza | Qué hace | Cómo reutilizarla |
+|---|---|---|
+| `components/data/BackButton.tsx` | **EXTEND**: `mode="context"` vuelve con el historial solo si la pantalla anterior es el destino; si no, va al destino con `replace`. `onNavigate` recibe la navegación y decide cuándo hacerla. El modo de siempre (D-089) no cambia | Una tarea que conoce su destino pasa `mode="context"` |
+| `lib/navigation-history.ts` y `NavigationHistoryTracker` | **EXTEND**: apuntan la dirección completa anterior (`previousEntryIs`), y la olvidan tras atrás/adelante del navegador. El rastreador va en `Suspense` en el layout raíz | Solo lectura desde la flecha |
+| `payments/editor/TaskBackButton.tsx` | **NEW**: la flecha de una tarea con el aviso «Salir sin guardar» (`ConfirmDialog`); con `onClick` cambia de vista sin navegar | `<TaskBackButton href label leaveTitle />` en `TaskHeader back` |
+| `payments/editor/leave-guard.ts` | **NEW**: `useLeaveGuard(dirty)` marca la tarea con cambios y activa el aviso del navegador al recargar o cerrar | El editor lo llama con `draft.dirty` |
+| `useAllocationDraft().dirty` | **EXTEND**: compara con el borrador de partida (valor, acción y precio) | — |
+| `payments/return-to.ts` `paymentReturnKind` | **EXTEND**: a qué pantalla lleva el destino del abono, para nombrar la flecha | `INSTALLMENT_COPY.backTo[paymentReturnKind(href)]` |
 
 ### 11.2 Reglas que estas piezas no rompen
 
@@ -344,5 +355,5 @@ Lo que se implementó y en qué se apartó de las secciones de arriba, que se co
 ### 11.3 En qué se apartó del plan y de los HTML
 
 Ver `VISUAL_VALIDATION.md` §8 y D-277. Lo principal: forma de pago y fecha solo con dinero en la venta (V2-D-38),
-opciones de 44 px (V2-D-39), el aviso de la etapa de la compra bajo el cliente (P02 lo necesita) y volver con texto
-pendiente de `V2-P-16`.
+opciones de 44 px (V2-D-39) y el aviso de la etapa de la compra bajo el cliente (P02 lo necesita). Volver con texto,
+como el HTML, se sustituyó por la flecha de BR-X09 (`V2-P-16`, D-278).

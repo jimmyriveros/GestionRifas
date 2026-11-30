@@ -250,7 +250,7 @@ test('confirmar una parte con una devuelta: dice lo guardado, deja seguir y prep
   expect(await rastro(r1)).toMatchObject({ operations: 1, sold: 1, payments: 0, assignAudits: 1 })
 
   // Volver de compartir lleva a la venta confirmada, y de ahí a la boleta que quedó.
-  await page.getByRole('button', { name: 'Venta confirmada' }).click()
+  await page.getByRole('button', { name: 'Volver a la venta confirmada' }).click()
   await page.getByRole('button', { name: 'Atender las pendientes' }).click()
   await expect(linea(page, ctx.diarios[2]!).getByLabel(/^Recibido hoy por la boleta/)).toBeVisible()
 })

@@ -1866,8 +1866,11 @@ barra inferior, y un lector de pantalla sobre las etapas.
 | `tests/e2e/abono-registrar-movil.spec.ts` | Reescrita | La composición del abono en el teléfono (D-138 sustituida): el cliente una vez, Ticket Cards de 44 px, la barra inferior, 320 px |
 | `tests/e2e/abono-desde-boleta-movil.spec.ts`, `compartir-afiche*.spec.ts`, `boleta-promocional*.spec.ts`, `portal-comprador-movil.spec.ts`, `formularios-alineacion*.spec.ts` | Ajustadas | Las mismas garantías con las pantallas nuevas; la alineación de D-210 se comprueba ahora en el campo «Recibido» y su botón, también con un error debajo |
 
+| `tests/unit/task-back-navigation.test.tsx` | Nueva (D-278) | El historial sabe la entrada anterior —también de solo parámetros— y la olvida tras atrás/adelante; la `BackButton` contextual usa el historial solo si lleva al destino y si no va con `replace`; el modo de siempre no cambia; el aviso de salir pregunta solo con cambios; el borrador dice si cambió; cada destino del abono tiene su nombre |
+| `tests/e2e/flecha-tarea.spec.ts` y `-movil` | Nuevas (D-278) | La flecha junto al título, centrada en su primera línea, de 44 px, con nombre y globo, sin enlace de texto encima; desde la lista vuelve a «Ventas pendientes»; por dirección y con algo escrito pregunta, conserva lo escrito y sale sin guardar nada; «Mis pagos»; 390 y 320 px sin desborde |
+
 **Pendiente de prueba física:** la barra inferior compacta con el teclado de un teléfono real, «Compartir imagen y
-mensaje» hacia WhatsApp real y un lector de pantalla sobre la Ticket Card y la revisión.
+mensaje» hacia WhatsApp real y un lector de pantalla sobre la Ticket Card, la revisión y la flecha.
 
 ## 5. Pruebas unitarias clave
 

@@ -7267,7 +7267,7 @@ This is what prevents continuity from depending on chat history.
 
 | Pattern | Code | Tokens / components it relies on |
 |---|---|---|
-| Task Layout | `src/features/payments/editor/TaskLayout.tsx`, `TaskBackLink.tsx` | `--app-header-height` for the sticky summary; `bg-card`, `border`, `text-muted-foreground` |
+| Task Layout | `src/features/payments/editor/TaskLayout.tsx`, `TaskBackButton.tsx` (the shared `BackButton` in `mode="context"`, next to the title — BR-X09, D-278) | `--app-header-height` for the sticky summary; `bg-card`, `border`, `text-muted-foreground`; the 44 px icon button of `BackButton` |
 | Ticket Card | `src/features/tickets/components/TicketCard.tsx` | `rounded-xl` (14 px), `bg-surface-muted` icon, `bg-background-default` notches; **sale price always visible** (BR-P14) |
 | Customer Context | `src/features/clients/components/CustomerContext.tsx` | `bg-surface-muted` avatar, `focus-visible:outline-focus-ring` |
 | Payment Allocation Editor | `src/features/payments/editor/` (`rules.ts`, `use-allocation-draft.ts`, `AmountField.tsx`, `TicketAllocationCard.tsx`, `DistributionDialog.tsx`) | `border-border-input` (#949494 / #666666), `text-status-error-text` for errors, `PaymentProgressBar` at 5 px with `data-partial` |

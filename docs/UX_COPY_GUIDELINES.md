@@ -644,6 +644,8 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | El mensaje entero, con el enlace, plegado bajo el campo (D-277) | **Ver mensaje final**; junto al campo, **«El enlace a sus boletas se añade automáticamente.»** | Vista previa, URL, Enlace al portal que se agrega —su rótulo hasta P02.1— |
 | Quién es el cliente, arriba de la tarea (D-277) | **Cliente existente** o **Se agregará a tus clientes**, con la rifa: «Cliente existente · Rifa Navidad 2026»; tras guardar, **«Ya formaba parte de tus clientes.»** o **«Agregamos a {nombre} a tus clientes.»** | Cliente vinculado, Cliente nuevo como interruptor |
 | Una boleta que no entra en la operación, en su insignia (D-277) | **Pendiente** y **Por devolver** | Excluida, Omitida, Rechazada |
+| La flecha de volver de una tarea, en su nombre accesible y su globo (D-278) | **Volver a Ventas pendientes**, **Volver a la boleta**, **Volver al cliente**, **Volver a Mis pagos**, **Volver al panel**, **Volver a la venta confirmada**, **Volver a la compra** | «Volver» a secas en una tarea, «Atrás», «Regresar»; y un enlace de texto «← Ventas pendientes» encima del título (BR-X09) |
+| Salir de una venta o un abono con lo escrito sin guardar (D-278) | El aviso: **Salir sin confirmar la venta** / **Salir sin registrar el abono**, con «Lo que escribiste todavía no se ha guardado. Si sales ahora, se pierde.»; los botones, **Seguir editando** y **Salir sin guardar** | «¿Estás seguro?», «Descartar cambios», «Cancelar» —que en este diálogo no dice si se queda o se va— |
 
 **«Rebaja», no «descuento» (D-099).** Un vendedor puede vender una boleta más barata, y en pantalla
 eso se llama **rebajar**: «Puedes rebajarlo hasta $60.000», «rebaja de $20.000». *Descuento* se evita
@@ -2406,6 +2408,8 @@ El cierre de cuentas pendiente va en un aviso aparte y **no** se presenta como u
 | Los de «Confirmar venta»: cabecera, cliente, boletas, precio acordado, resumen, «Revisa la venta», la venta confirmada y compartir después de confirmar | `src/features/buyer-requests/sales-copy.ts` (`SELLER_SALES_COPY`: `detail`, `client`, `editor`, `price`, `summary`, `review`, `success`, `share`) (D-277) |
 | Los de «Registrar abono»: cabecera, cliente, boletas con saldo, agregar otras, el aviso de un abono avisado, el resumen, «Revisa el abono», «¡Abono registrado!» y los vacíos | `src/features/payments/installment-copy.ts` (`INSTALLMENT_COPY`) (D-277) |
 | Los del Share Composer que no existían: «Mensaje para {nombre}», «Ver mensaje final», las pistas por dispositivo y la imagen que falta | `PROMO_SHARE_COPY` en `src/features/promo-posters/copy.ts`, con los de D-269 (D-277) |
+| El nombre de la flecha de cada tarea | «Volver a Ventas pendientes», en `SELLER_SALES_COPY.detail.back`; los de compartir, en `SELLER_SALES_COPY.share`; los del abono, en `INSTALLMENT_COPY.backTo`, elegido por `paymentReturnKind` (D-278) |
+| El aviso de salir sin guardar | `EDITOR_COPY.leave` en `src/features/payments/editor/copy.ts`; lo pinta `TaskBackButton` (D-278) |
 
 Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extrae.
 
@@ -2454,7 +2458,7 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | «Carritos» nombraba la sección del vendedor y «solicitud» su contenido | Para el vendedor ya son **Ventas pendientes** y **compra**. «Solicitud» queda solo en nombres internos y en los textos legales provisionales, que no se tocan sin revisión legal |
 | El Anexo A prohibía «Pago total» para poner el precio a cada boleta, y el encargo P02.1 lo pide **dentro de cada boleta** | La prohibición era para la acción de **todas**: esa sigue siendo «Marcar todas como pagadas». «Pago total» queda para una boleta en una venta, y «Pagar saldo» en un abono (D-277) |
 | El encargo P02.1 dice «Monto a distribuir» y el botón dice «Repartir un pago» | Se escribe **Monto a repartir**: un verbo para la acción, el campo y «Aplicar reparto» (D-277) |
-| El HTML de P02.1 vuelve con un enlace de texto, «← Ventas pendientes», y **BR-X09** pide una flecha junto al título, sin texto | Se sigue el HTML en las tres pantallas de tarea y se conserva el comportamiento de BR-X09 —vuelve al contexto real o a un destino seguro—. **Pendiente del dueño** (`V2-P-16`) |
+| El HTML de P02.1 vuelve con un enlace de texto, «← Ventas pendientes», y **BR-X09** pide una flecha junto al título, sin texto | **Resuelto por el dueño el 2026-11-30 (`V2-P-16`, D-278): manda BR-X09.** La flecha va junto al título y su nombre dice a dónde vuelve |
 
 ## Anexo D — Estado de aplicación
 

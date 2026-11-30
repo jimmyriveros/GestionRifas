@@ -17947,3 +17947,25 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
 
 - **Consecuencias:** el editor de P02 (D-275) cambia de cara y de forma, no de contrato: misma acción, misma transacción, misma huella de la operación. El registro de abonos cambia de pantalla, no de transacción; **sigue sin protección de reintento** (I-229, R-04): ante una respuesta perdida se dice que se revisen los pagos del cliente antes de repetir.
 - **Pendiente:** aprobación visual y funcional del dueño; `V2-P-16`; I-229; pruebas en dispositivo físico; Notion.
+
+## D-278 — V2-P-16: la flecha de volver junto al título en las tareas del vendedor, con destino de contexto y aviso de salir sin guardar (2026-11-30)
+
+- **Contexto:** P02.1 (D-277) siguió los HTML y volvía con un enlace de texto, «← Ventas pendientes», que contradice **BR-X09**. El dueño decidió (`V2-P-16`, «P02.1: Preparación de revisión manual»): **conservar BR-X09** —la flecha junto al título— en «Confirmar venta», «Registrar abono» y «Compartir boletas»; sin otro enlace de regreso encima; 44 px, nombre accesible y globo; volver al **contexto de origen** sin depender solo del historial cuando hay un destino conocido y autorizado; y no perder lo escrito sin avisar.
+- **Decisión:**
+
+| Qué | De quién | Por qué |
+|---|---|---|
+| La flecha va en `TaskHeader`, a la izquierda del título y centrada en su primera línea, como `PageHeader` (D-126) | Dueño | BR-X09 y la consistencia global de Rifas |
+| Es la `BackButton` de siempre, **extendida** con `mode="context"` y `onNavigate`; `TaskBackButton` la envuelve con el aviso. `TaskBackLink` se retira | Mía | REUSE → EXTEND (CLAUDE.md §36.2): un solo botón de volver en la aplicación |
+| Modo contextual: vuelve con el historial **solo** si la pantalla anterior es el destino (conserva sus filtros); si no, va al destino **sustituyendo** la entrada de la tarea | Mía | Ir con `push` dejaría la tarea detrás del destino y la flecha del destino volvería a ella |
+| El rastreador del historial apunta también la dirección completa anterior, y la deja en «no se sabe» tras atrás/adelante del navegador | Mía | Elegir un cliente cambia solo `?clientId=` y añade una entrada: comparar solo la ruta habría llevado al paso de elegir cliente |
+| Destinos: «Ventas pendientes» en «Confirmar venta» y en una compra cerrada; en «Registrar abono», el de D-135 —la boleta, el cliente, «Mis pagos» o el panel—; en compartir, la venta confirmada (o la compra), **sin navegar** | Dueño (ejemplos) | Los del encargo |
+| Nombres: «Volver a Ventas pendientes», «Volver a la boleta», «Volver al cliente», «Volver a Mis pagos», «Volver al panel», «Volver a la venta confirmada», «Volver a la compra» | Mía | Dicen a dónde, también en el globo |
+| Con algo escrito sin guardar, la flecha pregunta: «Salir sin confirmar la venta» / «Salir sin registrar el abono», «Lo que escribiste todavía no se ha guardado. Si sales ahora, se pierde.», «Seguir editando» y «Salir sin guardar». Recargar o cerrar la pestaña enseña el aviso del navegador | Dueño (pedido) y mía (texto) | Evitar pérdidas accidentales (guía §8) |
+| «Algo escrito» es un valor, qué hacer con una boleta o un precio distintos de como empezó, o una nota | Mía | Abrir y salir sin tocar nada no pregunta |
+| Las confirmaciones —venta y abono— ya no llevan volver arriba: su botón «Volver a Ventas pendientes» / «Volver a la boleta»… es la salida | Mía | No duplicar la flecha con otro regreso; el título del éxito va centrado |
+| El mensaje de compartir no se protege | Mía | No es un dato que se guarde: vale solo para ese envío |
+
+- **Consecuencias:** el botón «atrás» del navegador y los enlaces del menú no preguntan —el enrutador de Next no deja detenerlos—. El rastreador del layout raíz lee los parámetros y va dentro de `Suspense`. **Sin migración.**
+- **I-229, analizado en la misma tarea:** no hay forma de hacerlo seguro sin migración (`create_payment` no guarda ningún identificador de la petición); la propuesta es `V2-P-17` (`purchase-sales-v2/DECISIONS.md`) y **no se aplicó**.
+

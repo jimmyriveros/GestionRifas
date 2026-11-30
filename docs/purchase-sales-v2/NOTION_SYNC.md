@@ -237,9 +237,10 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 > Summary, Review Dialog, Task Success, Share Composer y Contextual Help, documentados en el repositorio
 > (`docs/purchase-sales-v2/ARCHITECTURE.md` §11).
 >
-> **Pendiente de decidir.** Volver con texto, como el prototipo, o con la flecha junto al título que pide la regla
-> BR-X09 (V2-P-16). **Pendiente.** Reintento seguro del registro de abonos (I-229); V2-P-15 antes de producción;
-> pruebas en dispositivo físico.
+> **Decidido el 30/11/2026 (V2-P-16).** Se conserva la regla BR-X09: la flecha de volver va junto al título en
+> Confirmar venta, Registrar abono y Compartir boletas, y vuelve al contexto de origen; con algo escrito sin guardar,
+> pregunta antes de salir. **Pendiente.** Reintento seguro del registro de abonos (I-229): propuesta técnica con una
+> migración, a la espera de autorización (V2-P-17); V2-P-15 antes de producción; pruebas en dispositivo físico.
 
 
 ## 3. Registro
@@ -253,3 +254,4 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 | 2026-11-29 | Sección 18 (P02), texto de §2.e | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-29 | Añadido a la sección 18 (revisión manual de P02 y V2-P-15), texto de §2.f | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-29 | Sección 19 (P02.1), texto de §2.g. La sección 16 se volvió a leer por enlace para contrastar lo implementado | **Sin sincronizar**: sigue sin acceso de escritura |
+| 2026-11-30 | Sección 19 (P02.1): el párrafo final de §2.g, actualizado con V2-P-16 decidida y la propuesta de I-229 | **Sin sincronizar**: sigue sin acceso de escritura |

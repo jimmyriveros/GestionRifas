@@ -55,8 +55,9 @@ async function registrar(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: '¡Abono registrado!' })).toBeVisible()
 }
 
+/** El botón de la confirmación dice a dónde vuelve (D-278). */
 async function volver(page: Page) {
-  await page.getByRole('link', { name: 'Volver', exact: true }).click()
+  await page.getByRole('link', { name: /^Volver a(l)? / }).click()
 }
 
 test.describe('Abono desde una boleta en el telefono', () => {
@@ -171,7 +172,7 @@ test.describe('Abono desde una boleta en el telefono', () => {
       .getByRole('link', { name: `Registrar abono de ${client.name}` })
       .first()
       .click()
-    await page.getByRole('button', { name: 'Volver', exact: true }).click()
+    await page.getByRole('button', { name: 'Volver al cliente', exact: true }).click()
 
     await page.waitForURL(new RegExp(`/seller/clients/${client.id}$`))
     await expect(page.getByRole('heading', { name: client.name })).toBeVisible()

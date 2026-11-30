@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { EDITOR_COPY } from '@/features/payments/editor/copy'
 import type { TicketResultRowData } from '@/features/payments/editor/ReviewDialog'
 import { editorPaymentStatus } from '@/features/payments/editor/rules'
-import { TaskBackLink } from '@/features/payments/editor/TaskBackLink'
 import { TaskSuccess } from '@/features/payments/editor/TaskSuccess'
 import { PAYMENT_METHOD_LABELS, SELLER_LINE_STATUS_LABELS } from '@/lib/constants'
 import { formatDateEs } from '@/lib/dates'
@@ -99,7 +98,6 @@ export function SaleSuccess({
 
   return (
     <div>
-      <TaskBackLink label={SELLER_SALES_COPY.detail.back} fallbackHref="/seller/carritos" />
       <TaskSuccess
         title={title}
         lead={lead}

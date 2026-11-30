@@ -153,6 +153,16 @@ export const EDITOR_COPY = {
   mobileBar: {
     total: 'Total a registrar',
   },
+
+  /** Salir de la tarea con lo escrito sin guardar (V2-P-16, D-278). */
+  leave: {
+    title: 'Salir sin guardar',
+    sale: 'Salir sin confirmar la venta',
+    installment: 'Salir sin registrar el abono',
+    description: 'Lo que escribiste todavía no se ha guardado. Si sales ahora, se pierde.',
+    confirm: 'Salir sin guardar',
+    cancel: 'Seguir editando',
+  },
 } as const
 
 /** El texto del error de un campo de dinero, con su tope: precio en una venta, saldo en un abono. */

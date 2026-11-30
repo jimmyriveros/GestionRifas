@@ -3,7 +3,12 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-29, P02.1 de V2 — **Seller Experience Refinement, SOLO EN LOCAL** (encargo del dueño
+- **Actualizado:** 2026-11-30, revisión de P02.1 — **`V2-P-16` resuelta por el dueño** (D-278: la flecha de BR-X09 junto al
+  título en «Confirmar venta», «Registrar abono» y «Compartir boletas», con destino de contexto y aviso de salir sin
+  guardar, BR-Y86; **sin migración**); **I-229 analizado**: necesita la migración `0094`, propuesta `V2-P-17` sin aplicar;
+  I-230 nueva. Entorno de revisión preparado sobre la base habitual (`0093`) sin escribir datos. P02.1 sigue en
+  **`READY_FOR_REVIEW`**; P03 sin autorizar. Ver `TEST_RESULTS`, «Preparación de la revisión manual de P02.1».
+- **Antes:** 2026-11-29, P02.1 de V2 — **Seller Experience Refinement, SOLO EN LOCAL** (encargo del dueño
   «RIFAS — P02.1»; D-277; **sin migración**; sin push ni despliegue): «Confirmar venta», «Revisa la venta», «¡Venta
   confirmada!», «Compartir boletas» y «Registrar abono» siguen los HTML `Rifas_Seller_Experience_V2_1`, con los primeros
   patrones reutilizables (`purchase-sales-v2/ARCHITECTURE.md` §11) y dos reglas nuevas que el dueño fijó: el precio de

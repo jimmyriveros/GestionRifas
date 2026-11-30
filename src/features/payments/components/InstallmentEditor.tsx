@@ -32,7 +32,7 @@ import { EDITOR_COPY } from '@/features/payments/editor/copy'
 import { DistributionDialog } from '@/features/payments/editor/DistributionDialog'
 import { ReviewDialog, type TicketResultRowData } from '@/features/payments/editor/ReviewDialog'
 import { capOf, editorPaymentStatus } from '@/features/payments/editor/rules'
-import { TaskBackLink } from '@/features/payments/editor/TaskBackLink'
+import { useLeaveGuard } from '@/features/payments/editor/leave-guard'
 import { TaskLayout, TaskSection } from '@/features/payments/editor/TaskLayout'
 import { TaskSuccess } from '@/features/payments/editor/TaskSuccess'
 import {
@@ -54,6 +54,7 @@ import { ticketLabel } from '@/lib/tickets'
 
 import { createPayment, type TicketBalanceAfter } from '../actions'
 import { INSTALLMENT_COPY } from '../installment-copy'
+import { paymentReturnKind } from '../return-to'
 import type { PayableTicketWithRaffle } from '../queries'
 
 const C = INSTALLMENT_COPY
@@ -189,6 +190,8 @@ function InstallmentEditor({
   const [isPending, startTransition] = useTransition()
   const savingRef = useRef(false)
   const methodId = useId()
+  // Lo escrito sin registrar no se pierde sin avisar (D-278).
+  useLeaveGuard(draft.dirty || notes.trim() !== '')
 
   const raffles = [...new Set(tickets.map((ticket) => ticket.raffleName))]
   const canReview = valid && totals.received > 0 && !isPending
@@ -582,7 +585,6 @@ function InstallmentSuccess({
   })
   return (
     <div>
-      <TaskBackLink label={C.back} fallbackHref={returnTo} />
       <TaskSuccess
         title={C.success.title}
         lead={C.success.lead(clientName)}
@@ -596,7 +598,7 @@ function InstallmentSuccess({
         primary={
           <Button asChild className="h-11 w-full">
             <Link href={returnTo} replace>
-              {C.success.back}
+              {C.backTo[paymentReturnKind(returnTo)]}
             </Link>
           </Button>
         }

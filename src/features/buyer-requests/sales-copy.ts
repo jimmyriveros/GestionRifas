@@ -63,7 +63,7 @@ export const SELLER_SALES_COPY = {
     description: 'Asigna las boletas y registra el pago recibido.',
     titleClosed: 'Compra',
     descriptionClosed: 'Lo que pasó con las boletas de esta compra.',
-    back: 'Ventas pendientes',
+    back: 'Volver a Ventas pendientes',
     reference: 'Referencia',
     referenceDetails: 'Referencia y fecha de la compra',
     startedAt: (when: string) => `Inició el ${when}`,
@@ -204,8 +204,8 @@ export const SELLER_SALES_COPY = {
   share: {
     title: 'Compartir boletas',
     description: 'Revisa la imagen y el mensaje antes de compartir.',
-    backToSuccess: 'Venta confirmada',
-    backToPurchase: 'Compra',
+    backToSuccess: 'Volver a la venta confirmada',
+    backToPurchase: 'Volver a la compra',
     open: 'Compartir boletas con el cliente',
   },
 

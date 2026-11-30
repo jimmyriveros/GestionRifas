@@ -28,7 +28,7 @@ import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefr
 import { WhatsappIcon } from '@/features/catalog/components/WhatsappIcon'
 import { CustomerContext } from '@/features/clients/components/CustomerContext'
 import { EDITOR_COPY } from '@/features/payments/editor/copy'
-import { TaskBackLink } from '@/features/payments/editor/TaskBackLink'
+import { TaskBackButton } from '@/features/payments/editor/TaskBackButton'
 import { TaskHeader, TaskLayout, TaskSection } from '@/features/payments/editor/TaskLayout'
 import type { PromoShareTarget } from '@/features/promo-posters/components/PromoShareView'
 import { getClientPortalStatus, listSellerPromoRaffles } from '@/features/promo-posters/queries'
@@ -210,7 +210,13 @@ export default async function SellerSaleDetailPage({ params }: Props) {
             canFlag={progress.canFlag}
             header={
               <TaskHeader
-                back={<TaskBackLink label={D.back} fallbackHref="/seller/carritos" />}
+                back={
+                  <TaskBackButton
+                    href="/seller/carritos"
+                    label={D.back}
+                    leaveTitle={EDITOR_COPY.leave.sale}
+                  />
+                }
                 title={D.title}
                 description={D.description}
                 badge={badge}
@@ -301,7 +307,7 @@ function ClosedPurchase({
   return (
     <div>
       <TaskHeader
-        back={<TaskBackLink label={D.back} fallbackHref="/seller/carritos" />}
+        back={<TaskBackButton href="/seller/carritos" label={D.back} />}
         title={D.titleClosed}
         description={D.descriptionClosed}
         badge={badge}

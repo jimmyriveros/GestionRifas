@@ -82,8 +82,20 @@ async function registrar(page: Page) {
   await expect(page.getByRole('heading', { level: 1, name: '¡Abono registrado!' })).toBeVisible()
 }
 
+/** El botón de la confirmación dice a dónde vuelve: «Volver a la boleta», «… a Mis pagos» (D-278). */
 async function volver(page: Page) {
-  await page.getByRole('link', { name: 'Volver', exact: true }).click()
+  await page.getByRole('link', { name: /^Volver a(l)? / }).click()
+}
+
+/**
+ * La flecha junto al título (BR-X09, V2-P-16). Con algo escrito pregunta antes de
+ * salir: se confirma la salida y lo escrito NO se registra.
+ */
+async function salirSinGuardar(page: Page, nombre: string) {
+  await page.getByRole('button', { name: nombre, exact: true }).click()
+  const aviso = page.getByRole('alertdialog', { name: 'Salir sin registrar el abono' })
+  await expect(aviso).toBeVisible()
+  await aviso.getByRole('button', { name: 'Salir sin guardar' }).click()
 }
 
 async function escribirNota(page: Page, nota: string) {
@@ -438,7 +450,12 @@ test.describe('Abono abierto desde el detalle de una boleta', () => {
     await page.waitForURL(new RegExp(`/seller/payments/new\\?.*ticketId=${ticket.id}`))
     await escribirAbono(page, '10000')
 
-    await page.getByRole('button', { name: 'Volver', exact: true }).click()
+    // «Seguir editando» no sale y conserva lo escrito.
+    await page.getByRole('button', { name: 'Volver a la boleta', exact: true }).click()
+    await page.getByRole('button', { name: 'Seguir editando' }).click()
+    await expect(page.getByLabel(/^Recibido en este abono por la boleta/)).toHaveValue('10.000')
+
+    await salirSinGuardar(page, 'Volver a la boleta')
     await page.waitForURL(new RegExp(`/seller/tickets/${ticket.id}$`))
     await expect(page.getByRole('heading', { name: 'Detalle boleta' })).toBeVisible()
     expect((await ticketBalance(ticket.id)).paidAmount).toBe(0)
@@ -453,7 +470,7 @@ test.describe('Abono abierto desde el detalle de una boleta', () => {
 
     await page.reload()
     await expect(page.getByRole('heading', { name: /Registrar abono/ })).toBeVisible()
-    await page.getByRole('button', { name: 'Volver' }).click()
+    await page.getByRole('button', { name: 'Volver a la boleta', exact: true }).click()
 
     await page.waitForURL(new RegExp(`/seller/tickets/${ticket.id}$`))
     await expect(page.getByRole('heading', { name: 'Detalle boleta' })).toBeVisible()
@@ -569,7 +586,7 @@ test.describe('Abono abierto desde un cliente, pagos o sin origen', () => {
       .first()
       .click()
     await escribirAbono(page, '8000')
-    await page.getByRole('button', { name: 'Volver', exact: true }).click()
+    await salirSinGuardar(page, 'Volver al cliente')
 
     await page.waitForURL(new RegExp(`/seller/clients/${client.id}$`))
     await expect(page.getByRole('heading', { name: client.name })).toBeVisible()
@@ -616,7 +633,7 @@ test.describe('Abono abierto desde un cliente, pagos o sin origen', () => {
     const opcion = page.getByRole('option', { name: new RegExp(client.name) })
     await expect(opcion).toBeVisible()
     await opcion.click()
-    await page.getByRole('button', { name: 'Volver', exact: true }).click()
+    await page.getByRole('button', { name: 'Volver a Mis pagos', exact: true }).click()
 
     await page.waitForURL(/\/seller\/payments$/)
     await expect(page.getByRole('heading', { name: 'Mis pagos' })).toBeVisible()

@@ -20374,3 +20374,50 @@ escapado de comillas y acentos; `payments.spec.ts` quedó con contenido duplicad
 rehízo con la herramienta de edición. La primera pasada de las suites afectadas se detuvo a mano: esperaba los plazos
 completos de pruebas que ya se sabía que fallaban.
 
+---
+
+## Preparación de la revisión manual de P02.1 — V2-P-16, el análisis de I-229 y el entorno (2026-11-30, D-278, sin migración)
+
+Encargo del dueño («P02.1: Preparación de revisión manual»). Las pruebas, en la pila de QA; la base habitual solo se
+leyó. Sin push ni despliegue.
+
+### a. La flecha de volver (V2-P-16)
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npx tsc --noEmit` y `eslint` de lo cambiado | ✅ | Una importación duplicada en la página de la compra, introducida por una edición desde la terminal |
+| `npx vitest run` de `task-back-navigation` (nueva, 13), `request-share-coordinator`, `payment-return-to` y `payment-editor` | ✅ **69/69** | La prueba de compartir buscaba el botón por su texto: ahora es una flecha y se busca por su nombre accesible |
+| E2E de las 17 suites afectadas (143 pruebas: la flecha nueva, `back-navigation*`, `cabecera-contextual*`, pagos, abonos, compartir, ventas pendientes, portal del comprador en el teléfono, alineación y `boleta-cliente`), sobre `qa:reset` | Primera pasada: **no se ejecutó ninguna** —el servidor compilaba la primera página (460 s tras arrancar Docker) y Playwright intentó levantar otro—. Segunda: ❌ **139 ✅, 3 ❌, 1 sin ejecutar** | (1) y (2) **De mis pruebas:** al salir del campo, el valor se escribe con su punto de miles («50.000», «10.000»); lo escrito sí se conservaba. (3) `back-navigation:25`, la primera de la pasada, esperó a que compilara una ruta del portal administrativo. La sin ejecutar, la siguiente de `flecha-tarea`, en serie. Repetidas `back-navigation`, `flecha-tarea` y la del abono: **13/13** |
+| `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; **2.506** unitarias en 130 archivos (+13); `next build` correcto con el rastreador del historial dentro de `Suspense` | — |
+| Capturas, sobre `qa:reset` y `tools/datos.mts` | ✅ «Confirmar venta» a 320, 390 y 1360 px en claro y oscuro; «Registrar abono» desde el cliente y desde «Mis pagos» a 390 y 1360; los recorridos de venta, compartir y abono a 1360. **0 desbordes y 0 errores de consola** | — |
+
+### b. I-229
+
+Analizado sin escribir código: `create_payment` no guarda ningún identificador de la petición, así que **no hay
+protección respaldada por el servidor sin migración**. La propuesta —`V2-P-17`, migración `0094` con una RPC nueva que
+envuelve `create_payment` sin cambiarla— está en `purchase-sales-v2/DECISIONS.md` y en `KNOWN_ISSUES` I-229. **No se
+aplicó nada.**
+
+### c. El entorno de revisión, sobre la base habitual
+
+| Paso | Resultado |
+|---|---|
+| Docker | No estaba corriendo (el equipo se había reiniciado); el primer intento de arrancarlo no lo levantó y el segundo sí. La pila habitual volvió sola |
+| Base habitual | Migración `0093` (93 aplicadas); no se aplicó ni se cambió nada |
+| `npm run dev:local` | ✅ En `http://localhost:3000` |
+| Vendedor (`vendedor1@demo.test`) | ✅ Ingreso; «Ventas pendientes»; «Confirmar venta» de la compra de Dario3 y su flecha de vuelta a la lista; una compra confirmada → «Compartir boletas» con la imagen real; «Registrar abono» desde «Mis pagos» → elegir cliente → el editor → la flecha va a «Mis pagos». Nada escrito ni confirmado |
+| Comprador | ✅ «Mis boletas» con la sesión de `vendedor1@demo.test` (también es «Comprador 1») y con `owner@demo.test` («John Cliente»: 4 boletas confirmadas, $170.000) |
+| Huella de 14 tablas de negocio —pagos, repartos, boletas, clientes, compras y sus líneas y operaciones, cuentas de comprador, carritos, apartados, avisos, bitácora, membresías y rifas— antes y después, con lectura de solo consulta | ✅ **0 diferencias**. Lo único que escribieron los ingresos son las sesiones de acceso (Auth). Las lecturas de esas pantallas son funciones `STABLE` |
+| El recorrido guiado de «Mis pagos» apareció para ese vendedor | **No se cerró**, para no guardar que ya se vio: se navegó por la dirección |
+
+**Hallado al recorrerlo, anterior a P02.1 y sin corregir:** la paginación de «Ventas pendientes» dice «1–1 de 1
+solicitud» y la pestaña de una compra cerrada se titula «Confirmar venta» (I-230).
+
+### d. Aclaraciones sobre el reporte de P02.1
+
+| Observación | Respuesta |
+|---|---|
+| 1.142 de 1.147 con cuatro fallos explicados: ¿y el quinto? | Es la prueba que **no se ejecutó**: `portal-comprador-movil` «el comprador ingresa con su celular y ve su boleta pagada». La suite va en serie y, al fallar la anterior (:285), Playwright no corre las siguientes. En la repetición de esa suite entera, tras `qa:reset`: **3/3**, también esa |
+| Las unitarias bajan de 2.505 (P02) a 2.493 (P02.1) | Salen **23** de `payment-status.test.ts`, que probaban funciones retiradas con `PaymentForm` (V2-D-40): `previewPaymentStatus` (4), `distributeAmount` (8), `validateAllocations` (9) y `sumAllocations`/`nonZeroAllocations` (2); se conservan sus 12 de los esquemas del servidor. Entran **11** en `payment-editor.test.ts`. La cobertura de lo que sigue existiendo se conserva en otro sitio: el estado de pago, en `editorPaymentStatus` (unitaria) y el «CASO CRÍTICO» de `payments.spec`; el reparto, en `splitEvenly` (siete pruebas, una con mil combinaciones) y en el navegador; el sobrepago y los importes que no sirven, en `amountProblem`/`parseAmountInput` y en `create_payment` (`payments*.test.ts` de base); la boleta de otro cliente, en la base. **Lo que ya no existe** —el reparto de la primera boleta a la última y el cuadre de un total escrito aparte— lo sustituyó el encargo: el total se deriva y no puede descuadrar |
+| «Un comando de segundo plano que no finalizó» | Era el **vigilante** (`Monitor`) del registro de la tercera pasada de las suites afectadas: un `tail` que filtraba sus líneas. Entregó su resultado (64 ✅, 1 ❌, 2 sin ejecutar), caducó a los 30 minutos y el aviso llegó al empezar esta sesión. **No era una prueba**: esa pasada terminó y su fallo se repitió en verde (7/7) |
+

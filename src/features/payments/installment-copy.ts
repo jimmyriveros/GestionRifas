@@ -14,7 +14,13 @@ export const INSTALLMENT_COPY = {
   title: 'Registrar abono',
   description: 'Registra el dinero recibido sobre boletas existentes.',
   chooseDescription: 'Selecciona al cliente que hizo el pago.',
-  back: 'Volver',
+  /** La flecha junto al título dice a dónde vuelve (V2-P-16, D-278). */
+  backTo: {
+    ticket: 'Volver a la boleta',
+    client: 'Volver al cliente',
+    payments: 'Volver a Mis pagos',
+    dashboard: 'Volver al panel',
+  },
   customerCaption: (raffles: readonly string[]) =>
     raffles.length === 1 ? `Cliente · ${raffles[0]}` : 'Cliente',
   contactLabel: (name: string) => `Contacto de ${name}`,
@@ -75,7 +81,7 @@ export const INSTALLMENT_COPY = {
     pendingAfter: (amount: number) => `Faltan ${formatCOP(amount)}`,
     /** Si la base no devolvió los saldos después de guardar, no se inventan. */
     noBalances: 'El abono quedó guardado. Abre la boleta para ver su saldo.',
-    back: 'Volver',
+    // El botón que vuelve dice a dónde: `backTo` (D-278).
     another: 'Registrar otro abono',
   },
 

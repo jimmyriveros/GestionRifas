@@ -3,17 +3,22 @@
 Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general del proyecto sigue en
 `docs/HANDOFF.md`; aquí solo va lo de V2.
 
-## 1. Última sesión — P02.1, Seller Experience Refinement, 2026-11-29
+## 1. Última sesión — P02.1, Seller Experience Refinement, 2026-11-29; revisión preparada el 2026-11-30
+
+**2026-11-30 (D-278):** el dueño resolvió `V2-P-16` (§0.g): la flecha de BR-X09 sustituye al enlace de texto en las
+tres tareas, con destino de contexto y aviso de salir sin guardar (`TaskBackButton`, `BackButton` en `mode="context"`,
+`leave-guard.ts`; ARCHITECTURE §11.1.b). I-229 se analizó: necesita la migración `0094` (`V2-P-17`, sin aplicar). El
+entorno de revisión está en la base habitual con `dev:local`; cómo revisarlo, en §1.a del `HANDOFF` global.
 
 | Campo | Contenido |
 |---|---|
 | Resultado | **P02.1 implementada en local, `READY_FOR_REVIEW`** (D-277, **sin migración**): «Confirmar venta», «Revisa la venta», «¡Venta confirmada!», «Compartir boletas» y «Registrar abono» con los patrones nuevos, sobre la misma transacción de siempre. P02 sigue en `READY_FOR_REVIEW` y P01 en `VERIFIED` |
 | Referencia visual | `designs/Rifas_Seller_Experience_V2_1/` (fuera de Git, V2-P-10); prevalece sobre los HTML de P02 en estas pantallas |
 | Patrones | [`ARCHITECTURE.md`](ARCHITECTURE.md) §11: qué se reutilizó, extendió, refactorizó y creó, dónde se usa y cómo reutilizarlo |
-| Decisiones | Del dueño: [`DECISIONS.md`](DECISIONS.md) §0.f. D-277. Mías: V2-D-33 a V2-D-40. **Pendiente: `V2-P-16`** (volver con texto o flecha) |
+| Decisiones | Del dueño: [`DECISIONS.md`](DECISIONS.md) §0.f y §0.g. D-277 y D-278. Mías: V2-D-33 a V2-D-44. **Pendiente: `V2-P-17`** (I-229, antes de producción) |
 | Verificación | Unitarias **2.493/2.493** (129 archivos); base **1.783 + 1 omitida** (72 archivos, sin cambio de esquema); `verify` ✅; E2E completa **1.142/1.147**: un fallo lo provocó P02.1 en una prueba —la línea de recuentos de la revisión—, corregido y repetido **3/3**; los otros tres son anteriores (I-179, I-148, I-164) y se repitieron. Detalle en `TEST_RESULTS`, «P02.1» |
 | Evidencias | 74 capturas de la aplicación con el código final (0 desbordes, 0 errores de consola), 14 del prototipo y 28 de las pruebas de navegador, en `build/purchase-sales-v2/p02.1/` (sin versionar); registro en `VISUAL_VALIDATION.md` §8.4 y matriz de los 15 escenarios en `TEST_MATRIX.md` §10 |
-| Pendiente | Aprobación visual y funcional del dueño; `V2-P-16`; I-229 (reintento del abono); pruebas en dispositivo físico; Notion (§4) |
+| Pendiente | Aprobación visual y funcional del dueño; `V2-P-17` (I-229, reintento del abono); I-230; pruebas en dispositivo físico; Notion (§4) |
 | Git | `feature/portal-comprador`. Un commit local, «feat(v2): P02.1 — Seller Experience Refinement…»; su hash está en el reporte de la fase. Sin push |
 
 **Antes:** P00 `VERIFIED` (`90e0b6e`, `c07e66a`); P01 `VERIFIED` (`06a4de4`, `6a1ba3f`); P02 en revisión (`849a6d1`,
@@ -66,5 +71,5 @@ allí.
 
 ## 5. Siguiente acción exacta
 
-Esperar la revisión visual y funcional del dueño de P02.1 (y su decisión sobre `V2-P-16`). Para revisarla a mano: §1
+Esperar la revisión visual y funcional del dueño de P02.1 y su respuesta a `V2-P-17` (I-229). Para revisarla a mano: §1.a
 de [`HANDOFF.md`](../HANDOFF.md) global, «Revisión manual de P02.1». P03 no se empieza sin su autorización.

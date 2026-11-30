@@ -49,6 +49,7 @@ import {
   SummaryDetails,
   TransactionSummary,
 } from '@/features/payments/editor/TransactionSummary'
+import { useLeaveGuard } from '@/features/payments/editor/leave-guard'
 import { initialRaw, useAllocationDraft } from '@/features/payments/editor/use-allocation-draft'
 import { ticketCardNumbers } from '@/features/tickets/components/TicketCard'
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '@/lib/constants'
@@ -165,6 +166,8 @@ export function SalePaymentEditor({
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Lo escrito sin confirmar no se pierde sin avisar (D-278).
+  useLeaveGuard(draft.dirty || notes.trim() !== '')
   const [isPending, startTransition] = useTransition()
   const [isFlagging, startFlagging] = useTransition()
   const savingRef = useRef(false)

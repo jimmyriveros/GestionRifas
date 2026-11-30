@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist } from 'next/font/google'
+import { Suspense } from 'react'
 
 import { NavigationHistoryTracker } from '@/components/layout/NavigationHistoryTracker'
 import { Toaster } from '@/components/ui/sonner'
@@ -111,7 +112,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es" suppressHydrationWarning>
       <body className={`${geistSans.variable} antialiased`}>
-        <NavigationHistoryTracker />
+        {/* Lee los parámetros de la dirección (D-278): sin `Suspense`, una página
+            estática no se podría prerenderizar. No pinta nada. */}
+        <Suspense fallback={null}>
+          <NavigationHistoryTracker />
+        </Suspense>
         {children}
         <Toaster />
         <ServiceWorkerManager />

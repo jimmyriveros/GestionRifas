@@ -101,9 +101,18 @@ function ContextualHelpToggle({ topic, children }: { topic: string; children: Re
 }
 
 /**
- * La cabecera de una pantalla de tarea (P02.1 §6.1): volver con su nombre a la
- * vista, el título de la tarea (28 px; 25 en el teléfono) con una frase breve, y
- * el estado a la derecha. Sin tarjetas: el contenido empieza justo debajo.
+ * La cabecera de una pantalla de tarea (P02.1 §6.1): la flecha de volver JUNTO
+ * al título (BR-X09, V2-P-16), el título de la tarea (28 px; 25 en el teléfono)
+ * con una frase breve, y el estado a la derecha. Sin tarjetas: el contenido
+ * empieza justo debajo.
+ *
+ * LA FLECHA SE ALINEA CON LA PRIMERA LÍNEA DEL TÍTULO, como en `PageHeader`
+ * (D-126). Su envoltorio tiene el alto de esa línea —`1.2em` con el mismo
+ * tamaño de letra que el `h1`— y centra el botón de 44 px, que sobresale por
+ * arriba y por abajo sin mover nada: la caja pulsable sigue midiendo 44 × 44
+ * (D-085). `-ms-3` devuelve los 12 px que el icono de 20 px se pinta por dentro
+ * del botón, así que la flecha queda a plomo con el contenido de abajo, y
+ * `gap-1` deja 16 px entre su punta y la primera letra.
  */
 export function TaskHeader({
   back,
@@ -111,15 +120,20 @@ export function TaskHeader({
   description,
   badge,
 }: {
-  back: ReactNode
+  /** `TaskBackButton`: no se pinta otro enlace de volver encima. */
+  back?: ReactNode
   title: string
   description?: string
   badge?: ReactNode
 }) {
   return (
-    <div>
-      {back}
-      <div className="mt-2 mb-4 flex items-center justify-between gap-3 md:mt-3 md:mb-[1.125rem]">
+    <div className="mb-4 flex items-start gap-1 md:mb-[1.125rem]" data-task-header>
+      {back ? (
+        <div className="-ms-3 flex h-[1.2em] shrink-0 items-center text-[1.375rem] min-[361px]:text-[1.5625rem] md:text-[1.75rem]">
+          {back}
+        </div>
+      ) : null}
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-[1.375rem] leading-[1.2] font-bold tracking-[-0.05625rem] min-[361px]:text-[1.5625rem] md:text-[1.75rem]">
             {title}
