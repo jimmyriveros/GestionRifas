@@ -20745,6 +20745,7 @@ base habitual; después, con respaldo nuevo, en la base habitual. Sin push ni de
 | `npm run verify` | ✅ | `tsc`, lint 0 errores y 2 advertencias (las de siempre), unitarias, `next build` |
 | `npx playwright test` (completa) | **1.165 ✅ / 7 ❌ / 6 sin correr** (1 h 18 min) | Los 7, explicados arriba |
 | Repetición de los archivos afectados sobre QA limpio | ✅ **29/29** | `cierre-cuentas`, `cierre-navegacion`, `desactivacion-segura`, `ventas-pendientes` (+ móvil), `cierre-p03` |
+| `pausa-publicacion.spec.ts` después del commit `2ab371b` (servidor recién arrancado) | ✅ **4/4** | Exige las migraciones en un commit: en la E2E completa fallaba por eso |
 | Compilación de producción contra QA, `--repeat-each=3` | ✅ **33/33** | `back-navigation` completa (I-227) y `cierre-p03` |
 | Ensayo sobre una copia del respaldo de la base habitual (`habitual-0096`) | ✅ | `0096` → `0100`: solo cambia `buyer_requests` por la columna nueva (las de antes, idénticas por huella); los trabajos dentro de una transacción deshecha no escriben **ningún** aviso, ni con la `0100` ni con la `0096`; los cuatro reversos devuelven el estado y el esquema de la `0096` (solo cambia el orden de los permisos de `create_payment`, que son los mismos); reaplicar y volver a deshacer, igual |
 

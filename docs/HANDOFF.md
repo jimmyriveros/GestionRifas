@@ -250,7 +250,7 @@ reales).
 | Verificación | `test:db` **73 archivos, 1.845 + 1 omitida** sobre `qa:reset`; unitarias **136 archivos, 2.617**; `verify` ✅ (lint 0 errores y las 2 advertencias de siempre; `next build`); E2E completa **1.165 ✅ / 7 ❌ / 6 sin correr** (1 h 18 min); los 7, explicados: 2 conocidos (I-227 solo en desarrollo, **33/33** sobre compilación de producción; I-148, pasa aislada), 2 pruebas que devolvían por el camino ahora cerrado (adaptadas), 1 limpieza que dejaba una operación de abono (corregida: cascada al vendedor) y su consecuencia, y la pausa (exige las migraciones en un commit); repetidos los archivos afectados sobre QA limpio, **29/29**; ensayo sobre una copia de la base habitual: las cuatro migraciones sin cambiar ningún dato ni escribir avisos, y los reversos devuelven el esquema de la `0096` |
 | Pendiente del dueño | **Una** autorización para aplicar `0097`..`0100` a la base habitual; el contrato de V2-P-15; las pruebas físicas de push |
 | Advertencias | **Con la app nueva y la base habitual en la `0096`, registrar un abono falla**: aplicar las migraciones antes de usar ese código contra la habitual. Ver las trampas de `purchase-sales-v2/HANDOFF.md` §1 |
-| Git | `feature/portal-comprador`, commit local del cierre. Sin push |
+| Git | `feature/portal-comprador`, commit local `2ab371b` (y su nota de pruebas). Sin push. La pausa, **4/4** después del commit |
 
 ## 1.a.00 Relevo anterior — I-234 corregida: un aviso por acontecimiento y ninguna marca sin su aviso, SOLO EN LOCAL (2026-12-01, por la tarde, D-284, migración `0096`)
 
