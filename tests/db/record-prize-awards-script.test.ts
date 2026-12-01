@@ -809,7 +809,9 @@ describe('S8 — la comparación por fila de la puerta (Opción A)', () => {
         p_sale_price: 120_000,
       })
       if (e2) throw new Error(e2.message)
-      const { error: e3 } = await vendedor.rpc('create_payment', {
+      const { error: e3 } = await vendedor.rpc('register_payment', {
+        p_operation_id: crypto.randomUUID(),
+        p_confirm_new: true,
         p_client_id: cliente.id,
         p_total_amount: 120_000,
         p_allocations: [{ ticket_id: boleta, amount: 120_000 }],

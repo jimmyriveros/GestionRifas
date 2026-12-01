@@ -25,6 +25,7 @@ import { initialsOf, isPurchaseOpen, purchaseActions } from '@/features/buyers/p
 import {
   CART_PAGE_SIZE,
   getBuyerRequest,
+  listBuyerPurchaseResolutions,
   listBuyerRequestLinePayments,
   listBuyerRequestLines,
   requestNumbersPreview,
@@ -73,13 +74,17 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
   ])
   if (!request || !progress) notFound()
 
-  const [{ lines, total }, preview, linePayments] = await Promise.all([
+  const [{ lines, total }, preview, linePayments, refunds] = await Promise.all([
     listBuyerRequestLines(requestId, page),
     requestNumbersPreview(requestId),
     // Solo hay dinero que enseñar de las boletas que ya son del comprador.
     request.assignedCount > 0
       ? listBuyerRequestLinePayments(requestId)
       : Promise.resolve(new Map<string, BuyerLinePayment>()),
+    // V2-P-18 (0099): el dinero de una boleta que el vendedor te devolverá o devolvió.
+    progress.paymentDeclaredAt !== null
+      ? listBuyerPurchaseResolutions(requestId)
+      : Promise.resolve(new Map<string, 'refund_pending' | 'refund_done'>()),
   ])
   // El saldo de las boletas confirmadas de ESTA compra (BR-Y104).
   let confirmedBalance = 0
@@ -229,6 +234,16 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
                             {D.lineStatus[line.status]}
                           </StatusBadge>
                         )}
+                        {refunds.has(line.id) ? (
+                          <p
+                            className="text-muted-foreground w-full text-xs"
+                            data-line-refund={refunds.get(line.id)}
+                          >
+                            {refunds.get(line.id) === 'refund_pending'
+                              ? D.refundPending(sellerShort)
+                              : D.refundDone(sellerShort)}
+                          </p>
+                        ) : null}
                       </li>
                     )
                   })}

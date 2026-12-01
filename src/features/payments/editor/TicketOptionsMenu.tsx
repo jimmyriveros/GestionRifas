@@ -46,6 +46,9 @@ export function TicketOptionsMenu({
   onEditPrice,
   amount,
   paymentDeclared,
+  onResolve,
+  resolveLabel,
+  resolveHint,
 }: {
   /** Los números de la boleta: «0301 / 3001». */
   label: string
@@ -61,6 +64,13 @@ export function TicketOptionsMenu({
   amount: number
   /** La compra tiene un pago avisado sin verificar. */
   paymentDeclared: boolean
+  /**
+   * V2-P-18 (D-287): con el pago avisado, «Devolver al catálogo» no se ofrece; en
+   * su lugar, la resolución sin venta, que abre su propio diálogo.
+   */
+  onResolve?: () => void
+  resolveLabel?: string
+  resolveHint?: string
 }) {
   const desktop = useMediaQuery('(min-width: 768px)')
   const [open, setOpen] = useState(false)
@@ -76,11 +86,15 @@ export function TicketOptionsMenu({
   const options: { value: EditorAction; title: string; hint: string; disabled?: boolean }[] = [
     { value: 'assign', title: M.assign, hint: M.assignHint, disabled: !canAssign },
     { value: 'keep', title: M.keep, hint: M.keepHint },
-    {
-      value: 'return',
-      title: M.return,
-      hint: paymentDeclared ? M.returnHintDeclared : M.returnHint,
-    },
+    ...(paymentDeclared && onResolve
+      ? []
+      : [
+          {
+            value: 'return' as const,
+            title: M.return,
+            hint: paymentDeclared ? M.returnHintDeclared : M.returnHint,
+          },
+        ]),
   ]
 
   const body = (
@@ -127,6 +141,22 @@ export function TicketOptionsMenu({
             </button>
           )
         })}
+        {paymentDeclared && onResolve ? (
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              onResolve()
+            }}
+            className="focus-visible:outline-focus-ring bg-card hover:bg-surface-muted flex min-h-[3.625rem] w-full items-center gap-2.5 rounded-[9px] border p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+            data-option="resolve"
+          >
+            <span className="min-w-0 flex-1">
+              <strong className="block text-sm font-semibold">{resolveLabel}</strong>
+              <small className="text-muted-foreground mt-1 block text-xs">{resolveHint}</small>
+            </span>
+          </button>
+        ) : null}
       </div>
       {!canAssign && assignBlockedReason ? (
         <Notice tone="warning" density="compact" icon={<InfoIcon />}>

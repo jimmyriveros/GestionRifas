@@ -44,8 +44,61 @@ const GENERICO: PushMessage = {
  * marcador (BR-S07): lo que no existe no se puede romper. La solicitud de un
  * comprador (D-263) recibe solo su identificador, para el enlace.
  */
-export function pushMessageFor(kind: string, entityId?: string | null): PushMessage {
+export function pushMessageFor(
+  kind: string,
+  entityId?: string | null,
+  entityType?: string | null,
+): PushMessage {
+  // V2-P-19 (D-288): los avisos del COMPRADOR. Genéricos en la pantalla
+  // bloqueada (BR-V05): ni valores, ni teléfonos, ni cuentas, ni el vendedor. Lo
+  // que pasó se lee dentro, con sesión, y el enlace vuelve a comprobarla.
+  const buyerUrl =
+    entityId && UUID.test(entityId)
+      ? entityType === 'ticket'
+        ? `/comprador/boletas/${entityId}`
+        : entityType === 'purchase'
+          ? `/comprador/solicitudes/${entityId}`
+          : '/comprador/boletas'
+      : '/comprador/boletas'
+  const buyerTag = entityId ? `buyer-${entityType ?? 'x'}-${entityId}` : 'buyer'
   switch (kind) {
+    case 'purchase.confirmed':
+      return {
+        title: 'Tu compra fue confirmada',
+        body: 'Abre Rifas para ver tus boletas.',
+        url: buyerUrl,
+        tag: buyerTag,
+      }
+    case 'purchase.partially_confirmed':
+      return {
+        title: 'Hay novedades en tu compra',
+        body: 'Parte de tu compra fue confirmada. Abre Rifas para ver el detalle.',
+        url: buyerUrl,
+        tag: buyerTag,
+      }
+    case 'payment.registered':
+    case 'payment.ticket_paid':
+      return {
+        title: 'Hay novedades en tus boletas',
+        body: 'Abre Rifas para ver el detalle.',
+        url: buyerUrl,
+        tag: buyerTag,
+      }
+    case 'purchase.payment_not_found':
+      return {
+        title: 'Tu compra necesita atención',
+        body: 'Abre Rifas para ver qué hacer.',
+        url: buyerUrl,
+        tag: buyerTag,
+      }
+    case 'purchase.expired':
+    case 'purchase.cancelled':
+      return {
+        title: 'Tu compra cambió',
+        body: 'Abre Rifas para ver el detalle.',
+        url: buyerUrl,
+        tag: buyerTag,
+      }
     case 'payment_reminder.due':
       return {
         title: 'Es hora de tu recordatorio',
@@ -113,6 +166,10 @@ export function pushMessageFor(kind: string, entityId?: string | null): PushMess
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** El cuerpo cifrado que viaja: exactamente lo que el service worker sabe leer. */
-export function pushPayloadJson(kind: string, entityId?: string | null): string {
-  return JSON.stringify(pushMessageFor(kind, entityId))
+export function pushPayloadJson(
+  kind: string,
+  entityId?: string | null,
+  entityType?: string | null,
+): string {
+  return JSON.stringify(pushMessageFor(kind, entityId, entityType))
 }

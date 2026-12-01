@@ -211,7 +211,11 @@ async function bloque(run: Run): Promise<Run> {
   return data![0] as Run
 }
 
-async function generar(raffleId: string, daily: [string, string], weekly?: [string, string]): Promise<Run> {
+async function generar(
+  raffleId: string,
+  daily: [string, string],
+  weekly?: [string, string],
+): Promise<Run> {
   const { data, error } = await empezar(raffleId, daily, weekly)
   if (error) throw new Error(`Empezar: ${error.message}`)
   let run = data![0] as Run
@@ -396,7 +400,14 @@ describe('G1 — las reglas de la base y las de la pantalla son las mismas', () 
 
   it('G1-02: las frases de los números de una boleta, letra por letra', async () => {
     const formatos: [RaffleNumberFormat, number, string, number, string | null, number | null][] = [
-      [{ groups: [{ slot: 'daily_number', name: 'Número', digits: 3 }] }, 1, 'Número', 3, null, null],
+      [
+        { groups: [{ slot: 'daily_number', name: 'Número', digits: 3 }] },
+        1,
+        'Número',
+        3,
+        null,
+        null,
+      ],
       [
         {
           groups: [
@@ -552,9 +563,9 @@ describe('G2 — la estructura se define al crear la rifa y no cambia', () => {
       .eq('id', borrador)
     expect(servicio.error?.message).toBe(NUMBER_GROUPS_MESSAGES.immutable)
 
-    expect(await rechazo(`update raffles set first_group_name = 'Otro' where id = $1`, [borrador])).toBe(
-      NUMBER_GROUPS_MESSAGES.immutable,
-    )
+    expect(
+      await rechazo(`update raffles set first_group_name = 'Otro' where id = $1`, [borrador]),
+    ).toBe(NUMBER_GROUPS_MESSAGES.immutable)
 
     // Lo demás de la rifa se sigue editando: su nombre y su precio.
     const otros = await owner
@@ -566,13 +577,20 @@ describe('G2 — la estructura se define al crear la rifa y no cambia', () => {
       `select number_group_count, first_group_name, first_group_digits from raffles where id = $1`,
       [borrador],
     )
-    expect(rows[0]).toEqual({ number_group_count: 1, first_group_name: 'Número', first_group_digits: 3 })
+    expect(rows[0]).toEqual({
+      number_group_count: 1,
+      first_group_name: 'Número',
+      first_group_digits: 3,
+    })
   })
 
   it('G2-04: crear una boleta sube el contador de la rifa sin tocar su estructura', async () => {
     const rifa = await nuevaRifa('contador', UNO_3)
     await boletaPg(rifa, '001', null)
-    const { rows } = await db.query(`select ticket_counter::int, number_group_count from raffles where id = $1`, [rifa])
+    const { rows } = await db.query(
+      `select ticket_counter::int, number_group_count from raffles where id = $1`,
+      [rifa],
+    )
     expect(rows[0]).toEqual({ ticket_counter: 1, number_group_count: 1 })
   })
 })
@@ -592,14 +610,27 @@ describe('G3 — el formato exacto en la base, en todas las combinaciones', () =
         ),
       ).toBe(`El número «Número» lleva exactamente ${d1} cifras: escribe ${'7'.padStart(d1, '0')}.`)
       for (const d2 of anchos) {
-        const dos = await nuevaRifa(`dos ${d1}x${d2}`, { count: 2, n1: 'Mayor', d1, n2: 'Seco', d2 })
+        const dos = await nuevaRifa(`dos ${d1}x${d2}`, {
+          count: 2,
+          n1: 'Mayor',
+          d1,
+          n2: 'Seco',
+          d2,
+        })
         await boletaPg(dos, '9'.repeat(d1), '0'.repeat(d2))
         expect(
           await rechazo(
             `insert into tickets (organization_id, raffle_id, seller_id, created_by, daily_number,
                                   weekly_number, inventory_status)
              values ($1, $2, $3, $4, $5, $6, 'available')`,
-            [ctx.demoOrg.id, dos, ctx.ids.seller1, ctx.ids.owner, '9'.repeat(d1), '1'.repeat(d2 + 1)],
+            [
+              ctx.demoOrg.id,
+              dos,
+              ctx.ids.seller1,
+              ctx.ids.owner,
+              '9'.repeat(d1),
+              '1'.repeat(d2 + 1),
+            ],
           ),
         ).toBe(
           `El número «Seco» lleva exactamente ${d2} cifras, y ${'1'.repeat(d2 + 1)} tiene ${d2 + 1}.`,
@@ -635,7 +666,10 @@ describe('G3 — el formato exacto en la base, en todas las combinaciones', () =
       ).toMatch(/un solo número por boleta|weekly_number_check/)
     }
     const id = await boletaPg(rifa, '456', null)
-    const { rows } = await db.query(`select weekly_number, number_group_count from tickets where id = $1`, [id])
+    const { rows } = await db.query(
+      `select weekly_number, number_group_count from tickets where id = $1`,
+      [id],
+    )
     expect(rows[0]).toEqual({ weekly_number: null, number_group_count: 1 })
   })
 
@@ -677,7 +711,12 @@ describe('G3 — el formato exacto en la base, en todas las combinaciones', () =
     const lote = await owner.rpc('bulk_create_tickets', {
       p_raffle_id: rifa,
       p_seller_id: ctx.ids.seller1,
-      p_rows: [{ daily_number: '300' }, { daily_number: '301' }, { daily_number: '' }, { daily_number: '022' }],
+      p_rows: [
+        { daily_number: '300' },
+        { daily_number: '301' },
+        { daily_number: '' },
+        { daily_number: '022' },
+      ],
     })
     expect(lote.error).toBeNull()
     expect(lote.data).toMatchObject({
@@ -704,7 +743,9 @@ describe('G3 — el formato exacto en la base, en todas las combinaciones', () =
       daily_number: '4',
       inventory_status: 'pending_approval',
     })
-    expect(vendedorMal.error?.message).toBe('El número «Número» lleva exactamente 3 cifras: escribe 004.')
+    expect(vendedorMal.error?.message).toBe(
+      'El número «Número» lleva exactamente 3 cifras: escribe 004.',
+    )
     const vendedorBien = await seller1
       .from('tickets')
       .insert({
@@ -787,7 +828,9 @@ describe('G4 — la unicidad, con uno y con dos números', () => {
     } finally {
       await Promise.all([a.end(), b.end()])
     }
-    const { rows } = await db.query(`select count(*)::int as n from tickets where raffle_id = $1`, [rifa])
+    const { rows } = await db.query(`select count(*)::int as n from tickets where raffle_id = $1`, [
+      rifa,
+    ])
     expect(rows[0]!.n).toBe(1)
   })
 
@@ -847,7 +890,14 @@ describe('G5 — el generador toma el ancho de la rifa', () => {
       total_count: 6,
       created_count: 6,
     })
-    expect(await numerosDe(rifa)).toEqual(['0000/∅', '0001/∅', '0002/∅', '0003/∅', '0004/∅', '0005/∅'])
+    expect(await numerosDe(rifa)).toEqual([
+      '0000/∅',
+      '0001/∅',
+      '0002/∅',
+      '0003/∅',
+      '0004/∅',
+      '0005/∅',
+    ])
     const { rows } = await db.query(
       `select count(*)::int as n from tickets where raffle_id = $1 and seller_id is null
           and number_group_count = 1 and inventory_status = 'available'`,
@@ -859,7 +909,12 @@ describe('G5 — el generador toma el ancho de la rifa', () => {
   it('G5-02: dos grupos con anchos distintos: todas las combinaciones, con sus ceros', async () => {
     const rifa = await nuevaRifa('gen dos', { count: 2, n1: 'Mayor', d1: 3, n2: 'Seco', d2: 2 })
     const run = await generar(rifa, ['7', '8'], ['0', '1'])
-    expect(run).toMatchObject({ daily_from: '007', weekly_to: '01', total_count: 4, created_count: 4 })
+    expect(run).toMatchObject({
+      daily_from: '007',
+      weekly_to: '01',
+      total_count: 4,
+      created_count: 4,
+    })
     expect(await numerosDe(rifa)).toEqual(['007/00', '007/01', '008/00', '008/01'])
   })
 
@@ -898,7 +953,11 @@ describe('G5 — el generador toma el ancho de la rifa', () => {
     expect(misma.data![0]).toMatchObject({ outcome: 'existing_request', run_id: run.run_id })
     // Otra solicitud igual: se continúa, no se duplica.
     const otra = await empezar(rifa, ['0', '9999'])
-    expect(otra.data![0]).toMatchObject({ outcome: 'resumed', run_id: run.run_id, processed_count: 5000 })
+    expect(otra.data![0]).toMatchObject({
+      outcome: 'resumed',
+      run_id: run.run_id,
+      processed_count: 5000,
+    })
     // Un bloque repetido no crea nada.
     const repetido = await bloque({ ...primero, processed_count: 0 })
     expect(repetido).toMatchObject({ outcome: 'already_processed', processed_count: 5000 })
@@ -917,7 +976,11 @@ describe('G5 — el generador toma el ancho de la rifa', () => {
 
     const existentes = await owner.rpc('admin_ticket_generation_existing', { p_run_id: run.run_id })
     expect(existentes.data).toEqual([
-      expect.objectContaining({ daily_number: '0003', weekly_number: null, other_generation: false }),
+      expect.objectContaining({
+        daily_number: '0003',
+        weekly_number: null,
+        other_generation: false,
+      }),
     ])
   }, 60_000)
 
@@ -952,10 +1015,16 @@ describe('G6 — vender, apartar y liberar una boleta de un solo número', () =>
 
     const entregada = await idDe(rifa, '100', null)
     expect(
-      (await owner.rpc('admin_assign_inventory_tickets', { p_ticket_ids: [entregada], p_seller_id: ctx.ids.seller1 }))
-        .error,
+      (
+        await owner.rpc('admin_assign_inventory_tickets', {
+          p_ticket_ids: [entregada],
+          p_seller_id: ctx.ids.seller1,
+        })
+      ).error,
     ).toBeNull()
-    expect((await seller1.rpc('assign_ticket', { p_ticket_id: entregada, p_client_id: cliente })).error).toBeNull()
+    expect(
+      (await seller1.rpc('assign_ticket', { p_ticket_id: entregada, p_client_id: cliente })).error,
+    ).toBeNull()
 
     const libre = await idDe(rifa, '101', null)
     const apartado = await seller1.rpc('take_ticket_hold', {
@@ -999,8 +1068,12 @@ describe('G6 — vender, apartar y liberar una boleta de un solo número', () =>
 
     const suya = await idDe(rifa, '201', null)
     expect(
-      (await owner.rpc('admin_assign_inventory_tickets', { p_ticket_ids: [suya], p_seller_id: ctx.ids.seller1 }))
-        .error,
+      (
+        await owner.rpc('admin_assign_inventory_tickets', {
+          p_ticket_ids: [suya],
+          p_seller_id: ctx.ids.seller1,
+        })
+      ).error,
     ).toBeNull()
     const deOtro = await seller2.rpc('take_ticket_hold', {
       p_ticket_id: await idDe(rifa, '202', null),
@@ -1030,16 +1103,24 @@ describe('G6 — vender, apartar y liberar una boleta de un solo número', () =>
     expect(todas.data!.every((r) => Number(r.total_count) === 5)).toBe(true)
     // Lo ajeno sigue sin id: no se puede apartar ni decir de quién es (BR-I21).
     expect(todas.data!.find((r) => r.daily_number === '202')!.ticket_id).toBeNull()
-    expect(todas.data!.find((r) => r.daily_number === '203')!.hold_id).toBe(propia.data![0]!.hold_id)
+    expect(todas.data!.find((r) => r.daily_number === '203')!.hold_id).toBe(
+      propia.data![0]!.hold_id,
+    )
 
     const libres = await seller1.rpc('seller_inventory_tickets', { p_raffle_id: rifa })
     expect(libres.data!.map((r) => r.daily_number)).toEqual(['200', '204'])
 
-    const buscada = await seller1.rpc('seller_inventory_tickets', { p_raffle_id: rifa, p_daily: '04' })
+    const buscada = await seller1.rpc('seller_inventory_tickets', {
+      p_raffle_id: rifa,
+      p_daily: '04',
+    })
     expect(buscada.data!.map((r) => r.daily_number)).toEqual(['204'])
 
     // Sin segundo número, buscar por él no encuentra nada en esta rifa.
-    const porSegundo = await seller1.rpc('seller_inventory_tickets', { p_raffle_id: rifa, p_weekly: '2' })
+    const porSegundo = await seller1.rpc('seller_inventory_tickets', {
+      p_raffle_id: rifa,
+      p_weekly: '2',
+    })
     expect(porSegundo.data).toEqual([])
 
     // Y en una rifa de dos números, una boleta sin el segundo sigue sin salir:
@@ -1062,12 +1143,21 @@ describe('G6 — vender, apartar y liberar una boleta de un solo número', () =>
 // =============================================================================
 describe('G7 — lo que ya existía fuera de formato no se toca, pero no entra en una venta', () => {
   it('G7-01: se lee y se gestiona; no se aprueba ni se vende, y la frase dice cuál y por qué', async () => {
-    const rifa = await nuevaRifa('heredadas', { count: 2, n1: 'Diario', d1: 4, n2: 'Semanal', d2: 4 })
+    const rifa = await nuevaRifa('heredadas', {
+      count: 2,
+      n1: 'Diario',
+      d1: 4,
+      n2: 'Semanal',
+      d2: 4,
+    })
     const disponible = await boletaHeredada(rifa, '007', '1003', 'available')
     const pendiente = await boletaHeredada(rifa, '0000', '00', 'pending_approval')
     const cliente = await nuevoCliente('heredada')
 
-    const venta = await seller1.rpc('assign_ticket', { p_ticket_id: disponible, p_client_id: cliente })
+    const venta = await seller1.rpc('assign_ticket', {
+      p_ticket_id: disponible,
+      p_client_id: cliente,
+    })
     expect(venta.error?.message).toBe(
       'La boleta 007 / 1003 no tiene el formato de esta rifa. El número «Diario» lleva exactamente 4 cifras: escribe 0007. Hasta que se corrijan sus números, no se puede aprobar ni vender.',
     )
@@ -1090,12 +1180,22 @@ describe('G7 — lo que ya existía fuera de formato no se toca, pero no entra e
     // El personal las ve en su lista, con la lista blanca; el vendedor, ninguna.
     const lista = await owner.rpc('admin_raffle_nonconforming_tickets', { p_raffle_id: rifa })
     expect(lista.error).toBeNull()
-    expect(lista.data!.map((r) => [r.daily_number, r.weekly_number, Number(r.total_count)])).toEqual([
+    expect(
+      lista.data!.map((r) => [r.daily_number, r.weekly_number, Number(r.total_count)]),
+    ).toEqual([
       ['007', '1003', 2],
       ['0000', '00', 2],
     ])
     expect(Object.keys(lista.data![0]!).sort()).toEqual(
-      ['daily_number', 'internal_code', 'inventory_status', 'problem', 'ticket_id', 'total_count', 'weekly_number'].sort(),
+      [
+        'daily_number',
+        'internal_code',
+        'inventory_status',
+        'problem',
+        'ticket_id',
+        'total_count',
+        'weekly_number',
+      ].sort(),
     )
     const vendedor = await seller1.rpc('admin_raffle_nonconforming_tickets', { p_raffle_id: rifa })
     expect(vendedor.data ?? []).toEqual([])
@@ -1114,11 +1214,19 @@ describe('G7 — lo que ya existía fuera de formato no se toca, pero no entra e
       [disponible],
     )
     expect(bitacora[0]).toEqual({ antes: '007', despues: '0007' })
-    expect((await seller1.rpc('assign_ticket', { p_ticket_id: disponible, p_client_id: cliente })).error).toBeNull()
+    expect(
+      (await seller1.rpc('assign_ticket', { p_ticket_id: disponible, p_client_id: cliente })).error,
+    ).toBeNull()
   })
 
   it('G7-02: una vendida fuera de formato se sigue gestionando: el paz y salvo, por ejemplo', async () => {
-    const rifa = await nuevaRifa('heredada vendida', { count: 2, n1: 'Diario', d1: 4, n2: 'Semanal', d2: 4 })
+    const rifa = await nuevaRifa('heredada vendida', {
+      count: 2,
+      n1: 'Diario',
+      d1: 4,
+      n2: 'Semanal',
+      d2: 4,
+    })
     const cliente = await nuevoCliente('heredada vendida')
     const id = await boletaHeredada(rifa, '7', '1004', 'available')
     await enTransaccion(async () => {
@@ -1129,7 +1237,10 @@ describe('G7 — lo que ya existía fuera de formato no se toca, pero no entra e
         [id, cliente],
       )
     })
-    const paz = await seller1.rpc('set_ticket_clearance_delivery', { p_ticket_id: id, p_delivered: true })
+    const paz = await seller1.rpc('set_ticket_clearance_delivery', {
+      p_ticket_id: id,
+      p_delivered: true,
+    })
     expect(paz.error).toBeNull()
   })
 
@@ -1137,7 +1248,13 @@ describe('G7 — lo que ya existía fuera de formato no se toca, pero no entra e
   // servido aceptaba de 1 a 4 cifras—. Lo único que la 0084 les cierra es volver a
   // venderse; el dinero y las correcciones siguen como en cualquier boleta vendida.
   it('G7-03: una vendida fuera de formato recibe abonos, se corrige, se anula, cambia de cliente y se libera', async () => {
-    const rifa = await nuevaRifa('heredadas vendidas', { count: 2, n1: 'Diario', d1: 4, n2: 'Semanal', d2: 4 })
+    const rifa = await nuevaRifa('heredadas vendidas', {
+      count: 2,
+      n1: 'Diario',
+      d1: 4,
+      n2: 'Semanal',
+      d2: 4,
+    })
     const ana = await nuevoCliente('heredada con abonos')
     const beto = await nuevoCliente('heredada sin abonos')
     const vendida = async (diario: string, semanal: string, cliente: string) => {
@@ -1155,7 +1272,9 @@ describe('G7 — lo que ya existía fuera de formato no se toca, pero no entra e
     const conAbonos = await vendida('8', '1006', ana)
     const sinAbonos = await vendida('9', '1007', beto)
 
-    const pago = await seller1.rpc('create_payment', {
+    const pago = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ana,
       p_total_amount: 30_000,
       p_allocations: [{ ticket_id: conAbonos, amount: 30_000 }],
@@ -1195,8 +1314,13 @@ describe('G7 — lo que ya existía fuera de formato no se toca, pero no entra e
       { daily_number: '8', weekly_number: '1006', estado: 'assigned', abonado: 0 },
       { daily_number: '9', weekly_number: '1007', estado: 'available', abonado: 0 },
     ])
-    const otraVenta = await seller1.rpc('assign_ticket', { p_ticket_id: sinAbonos, p_client_id: beto })
-    expect(otraVenta.error?.message).toMatch(/^La boleta 9 \/ 1007 no tiene el formato de esta rifa\./)
+    const otraVenta = await seller1.rpc('assign_ticket', {
+      p_ticket_id: sinAbonos,
+      p_client_id: beto,
+    })
+    expect(otraVenta.error?.message).toMatch(
+      /^La boleta 9 \/ 1007 no tiene el formato de esta rifa\./,
+    )
   })
 })
 
@@ -1229,7 +1353,9 @@ describe('G8 — el catálogo público dice cómo se llaman los números', () =>
     const boletas = await ctx.svc.rpc('public_catalog_tickets', { p_slug: slug })
     expect(boletas.data).toEqual([{ daily_number: '042', weekly_number: null }])
     // Sigue siendo solo del servidor.
-    const anonimo = await (await signInAs(USERS.seller1)).rpc('public_catalog_seller', { p_slug: slug })
+    const anonimo = await (
+      await signInAs(USERS.seller1)
+    ).rpc('public_catalog_seller', { p_slug: slug })
     expect(anonimo.error).not.toBeNull()
   })
 })
@@ -1244,9 +1370,19 @@ describe('G9 — premios: el grupo que usan y cuántas cifras comparan', () => {
       hasta: '2084-12-31',
     })
     const regla = [
-      { start_date: '2084-03-06', end_date: '2084-03-06', weekdays: [1], lottery_mode: 'corresponding', lottery_code: null },
+      {
+        start_date: '2084-03-06',
+        end_date: '2084-03-06',
+        weekdays: [1],
+        lottery_mode: 'corresponding',
+        lottery_code: null,
+      },
     ]
-    const crear = (campo: 'daily_number' | 'weekly_number', cifras: 'four' | 'last_three' | 'last_two', titulo: string) =>
+    const crear = (
+      campo: 'daily_number' | 'weekly_number',
+      cifras: 'four' | 'last_three' | 'last_two',
+      titulo: string,
+    ) =>
       owner.rpc('create_raffle_prize', {
         p_raffle_id: rifa,
         p_title: titulo,
@@ -1298,7 +1434,11 @@ describe('G10 — el motor: dos cifras con sus ceros y 4 > 3 > 2', () => {
     nombre: string,
     grupos: Grupos,
     fecha: string,
-    premios: { titulo: string; campo: 'daily_number' | 'weekly_number'; cifras: 'four' | 'last_three' | 'last_two' }[],
+    premios: {
+      titulo: string
+      campo: 'daily_number' | 'weekly_number'
+      cifras: 'four' | 'last_three' | 'last_two'
+    }[],
   ): Promise<{ rifa: string; premios: Record<string, string> }> {
     const rifa = await nuevaRifa(nombre, grupos, {
       status: 'draft',
@@ -1318,7 +1458,13 @@ describe('G10 — el motor: dos cifras con sus ceros y 4 > 3 > 2', () => {
         p_number_field: p.campo,
         p_digits: p.cifras,
         p_rules: [
-          { start_date: fecha, end_date: fecha, weekdays: [dia === 0 ? 7 : dia], lottery_mode: 'corresponding', lottery_code: null },
+          {
+            start_date: fecha,
+            end_date: fecha,
+            weekdays: [dia === 0 ? 7 : dia],
+            lottery_mode: 'corresponding',
+            lottery_code: null,
+          },
         ],
       })
       if (error) throw new Error(`Premio ${p.titulo}: ${error.message}`)
@@ -1329,7 +1475,12 @@ describe('G10 — el motor: dos cifras con sus ceros y 4 > 3 > 2', () => {
   }
 
   /** Boleta vendida (o no) antes del sorteo, por `pg`. */
-  async function boleta(rifa: string, diario: string, semanal: string | null, cliente?: string): Promise<string> {
+  async function boleta(
+    rifa: string,
+    diario: string,
+    semanal: string | null,
+    cliente?: string,
+  ): Promise<string> {
     const { rows } = await db.query<{ id: string }>(
       `insert into tickets (organization_id, raffle_id, seller_id, created_by, daily_number, weekly_number,
                             inventory_status, created_at)
@@ -1511,9 +1662,14 @@ describe('G11 — privacidad y aislamiento', () => {
   it('G11-01: otra organización no ve las boletas fuera de formato ni cambia la estructura', async () => {
     const rifa = await nuevaRifa('aislada', UNO_3)
     await boletaHeredada(rifa, '7', null, 'available')
-    const lista = await otherOrgOwner.rpc('admin_raffle_nonconforming_tickets', { p_raffle_id: rifa })
+    const lista = await otherOrgOwner.rpc('admin_raffle_nonconforming_tickets', {
+      p_raffle_id: rifa,
+    })
     expect(lista.data ?? []).toEqual([])
-    const cambio = await otherOrgOwner.from('raffles').update({ first_group_name: 'Otro' }).eq('id', rifa)
+    const cambio = await otherOrgOwner
+      .from('raffles')
+      .update({ first_group_name: 'Otro' })
+      .eq('id', rifa)
     expect(cambio.error).toBeNull() // RLS: cero filas, sin error
     const { rows } = await db.query(`select first_group_name from raffles where id = $1`, [rifa])
     expect(rows[0]!.first_group_name).toBe('Número')

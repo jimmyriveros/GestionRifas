@@ -1765,6 +1765,17 @@ pasa por funciones que la autorizan dentro; las tablas no tienen ni una polític
 
 **Sin resolver:** el registro de abonos (`create_payment`) sigue sin clave de reintento (R-04); el escalamiento de lo que nadie atiende es de P03.
 
+### 4.37 Cierre de P03: abono idempotente, resolución sin venta y push del comprador (`0097`..`0100`; D-285..D-288; **solo en QA**)
+
+| Pieza | Regla |
+|---|---|
+| `create_payment` | **Ya no es ejecutable por `authenticated`** (0098). La única puerta del abono manual es `register_payment`; la venta del catálogo la sigue usando por dentro |
+| `payment_operations` | RLS forzada y sin privilegios para `authenticated`: solo la escribe `register_payment`. El identificador es por vendedor: otro vendedor con el mismo número no encuentra nada |
+| `RFDUP` | El aviso de abono igual reciente lo devuelve la base, con candado por cliente; el detalle del abono anterior se lee con la sesión del vendedor (RLS de `payments`) |
+| `buyer_line_resolutions` | RLS forzada, sin privilegios para `authenticated`. El vendedor lee las de **su** compra (`seller_purchase_resolutions`); el comprador, solo el estado de su dinero, **sin** el motivo ni la evidencia; la bitácora guarda el tipo, nunca el texto |
+| Disparador de devolución | `buyer_request_lines_guard_declared_return`: con el pago avisado, ninguna devolución sin resolución sin usar, venga de donde venga |
+| Push del comprador | `upsert_buyer_push_subscription` sale de `require_buyer()`; `release_push_endpoint` responde `mine`/`released`/`none` y nunca de quién era; `claim_push_outbox` y `push_delivery_check` solo `service_role`; la política de lectura usa `current_buyer_account_id()` (la propia cuenta, verificada) |
+
 ### 4.36 Realtime Sync, la bandeja del comprador y el escalamiento (`0094`, `0095`; BR-Y92..BR-Y104; D-280, D-281; **solo en local**)
 
 **El modelo.** Por el canal de tiempo real viaja una **señal sin datos**; todo lo que se ve sale después de una

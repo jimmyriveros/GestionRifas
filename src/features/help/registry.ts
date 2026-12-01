@@ -289,6 +289,31 @@ export const HELP_ENTRIES = [
     locale: 'es',
   },
   {
+    // V2-P-18 (D-287): una boleta con el pago avisado no se devuelve sin decir qué
+    // pasó con el dinero.
+    id: 'seller.sale.resolve',
+    version: 1,
+    role: 'seller',
+    module: SELLER_MODULE_SALES,
+    screen: 'seller.sale',
+    component: 'Opciones de la boleta',
+    kind: 'contextual',
+    title: 'Cómo resolver una boleta sin venta',
+    body: [
+      'Si tu cliente avisó de un pago, la boleta no vuelve al catálogo hasta que digas qué pasó con su dinero.',
+      'Si recibiste dinero y lo vas a devolver, la boleta sigue protegida. Cuando lo devuelvas, toca «Confirmar que devolviste el dinero».',
+    ],
+    steps: [
+      'Si el dinero no llegó, toca antes «No encuentro el pago» en la compra.',
+      'Abre las opciones de la boleta y toca «Resolver sin venta».',
+      'Elige qué pasó, escribe el motivo y confirma.',
+    ],
+    priority: 60,
+    frequency: 'on_demand',
+    inCenter: true,
+    locale: 'es',
+  },
+  {
     id: 'seller.installment.register',
     version: 1,
     role: 'seller',

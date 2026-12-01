@@ -591,6 +591,11 @@ export const BUYER_COPY = {
     detail: {
       back: 'Mis boletas',
       seller: 'Tu vendedor',
+      // V2-P-18 (D-287): el dinero de una boleta resuelta sin venta.
+      refundPending: (seller: string) =>
+        `${seller} indicó que te devolverá el dinero de esta boleta. Sigue protegida hasta que confirme la devolución.`,
+      refundDone: (seller: string) =>
+        `${seller} confirmó que te devolvió el dinero de esta boleta.`,
       total: 'Total',
       pendingTotal: 'Total por pagar',
       // D-281: lo que «Compra confirmada» dice del dinero de cada boleta.

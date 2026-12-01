@@ -17,6 +17,7 @@ import {
 import { UserMenu } from '@/components/layout/UserMenu'
 import { HelpProvider } from '@/features/help/components/HelpProvider'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
+import { PushOwnerGuard } from '@/features/push/components/PushOwnerGuard'
 import { RealtimeSyncProvider } from '@/features/realtime/components/RealtimeSyncProvider'
 import type { SyncEntity } from '@/features/realtime/contract'
 import { realtimeSyncEnabled } from '@/features/realtime/enabled'
@@ -62,6 +63,8 @@ export async function AppShell({
       entities={shellEntities}
       readAt={readAt}
     >
+      {/* V2-P-19: los avisos de este navegador, de quien entró. */}
+      <PushOwnerGuard audience="staff" />
       <TourProvider role={role} profileId={profileId}>
         <HelpProvider viewer={profileId}>
           <CompactHeaderProvider>

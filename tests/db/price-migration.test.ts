@@ -161,7 +161,9 @@ async function boletaDisponible(raffleId: string, numero: string) {
 
 /** Cobra `monto` sobre una boleta con la sesión del vendedor, como la app. */
 async function cobrar(ticketId: string, monto: number) {
-  const { data, error } = await seller.rpc('create_payment', {
+  const { data, error } = await seller.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: clienteId,
     p_total_amount: monto,
     p_allocations: [{ ticket_id: ticketId, amount: monto }],

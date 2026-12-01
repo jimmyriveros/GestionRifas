@@ -240,7 +240,19 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — I-234 corregida: un aviso por acontecimiento y ninguna marca sin su aviso, SOLO EN LOCAL (2026-12-01, por la tarde, D-284, migración `0096`)
+## 1.a Último relevo significativo — Cierre de P03: ciclos, abono idempotente, resolver sin venta y push del comprador, SOLO EN QA (2026-12-01, por la noche, D-285..D-289, migraciones `0097`..`0100`)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | El dueño aprobó la revisión manual de P03 y resolvió las seis decisiones. Hecho **en QA**: secuencia de recordatorios por ciclo con tope (`0097`), abono idempotente con «¿Es un nuevo abono?» (`0098`), «Resolver sin venta» con la garantía en la base (`0099`) y push del comprador sin cruzar cuentas (`0100`). V2-P-15 en especificación (`purchase-sales-v2/V2-P-15_SPEC.md`), sin implementar. P03 `READY_FOR_REVIEW`; P04 no autorizada |
+| Archivos | `supabase/migrations/0097`..`0100` y `supabase/recovery/0097_a_0096`..`0100_a_0099` (generados por `build/purchase-sales-v2/p03-cierre/gen-reversos.mjs`); `features/payments` (acción, `operation-key.ts`, editor), `features/payments/editor/ReviewDialog.tsx` (pregunta), `features/buyer-requests` (`ResolveWithoutSaleDialog`, acción, lecturas), `features/push` (acciones, `device-owner.ts`, `PushOwnerGuard`, despachador, textos); pruebas: `tests/db/payment-operations.test.ts`, bloques nuevos de `purchase-v2.test.ts`, `tests/e2e/cierre-p03.spec.ts` |
+| Decisiones | D-285 a D-289; del dueño, `purchase-sales-v2/DECISIONS.md` §0.l; mías, V2-D-79 a V2-D-91 |
+| Verificación | `test:db` **73 archivos, 1.845 + 1 omitida** sobre `qa:reset`; unitarias **136 archivos, 2.617**; `verify` ✅ (lint 0 errores y las 2 advertencias de siempre; `next build`); E2E completa **1.165 ✅ / 7 ❌ / 6 sin correr** (1 h 18 min); los 7, explicados: 2 conocidos (I-227 solo en desarrollo, **33/33** sobre compilación de producción; I-148, pasa aislada), 2 pruebas que devolvían por el camino ahora cerrado (adaptadas), 1 limpieza que dejaba una operación de abono (corregida: cascada al vendedor) y su consecuencia, y la pausa (exige las migraciones en un commit); repetidos los archivos afectados sobre QA limpio, **29/29**; ensayo sobre una copia de la base habitual: las cuatro migraciones sin cambiar ningún dato ni escribir avisos, y los reversos devuelven el esquema de la `0096` |
+| Pendiente del dueño | **Una** autorización para aplicar `0097`..`0100` a la base habitual; el contrato de V2-P-15; las pruebas físicas de push |
+| Advertencias | **Con la app nueva y la base habitual en la `0096`, registrar un abono falla**: aplicar las migraciones antes de usar ese código contra la habitual. Ver las trampas de `purchase-sales-v2/HANDOFF.md` §1 |
+| Git | `feature/portal-comprador`, commit local del cierre. Sin push |
+
+## 1.a.00 Relevo anterior — I-234 corregida: un aviso por acontecimiento y ninguna marca sin su aviso, SOLO EN LOCAL (2026-12-01, por la tarde, D-284, migración `0096`)
 
 | Campo | Entrega |
 |---|---|

@@ -473,3 +473,15 @@ pueden ir con cualquiera.
    teléfono heredaría los avisos que se perdían). Reverso: borrar las filas de comprador y volver las columnas a como
    estaban; las de vendedores no se tocan. Pruebas: de base, de navegador y **en teléfonos de verdad**: Android, iPhone
    con la aplicación instalada, pantalla bloqueada y cambio de cuenta.
+
+---
+
+# Parte 3 — Lo que queda por decidir después del cierre de P03 (2026-12-01, por la noche)
+
+Las seis preguntas de la Parte 2 **están resueltas** ([`DECISIONS.md`](DECISIONS.md) §0.l). Quedan:
+
+| # | Pregunta | Dónde | Recomiendo |
+|---|---|---|---|
+| 1 | ¿Autorizas aplicar **de una vez** las `0097`, `0098`, `0099` y `0100` a tu base habitual, con respaldo nuevo, ensayo sobre una copia y restauración comprobada, como en la `0096`? | `HANDOFF.md` §1 y el informe del cierre | Sí |
+| 2 | V2-P-15: ¿apruebas el contrato de [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md), con sus cinco preguntas (§9)? | Esa especificación | Sí, con las respuestas recomendadas |
+| 3 | El tope de ciclos: ¿escala desde el **tercer** ciclo (el segundo reenvío) o lo prefieres en otro número? | `purchase_review_cycle_policy` (D-285) | El tercero |

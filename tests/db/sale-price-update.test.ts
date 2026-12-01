@@ -64,7 +64,9 @@ async function pay(
   ticketId: string,
   amount: number,
 ): Promise<string> {
-  const { data, error } = await asSeller.rpc('create_payment', {
+  const { data, error } = await asSeller.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: clientId,
     p_total_amount: amount,
     p_allocations: [{ ticket_id: ticketId, amount }],
@@ -384,7 +386,10 @@ describe('update_ticket_sale_price permisos, restricciones y bitacora', () => {
     const ticketId = await assignFreshTicket(ctx.clients.ana.id)
     await pay(seller1, ctx.clients.ana.id, ticketId, 20_000)
 
-    const { error } = await ctx.svc.from('tickets').update({ sale_price: 50_000 }).eq('id', ticketId)
+    const { error } = await ctx.svc
+      .from('tickets')
+      .update({ sale_price: 50_000 })
+      .eq('id', ticketId)
     expect(error).not.toBeNull()
     expect(error!.message).toMatch(/precio de una boleta con pagos/i)
     expect((await ticketState(ticketId)).sale_price).toBe(PRICE)

@@ -11,6 +11,8 @@ import { BUYER_COPY } from './copy'
 import { listBuyerCarts } from './queries'
 import { localCartItemsSchema, buyerProfileSchema } from './schemas'
 import { toE164 } from './rules'
+import { pushEndpointSchema, pushSubscriptionSchema } from '@/features/push/schemas'
+
 import { authorizeBuyerAction } from './session'
 
 /**
@@ -270,4 +272,71 @@ export async function respondLinkProposal(
   if (error) return { error: mapPgError(error) }
   revalidatePath('/comprador/boletas')
   return { ok: true, data: { outcome: data ?? '' } }
+}
+
+/**
+ * Los avisos en el teléfono del COMPRADOR (V2-P-19, 0100). Las mismas dos
+ * escrituras que las del personal, con su cuenta de comprador como dueña.
+ */
+export async function enableBuyerPushNotifications(input: unknown): Promise<ActionResult> {
+  const auth = await authorizeBuyerAction()
+  if ('error' in auth) return auth
+
+  const parsed = pushSubscriptionSchema.safeParse(input)
+  if (!parsed.success) return { error: 'No pudimos activar los avisos en este dispositivo.' }
+  const values = parsed.data
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('upsert_buyer_push_subscription', {
+    p_endpoint: values.endpoint,
+    p_p256dh: values.p256dh,
+    p_auth: values.auth,
+    ...(values.userAgent === undefined ? {} : { p_user_agent: values.userAgent }),
+  })
+  if (error) return { error: mapPgError(error) }
+  revalidatePath('/comprador/cuenta')
+  return { ok: true }
+}
+
+export async function disableBuyerPushNotifications(input: unknown): Promise<ActionResult> {
+  const auth = await authorizeBuyerAction()
+  if ('error' in auth) return auth
+
+  const parsed = pushEndpointSchema.safeParse(input)
+  if (!parsed.success) return { error: 'No pudimos apagar los avisos en este dispositivo.' }
+
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('delete_buyer_push_subscription', {
+    p_endpoint: parsed.data.endpoint,
+  })
+  if (error) return { error: mapPgError(error) }
+  revalidatePath('/comprador/cuenta')
+  return { ok: true }
+}
+
+/** Igual que `checkPushOwnership` del personal, desde el portal del comprador (V2-P-19). */
+export async function checkBuyerPushOwnership(
+  input: unknown,
+): Promise<{ ok: true; data: 'mine' | 'released' | 'none' } | { error: string }> {
+  const auth = await authorizeBuyerAction()
+  if ('error' in auth) return auth
+  const parsed = pushEndpointSchema.safeParse(input)
+  if (!parsed.success) return { error: 'Dispositivo no válido.' }
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('release_push_endpoint', {
+    p_endpoint: parsed.data.endpoint,
+  })
+  if (error) return { error: mapPgError(error) }
+  return { ok: true, data: data === 'mine' || data === 'released' ? data : 'none' }
+}
+
+/** Al cerrar sesión en el portal del comprador: este navegador deja de ser suyo (V2-P-19). */
+export async function releaseBuyerPushOnLogout(input: unknown): Promise<ActionResult> {
+  const auth = await authorizeBuyerAction()
+  if ('error' in auth) return auth
+  const parsed = pushEndpointSchema.safeParse(input)
+  if (!parsed.success) return { ok: true }
+  const supabase = await createClient()
+  await supabase.rpc('delete_buyer_push_subscription', { p_endpoint: parsed.data.endpoint })
+  return { ok: true }
 }

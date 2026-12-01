@@ -207,7 +207,9 @@ describe('F9-02 el aislamiento de pagos se cumple con datos en AMBOS vendedores 
     expect(saldo, 'la boleta elegida debe tener saldo pendiente').toBeGreaterThan(0)
 
     const monto = Math.min(7_777, saldo)
-    const { data, error } = await seller2.rpc('create_payment', {
+    const { data, error } = await seller2.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: boleta!.client_id!,
       p_total_amount: monto,
       p_allocations: [{ ticket_id: boleta!.id, amount: monto }],

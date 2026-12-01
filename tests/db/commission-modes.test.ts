@@ -143,7 +143,9 @@ async function venderYCobrar(sellerId: string, n: number): Promise<void> {
     boletas.push(insertado.id)
   }
 
-  const { data: pagoId, error: pagoError } = await sesiones.get(sellerId)!.rpc('create_payment', {
+  const { data: pagoId, error: pagoError } = await sesiones.get(sellerId)!.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: clienteId,
     p_total_amount: ids.length * PRICE,
     p_allocations: ids.map((id) => ({ ticket_id: id, amount: PRICE })),

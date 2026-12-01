@@ -23,14 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { EARNING_0079_CHECKS, EARNING_FUNCTION_CHECKS } from '../../scripts/earning-function-grants'
 import { RECOVERY_SQL, recoveryGuard } from '../../scripts/earning-recovery-check'
 
-import {
-  DB_URL,
-  loadSeedContext,
-  SEED_PASSWORD,
-  signInAs,
-  USERS,
-  type Client,
-} from './helpers'
+import { DB_URL, loadSeedContext, SEED_PASSWORD, signInAs, USERS, type Client } from './helpers'
 
 let db: PgClient
 let ctx: Awaited<ReturnType<typeof loadSeedContext>>
@@ -66,7 +59,11 @@ async function persona(clave: string, nombre: string) {
   // En minusculas: Auth las guarda asi, y la busqueda idempotente de la
   // siguiente pasada no encontraria «hmarA».
   const email = `ganancias-${clave}@pruebas.test`.toLowerCase()
-  const { data: existente } = await ctx.svc.from('profiles').select('id').eq('email', email).maybeSingle()
+  const { data: existente } = await ctx.svc
+    .from('profiles')
+    .select('id')
+    .eq('email', email)
+    .maybeSingle()
   let id = existente?.id ?? null
   if (id === null) {
     const { data, error } = await ctx.svc.auth.admin.createUser({
@@ -188,7 +185,9 @@ async function boletas(raffleId: string, sellerId: string, n: number): Promise<s
 async function vender(clave: string, raffleId: string, n: number, precio?: number) {
   const sellerId = personas.get(clave)!.id
   const ids = await boletas(raffleId, sellerId, n)
-  const { error } = await (await sesion(clave)).rpc('bulk_assign_tickets', {
+  const { error } = await (
+    await sesion(clave)
+  ).rpc('bulk_assign_tickets', {
     p_ticket_ids: ids,
     p_client_id: clientes.get(sellerId)!,
     p_sale_price: precio,
@@ -201,7 +200,11 @@ async function cobrar(clave: string, ids: string[]) {
   const sellerId = personas.get(clave)!.id
   const { rows } = await db.query(`select id, sale_price from tickets where id = any($1)`, [ids])
   const total = rows.reduce((s, r) => s + Number(r.sale_price), 0)
-  const { error } = await (await sesion(clave)).rpc('create_payment', {
+  const { error } = await (
+    await sesion(clave)
+  ).rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: clientes.get(sellerId)!,
     p_total_amount: total,
     p_allocations: rows.map((r) => ({ ticket_id: r.id, amount: Number(r.sale_price) })),
@@ -330,7 +333,8 @@ async function modeloIndependiente(): Promise<number> {
     const directo = m.parent_seller_id === null
     const modo = directo ? m.direct_commission_mode : m.commission_model
     if (modo === 'half_price') return Math.floor(precio / 2)
-    if (modo === 'fixed_per_ticket') return Number(directo ? m.direct_fixed_amount : m.fixed_commission_amount)
+    if (modo === 'fixed_per_ticket')
+      return Number(directo ? m.direct_fixed_amount : m.fixed_commission_amount)
     const lista = listas.get(directo ? m.direct_tier_list_id : m.team_tier_list_id) ?? []
     return lista.filter((t) => t.min_tickets <= n).reduce((r, t) => t.rate, 0)
   }
@@ -340,9 +344,12 @@ async function modeloIndependiente(): Promise<number> {
   for (const fila of filas) {
     const m = porId.get(fila.seller_id)
     if (!m) continue
-    const propias = pagadas.find((p) => p.raffle_id === fila.raffle_id && p.seller_id === fila.seller_id)
+    const propias = pagadas.find(
+      (p) => p.raffle_id === fila.raffle_id && p.seller_id === fila.seller_id,
+    )
     const precio = Number(
-      (await db.query(`select ticket_price from raffles where id = $1`, [fila.raffle_id])).rows[0].ticket_price,
+      (await db.query(`select ticket_price from raffles where id = $1`, [fila.raffle_id])).rows[0]
+        .ticket_price,
     )
     const n = propias?.n ?? 0
     const hijos =
@@ -351,7 +358,9 @@ async function modeloIndependiente(): Promise<number> {
             .filter((h) => h.parent_seller_id === m.profile_id)
             .map((h) => ({
               h,
-              n: pagadas.find((p) => p.raffle_id === fila.raffle_id && p.seller_id === h.profile_id)?.n ?? 0,
+              n:
+                pagadas.find((p) => p.raffle_id === fila.raffle_id && p.seller_id === h.profile_id)
+                  ?.n ?? 0,
             }))
             .filter((x) => x.n > 0)
         : []
@@ -385,17 +394,16 @@ beforeAll(async () => {
   db = new PgClient({ connectionString: DB_URL })
   await db.connect()
 
-  const { rows } = await db.query(
-    `insert into organizations (name) values ($1) returning id`,
-    [`Ganancias pruebas ${STAMP}`],
-  )
+  const { rows } = await db.query(`insert into organizations (name) values ($1) returning id`, [
+    `Ganancias pruebas ${STAMP}`,
+  ])
   org = rows[0].id
 
   duenoId = await persona('dueno', 'Dueña Ganancias')
-  await db.query(`insert into memberships (organization_id, profile_id, role) values ($1, $2, 'owner')`, [
-    org,
-    duenoId,
-  ])
+  await db.query(
+    `insert into memberships (organization_id, profile_id, role) values ($1, $2, 'owner')`,
+    [org, duenoId],
+  )
   dueno = await sesion('dueno')
 
   R1 = await nuevaRifa(`Rifa G uno ${STAMP}`, PRECIO)
@@ -473,7 +481,11 @@ describe('E11 — la migracion conserva lo que habia', () => {
       [[ctx.ids.seller1, ctx.ids.seller2]],
     )
     for (const m of seed) {
-      expect(m).toEqual({ direct_commission_mode: 'half_price', direct_fixed_amount: null, direct_tier_list_id: null })
+      expect(m).toEqual({
+        direct_commission_mode: 'half_price',
+        direct_fixed_amount: null,
+        direct_tier_list_id: null,
+      })
     }
   })
 })
@@ -530,7 +542,11 @@ describe('E11 — altas del personal: fijo, lista general y tramos propios', () 
       `select kind, owner_profile_id, commission_list_json(id) as tiers from commission_tier_lists where id = $1`,
       [m.direct_tier_list_id],
     )
-    expect(rows[0]).toEqual({ kind: 'custom', owner_profile_id: personas.get('propia')!.id, tiers: tramos })
+    expect(rows[0]).toEqual({
+      kind: 'custom',
+      owner_profile_id: personas.get('propia')!.id,
+      tiers: tramos,
+    })
 
     for (const [total, tarifa] of [
       [5, 10_000],
@@ -540,7 +556,11 @@ describe('E11 — altas del personal: fijo, lista general y tramos propios', () 
     ] as const) {
       const actual = (await estado('propia')).n
       await venderYCobrar('propia', R1, total - actual)
-      expect(await estado('propia')).toMatchObject({ n: total, rate: tarifa, earned: total * tarifa })
+      expect(await estado('propia')).toMatchObject({
+        n: total,
+        rate: tarifa,
+        earned: total * tarifa,
+      })
     }
     await ledgerCuadra('propia')
   })
@@ -558,7 +578,10 @@ describe('E11 — altas del personal: fijo, lista general y tramos propios', () 
       `select updated_at from seller_commissions where seller_id = $1 and raffle_id = $2`,
       [personas.get('general')!.id, R1],
     )
-    const ledgerAntes = await db.query(`select count(*)::int as n from commission_ledger where organization_id = $1`, [org])
+    const ledgerAntes = await db.query(
+      `select count(*)::int as n from commission_ledger where organization_id = $1`,
+      [org],
+    )
 
     const v2 = [
       { min_tickets: 1, rate: 21_000 },
@@ -582,7 +605,10 @@ describe('E11 — altas del personal: fijo, lista general y tramos propios', () 
       [personas.get('general')!.id, R1],
     )
     expect(despues.rows[0].updated_at).toEqual(antes.rows[0].updated_at)
-    const ledgerDespues = await db.query(`select count(*)::int as n from commission_ledger where organization_id = $1`, [org])
+    const ledgerDespues = await db.query(
+      `select count(*)::int as n from commission_ledger where organization_id = $1`,
+      [org],
+    )
     expect(ledgerDespues.rows[0].n).toBe(ledgerAntes.rows[0].n)
 
     // Un acuerdo NUEVO si toma la v2.
@@ -674,7 +700,14 @@ describe('E11 — el padre y su equipo', () => {
     await venderYCobrar('h20', R1, 1)
 
     expect(await estado('h20')).toMatchObject({ n: 1, rate: 20_000, earned: 20_000 })
-    expect(await estado('p30')).toMatchObject({ n: 0, earned: 0, teamN: 1, teamEarned: 10_000, tierN: 1, rate: 30_000 })
+    expect(await estado('p30')).toMatchObject({
+      n: 0,
+      earned: 0,
+      teamN: 1,
+      teamEarned: 10_000,
+      tierN: 1,
+      rate: 30_000,
+    })
 
     // La empresa: lo cobrado menos todo lo que se paga por esa boleta.
     expect(PRECIO - 20_000 - 10_000).toBe(90_000)
@@ -690,11 +723,19 @@ describe('E11 — el padre y su equipo', () => {
         { min_tickets: 21, rate: 40_000 },
       ],
     })
-    await altaIntegrante('hej', 'Hijo Ejemplo', 'pej', { model: 'fixed_per_ticket', amount: 20_000 })
+    await altaIntegrante('hej', 'Hijo Ejemplo', 'pej', {
+      model: 'fixed_per_ticket',
+      amount: 20_000,
+    })
 
     // Primero el equipo: sin ventas propias, el padre ya esta en el primer tramo.
     await venderYCobrar('hej', R1, 15)
-    expect(await estado('pej')).toMatchObject({ n: 0, tierN: 15, rate: 30_000, teamEarned: 15 * 10_000 })
+    expect(await estado('pej')).toMatchObject({
+      n: 0,
+      tierN: 15,
+      rate: 30_000,
+      teamEarned: 15 * 10_000,
+    })
 
     await venderYCobrar('pej', R1, 10)
     const padre = await estado('pej')
@@ -716,22 +757,43 @@ describe('E11 — el padre y su equipo', () => {
         { min_tickets: 21, rate: 40_000 },
       ],
     })
-    await altaIntegrante('hsin', 'Hijo De Sin Ventas', 'psin', { model: 'fixed_per_ticket', amount: 20_000 })
+    await altaIntegrante('hsin', 'Hijo De Sin Ventas', 'psin', {
+      model: 'fixed_per_ticket',
+      amount: 20_000,
+    })
 
     await venderYCobrar('hsin', R1, 20)
-    expect(await estado('psin')).toMatchObject({ n: 0, earned: 0, tierN: 20, rate: 30_000, teamEarned: 200_000 })
+    expect(await estado('psin')).toMatchObject({
+      n: 0,
+      earned: 0,
+      tierN: 20,
+      rate: 30_000,
+      teamEarned: 200_000,
+    })
 
     await venderYCobrar('hsin', R1, 1)
     // Retroactivo: las 21 pasan a dejarle $20.000 cada una.
-    expect(await estado('psin')).toMatchObject({ n: 0, earned: 0, tierN: 21, rate: 40_000, teamEarned: 420_000 })
+    expect(await estado('psin')).toMatchObject({
+      n: 0,
+      earned: 0,
+      tierN: 21,
+      rate: 40_000,
+      teamEarned: 420_000,
+    })
     await ledgerCuadra('psin')
   })
 
   it('E11-12: varios integrantes con acuerdos distintos, cada uno con su conteo', async () => {
     await altaDirecta('pvar', 'Padre Varios', { mode: 'fixed_per_ticket', fixed: 45_000 })
-    await altaIntegrante('hvar1', 'Hijo Fijo Veinte', 'pvar', { model: 'fixed_per_ticket', amount: 20_000 })
+    await altaIntegrante('hvar1', 'Hijo Fijo Veinte', 'pvar', {
+      model: 'fixed_per_ticket',
+      amount: 20_000,
+    })
     await altaIntegrante('hvar2', 'Hijo Por Tramos', 'pvar', { model: 'tiered' })
-    await altaIntegrante('hvar3', 'Hijo Fijo Treinta', 'pvar', { model: 'fixed_per_ticket', amount: 30_000 })
+    await altaIntegrante('hvar3', 'Hijo Fijo Treinta', 'pvar', {
+      model: 'fixed_per_ticket',
+      amount: 30_000,
+    })
 
     // El de tramos quedo en la lista general VIGENTE (v3: $22.000 y $27.000 desde 21).
     const vigente = await plantillaVigente()
@@ -754,15 +816,29 @@ describe('E11 — el padre y su equipo', () => {
       { min_tickets: 21, rate: 40_000 },
     ]
     await altaDirecta('pmar', 'Padre Margen', { mode: 'tiered', tiers: lista })
-    await altaIntegrante('hmarA', 'Hijo Margen A', 'pmar', { model: 'fixed_per_ticket', amount: 20_000 })
-    await altaIntegrante('hmarB', 'Hijo Margen B', 'pmar', { model: 'fixed_per_ticket', amount: 25_000 })
+    await altaIntegrante('hmarA', 'Hijo Margen A', 'pmar', {
+      model: 'fixed_per_ticket',
+      amount: 20_000,
+    })
+    await altaIntegrante('hmarB', 'Hijo Margen B', 'pmar', {
+      model: 'fixed_per_ticket',
+      amount: 25_000,
+    })
     await venderYCobrar('hmarA', R1, 10)
     await venderYCobrar('hmarB', R1, 10)
-    expect(await estado('pmar')).toMatchObject({ tierN: 20, rate: 30_000, teamEarned: 10 * 10_000 + 10 * 5_000 })
+    expect(await estado('pmar')).toMatchObject({
+      tierN: 20,
+      rate: 30_000,
+      teamEarned: 10 * 10_000 + 10 * 5_000,
+    })
     const bAntes = await estado('hmarB')
 
     await venderYCobrar('hmarA', R1, 1)
-    expect(await estado('pmar')).toMatchObject({ tierN: 21, rate: 40_000, teamEarned: 11 * 20_000 + 10 * 15_000 })
+    expect(await estado('pmar')).toMatchObject({
+      tierN: 21,
+      rate: 40_000,
+      teamEarned: 11 * 20_000 + 10 * 15_000,
+    })
     // La tarifa del compañero no cambia por eso: su acuerdo y su conteo son suyos.
     expect(await estado('hmarB')).toEqual(bAntes)
     await ledgerCuadra('pmar')
@@ -774,11 +850,22 @@ describe('E11 — el padre y su equipo', () => {
       { min_tickets: 21, rate: 40_000 },
     ]
     await altaDirecta('ppro', 'Padre Propia', { mode: 'tiered', tiers: lista })
-    await altaIntegrante('hproA', 'Hijo Propia A', 'ppro', { model: 'fixed_per_ticket', amount: 20_000 })
-    await altaIntegrante('hproB', 'Hijo Propia B', 'ppro', { model: 'fixed_per_ticket', amount: 25_000 })
+    await altaIntegrante('hproA', 'Hijo Propia A', 'ppro', {
+      model: 'fixed_per_ticket',
+      amount: 20_000,
+    })
+    await altaIntegrante('hproB', 'Hijo Propia B', 'ppro', {
+      model: 'fixed_per_ticket',
+      amount: 25_000,
+    })
     await venderYCobrar('hproA', R1, 10)
     await venderYCobrar('hproB', R1, 10)
-    expect(await estado('ppro')).toMatchObject({ tierN: 20, rate: 30_000, teamEarned: 150_000, earned: 0 })
+    expect(await estado('ppro')).toMatchObject({
+      tierN: 20,
+      rate: 30_000,
+      teamEarned: 150_000,
+      earned: 0,
+    })
 
     await venderYCobrar('ppro', R1, 1)
     expect(await estado('ppro')).toMatchObject({
@@ -810,7 +897,9 @@ describe('E11 — el padre y su equipo', () => {
         where t.seller_id = $1 and t.raffle_id = $2 order by t.daily_number limit 1`,
       [personas.get('hproA')!.id, R1],
     )
-    const { error } = await (await sesion('hproA')).rpc('update_payment_allocation', {
+    const { error } = await (
+      await sesion('hproA')
+    ).rpc('update_payment_allocation', {
       p_payment_id: rows[0].payment_id,
       p_ticket_id: rows[0].ticket_id,
       p_amount: 60_000,
@@ -833,7 +922,9 @@ describe('E11 — el padre y su equipo', () => {
 
 describe('E11 — compatibilidad padre–hijo (BR-G28)', () => {
   it('E11-16: el padre no puede pagarle a un integrante mas de lo que gana el', async () => {
-    const { error } = await (await sesion('p30')).rpc('team_set_commission_model', {
+    const { error } = await (
+      await sesion('p30')
+    ).rpc('team_set_commission_model', {
       p_member_id: personas.get('h20')!.id,
       p_model: 'fixed_per_ticket',
       p_amount: 35_000,
@@ -876,7 +967,9 @@ describe('E11 — compatibilidad padre–hijo (BR-G28)', () => {
     )
 
     // La pantalla lo sabe antes de intentarlo.
-    const { data: limites } = await (await sesion('pfut')).rpc('team_commission_limits', {
+    const { data: limites } = await (
+      await sesion('pfut')
+    ).rpc('team_commission_limits', {
       p_organization_id: org,
     })
     expect(Number(limites![0]!.max_fixed)).toBe(30_000)
@@ -921,9 +1014,9 @@ describe('E11 — compatibilidad padre–hijo (BR-G28)', () => {
     )
     // A $80.000, la mitad son justo $40.000: cabe.
     const R3 = await nuevaRifa(`Rifa ochenta ${STAMP}`, 80_000, 'draft')
-    await expect(db.query(`update raffles set ticket_price = 78000 where id = $1`, [R3])).rejects.toThrow(
-      'Padre Mitad ganaría $39.000 por boleta',
-    )
+    await expect(
+      db.query(`update raffles set ticket_price = 78000 where id = $1`, [R3]),
+    ).rejects.toThrow('Padre Mitad ganaría $39.000 por boleta')
     // Subir nunca empeora nada.
     await db.query(`update raffles set ticket_price = 100000 where id = $1`, [R3])
 
@@ -932,25 +1025,29 @@ describe('E11 — compatibilidad padre–hijo (BR-G28)', () => {
     await db.query(`update raffles set status = 'closed', closed_at = now() where id = $1`, [R3])
     await db.query(`update raffles set ticket_price = 70000 where id = $1`, [R3])
     // ...pero reactivarla asi, si.
-    await expect(db.query(`update raffles set status = 'active' where id = $1`, [R3])).rejects.toThrow(
-      'Hijo Mitad, de su equipo, puede llegar a ganar $40.000',
-    )
+    await expect(
+      db.query(`update raffles set status = 'active' where id = $1`, [R3]),
+    ).rejects.toThrow('Hijo Mitad, de su equipo, puede llegar a ganar $40.000')
   })
 
   it('E11-20: en una rifa cerrada cuenta lo que el integrante YA vendio', async () => {
     const R4 = await nuevaRifa(`Rifa cerrada ${STAMP}`, 100_000)
     await venderYCobrar('hmit', R4, 2)
     // En la mitad: el padre recibe $50.000 − $20.000 por cada una.
-    expect(await estado('pmit', R4)).toMatchObject({ rate: 50_000, teamN: 2, teamEarned: 2 * 30_000 })
+    expect(await estado('pmit', R4)).toMatchObject({
+      rate: 50_000,
+      teamN: 2,
+      teamEarned: 2 * 30_000,
+    })
     await db.query(`update raffles set status = 'closed', closed_at = now() where id = $1`, [R4])
 
     // Con 2 boletas el hijo gana $20.000: la mitad de $70.000 lo cubre.
     await db.query(`update raffles set ticket_price = 70000 where id = $1`, [R4])
     expect(await estado('pmit', R4)).toMatchObject({ rate: 35_000, teamEarned: 2 * 15_000 })
     // La de $30.000, no: $15.000 frente a $20.000.
-    await expect(db.query(`update raffles set ticket_price = 30000 where id = $1`, [R4])).rejects.toThrow(
-      'ganaría $15.000 por boleta',
-    )
+    await expect(
+      db.query(`update raffles set ticket_price = 30000 where id = $1`, [R4]),
+    ).rejects.toThrow('ganaría $15.000 por boleta')
     await ledgerCuadra('pmit', R4)
   })
 })
@@ -1001,7 +1098,9 @@ describe('E11 — equipos: entrar, salir y dos niveles', () => {
       .eq('profile_id', personas.get('movil')!.id)
     expect(error).toBeNull()
     expect((await membresia('movil')).team_tier_list_id).toBe((await plantillaVigente()).id)
-    const { error: fijo } = await (await sesion('pvar')).rpc('team_set_commission_model', {
+    const { error: fijo } = await (
+      await sesion('pvar')
+    ).rpc('team_set_commission_model', {
       p_member_id: personas.get('movil')!.id,
       p_model: 'fixed_per_ticket',
       p_amount: 18_000,
@@ -1023,7 +1122,10 @@ describe('E11 — equipos: entrar, salir y dos niveles', () => {
     const fuera = await membresia('movil')
     expect(fuera.direct_tier_list_id).toBe(listaPropia)
     expect(await estado('movil')).toMatchObject({ rate: 15_000, earned: 30_000 })
-    expect(await estado('pvar')).toMatchObject({ teamN: pvarAntes.teamN, teamEarned: pvarAntes.teamEarned })
+    expect(await estado('pvar')).toMatchObject({
+      teamN: pvarAntes.teamN,
+      teamEarned: pvarAntes.teamEarned,
+    })
 
     // Vuelve: su acuerdo de equipo de antes, tal cual.
     await dueno
@@ -1054,7 +1156,9 @@ describe('E11 — rebajas y precios', () => {
   it('E11-23: la rebaja maxima sale del acuerdo de cada quien', async () => {
     const limite = async (clave: string) => {
       const [id] = await boletas(R1, personas.get(clave)!.id, 1)
-      const { data, error } = await (await sesion(clave)).rpc('ticket_sale_price_limits', {
+      const { data, error } = await (
+        await sesion(clave)
+      ).rpc('ticket_sale_price_limits', {
         p_ticket_id: id!,
       })
       expect(error).toBeNull()
@@ -1072,7 +1176,9 @@ describe('E11 — rebajas y precios', () => {
     expect(await estado('h20')).toMatchObject({ n: 2, earned: 2 * 20_000 - 15_000 })
     expect(await estado('p30')).toMatchObject({ teamEarned: padreAntes.teamEarned + 10_000 })
 
-    const { error } = await (await sesion('p30')).rpc('team_set_commission_model', {
+    const { error } = await (
+      await sesion('p30')
+    ).rpc('team_set_commission_model', {
       p_member_id: personas.get('h20')!.id,
       p_model: 'fixed_per_ticket',
       p_amount: 12_000,
@@ -1080,7 +1186,9 @@ describe('E11 — rebajas y precios', () => {
     expect(error).not.toBeNull()
     expect(error!.message).toContain('Hijo Veinte ya rebajó $15.000')
 
-    const { error: cabe } = await (await sesion('p30')).rpc('team_set_commission_model', {
+    const { error: cabe } = await (
+      await sesion('p30')
+    ).rpc('team_set_commission_model', {
       p_member_id: personas.get('h20')!.id,
       p_model: 'fixed_per_ticket',
       p_amount: 16_000,
@@ -1094,7 +1202,10 @@ describe('E11 — rebajas y precios', () => {
   it('E11-25: un cambio de precio mueve a quien cobra la mitad, no a quien tiene un fijo o tramos', async () => {
     const mitadAntes = await estado('pmit')
     await venderYCobrar('hmit', R1, 1)
-    expect(await estado('pmit')).toMatchObject({ rate: 60_000, teamEarned: mitadAntes.teamEarned + 40_000 })
+    expect(await estado('pmit')).toMatchObject({
+      rate: 60_000,
+      teamEarned: mitadAntes.teamEarned + 40_000,
+    })
     const fijoAntes = await estado('p30')
 
     await db.query(`update raffles set ticket_price = 130000 where id = $1`, [R1])
@@ -1137,12 +1248,23 @@ describe('E11 — aislamiento y peticiones manipuladas', () => {
     const otro = await sesion('general')
     const { data: ajena } = await otro.from('commission_tier_lists').select('id').eq('id', lista)
     expect(ajena).toEqual([])
-    const { data: tramos } = await otro.from('commission_tier_list_items').select('rate').eq('list_id', lista)
+    const { data: tramos } = await otro
+      .from('commission_tier_list_items')
+      .select('rate')
+      .eq('list_id', lista)
     expect(tramos).toEqual([])
 
-    const { data: propia } = await (await sesion('propia')).from('commission_tier_lists').select('id').eq('id', lista)
+    const { data: propia } = await (
+      await sesion('propia')
+    )
+      .from('commission_tier_lists')
+      .select('id')
+      .eq('id', lista)
     expect(propia).toHaveLength(1)
-    const { data: personal } = await dueno.from('commission_tier_lists').select('id').eq('id', lista)
+    const { data: personal } = await dueno
+      .from('commission_tier_lists')
+      .select('id')
+      .eq('id', lista)
     expect(personal).toHaveLength(1)
 
     // La general la lee cualquiera de la organizacion.
@@ -1158,7 +1280,11 @@ describe('E11 — aislamiento y peticiones manipuladas', () => {
     const ajena = (await membresia('propia')).direct_tier_list_id
     const { error: deOtro } = await dueno
       .from('memberships')
-      .update({ direct_commission_mode: 'tiered', direct_fixed_amount: null, direct_tier_list_id: ajena })
+      .update({
+        direct_commission_mode: 'tiered',
+        direct_fixed_amount: null,
+        direct_tier_list_id: ajena,
+      })
       .eq('organization_id', org)
       .eq('profile_id', personas.get('fijo')!.id)
     expect(deOtro?.message).toBe('Esa lista de tramos es de otro vendedor.')
@@ -1169,7 +1295,11 @@ describe('E11 — aislamiento y peticiones manipuladas', () => {
     )
     const { error: otraOrg } = await dueno
       .from('memberships')
-      .update({ direct_commission_mode: 'tiered', direct_fixed_amount: null, direct_tier_list_id: rows[0].id })
+      .update({
+        direct_commission_mode: 'tiered',
+        direct_fixed_amount: null,
+        direct_tier_list_id: rows[0].id,
+      })
       .eq('organization_id', org)
       .eq('profile_id', personas.get('fijo')!.id)
     expect(otraOrg).not.toBeNull()
@@ -1186,11 +1316,10 @@ describe('E11 — aislamiento y peticiones manipuladas', () => {
       .eq('profile_id', personas.get('hvar2')!.id)
     expect(equipo?.message).toBe(SOLO_EL_PADRE)
     await expect(
-      db.query(`update memberships set team_tier_list_id = $1 where organization_id = $2 and profile_id = $3`, [
-        ajena,
-        org,
-        personas.get('hvar2')!.id,
-      ]),
+      db.query(
+        `update memberships set team_tier_list_id = $1 where organization_id = $2 and profile_id = $3`,
+        [ajena, org, personas.get('hvar2')!.id],
+      ),
     ).rejects.toThrow('La ganancia por tramos de un integrante usa la lista general.')
 
     // El Dueño de otra organizacion: lo mismo que un identificador que no existe.
@@ -1274,7 +1403,12 @@ describe('E11 — concurrencia, reintentos, fallos e historial', () => {
         )
       ).rows[0].n
     const ledger = async () =>
-      (await db.query(`select count(*)::int as n from commission_ledger where organization_id = $1`, [org])).rows[0].n
+      (
+        await db.query(
+          `select count(*)::int as n from commission_ledger where organization_id = $1`,
+          [org],
+        )
+      ).rows[0].n
 
     const antesA = await auditoria()
     const antesL = await ledger()
@@ -1289,16 +1423,22 @@ describe('E11 — concurrencia, reintentos, fallos e historial', () => {
 
     // El padre: la misma ganancia otra vez tampoco deja otra fila en la bitacora.
     const antesH = (
-      await db.query(`select count(*)::int as n from audit_logs where entity_id = $1`, [personas.get('h20')!.id])
+      await db.query(`select count(*)::int as n from audit_logs where entity_id = $1`, [
+        personas.get('h20')!.id,
+      ])
     ).rows[0].n
-    const { error } = await (await sesion('p30')).rpc('team_set_commission_model', {
+    const { error } = await (
+      await sesion('p30')
+    ).rpc('team_set_commission_model', {
       p_member_id: personas.get('h20')!.id,
       p_model: 'fixed_per_ticket',
       p_amount: 16_000,
     })
     expect(error).toBeNull()
     const despuesH = (
-      await db.query(`select count(*)::int as n from audit_logs where entity_id = $1`, [personas.get('h20')!.id])
+      await db.query(`select count(*)::int as n from audit_logs where entity_id = $1`, [
+        personas.get('h20')!.id,
+      ])
     ).rows[0].n
     expect(despuesH).toBe(antesH)
   })
@@ -1314,14 +1454,18 @@ describe('E11 — concurrencia, reintentos, fallos e historial', () => {
     expect(error?.message).toBe('El primer tramo tiene que empezar en 1 boleta.')
     const { rows: m } = await db.query(`select 1 from memberships where profile_id = $1`, [id])
     expect(m).toEqual([])
-    const { rows: l } = await db.query(`select 1 from commission_tier_lists where owner_profile_id = $1`, [id])
+    const { rows: l } = await db.query(
+      `select 1 from commission_tier_lists where owner_profile_id = $1`,
+      [id],
+    )
     expect(l).toEqual([])
 
     // Dos veces el mismo vendedor: la segunda falla y no deja su lista.
     const listasAntes = (
-      await db.query(`select count(*)::int as n from commission_tier_lists where owner_profile_id = $1`, [
-        personas.get('fijo')!.id,
-      ])
+      await db.query(
+        `select count(*)::int as n from commission_tier_lists where owner_profile_id = $1`,
+        [personas.get('fijo')!.id],
+      )
     ).rows[0].n
     const { error: repetida } = await dueno.rpc('staff_create_seller_membership', {
       p_organization_id: org,
@@ -1334,9 +1478,10 @@ describe('E11 — concurrencia, reintentos, fallos e historial', () => {
     })
     expect(repetida).not.toBeNull()
     const listasDespues = (
-      await db.query(`select count(*)::int as n from commission_tier_lists where owner_profile_id = $1`, [
-        personas.get('fijo')!.id,
-      ])
+      await db.query(
+        `select count(*)::int as n from commission_tier_lists where owner_profile_id = $1`,
+        [personas.get('fijo')!.id],
+      )
     ).rows[0].n
     expect(listasDespues).toBe(listasAntes)
   })
@@ -1382,16 +1527,29 @@ describe('E11 — lo que ve la pantalla y la prueba contra un modelo independien
 
     // Un jefe por tramos: el siguiente tramo cuenta tambien su equipo, y no se
     // proyecta lo propio porque depende de quien venda.
-    const { data: jefe } = await (await sesion('ppro')).rpc('commission_summary', { p_raffle_id: R1 })
+    const { data: jefe } = await (
+      await sesion('ppro')
+    ).rpc('commission_summary', { p_raffle_id: R1 })
     const fila = jefe!.find((f) => f.seller_id === personas.get('ppro')!.id)!
-    expect(fila).toMatchObject({ pay_model: 'tiered', tier_tickets_paid: 20, next_min_tickets: 21, tickets_to_next: 1 })
+    expect(fila).toMatchObject({
+      pay_model: 'tiered',
+      tier_tickets_paid: 20,
+      next_min_tickets: 21,
+      tickets_to_next: 1,
+    })
     expect(fila.projected_earned).toBeNull()
 
-    const { data: fijo } = await (await sesion('fijo')).rpc('commission_summary', { p_raffle_id: R1 })
+    const { data: fijo } = await (
+      await sesion('fijo')
+    ).rpc('commission_summary', { p_raffle_id: R1 })
     expect(fijo![0]).toMatchObject({ pay_model: 'fixed', by_tiers: false, next_min_tickets: null })
 
-    const { data: mitad } = await (await sesion('pmit')).rpc('commission_summary', { p_raffle_id: R1 })
-    expect(mitad!.find((f) => f.seller_id === personas.get('pmit')!.id)).toMatchObject({ pay_model: 'half_price' })
+    const { data: mitad } = await (
+      await sesion('pmit')
+    ).rpc('commission_summary', { p_raffle_id: R1 })
+    expect(mitad!.find((f) => f.seller_id === personas.get('pmit')!.id)).toMatchObject({
+      pay_model: 'half_price',
+    })
   })
 
   it('E11-36: cada cifra de la organizacion coincide con un modelo independiente', async () => {
@@ -1420,7 +1578,9 @@ describe('E11 — lo que ve la pantalla y la prueba contra un modelo independien
     // deshace: es la forma que tendria un dato anterior a la 0078.
     await db.query('begin')
     try {
-      await db.query(`alter table memberships disable trigger memberships_validate_seller_agreements`)
+      await db.query(
+        `alter table memberships disable trigger memberships_validate_seller_agreements`,
+      )
       await db.query(
         `update memberships set fixed_commission_amount = 35000
           where organization_id = $1 and profile_id = $2`,
@@ -1446,7 +1606,10 @@ describe('E11 — lo que ve la pantalla y la prueba contra un modelo independien
   it('E11-39: quien ejecuta cada funcion es exactamente la lista de la 0078', async () => {
     for (const check of EARNING_FUNCTION_CHECKS) {
       const { rows } = await db.query(check.sql)
-      expect(rows.map((r) => r.x), check.nombre).toHaveLength(check.esperado)
+      expect(
+        rows.map((r) => r.x),
+        check.nombre,
+      ).toHaveLength(check.esperado)
     }
   })
 })
@@ -1528,7 +1691,10 @@ describe('E12 — reorganizar equipos: el padre nuevo recibe al integrante (I-18
   it('E12-01: trasladar un integrante que gana lo mismo lleva sus boletas al padre NUEVO', async () => {
     await altaDirecta('tra', 'Padre De Antes', { mode: 'fixed_per_ticket', fixed: 25_000 })
     await altaDirecta('trb', 'Padre De Ahora', { mode: 'fixed_per_ticket', fixed: 30_000 })
-    await altaIntegrante('trh', 'Hijo Trasladado', 'tra', { model: 'fixed_per_ticket', amount: 20_000 })
+    await altaIntegrante('trh', 'Hijo Trasladado', 'tra', {
+      model: 'fixed_per_ticket',
+      amount: 20_000,
+    })
     await venderYCobrar('trh', R1, 10)
     expect(await estado('tra')).toMatchObject({ tierN: 10, teamN: 10, teamEarned: 10 * 5_000 })
     const hijo = await estado('trh')
@@ -1568,7 +1734,12 @@ describe('E12 — reorganizar equipos: el padre nuevo recibe al integrante (I-18
 
     expect((await membresia('trs')).team_tier_list_id).toBe((await plantillaVigente()).id)
     expect(await estado('trs')).toEqual(antes)
-    expect(await estado('trc')).toMatchObject({ tierN: 10, rate: 45_000, teamN: 10, teamEarned: 10 * 25_000 })
+    expect(await estado('trc')).toMatchObject({
+      tierN: 10,
+      rate: 45_000,
+      teamN: 10,
+      teamEarned: 10 * 25_000,
+    })
     expect(await equipoDesde('trc', 'trs')).toEqual({ suma: 250_000, n: 1 })
     await ledgerCuadra('trs')
     await ledgerCuadra('trc')
@@ -1594,8 +1765,17 @@ describe('E12 — reorganizar equipos: el padre nuevo recibe al integrante (I-18
       ],
     })
     await venderYCobrar('trt', R1, 15)
-    expect(await estado('trt')).toMatchObject({ n: 15, tierN: 15, rate: 30_000, earned: 450_000, teamEarned: 0 })
-    await altaIntegrante('trh2', 'Hijo Que Sube el Tramo', 'tra', { model: 'fixed_per_ticket', amount: 20_000 })
+    expect(await estado('trt')).toMatchObject({
+      n: 15,
+      tierN: 15,
+      rate: 30_000,
+      earned: 450_000,
+      teamEarned: 0,
+    })
+    await altaIntegrante('trh2', 'Hijo Que Sube el Tramo', 'tra', {
+      model: 'fixed_per_ticket',
+      amount: 20_000,
+    })
     await venderYCobrar('trh2', R1, 10)
 
     await trasladar('trh2', 'trt')
@@ -1619,7 +1799,9 @@ describe('E12 — reorganizar equipos: el padre nuevo recibe al integrante (I-18
         order by amount`,
       [R1, personas.get('trt')!.id],
     )
-    expect(rows.map((r) => [r.movement, Number(r.amount), r.team_movement, r.from_seller_id])).toEqual([
+    expect(
+      rows.map((r) => [r.movement, Number(r.amount), r.team_movement, r.from_seller_id]),
+    ).toEqual([
       ['tier_adjustment', 150_000, false, null],
       ['sale', 200_000, true, personas.get('trh2')!.id],
     ])
@@ -1643,7 +1825,10 @@ describe('E12 — reorganizar equipos: el padre nuevo recibe al integrante (I-18
   it('E12-05: el traslado alcanza TODAS las rifas del integrante, al padre nuevo y al de antes', async () => {
     R5 = await nuevaRifa(`Rifa traslado A ${STAMP}`, 100_000)
     R6 = await nuevaRifa(`Rifa traslado B ${STAMP}`, 120_000)
-    await altaIntegrante('trh3', 'Hijo Varias Rifas', 'tra', { model: 'fixed_per_ticket', amount: 20_000 })
+    await altaIntegrante('trh3', 'Hijo Varias Rifas', 'tra', {
+      model: 'fixed_per_ticket',
+      amount: 20_000,
+    })
     await venderYCobrar('trh3', R1, 3)
     await venderYCobrar('trh3', R5, 4)
     await vender('trh3', R6, 2) // vendidas sin cobrar: no cuentan (BR-G01)
@@ -1667,7 +1852,11 @@ describe('E12 — reorganizar equipos: el padre nuevo recibe al integrante (I-18
 
   it('E12-06: repetir el traslado, pedirlo dos veces a la vez o ir y volver no deja movimientos de mas', async () => {
     const admin = await administrador()
-    const antes = { r1: await estado('trb', R1), r5: await estado('trb', R5), ledger: await ledgerDeLaOrganizacion() }
+    const antes = {
+      r1: await estado('trb', R1),
+      r5: await estado('trb', R5),
+      ledger: await ledgerDeLaOrganizacion(),
+    }
 
     // El mismo padre otra vez: no es un cambio, y no escribe nada.
     await trasladar('trh3', 'trb')
@@ -1677,7 +1866,10 @@ describe('E12 — reorganizar equipos: el padre nuevo recibe al integrante (I-18
     // hace y el otro lo encuentra hecho.
     const aR5 = await estado('tra', R5)
     await Promise.all([trasladar('trh3', 'tra'), trasladar('trh3', 'tra', admin)])
-    expect(await estado('tra', R5)).toMatchObject({ teamN: aR5.teamN + 4, teamEarned: aR5.teamEarned + 4 * 5_000 })
+    expect(await estado('tra', R5)).toMatchObject({
+      teamN: aR5.teamN + 4,
+      teamEarned: aR5.teamEarned + 4 * 5_000,
+    })
     expect(await estado('trb', R5)).toMatchObject({ teamN: 0, teamEarned: 0 })
 
     // Y de vuelta: todo queda como estaba, con el historial compensado.
@@ -1700,8 +1892,14 @@ describe('E12 — reorganizar equipos: el padre nuevo recibe al integrante (I-18
 
   it('E12-07: dos traslados cruzados a la vez se esperan en vez de abrazarse, y cuadran', async () => {
     const admin = await administrador()
-    await altaIntegrante('trx', 'Hijo Cruza Uno', 'tra', { model: 'fixed_per_ticket', amount: 20_000 })
-    await altaIntegrante('try', 'Hijo Cruza Dos', 'trb', { model: 'fixed_per_ticket', amount: 20_000 })
+    await altaIntegrante('trx', 'Hijo Cruza Uno', 'tra', {
+      model: 'fixed_per_ticket',
+      amount: 20_000,
+    })
+    await altaIntegrante('try', 'Hijo Cruza Dos', 'trb', {
+      model: 'fixed_per_ticket',
+      amount: 20_000,
+    })
     for (const c of ['trx', 'try']) {
       await venderYCobrar(c, R1, 2)
       await venderYCobrar(c, R5, 1)
@@ -1738,8 +1936,14 @@ describe('E12 — reorganizar equipos: el padre nuevo recibe al integrante (I-18
     await Promise.all([trasladar('trx', 'trb'), cobrar('trx', ids)])
 
     expect(await estado('trx')).toMatchObject({ n: 3, earned: 3 * 20_000 })
-    expect(await estado('trb', R1)).toMatchObject({ teamN: b.teamN + 3, teamEarned: b.teamEarned + 3 * 10_000 })
-    expect(await estado('tra', R1)).toMatchObject({ teamN: a.teamN - 2, teamEarned: a.teamEarned - 2 * 5_000 })
+    expect(await estado('trb', R1)).toMatchObject({
+      teamN: b.teamN + 3,
+      teamEarned: b.teamEarned + 3 * 10_000,
+    })
+    expect(await estado('tra', R1)).toMatchObject({
+      teamN: a.teamN - 2,
+      teamEarned: a.teamEarned - 2 * 5_000,
+    })
     await modeloIndependiente()
   })
 
@@ -1752,7 +1956,10 @@ describe('E12 — reorganizar equipos: el padre nuevo recibe al integrante (I-18
   it('E12-10: las comprobaciones de la 0079 que corre verify:remote pasan contra la base', async () => {
     for (const check of EARNING_0079_CHECKS) {
       const { rows } = await db.query(check.sql)
-      expect(rows.map((r) => r.x), check.nombre).toHaveLength(check.esperado)
+      expect(
+        rows.map((r) => r.x),
+        check.nombre,
+      ).toHaveLength(check.esperado)
     }
   })
 })
@@ -1813,7 +2020,10 @@ describe('E13 — el acuerdo de equipo lo cambia su vendedor padre, y nadie mas 
   })
 
   it('E13-02: tampoco escondido en un traslado, ni al dar de alta a alguien dentro de un equipo', async () => {
-    await altaIntegrante('kh2', 'Hijo Permisos Dos', 'kp', { model: 'fixed_per_ticket', amount: 20_000 })
+    await altaIntegrante('kh2', 'Hijo Permisos Dos', 'kp', {
+      model: 'fixed_per_ticket',
+      amount: 20_000,
+    })
     const antes = await fotoDinero()
 
     const { error: conTraslado } = await dueno
@@ -1866,7 +2076,9 @@ describe('E13 — el acuerdo de equipo lo cambia su vendedor padre, y nadie mas 
     expect((await membresia('kh3')).team_tier_list_id).toBe((await plantillaVigente()).id)
 
     // Y quien adjudica la ganancia es su padre, por su camino de siempre.
-    const { error } = await (await sesion('trb')).rpc('team_set_commission_model', {
+    const { error } = await (
+      await sesion('trb')
+    ).rpc('team_set_commission_model', {
       p_member_id: personas.get('kh2')!.id,
       p_model: 'fixed_per_ticket',
       p_amount: 18_000,
@@ -1917,7 +2129,9 @@ describe('E13 — el acuerdo de equipo lo cambia su vendedor padre, y nadie mas 
       ['trb', 'kh'], // otro jefe
     ]
     for (const [actor, objetivo] of intentos) {
-      const { error } = await (await sesion(actor)).rpc('team_set_commission_model', {
+      const { error } = await (
+        await sesion(actor)
+      ).rpc('team_set_commission_model', {
         p_member_id: personas.get(objetivo)!.id,
         p_model: 'fixed_per_ticket',
         p_amount: 29_000,
@@ -1926,7 +2140,9 @@ describe('E13 — el acuerdo de equipo lo cambia su vendedor padre, y nadie mas 
     }
     // Por PostgREST no hay politica de escritura para un vendedor: cero filas.
     for (const actor of ['kh', 'kp']) {
-      const { data } = await (await sesion(actor))
+      const { data } = await (
+        await sesion(actor)
+      )
         .from('memberships')
         .update({ fixed_commission_amount: 29_000, direct_fixed_amount: 99_000 })
         .eq('organization_id', org)
@@ -1935,7 +2151,9 @@ describe('E13 — el acuerdo de equipo lo cambia su vendedor padre, y nadie mas 
       expect(data ?? []).toEqual([])
     }
     // El padre tampoco cambia el suyo por la RPC del personal.
-    const { error: suyo } = await (await sesion('kp')).rpc('staff_set_seller_agreement', {
+    const { error: suyo } = await (
+      await sesion('kp')
+    ).rpc('staff_set_seller_agreement', {
       p_seller_id: personas.get('kp')!.id,
       p_mode: 'fixed_per_ticket',
       p_fixed_amount: 99_000,
@@ -1945,7 +2163,9 @@ describe('E13 — el acuerdo de equipo lo cambia su vendedor padre, y nadie mas 
   })
 
   it('E13-06: el padre si, por su RPC y en su alta; y un integrante sigue sin poder usar una lista personalizada', async () => {
-    const { error } = await (await sesion('kp')).rpc('team_set_commission_model', {
+    const { error } = await (
+      await sesion('kp')
+    ).rpc('team_set_commission_model', {
       p_member_id: personas.get('kh')!.id,
       p_model: 'fixed_per_ticket',
       p_amount: 25_000,

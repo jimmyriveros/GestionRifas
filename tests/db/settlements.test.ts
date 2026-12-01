@@ -247,7 +247,9 @@ async function cobrar(clave: string, ids: string[], monto?: number) {
   }))
   const { data, error } = await (
     await sesion(clave)
-  ).rpc('create_payment', {
+  ).rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: clientes.get(id(clave))!,
     p_total_amount: asignaciones.reduce((s, a) => s + a.amount, 0),
     p_allocations: asignaciones,

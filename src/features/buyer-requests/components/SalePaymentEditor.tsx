@@ -64,8 +64,9 @@ import { ticketLabel } from '@/lib/tickets'
 import { flagBuyerRequest, processBuyerRequest } from '../actions'
 import { SELLER_REQUEST_COPY } from '../copy'
 import type { LinkedClientOption, SellerRequestLine } from '../queries'
-import { SELLER_SALES_COPY } from '../sales-copy'
+import { RESOLVE_COPY, SELLER_SALES_COPY } from '../sales-copy'
 import { ClientChooser, type ClientChoice } from './ClientChooser'
+import { ResolveWithoutSaleDialog, type ResolveTarget } from './ResolveWithoutSaleDialog'
 import { useReportRequestOperation } from './RequestShareCoordinator'
 
 const C = SELLER_SALES_COPY
@@ -100,6 +101,10 @@ type Props = {
   linesNotice?: ReactNode
   /** La compra tiene un pago avisado sin verificar: el menú lo recuerda antes de devolver. */
   paymentDeclared?: boolean
+  /** La compra ya tiene «No encuentro el pago» (V2-P-18). */
+  flagged?: boolean
+  /** Las boletas que esperan la devolución de su dinero (V2-P-18, E). */
+  refundPendingLineIds?: readonly string[]
   /** «3 boletas · Compra del …»: la fecha de creación, a la vista (Escenario 12, D-279). */
   purchaseLine?: string
   /** El panel temporal de la compra, junto al cliente (Escenario 12, D-279). */
@@ -138,10 +143,14 @@ export function SalePaymentEditor({
   footer,
   linesNotice,
   paymentDeclared = false,
+  flagged = false,
+  refundPendingLineIds = [],
   purchaseLine,
   timePanel,
 }: Props) {
   const router = useRouter()
+  const [resolving, setResolving] = useState<ResolveTarget | null>(null)
+  const refundPending = new Set(refundPendingLineIds)
   const reportOperation = useReportRequestOperation()
   const hydrated = useHydrated()
   const groupCount = numberFormat.groups.length
@@ -471,6 +480,21 @@ export function SalePaymentEditor({
               }
               amount={row.action === 'assign' && !row.problem ? row.amount : 0}
               paymentDeclared={paymentDeclared}
+              onResolve={() =>
+                setResolving({
+                  lineId: row.id,
+                  label: row.data.label,
+                  refundPending: refundPending.has(row.id),
+                })
+              }
+              resolveLabel={
+                refundPending.has(row.id)
+                  ? RESOLVE_COPY.menu.refundOption
+                  : RESOLVE_COPY.menu.option
+              }
+              resolveHint={
+                refundPending.has(row.id) ? RESOLVE_COPY.menu.refundHint : RESOLVE_COPY.menu.hint
+              }
               onChoose={(action) => {
                 draft.setAction(row.id, action)
                 announce(E.menu.announce[action])
@@ -489,6 +513,14 @@ export function SalePaymentEditor({
                 onFull={() => draft.full(row.id)}
                 disabled={!hydrated}
               />
+              {refundPending.has(row.id) ? (
+                <p
+                  className="text-status-warning-text mt-1.5 text-xs font-medium"
+                  data-refund-pending
+                >
+                  {RESOLVE_COPY.pendingNote}
+                </p>
+              ) : null}
               {row.action === 'assign' && (row.price < minSalePrice || row.price > ticketPrice) ? (
                 <p className="text-status-error-text mt-1.5 text-xs">
                   {C.price.outOfRange(minSalePrice, ticketPrice)}
@@ -674,6 +706,15 @@ export function SalePaymentEditor({
         label={E.mobileBar.total}
         value={receivedText}
         action={reviewButton(false)}
+      />
+
+      <ResolveWithoutSaleDialog
+        requestId={requestId}
+        target={resolving}
+        flagged={flagged}
+        onOpenChange={(open) => {
+          if (!open) setResolving(null)
+        }}
       />
 
       <DistributionDialog

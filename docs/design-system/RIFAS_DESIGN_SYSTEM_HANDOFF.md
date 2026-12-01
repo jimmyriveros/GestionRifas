@@ -7321,3 +7321,16 @@ No new visual identity and no new tokens. Three shared capabilities and the patt
 Approved screens are unchanged. One extension: «Compra confirmada» shows each ticket's payment badge
 (`PaymentStatusBadge`), what is missing and the purchase balance. Full description:
 `docs/purchase-sales-v2/ARCHITECTURE.md` §13; evidence: `docs/purchase-sales-v2/VISUAL_VALIDATION.md` §10.
+
+## 20. Rifas Experience Patterns — P03 closure (financial safety and buyer push; 2026-12-01, D-286..D-288, QA only)
+
+No new tokens and no new visual identity. Three patterns extend the approved ones:
+
+| Pattern | Component | Notes |
+|---|---|---|
+| Question before saving | `ReviewDialog` prop `question` | Replaces the notice and the footer while open: a warning-toned section (`status-warning-*`) with its own `h3`, a secondary link («Ver abono anterior») and the confirm label of the question («Registrar otro abono»). «Volver a editar» closes it and keeps the draft |
+| Resolve without sale | `ResolveWithoutSaleDialog` | Same frame as `ReviewDialog` (title, subtitle, scrollable body, two-button footer). Choices reuse the `TicketOptionsMenu` option style (`bg-brand-subtle` + check) as a `radiogroup`; only the choices allowed in that state are rendered; consequence as `Notice` (warning when the ticket goes back to the catalog, info when it stays protected) |
+| Menu option that opens a task | `TicketOptionsMenu` props `onResolve`, `resolveLabel`, `resolveHint` | With a declared payment, «Devolver al catálogo» is replaced by «Resolver sin venta» (or «Confirmar que devolviste el dinero») and closes the menu before opening the dialog |
+| Buyer device notices | `PushNotificationsCard` prop `audience="buyer"` | The seller's card, unchanged, with the buyer's description; asked only from «Mi cuenta» |
+
+Evidence: `build/purchase-sales-v2/p03-cierre/capturas-e2e/` (gitignored) from `tests/e2e/cierre-p03.spec.ts`.

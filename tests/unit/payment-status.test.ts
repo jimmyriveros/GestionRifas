@@ -14,6 +14,7 @@ const UUID_C = '11111111-2222-4333-8444-555555555553'
 
 describe('createPaymentSchema', () => {
   const base = {
+    operationId: UUID_C,
     clientId: UUID_A,
     totalAmount: 50_000,
     paymentDate: '2026-08-03',
@@ -33,6 +34,16 @@ describe('createPaymentSchema', () => {
     })
     expect(result.success).toBe(false)
     expect(result.error?.issues[0]?.message).toContain('igual al valor del abono')
+  })
+
+  it('exige el identificador de la operación (V2-P-17, 0098)', () => {
+    const { operationId: _omitido, ...sinClave } = base
+    const result = createPaymentSchema.safeParse(sinClave)
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0]?.message).toBe(
+      'Falta el identificador de la operación. Vuelve a cargar la página.',
+    )
+    expect(createPaymentSchema.parse(base).confirmNew).toBe(false)
   })
 
   it('rechaza importes decimales: el dinero es entero (BR-P02)', () => {

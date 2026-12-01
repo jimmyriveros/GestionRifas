@@ -433,7 +433,9 @@ test('«Mis boletas»: el resumen, las compras en proceso y cada tarjeta con lo 
     return rows
   })
   const seller = await signedInClient(ACCOUNTS.otherSeller)
-  const pago = await seller.rpc('create_payment', {
+  const pago = await seller.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: boletas[0]!.client_id,
     p_total_amount: price + 40_000,
     p_allocations: [

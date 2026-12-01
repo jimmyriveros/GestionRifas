@@ -349,7 +349,9 @@ export async function crearEscenarioCierre(): Promise<CierreEscenario> {
       const cobro = venta.slice(0, pagadas)
       if (cobro.length > 0) {
         exito(
-          await sesion.rpc('create_payment', {
+          await sesion.rpc('register_payment', {
+            p_operation_id: crypto.randomUUID(),
+            p_confirm_new: true,
             p_client_id: clientes.get(persona.id)!,
             p_total_amount: cobro.length * PRECIO,
             p_allocations: cobro.map((id) => ({ ticket_id: id, amount: PRECIO })),

@@ -2353,12 +2353,13 @@ export type Database = {
       push_outbox: {
         Row: {
           attempts: number
+          buyer_notification_id: string | null
           claimed_at: string | null
           created_at: string
           id: string
           last_error: string | null
           next_attempt_at: string
-          notification_id: string
+          notification_id: string | null
           payload: Json
           sent_at: string | null
           status: Database["public"]["Enums"]["push_outbox_status"]
@@ -2366,12 +2367,13 @@ export type Database = {
         }
         Insert: {
           attempts?: number
+          buyer_notification_id?: string | null
           claimed_at?: string | null
           created_at?: string
           id?: string
           last_error?: string | null
           next_attempt_at?: string
-          notification_id: string
+          notification_id?: string | null
           payload: Json
           sent_at?: string | null
           status?: Database["public"]["Enums"]["push_outbox_status"]
@@ -2379,18 +2381,26 @@ export type Database = {
         }
         Update: {
           attempts?: number
+          buyer_notification_id?: string | null
           claimed_at?: string | null
           created_at?: string
           id?: string
           last_error?: string | null
           next_attempt_at?: string
-          notification_id?: string
+          notification_id?: string | null
           payload?: Json
           sent_at?: string | null
           status?: Database["public"]["Enums"]["push_outbox_status"]
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "push_outbox_buyer_notification_id_fkey"
+            columns: ["buyer_notification_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_notifications"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "push_outbox_notification_id_fkey"
             columns: ["notification_id"]
@@ -2403,14 +2413,16 @@ export type Database = {
       push_subscriptions: {
         Row: {
           auth: string
+          buyer_account_id: string | null
           created_at: string
           endpoint: string
           failure_count: number
           id: string
           last_failure_at: string | null
           last_success_at: string | null
+          owner_epoch: number
           p256dh: string
-          profile_id: string
+          profile_id: string | null
           revoked_at: string | null
           revoked_reason: string | null
           success_count: number
@@ -2419,14 +2431,16 @@ export type Database = {
         }
         Insert: {
           auth: string
+          buyer_account_id?: string | null
           created_at?: string
           endpoint: string
           failure_count?: number
           id?: string
           last_failure_at?: string | null
           last_success_at?: string | null
+          owner_epoch?: number
           p256dh: string
-          profile_id: string
+          profile_id?: string | null
           revoked_at?: string | null
           revoked_reason?: string | null
           success_count?: number
@@ -2435,14 +2449,16 @@ export type Database = {
         }
         Update: {
           auth?: string
+          buyer_account_id?: string | null
           created_at?: string
           endpoint?: string
           failure_count?: number
           id?: string
           last_failure_at?: string | null
           last_success_at?: string | null
+          owner_epoch?: number
           p256dh?: string
-          profile_id?: string
+          profile_id?: string | null
           revoked_at?: string | null
           revoked_reason?: string | null
           success_count?: number
@@ -2450,6 +2466,13 @@ export type Database = {
           user_agent?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_buyer_account_id_fkey"
+            columns: ["buyer_account_id"]
+            isOneToOne: false
+            referencedRelation: "buyer_accounts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "push_subscriptions_profile_id_fkey"
             columns: ["profile_id"]
@@ -5295,6 +5318,14 @@ export type Database = {
         }[]
       }
       buyer_notifications_unread_count: { Args: never; Returns: number }
+      buyer_purchase_resolutions: {
+        Args: { p_request_id: string }
+        Returns: {
+          at: string
+          line_id: string
+          state: string
+        }[]
+      }
       buyer_purchase_progress: {
         Args: { p_request_id: string }
         Returns: {
@@ -5634,6 +5665,7 @@ export type Database = {
           endpoint: string
           notification_id: string
           outbox_id: string
+          owner_epoch: number
           p256dh: string
           payload: Json
           subscription_id: string
@@ -5957,11 +5989,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      current_buyer_account_id: { Args: never; Returns: string }
       current_org_ids: { Args: never; Returns: string[] }
       current_profile_id: { Args: never; Returns: string }
       current_profile_leads_team: { Args: { p_org: string }; Returns: boolean }
       current_staff_org_ids: { Args: never; Returns: string[] }
       current_team_seller_ids: { Args: never; Returns: string[] }
+      delete_buyer_push_subscription: {
+        Args: { p_endpoint: string }
+        Returns: boolean
+      }
       delete_push_subscription: {
         Args: { p_endpoint: string }
         Returns: boolean
@@ -6260,6 +6297,14 @@ export type Database = {
         }[]
       }
       push_claim_timeout: { Args: never; Returns: string }
+      push_delivery_check: {
+        Args: {
+          p_outbox_id: string
+          p_owner_epoch: number
+          p_subscription_id: string
+        }
+        Returns: boolean
+      }
       push_max_attempts: { Args: never; Returns: number }
       push_retry_delay: { Args: { p_attempts: number }; Returns: string }
       raffle_hold_policy: {
@@ -6664,10 +6709,24 @@ export type Database = {
         Args: { p_observations: Json; p_schedule_id: string }
         Returns: Json
       }
+      register_payment: {
+        Args: {
+          p_allocations: Json
+          p_client_id: string
+          p_confirm_new?: boolean
+          p_notes?: string
+          p_operation_id: string
+          p_payment_date?: string
+          p_payment_method?: Database["public"]["Enums"]["payment_method"]
+          p_total_amount: number
+        }
+        Returns: string
+      }
       release_lottery_sync_lock: {
         Args: { p_holder: string }
         Returns: boolean
       }
+      release_push_endpoint: { Args: { p_endpoint: string }; Returns: string }
       release_ticket_client: {
         Args: {
           p_expected_client_id: string
@@ -7103,6 +7162,23 @@ export type Database = {
           needs_action: number
         }[]
       }
+      seller_resolve_without_sale: {
+        Args: {
+          p_accounts_reviewed?: boolean
+          p_evidence?: string
+          p_kind: string
+          p_line_id: string
+          p_no_money?: boolean
+          p_operation_id: string
+          p_reason: string
+          p_request_id: string
+        }
+        Returns: {
+          outcome: string
+          pending_count: number
+          returned_count: number
+        }[]
+      }
       seller_process_buyer_request: {
         Args: {
           p_client_id?: string
@@ -7122,6 +7198,17 @@ export type Database = {
           pending_count: number
           received_total: number
           returned_count: number
+        }[]
+      }
+      seller_purchase_resolutions: {
+        Args: { p_request_id: string }
+        Returns: {
+          created_at: string
+          is_open: boolean
+          kind: string
+          line_id: string
+          reason: string
+          refund_evidence: string | null
         }[]
       }
       seller_purchase_progress: {
@@ -8084,6 +8171,15 @@ export type Database = {
           p_expected_sale_price: number
           p_sale_price: number
           p_ticket_id: string
+        }
+        Returns: string
+      }
+      upsert_buyer_push_subscription: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_p256dh: string
+          p_user_agent?: string
         }
         Returns: string
       }

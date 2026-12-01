@@ -287,6 +287,20 @@ async function classify(q: Query, ctx: Context): Promise<Outcome> {
       alto(`Asignación de pago ${a} sin un pago explicado`)
   }
 
+  // ---- V2-P-17 (0098): cada abono manual deja su operación idempotente, y solo la suya
+  const newPayments = new Set(keys('payments', 'agregadas'))
+  for (const k of keys('payment_operations', 'agregadas')) {
+    const [op] = await q(`select payment_id::text as p from payment_operations where id = $1`, [k])
+    if (!op || !newPayments.has(String(op.p)) || !explicadas.has(`payments:${String(op.p)}`)) {
+      alto(`Operación de abono ${k} sin un pago nuevo explicado`)
+      continue
+    }
+    explain('payment_operations', k, `operación del pago ${String(op.p)}`)
+  }
+  for (const k of modified('payment_operations')) {
+    alto(`Operación de abono ${k} modificada: no se modifican`)
+  }
+
   // ---- boletas: ventas y asignaciones, nada más
   const saleTickets = new Set<string>()
   for (const k of keys('tickets', 'agregadas')) {

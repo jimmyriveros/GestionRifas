@@ -1270,6 +1270,9 @@ construir una función nueva, comprueba si le corresponde usar alguno; no crees 
 | tiene que avisarle algo a alguien | **Notification Engine**: un `kind`, su frase en `notifications/text.ts`, su destino y una **clave de deduplicación que identifique el acontecimiento**, no el tipo (I-234). Si un trabajo marca algo como avisado, solo con su aviso guardado. Nunca una tabla de avisos nueva | §13.3 y §13.3.1 |
 | necesita insistir o escalar lo que nadie resuelve | El patrón de `process_purchase_followups` y `purchase_followup_policy` | §13.4 |
 | necesita explicar algo | **Help Engine**: una entrada en `features/help/registry.ts` y `HelpToggle`, `HelpButton`, `HelpTip` o `HelpInline` | §13.5 |
+| registra un abono manual | `register_payment` con un identificador estable (`operationIdFor`). **Nunca** `create_payment` desde la API (D-286, cierre de P03, solo en QA) | §13.7 |
+| devuelve al catálogo una boleta con el pago avisado | `seller_resolve_without_sale` y `ResolveWithoutSaleDialog`; la base lo exige a cualquier camino (D-287) | §13.7 |
+| avisa algo en el teléfono de un comprador | Un `kind` en `buyer_push_kinds()` y su texto genérico en `push/messages.ts`; nunca entregar sin `push_delivery_check` (D-288) | §13.7 |
 
 Lo que ninguno hace, y no se le añade: decidir un estado financiero en el navegador, transportar datos personales por
 el canal, abrir la cartera de un vendedor al personal ni obligar a leer una ayuda.

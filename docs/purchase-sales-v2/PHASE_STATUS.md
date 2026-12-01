@@ -10,7 +10,7 @@ revisó la fase**.
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
 | P02 | Experiencia unificada del vendedor | **VERIFIED** | 2026-12-01 | — (**aprobación funcional formal del dueño**, D-283; sus problemas conocidos, riesgos financieros y pruebas físicas siguen abiertos) |
 | P02.1 | Seller Experience Refinement + **Final Refinement V2.2** (Checkout & Seller Experience) | **VERIFIED** | 2026-11-30 | — (**aprobada por el dueño** tras sus pruebas funcionales y visuales, y confirmado el 2026-12-01 —V2.1 y V2.2—; sus observaciones técnicas, pruebas físicas y problemas conocidos **siguen abiertos**, abajo) |
-| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** | 2026-12-01 | — (arquitectura aprobada; **a la espera de la revisión manual del dueño**; `0094`, `0095` y **`0096`** —I-234, D-284— en QA y en la base habitual) |
+| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** (motores **aprobados manualmente** por el dueño; cierre en QA) | 2026-12-01 | — (arquitectura aprobada; **a la espera de la revisión manual del dueño**; `0094`, `0095` y **`0096`** —I-234, D-284— en QA y en la base habitual) |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03; **no autorizada** |
 
 ---
@@ -354,6 +354,22 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 | Base habitual | En la `0096` con respaldo nuevo (`build/purchase-sales-v2/habitual-0096/`); sin avisos nuevos ni cambios de datos; dos compras históricas sin aviso, **no reparadas** |
 | Decisiones | Explicadas para el dueño en [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 2: las dos compras históricas, la secuencia por ciclo, V2-P-17, V2-P-18, V2-P-15 y V2-P-19 |
 | Próxima acción | Revisión manual del dueño de P03 y sus respuestas. **P04 no autorizada** |
+
+### Cierre de P03 (2026-12-01, por la noche, D-285 a D-289)
+
+| Campo | Registro |
+|---|---|
+| Encargo | «RIFAS — P03 Final Closure — Notification Engine, Financial Safety & Pre-production Decisions» |
+| Aprobación | **El dueño aprobó la revisión manual, funcional y visual de P03** (Realtime en los dos portales, avisos en los dos portales, Help Engine) y la corrección de I-234. Quedan explícitos: seguridad, push, dispositivos físicos y estabilización. **Producción no autorizada** |
+| Decisiones | Las seis de `PENDING_DECISIONS.md`, Parte 2, resueltas ([`DECISIONS.md`](DECISIONS.md) §0.l). La 1 (dos compras históricas) **sin cambios**, como pidió |
+| Bloque A | Secuencia completa por ciclo y tope contra el aplazamiento (D-285, `0097`) |
+| Bloque B | V2-P-17: abono idempotente y «¿Es un nuevo abono?» (D-286, `0098`) |
+| Bloque C | V2-P-18: «Resolver sin venta», casos A–H, garantía en la base (D-287, `0099`) |
+| Bloque D | V2-P-19: push del comprador sin cruzar cuentas (D-288, `0100`) |
+| Bloque E | V2-P-15: [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md), **sin implementar** (gate de producción) |
+| Migraciones | `0097_review_cycles.sql` (ciclos), `0098_payment_operations.sql` (V2-P-17), `0099_resolve_without_sale.sql` (V2-P-18) y `0100_buyer_push.sql` (V2-P-19), con sus reversos en `supabase/recovery/`. **Solo en QA**: la base habitual sigue en la `0096` |
+| Pruebas | `test:db` **73 archivos, 1.845 + 1 omitida** sobre `qa:reset`; unitarias **136 archivos, 2.617**; `verify` ✅ (lint 0 errores y las 2 advertencias de siempre; `next build`); E2E completa **1.165 ✅ / 7 ❌ / 6 sin correr** (1 h 18 min); los 7, explicados: 2 conocidos (I-227 solo en desarrollo, **33/33** sobre compilación de producción; I-148, pasa aislada), 2 pruebas que devolvían por el camino ahora cerrado (adaptadas), 1 limpieza que dejaba una operación de abono (corregida: cascada al vendedor) y su consecuencia, y la pausa (exige las migraciones en un commit); repetidos los archivos afectados sobre QA limpio, **29/29**; ensayo sobre una copia de la base habitual: las cuatro migraciones sin cambiar ningún dato ni escribir avisos, y los reversos devuelven el esquema de la `0096` |
+| Estado | `READY_FOR_REVIEW`: los motores, aprobados; el cierre, a la espera de **una** autorización para la base habitual y de la última revisión local. **P04 no autorizada** |
 
 ## P04 — QA integral y estabilización
 

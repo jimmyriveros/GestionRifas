@@ -198,3 +198,70 @@ export async function flagBuyerRequest(
   revalidatePath(`/seller/carritos/${parsed.data.requestId}`)
   return { ok: true, data: { outcome } }
 }
+
+/**
+ * «Resolver sin venta» (V2-P-18, 0099): una boleta de una compra con el pago
+ * avisado. La base decide qué resolución cabe —«No encuentro el pago» antes,
+ * las confirmaciones, la devolución pendiente— y la boleta solo vuelve al
+ * catálogo cuando la resolución lo permite. Aquí solo se valida la forma.
+ */
+const resolveSchema = z.object({
+  requestId: z.uuid(),
+  operationId: z.uuid(),
+  lineId: z.uuid(),
+  kind: z.enum([
+    'payment_not_found',
+    'receipt_incorrect',
+    'agreed_cancellation',
+    'refund_pending',
+    'refund_done',
+  ]),
+  reason: z
+    .string()
+    .trim()
+    .min(3, 'Escribe el motivo.')
+    .max(500, 'El motivo puede tener hasta 500 caracteres.'),
+  accountsReviewed: z.boolean(),
+  noMoney: z.boolean(),
+  evidence: z
+    .string()
+    .trim()
+    .max(300, 'La referencia de la devolución puede tener hasta 300 caracteres.')
+    .optional(),
+})
+
+export type ResolveWithoutSaleKind = z.infer<typeof resolveSchema>['kind']
+
+export async function resolveWithoutSale(
+  input: unknown,
+): Promise<ActionResultWith<{ outcome: string }>> {
+  if (!buyerPortalEnabled())
+    return { error: 'Las compras desde el catálogo todavía no están disponibles.' }
+  const auth = await authorizeAction(['seller'])
+  if ('error' in auth) return auth
+
+  const parsed = resolveSchema.safeParse(input)
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? 'Revisa los datos de la resolución.' }
+  }
+  const values = parsed.data
+
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('seller_resolve_without_sale', {
+    p_request_id: values.requestId,
+    p_operation_id: values.operationId,
+    p_line_id: values.lineId,
+    p_kind: values.kind,
+    p_reason: values.reason,
+    p_accounts_reviewed: values.accountsReviewed,
+    p_no_money: values.noMoney,
+    p_evidence: values.kind === 'refund_done' ? values.evidence : undefined,
+  })
+  if (error) return { error: mapPgError(error) }
+  const outcome = data?.[0]?.outcome
+  if (!outcome) return { error: 'Ocurrió un error. Intenta de nuevo.' }
+
+  revalidatePath('/seller/carritos')
+  revalidatePath(`/seller/carritos/${values.requestId}`)
+  return { ok: true, data: { outcome } }
+}

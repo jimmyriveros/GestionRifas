@@ -16,12 +16,15 @@ import { createClient } from '@/lib/supabase/server'
  *
  * El endpoint sí puede volver al navegador: es suyo, lo generó él y ya lo tiene.
  */
-export async function listPushEndpoints(): Promise<string[]> {
+export async function listPushEndpoints(audience: 'staff' | 'buyer' = 'staff'): Promise<string[]> {
   const supabase = await createClient()
+  // V2-P-19 (0100): una fila puede ser de las dos identidades de la misma persona;
+  // cada portal cuenta solo las que tienen SU identidad.
   const { data, error } = await supabase
     .from('push_subscriptions')
     .select('endpoint')
     .is('revoked_at', null)
+    .not(audience === 'buyer' ? 'buyer_account_id' : 'profile_id', 'is', null)
 
   if (error || !data) return []
   return data.map((row) => row.endpoint)

@@ -1906,6 +1906,17 @@ columnas nuevas; no reescribe datos.
 
 Reverso: `supabase/recovery/0096_a_0095.sql`, antes que los de la `0095` y la `0094`.
 
+### 4.36 Cierre de P03 (`0097`..`0100`, D-285..D-288; **solo en QA**)
+
+| Objeto | Qué |
+|---|---|
+| `buyer_requests.review_cycle` | Entero ≥ 1. Sube con cada reenvío del comprobante después de «No encuentro el pago». Las compras de antes, 1 + los reenvíos de la bitácora |
+| Índice `notifications_buyer_review_second_reminder_cycle_once` | Un segundo recordatorio por compra y ciclo (sustituye al de una vez por compra) |
+| `payment_operations` | Abono manual ↔ su identificador de operación (único por vendedor) y la huella de sus datos. `payment_id` único; las llaves al pago y al vendedor, en cascada |
+| `buyer_line_resolutions` | Resolución sin venta de una boleta: tipo, motivo, confirmaciones, evidencia, a qué devolución pendiente cierra, cuándo se usó y cuándo se cerró. Una devolución pendiente abierta por boleta. Llaves `restrict` |
+| `push_subscriptions` | `profile_id` admite nulo; `buyer_account_id` (en cascada) y `owner_epoch`; al menos un dueño |
+| `push_outbox` | `notification_id` admite nulo; `buyer_notification_id` (único, en cascada); exactamente una fuente |
+
 ## 5. Índices
 
 | Tabla | Índice | Motivo |

@@ -420,7 +420,9 @@ test.describe('Abono abierto desde el detalle de una boleta', () => {
 
     // Mientras revisaba, otro abono de la misma boleta dejó un saldo menor: la base rechaza.
     const vendedor = await signedInClient(ACCOUNTS.seller)
-    const { error: otro } = await vendedor.rpc('create_payment', {
+    const { error: otro } = await vendedor.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: client.id,
       p_total_amount: 20_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 20_000 }],

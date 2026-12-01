@@ -87,7 +87,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
   it('un abono parcial deja la boleta Abonada', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
 
-    const { error } = await seller1.rpc('create_payment', {
+    const { error } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 40_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 40_000 }],
@@ -103,7 +105,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
   it('completar el saldo la deja Pagada', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
 
-    await seller1.rpc('create_payment', {
+    await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 60_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 60_000 }],
@@ -111,7 +115,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
     const parcial = await ticketState(ticket.id)
     expect(parcial.payment_status).toBe('partial')
 
-    const { error } = await seller1.rpc('create_payment', {
+    const { error } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: ticket.price - 60_000,
       p_allocations: [{ ticket_id: ticket.id, amount: ticket.price - 60_000 }],
@@ -126,7 +132,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
   it('un solo peso ya la deja Abonada, no Sin pagar (limites de CLAUDE.md 19)', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
 
-    await seller1.rpc('create_payment', {
+    await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 1,
       p_allocations: [{ ticket_id: ticket.id, amount: 1 }],
@@ -140,7 +148,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
     const first = await assignedTicket(ctx.clients.ana.id)
     const second = await assignedTicket(ctx.clients.ana.id)
 
-    const { error } = await seller1.rpc('create_payment', {
+    const { error } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 70_000,
       p_allocations: [
@@ -157,7 +167,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
   it('rechaza un reparto que no cuadra con el total', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
 
-    const { error } = await seller1.rpc('create_payment', {
+    const { error } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 50_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 30_000 }],
@@ -171,7 +183,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
   it('rechaza el sobrepago con un mensaje que dice cuanto queda (BR-F12)', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
 
-    const { error } = await seller1.rpc('create_payment', {
+    const { error } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: ticket.price + 1,
       p_allocations: [{ ticket_id: ticket.id, amount: ticket.price + 1 }],
@@ -186,7 +200,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
 
     for (const amount of [0, -1000]) {
-      const { error } = await seller1.rpc('create_payment', {
+      const { error } = await seller1.rpc('register_payment', {
+        p_operation_id: crypto.randomUUID(),
+        p_confirm_new: true,
         p_client_id: ctx.clients.ana.id,
         p_total_amount: amount,
         p_allocations: [{ ticket_id: ticket.id, amount }],
@@ -200,7 +216,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
     const bad = await assignedTicket(ctx.clients.ana.id)
 
     // La segunda asignacion sobrepasa: debe caerse el pago COMPLETO.
-    const { error } = await seller1.rpc('create_payment', {
+    const { error } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 10_000 + bad.price + 1,
       p_allocations: [
@@ -217,7 +235,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
   it('rechaza pagar la boleta de otro cliente (BR-F02)', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
 
-    const { error } = await seller1.rpc('create_payment', {
+    const { error } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.carlos.id,
       p_total_amount: 10_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 10_000 }],
@@ -243,7 +263,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
       .select('id')
       .single()
 
-    const { error } = await seller1.rpc('create_payment', {
+    const { error } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 10_000,
       p_allocations: [{ ticket_id: free!.id, amount: 10_000 }],
@@ -255,7 +277,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
   it('un vendedor no puede registrar pagos del cliente de otro vendedor (BR-U07)', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
 
-    const { error } = await seller2.rpc('create_payment', {
+    const { error } = await seller2.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 10_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 10_000 }],
@@ -269,7 +293,9 @@ describe('F5-01 registro de abonos por el vendedor (BR-F02, BR-F07)', () => {
 describe('F5-02 anulacion de pagos (BR-F09, BR-F10, BR-F11)', () => {
   async function paidTicket(): Promise<{ ticketId: string; paymentId: string; price: number }> {
     const ticket = await assignedTicket(ctx.clients.ana.id)
-    const { data: paymentId } = await seller1.rpc('create_payment', {
+    const { data: paymentId } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 30_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 30_000 }],
@@ -354,12 +380,16 @@ describe('F5-02 anulacion de pagos (BR-F09, BR-F10, BR-F11)', () => {
   it('anular uno de dos pagos deja el saldo del otro intacto', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
 
-    const { data: first } = await seller1.rpc('create_payment', {
+    const { data: first } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 30_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 30_000 }],
     })
-    await seller1.rpc('create_payment', {
+    await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 20_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 20_000 }],
@@ -374,7 +404,9 @@ describe('F5-02 anulacion de pagos (BR-F09, BR-F10, BR-F11)', () => {
   it('anular libera saldo y permite volver a cobrar sin sobrepasar', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
 
-    const { data: paymentId } = await seller1.rpc('create_payment', {
+    const { data: paymentId } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: ticket.price,
       p_allocations: [{ ticket_id: ticket.id, amount: ticket.price }],
@@ -383,7 +415,9 @@ describe('F5-02 anulacion de pagos (BR-F09, BR-F10, BR-F11)', () => {
 
     await voidPaymentAs(ctx.ids.owner, paymentId as string, 'Pago revertido')
 
-    const { error } = await seller1.rpc('create_payment', {
+    const { error } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: ticket.price,
       p_allocations: [{ ticket_id: ticket.id, amount: ticket.price }],
@@ -410,7 +444,9 @@ describe('F5-02 anulacion de pagos (BR-F09, BR-F10, BR-F11)', () => {
 describe('F5-03 boletas con pagos activos (BR-I11, BR-I12)', () => {
   it('no se puede anular una boleta con pagos activos, y si tras anularlos', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
-    const { data: paymentId } = await seller1.rpc('create_payment', {
+    const { data: paymentId } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 10_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 10_000 }],
@@ -454,7 +490,9 @@ describe('F5-03 boletas con pagos activos (BR-I11, BR-I12)', () => {
 
   it('no se puede cambiar el cliente de una boleta con pagos activos (BR-I12)', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
-    await seller1.rpc('create_payment', {
+    await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 10_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 10_000 }],
@@ -471,7 +509,9 @@ describe('F5-03 boletas con pagos activos (BR-I11, BR-I12)', () => {
 
   it('no se puede cambiar el precio de una boleta con pagos (BR-P05)', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
-    await seller1.rpc('create_payment', {
+    await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 10_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 10_000 }],
@@ -498,7 +538,9 @@ describe('F5-03 boletas con pagos activos (BR-I11, BR-I12)', () => {
 describe('F5-04 historial de pagos: lo que alimenta la interfaz (BR-F13)', () => {
   it('la vista trae todos los campos que exige el prompt', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
-    const { data: paymentId } = await seller1.rpc('create_payment', {
+    const { data: paymentId } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 25_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 25_000 }],
@@ -526,7 +568,9 @@ describe('F5-04 historial de pagos: lo que alimenta la interfaz (BR-F13)', () =>
 
   it('el historial muestra QUIEN anulo el pago (CLAUDE.md 20)', async () => {
     const ticket = await assignedTicket(ctx.clients.ana.id)
-    const { data: paymentId } = await seller1.rpc('create_payment', {
+    const { data: paymentId } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 15_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 15_000 }],
@@ -622,7 +666,9 @@ describe('F5-04 historial de pagos: lo que alimenta la interfaz (BR-F13)', () =>
 
   it('los saldos por cliente salen de SQL, no de la aplicacion (BR-F08)', async () => {
     const ticket = await assignedTicket(ctx.clients.beatriz.id)
-    await seller1.rpc('create_payment', {
+    await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.beatriz.id,
       p_total_amount: 20_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 20_000 }],

@@ -38,6 +38,10 @@ export type PaymentAllocationInput = z.infer<typeof paymentAllocationSchema>
 
 export const createPaymentSchema = z
   .object({
+    /** V2-P-17 (0098): uno por abono, el mismo en cada reintento. */
+    operationId: z.uuid('Falta el identificador de la operación. Vuelve a cargar la página.'),
+    /** «Registrar otro abono»: la respuesta a «¿Es un nuevo abono?». */
+    confirmNew: z.boolean().default(false),
     clientId: z.uuid('Selecciona un cliente.'),
     totalAmount: money,
     paymentDate: isoDate,

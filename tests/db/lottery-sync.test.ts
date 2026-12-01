@@ -8,13 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { LOTTERY_NOTIFICATION_KIND } from '@/features/lottery/constants'
 
-import {
-  loadSeedContext,
-  randomNumbers,
-  signInAs,
-  USERS,
-  type Client,
-} from './helpers'
+import { loadSeedContext, randomNumbers, signInAs, USERS, type Client } from './helpers'
 
 let ctx: Awaited<ReturnType<typeof loadSeedContext>>
 let seller1: Client
@@ -198,9 +192,7 @@ describe('sincronizacion de programacion (BR-L18)', () => {
   it('inserta, reintentar no duplica, y un hash nuevo sin cambio real no sube la version', async () => {
     const drawNumber = nextDrawNumber()
     const referenceDate = nextRefDate()
-    const first = await syncDraws([
-      drawPayload({ lottery: 'bogota', drawNumber, referenceDate }),
-    ])
+    const first = await syncDraws([drawPayload({ lottery: 'bogota', drawNumber, referenceDate })])
     expect(first.error).toBeNull()
     expect((first.data as { inserted: number }).inserted).toBe(1)
 
@@ -418,7 +410,9 @@ describe('confirmacion, matching y avisos (BR-L19)', () => {
       weekly,
       status: 'assigned',
     })
-    const { error: payError } = await seller1.rpc('create_payment', {
+    const { error: payError } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 1000,
       p_allocations: [{ ticket_id: ticketId, amount: 1000 }],
@@ -608,9 +602,9 @@ describe('confirmacion, matching y avisos (BR-L19)', () => {
     expect(retry.error).toBeNull()
     expect((retry.data as { result_id: string }).result_id).toBe(result!.id)
     expect((retry.data as { matches_inserted: number }).matches_inserted).toBeGreaterThanOrEqual(1)
-    expect((retry.data as { notifications_inserted: number }).notifications_inserted).toBeGreaterThanOrEqual(
-      1,
-    )
+    expect(
+      (retry.data as { notifications_inserted: number }).notifications_inserted,
+    ).toBeGreaterThanOrEqual(1)
   })
 
   it('dos confirmaciones concurrentes del mismo numero dejan un solo resultado', async () => {
@@ -679,9 +673,9 @@ describe('avisos de programacion (D-146)', () => {
       .select('id')
       .eq('draw_number', farNumber)
       .single()
-    expect(await inbox(owner, LOTTERY_NOTIFICATION_KIND.scheduleChange, farSchedule!.id)).toHaveLength(
-      0,
-    )
+    expect(
+      await inbox(owner, LOTTERY_NOTIFICATION_KIND.scheduleChange, farSchedule!.id),
+    ).toHaveLength(0)
 
     const nearNumber = nextDrawNumber()
     const nearRef = nextRefDate()
@@ -706,11 +700,7 @@ describe('avisos de programacion (D-146)', () => {
       .select('id')
       .eq('draw_number', nearNumber)
       .single()
-    const notes = await inbox(
-      owner,
-      LOTTERY_NOTIFICATION_KIND.scheduleChange,
-      nearSchedule!.id,
-    )
+    const notes = await inbox(owner, LOTTERY_NOTIFICATION_KIND.scheduleChange, nearSchedule!.id)
     expect(notes.length).toBeGreaterThanOrEqual(1)
     expect(notes[0]?.data).toMatchObject({
       lottery_code: 'cundinamarca',
@@ -749,7 +739,9 @@ describe('avisos de programacion (D-146)', () => {
       .select('id')
       .eq('draw_number', drawNumber)
       .single()
-    expect(await inbox(owner, LOTTERY_NOTIFICATION_KIND.scheduleChange, schedule!.id)).toHaveLength(0)
+    expect(await inbox(owner, LOTTERY_NOTIFICATION_KIND.scheduleChange, schedule!.id)).toHaveLength(
+      0,
+    )
   })
 })
 

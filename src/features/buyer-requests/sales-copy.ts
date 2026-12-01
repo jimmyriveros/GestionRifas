@@ -260,3 +260,78 @@ export const SELLER_SALES_COPY = {
     viewTickets: 'Ver sus boletas',
   },
 } as const
+
+/**
+ * «Resolver sin venta» (V2-P-18, D-287): una boleta de una compra con el pago
+ * avisado. Cada texto dice lo que pasa con la boleta y con el dinero, que es lo
+ * único que el vendedor no puede deducir de la pantalla (Anexo A).
+ */
+export const RESOLVE_COPY = {
+  menu: {
+    option: 'Resolver sin venta',
+    hint: 'Tu cliente avisó de un pago. Elige qué pasó con su dinero antes de devolverla.',
+    refundOption: 'Confirmar que devolviste el dinero',
+    refundHint: 'Registra cómo le devolviste el dinero. Después la boleta vuelve al catálogo.',
+  },
+  title: 'Resolver sin venta',
+  subtitle: (label: string) => `Boleta ${label}`,
+  question: '¿Qué pasó con el dinero de esta boleta?',
+  kinds: {
+    payment_not_found: {
+      title: 'No encontré el pago',
+      hint: 'Revisaste tus cuentas y el dinero no llegó.',
+    },
+    receipt_incorrect: {
+      title: 'El comprobante no es válido',
+      hint: 'El comprobante no corresponde a un pago que haya llegado a tus cuentas.',
+    },
+    agreed_cancellation: {
+      title: 'Acordamos cancelarla',
+      hint: 'Tu cliente y tú acordaron no seguir, y no recibiste dinero.',
+    },
+    refund_pending: {
+      title: 'Recibí dinero y lo voy a devolver',
+      hint: 'La boleta sigue protegida para tu cliente hasta que confirmes la devolución.',
+    },
+    refund_done: {
+      title: 'Ya devolví el dinero',
+      hint: 'Registra cómo se lo devolviste.',
+    },
+  },
+  needsFlag:
+    'Para «No encontré el pago» o «El comprobante no es válido», primero toca «No encuentro el pago» en esta compra.',
+  reason: 'Motivo',
+  result: 'Qué pasó',
+  reasonHint: 'Queda guardado en el historial de la compra. Tu cliente no lo ve.',
+  reviewed: 'Revisé mis cuentas',
+  noMoneyFound: 'No encontré dinero de esta compra',
+  noMoneyAgreed: 'No recibí dinero por esta boleta',
+  receivedMoney: 'Revisé mis cuentas y recibí dinero que voy a devolver',
+  evidence: 'Cómo devolviste el dinero',
+  evidenceHint: 'El medio y la referencia. Ejemplo: Nequi, referencia M123456.',
+  consequence: {
+    release:
+      'La boleta volverá al catálogo y otra persona podrá comprarla. No se registra ningún pago.',
+    refundPending:
+      'La boleta sigue protegida para tu cliente. No se registra ningún pago ni cambia ningún saldo: el dinero se lo devuelves tú, por fuera de Rifas.',
+    refundDone: 'Al confirmar, la boleta volverá al catálogo y otra persona podrá comprarla.',
+  },
+  confirm: {
+    release: 'Devolver al catálogo',
+    refundPending: 'Guardar devolución pendiente',
+    refundDone: 'Confirmar devolución',
+  },
+  back: 'Volver',
+  saving: 'Guardando…',
+  done: {
+    returned: (label: string) => `La boleta ${label} volvió al catálogo.`,
+    refund_pending: (label: string) => `La boleta ${label} quedó con la devolución pendiente.`,
+    refunded: (label: string) => `Devolución confirmada. La boleta ${label} volvió al catálogo.`,
+    already_resolved: (label: string) =>
+      `La boleta ${label} ya estaba resuelta. No se repitió nada.`,
+  },
+  lost: 'No pudimos confirmar si se guardó. Vuelve a intentarlo: si ya se había guardado, no se repite.',
+  /** Bajo la boleta, mientras espera la devolución. */
+  pendingNote: 'Devolución de dinero pendiente. La boleta sigue protegida.',
+  helpTopic: 'cómo resolver una boleta sin venta',
+} as const

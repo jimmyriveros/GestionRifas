@@ -172,7 +172,9 @@ async function venderYCobrar(
       .eq('id', data.id)
       .single()
 
-    const { error: pagoError } = await sesion.rpc('create_payment', {
+    const { error: pagoError } = await sesion.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: clienteId,
       p_total_amount: fila!.sale_price!,
       p_allocations: [{ ticket_id: data.id, amount: fila!.sale_price! }],

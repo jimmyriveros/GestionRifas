@@ -220,7 +220,9 @@ test('repartir un pago: $340.000 exactos, cancelar no toca nada y después cada 
 }) => {
   const [a, b, c, d] = ctx.diarios.slice(3, 7) as [string, string, string, string]
   const id = await crearSolicitud(ctx.ana.email, [a, b, c, d])
-  await declarar(id)
+  // Sin pago avisado: devolver una boleta dentro de la misma operación es la regla de
+  // siempre (caso A). Con el pago avisado ya no se ofrece: se resuelve sin venta
+  // (V2-P-18, 0099; `cierre-p03.spec.ts`).
   const antes = await huella()
   await loginAs(page, ACCOUNTS.otherSeller)
   await page.goto(`/seller/carritos/${id}`)

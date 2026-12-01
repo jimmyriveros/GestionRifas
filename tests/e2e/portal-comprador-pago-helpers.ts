@@ -421,6 +421,9 @@ export async function limpiarPago(ctx: PagoContext | undefined): Promise<void> {
       await db.query('delete from buyer_request_operations where request_id = any($1::uuid[])', [
         requestIds,
       ])
+      await db.query('delete from buyer_line_resolutions where request_id = any($1::uuid[])', [
+        requestIds,
+      ])
       await db.query('delete from buyer_request_lines where request_id = any($1::uuid[])', [
         requestIds,
       ])

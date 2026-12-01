@@ -14,6 +14,8 @@ import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
+import { releasePushBeforeLogout } from '@/features/push/device-owner'
+
 import { logoutBuyer } from '../auth-actions'
 import { BUYER_COPY } from '../copy'
 
@@ -122,7 +124,13 @@ export function BuyerHeader({
             </Button>
           ) : null}
           {notifications}
-          <form action={logoutBuyer}>
+          <form
+            action={async () => {
+              // V2-P-19: los avisos de este navegador dejan de ser de esta cuenta.
+              await releasePushBeforeLogout('buyer')
+              await logoutBuyer()
+            }}
+          >
             <Button type="submit" variant="ghost" size="touch" className="gap-2">
               <LogOutIcon className="size-4" aria-hidden />
               <span className="max-sm:sr-only">{C.logout}</span>

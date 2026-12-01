@@ -243,7 +243,9 @@ async function boletaComprada(requestId: string, posicion = 0) {
 
 async function abonar(boleta: { ticket_id: string; client_id: string }, amount: number) {
   const seller = await signedInClient(ACCOUNTS.otherSeller)
-  const { error } = await seller.rpc('create_payment', {
+  const { error } = await seller.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: boleta.client_id,
     p_total_amount: amount,
     p_allocations: [{ ticket_id: boleta.ticket_id, amount }],

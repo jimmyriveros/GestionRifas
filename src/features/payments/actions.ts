@@ -6,6 +6,7 @@ import { authorizeAction } from '@/lib/auth/guards'
 import { mapPgError } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import type { ActionResultWith } from '@/lib/action-result'
+import { ticketLabel } from '@/lib/tickets'
 
 import { createPaymentSchema, updatePaymentAllocationSchema } from './schemas'
 
@@ -13,7 +14,9 @@ import { createPaymentSchema, updatePaymentAllocationSchema } from './schemas'
  * Server Actions de pagos.
  *
  * TODA la logica financiera vive en las RPC `create_payment` y
- * `update_payment_allocation`. Son atomicas por construccion (una funcion
+ * `update_payment_allocation`. Desde la 0098 el abono entra por
+ * `register_payment`, que envuelve a `create_payment` con un identificador de
+ * operacion (V2-P-17): el reintento de un abono ya guardado devuelve el mismo. Son atomicas por construccion (una funcion
  * PL/pgSQL es una transaccion), bloquean las filas en orden para que dos
  * abonos simultaneos no puedan sobrepasar el precio, validan el cuadre exacto
  * y auditan.
@@ -54,6 +57,19 @@ function revalidatePayments(clientId?: string, ticketIds: readonly string[] = []
   }
 }
 
+/** El abono igual de hace unos minutos, para preguntar «¿Es un nuevo abono?» (V2-P-17). */
+export type PreviousPayment = {
+  id: string
+  totalAmount: number
+  createdAt: string
+  paymentDate: string
+  tickets: { ticketId: string; label: string; amount: number }[]
+}
+
+export type CreatePaymentOutcome =
+  | { status: 'saved'; id: string; balances: TicketBalanceAfter[] }
+  | { status: 'duplicate'; previous: PreviousPayment | null }
+
 /** Cómo quedó una boleta después del abono, leído de la base (BR-F08). */
 export type TicketBalanceAfter = {
   ticketId: string
@@ -64,7 +80,7 @@ export type TicketBalanceAfter = {
 
 export async function createPayment(
   input: unknown,
-): Promise<ActionResultWith<{ id: string; balances: TicketBalanceAfter[] }>> {
+): Promise<ActionResultWith<CreatePaymentOutcome>> {
   // BR-F02: el vendedor registra los pagos de sus clientes, y desde D-198 es el
   // unico. Quien no sea vendedor de la organizacion no llega ni a la RPC.
   const auth = await authorizeAction(['seller'])
@@ -77,7 +93,9 @@ export async function createPayment(
   const values = parsed.data
 
   const supabase = await createClient()
-  const { data, error } = await supabase.rpc('create_payment', {
+  const { data, error } = await supabase.rpc('register_payment', {
+    p_operation_id: values.operationId,
+    p_confirm_new: values.confirmNew,
     p_client_id: values.clientId,
     p_total_amount: values.totalAmount,
     p_allocations: values.allocations.map((allocation) => ({
@@ -89,6 +107,13 @@ export async function createPayment(
     p_notes: values.notes === '' ? undefined : values.notes,
   })
 
+  if (error?.code === 'RFDUP') {
+    // Un abono igual hace unos minutos: no se registró nada y se pregunta.
+    return {
+      ok: true,
+      data: { status: 'duplicate', previous: await previousPayment(supabase, error.details) },
+    }
+  }
   if (error) return { error: mapPgError(error) }
 
   // La confirmación enseña el saldo que QUEDÓ (P02.1 §12.5): se lee de la base,
@@ -113,7 +138,42 @@ export async function createPayment(
   )
 
   revalidatePayments(values.clientId, ticketIds)
-  return { ok: true, data: { id: data as string, balances } }
+  return { ok: true, data: { status: 'saved', id: data as string, balances } }
+}
+
+/**
+ * El abono anterior, leído con la sesión del vendedor (RLS): solo puede ser uno
+ * suyo. Si no se puede leer, la pregunta se hace igual, sin los detalles.
+ */
+async function previousPayment(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  paymentId: string | undefined,
+): Promise<PreviousPayment | null> {
+  if (!paymentId || !/^[0-9a-f-]{36}$/i.test(paymentId)) return null
+  const { data } = await supabase
+    .from('payments')
+    .select(
+      'id, total_amount, created_at, payment_date, payment_allocations(ticket_id, amount, tickets(daily_number, weekly_number))',
+    )
+    .eq('id', paymentId)
+    .maybeSingle()
+  if (!data) return null
+  return {
+    id: data.id,
+    totalAmount: Number(data.total_amount),
+    createdAt: data.created_at,
+    paymentDate: data.payment_date,
+    tickets: (data.payment_allocations ?? [])
+      .filter((allocation) => Number(allocation.amount) > 0)
+      .map((allocation) => ({
+        ticketId: allocation.ticket_id,
+        label: ticketLabel({
+          dailyNumber: allocation.tickets?.daily_number ?? null,
+          weeklyNumber: allocation.tickets?.weekly_number ?? null,
+        }),
+        amount: Number(allocation.amount),
+      })),
+  }
 }
 
 /**

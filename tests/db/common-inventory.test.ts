@@ -745,7 +745,9 @@ describe('asignar a un vendedor y recuperar al inventario comun', () => {
       p_client_id: clienteVendedor1,
     })
     expect(venta.error).toBeNull()
-    const abono = await seller1.rpc('create_payment', {
+    const abono = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: clienteVendedor1,
       p_total_amount: 40_000,
       p_allocations: [{ ticket_id: ids[0], amount: 40_000 }],
@@ -1470,7 +1472,9 @@ describe('el catalogo interno solo dice libre o no disponible', () => {
   it('otra organizacion no ve el inventario ni puede apartar', async () => {
     const t = await boleta(wideRaffleId, '5501', '05')
     const { data: resumen } = await otherOrgSeller.rpc('seller_inventory_summary')
-    expect(resumen!.some((r) => r.raffle_id === raffleId || r.raffle_id === wideRaffleId)).toBe(false)
+    expect(resumen!.some((r) => r.raffle_id === raffleId || r.raffle_id === wideRaffleId)).toBe(
+      false,
+    )
     const { data: filas } = await otherOrgSeller.rpc('seller_inventory_tickets', {
       p_raffle_id: wideRaffleId,
     })

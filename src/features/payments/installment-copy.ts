@@ -44,8 +44,24 @@ export const INSTALLMENT_COPY = {
   remove: 'Quitar del abono',
   removeAria: (numbers: string) => `Quitar la boleta ${numbers} del abono`,
   originNote: 'La que estabas viendo',
-  /** Sin respuesta del servidor no se sabe si quedó, y el registro de abonos no tiene reintento seguro (I-229). */
-  lost: 'No pudimos confirmar si el abono se guardó. Revisa los pagos del cliente antes de volver a intentarlo, para no registrarlo dos veces.',
+  /**
+   * Sin respuesta del servidor no se sabe si quedó. Desde la 0098 el reintento con el
+   * MISMO identificador es seguro: si ya se había guardado, devuelve ese abono (V2-P-17).
+   */
+  lost: 'No pudimos confirmar si el abono se guardó. Vuelve a tocar «Registrar abono»: si ya se había guardado, no se repite.',
+  /** «¿Es un nuevo abono?» (V2-P-17, D-286): un abono igual en los últimos 10 minutos. */
+  duplicate: {
+    title: '¿Es un nuevo abono?',
+    lead: (amount: number, client: string) =>
+      `Hace unos minutos registraste un abono de ${formatCOP(amount)} para ${client}.`,
+    when: (date: string, time: string) => `Registrado el ${date} a las ${time}`,
+    ticketLine: (numbers: string, amount: number) => `Boleta ${numbers}: ${formatCOP(amount)}`,
+    hint: 'Si es el mismo dinero, no lo registres otra vez: ya está guardado.',
+    view: 'Ver abono anterior',
+    confirm: 'Registrar otro abono',
+    unknown:
+      'Hace unos minutos registraste un abono igual para este cliente. Revisa su historial antes de registrar otro.',
+  },
   /** El abono que el comprador avisó desde su portal: dinero por verificar, no recibido. */
   reported: (when: string) =>
     `Tu cliente avisó de un abono desde su portal el ${when} Compruébalo en tu cuenta: el aviso no es un pago, y aquí solo registras el dinero que de verdad recibiste.`,

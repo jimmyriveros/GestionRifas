@@ -655,6 +655,22 @@ Lo que queda por decidir (I-234 b, ciclos tras un reenvío): `PRE_PRODUCTION_PRO
 recoge solo. Ejemplos: `TaskSection helpId="seller.sale.confirm"`; `<HelpButton screen="buyer.checkout" />`;
 `<HelpTip id="seller.sale.distribute.tip" when={…} viewer={…} />`.
 
+### 13.7 Lo que añadió el cierre de P03 (2026-12-01, D-285..D-288; solo en QA)
+
+Cuatro capacidades nuevas, construidas sobre las de siempre. **Antes de construir algo parecido, reutilízalas.**
+
+| Si la función… | Usa | Pieza |
+|---|---|---|
+| registra un abono manual | `register_payment` (0098) con un identificador estable de `operationIdFor` (`features/payments/editor/operation-key.ts`). Nunca `create_payment` desde la API | El reintento devuelve el abono original; un abono igual en 10 minutos pide confirmación (`RFDUP`) |
+| necesita una pregunta antes de guardar | La prop `question` de `ReviewDialog` | Sustituye al aviso y al pie; «Volver a editar» conserva lo escrito |
+| devuelve al catálogo una boleta de una compra con el pago avisado | `seller_resolve_without_sale` (0099) y `ResolveWithoutSaleDialog` | El disparador `buyer_request_lines_guard_declared_return` lo exige a **cualquier** camino |
+| avisa en el teléfono a un comprador | Un `kind` en `buyer_push_kinds()` y su texto genérico en `push/messages.ts` | El disparador de `buyer_notifications` encola uno por aviso |
+| depende de quién es el dueño de un navegador | `device-owner.ts` (`reconcilePushOwner`, `releasePushBeforeLogout`) y `PushOwnerGuard` | La base protege igual: `claim_push_outbox` + `push_delivery_check` con `owner_epoch` |
+
+**Ciclos de revisión (0097).** `buyer_requests.review_cycle` sube con cada reenvío legítimo; el segundo recordatorio es
+uno por compra y ciclo (`data.cycle`, como el primero desde la 0096); desde el ciclo de `purchase_review_cycle_policy()`
+el escalamiento sale sin esperar las 48 h y cuenta esa compra en el recuento.
+
 ### 13.6 Lo que estas piezas no rompen
 
 | Regla | Cómo |

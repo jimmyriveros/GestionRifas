@@ -198,7 +198,9 @@ test.describe('Liberar una boleta — portal del vendedor', () => {
     const ticket = await ticketOf(cliente.id)
 
     const seller = await signedInClient(ACCOUNTS.seller)
-    const { error } = await seller.rpc('create_payment', {
+    const { error } = await seller.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: cliente.id,
       p_total_amount: 10_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 10_000 }],

@@ -670,6 +670,12 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | El control que abre una explicación (D-282) | **Ayuda**, con su tema en el nombre accesible —«Ayuda: cómo confirmar la venta»—; la página que las reúne, **Ayuda**; el enlace a ella, **Ver toda la ayuda**; dentro de una ayuda, **Ver más ayuda de esta pantalla** | Soporte, FAQ, Tutorial, Centro de ayuda como rótulo, «?» a secas, Info |
 | Una recomendación breve que se puede descartar (D-282) | Se oye como **«Sugerencia: …»**; se descarta con **Entendido** | Tip, consejo, truco, «No volver a mostrar», Cerrar |
 | En «Compra confirmada», el dinero de cada boleta (D-281) | **Pagada · Abonada · Sin pagar**, **«Falta $70.000»** junto a la que no está pagada y **Saldo pendiente** de la compra | «Confirmada» a secas cuando la compra ya terminó; Debe, Restante |
+| Un abono igual a uno registrado hace unos minutos (D-286) | La pregunta **«¿Es un nuevo abono?»**, con «Hace unos minutos registraste un abono de $20.000 para Ana Torres.», cada boleta, «Registrado el … a las …» y **«Si es el mismo dinero, no lo registres otra vez: ya está guardado.»**; los botones **Registrar otro abono** y **Ver abono anterior** | ¿Estás seguro?, Duplicado, Abono repetido, «Error: ya existe» |
+| Lo que se elige en una boleta con el pago avisado, en vez de devolverla (D-287) | **Resolver sin venta**; su pregunta, **«¿Qué pasó con el dinero de esta boleta?»** | Rechazar, Anular, Cancelar la venta, «Devolver al catálogo» —que con el pago avisado ya no se ofrece— |
+| Las cinco respuestas (D-287) | **No encontré el pago** · **El comprobante no es válido** · **Acordamos cancelarla** · **Recibí dinero y lo voy a devolver** · **Ya devolví el dinero** | Pago rechazado, Comprobante falso, Reembolso, Reintegro |
+| El dinero de una boleta que el vendedor recibió y va a devolver (D-287) | **Devolución de dinero pendiente**; al comprador, «… indicó que te devolverá el dinero de esta boleta. Sigue protegida hasta que confirme la devolución.» | Reembolso pendiente, saldo a favor, «crédito» |
+| Confirmarla (D-287) | **Confirmar que devolviste el dinero** en el menú y **Confirmar devolución** en el diálogo, con **«Cómo devolviste el dinero»** (medio y referencia) | Reembolsar, Marcar reembolsado, Liquidar |
+| Los avisos del comprador en el teléfono (D-288) | Genéricos: **«Tu compra fue confirmada»**, **«Hay novedades en tu compra»**, **«Hay novedades en tus boletas»**, **«Tu compra necesita atención»**, **«Tu compra cambió»**, cada uno con «Abre Rifas para …» | Valores, nombres, «pagada», «abono de $…», el vendedor |
 
 **«Rebaja», no «descuento» (D-099).** Un vendedor puede vender una boleta más barata, y en pantalla
 eso se llama **rebajar**: «Puedes rebajarlo hasta $60.000», «rebaja de $20.000». *Descuento* se evita
@@ -2462,6 +2468,10 @@ El cierre de cuentas pendiente va en un aviso aparte y **no** se presenta como u
 | El contenido de cada ayuda: título, párrafos, pasos y acción relacionada | `src/features/help/registry.ts` (`HELP_ENTRIES`), **todas juntas** (D-282). Las que ya estaban aprobadas se toman de su archivo —`sales-copy`, `installment-copy`, `buyers/copy`—, no se copian. Una prueba unitaria barre el registro en busca de términos prohibidos |
 | Los rótulos del Help Engine —«Ayuda», «Ver más ayuda de esta pantalla», «Entendido», «Ver toda la ayuda», el título y la descripción del centro— | `src/features/help/copy.ts` (`HELP_COPY`, D-282) |
 | «Saldo pendiente» y «Falta $…» de «Compra confirmada»; «Más ayuda sobre tu compra» | `BUYER_COPY.purchase.detail` (`balance`, `missing`) y `BUYER_COPY.purchase.help.more` (D-281, D-282) |
+| «¿Es un nuevo abono?», «Registrar otro abono», «Ver abono anterior» y la respuesta perdida del abono | `INSTALLMENT_COPY.duplicate` y `INSTALLMENT_COPY.lost`, en `src/features/payments/installment-copy.ts` (D-286). La pregunta la pinta `ReviewDialog` (prop `question`) |
+| «Resolver sin venta»: menú, diálogo, respuestas, confirmaciones, consecuencias y avisos | `RESOLVE_COPY`, en `src/features/buyer-requests/sales-copy.ts` (D-287); lo que lee el comprador, `BUYER_COPY.purchase.detail.refundPending` y `refundDone`; la ayuda, `seller.sale.resolve` en `features/help/registry.ts` |
+| Los avisos del comprador en la campana de una devolución pendiente o confirmada | `buyerNotificationMessage` (`purchase.refund_pending`; `resolution: refund_done`), en `src/features/notifications/text.ts` (D-287) |
+| Lo que dice el teléfono del comprador y la descripción de su sección de avisos | `pushMessageFor` en `src/features/push/messages.ts` y `PUSH_COPY.buyerDescription` en `src/features/push/subscription.ts` (D-288) |
 
 Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extrae.
 

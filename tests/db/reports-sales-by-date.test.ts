@@ -473,7 +473,9 @@ describe('D151-04 abonos y anulaciones', () => {
     const boleta = ventasSeller1[1]!
     const abono = 20_000
 
-    const { data: pagoId, error } = await seller1.rpc('create_payment', {
+    const { data: pagoId, error } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: abono,
       p_allocations: [{ ticket_id: boleta, amount: abono }],

@@ -117,7 +117,9 @@ async function boletaVendida(clientId: string, sellerId = ctx.ids.seller1): Prom
 }
 
 async function abonar(clientId: string, ticketId: string, amount: number): Promise<string> {
-  const { data, error } = await seller1.rpc('create_payment', {
+  const { data, error } = await seller1.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: clientId,
     p_total_amount: amount,
     p_allocations: [{ ticket_id: ticketId, amount }],

@@ -15,14 +15,7 @@
 import { Client as PgClient } from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
-import {
-  DB_URL,
-  anonClient,
-  loadSeedContext,
-  signInAs,
-  USERS,
-  type Client,
-} from './helpers'
+import { DB_URL, anonClient, loadSeedContext, signInAs, USERS, type Client } from './helpers'
 
 let ctx: Awaited<ReturnType<typeof loadSeedContext>>
 let db: PgClient
@@ -323,11 +316,16 @@ describe('catálogo: lo que trajo la 0053', () => {
     expect(clase[0]!.relrowsecurity).toBe(true)
     expect(clase[0]!.relforcerowsecurity).toBe(true)
 
-    const { rows: politicas } = await db.query<{ cmd: string }>(
-      `select cmd from pg_policies where tablename = 'push_subscriptions'`,
+    // Desde la 0100 (D-288) son dos, las dos de SELECT: la del perfil y la de la
+    // cuenta de comprador. Ninguna de escritura: las RPC siguen siendo la puerta.
+    const { rows: politicas } = await db.query<{ policyname: string; cmd: string }>(
+      `select policyname, cmd from pg_policies where tablename = 'push_subscriptions' order by policyname`,
     )
-    expect(politicas).toHaveLength(1)
-    expect(politicas[0]!.cmd).toBe('SELECT')
+    expect(politicas.map((p) => p.policyname)).toEqual([
+      'push_subscriptions_select',
+      'push_subscriptions_select_buyer',
+    ])
+    expect(politicas.every((p) => p.cmd === 'SELECT')).toBe(true)
   })
 
   it('authenticated solo tiene SELECT, y anon no tiene nada', async () => {

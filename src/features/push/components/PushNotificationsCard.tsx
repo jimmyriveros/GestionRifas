@@ -9,6 +9,11 @@ import { Card, CardContent } from '@/components/ui/card'
 import { detectPlatform } from '@/features/pwa/install-state'
 import { SERVICE_WORKER_URL, VAPID_PUBLIC_KEY } from '@/lib/pwa'
 
+import {
+  disableBuyerPushNotifications,
+  enableBuyerPushNotifications,
+} from '@/features/buyers/actions'
+
 import { disablePushNotifications, enablePushNotifications } from '../actions'
 import {
   PUSH_COPY,
@@ -40,7 +45,17 @@ import {
  * después sería peor que esperar. `capability` empieza en `null` y la tarjeta
  * aparece cuando ya se sabe qué decir.
  */
-export function PushNotificationsCard({ endpoints }: { endpoints: string[] }) {
+export function PushNotificationsCard({
+  endpoints,
+  audience = 'staff',
+}: {
+  endpoints: string[]
+  /** De quién es: del personal o vendedor, o de una cuenta de comprador (V2-P-19). */
+  audience?: 'staff' | 'buyer'
+}) {
+  const enableAction = audience === 'buyer' ? enableBuyerPushNotifications : enablePushNotifications
+  const disableAction =
+    audience === 'buyer' ? disableBuyerPushNotifications : disablePushNotifications
   const [capability, setCapability] = useState<PushCapability | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -93,7 +108,7 @@ export function PushNotificationsCard({ endpoints }: { endpoints: string[] }) {
         return
       }
 
-      const result = await enablePushNotifications(subscription)
+      const result = await enableAction(subscription)
       if ('error' in result) {
         toast.error(result.error)
         return
@@ -113,7 +128,7 @@ export function PushNotificationsCard({ endpoints }: { endpoints: string[] }) {
         return
       }
 
-      const result = await disablePushNotifications({ endpoint })
+      const result = await disableAction({ endpoint })
       if ('error' in result) {
         toast.error(result.error)
         return
@@ -138,7 +153,9 @@ export function PushNotificationsCard({ endpoints }: { endpoints: string[] }) {
           <div className="min-w-0 space-y-1">
             {/* `text-heading-h5` no existe en el sistema de diseño: no pintaba nada. */}
             <h2 className="text-heading-h4">{PUSH_COPY.title}</h2>
-            <p className="text-body-small text-muted-foreground">{PUSH_COPY.description}</p>
+            <p className="text-body-small text-muted-foreground">
+              {audience === 'buyer' ? PUSH_COPY.buyerDescription : PUSH_COPY.description}
+            </p>
           </div>
         </div>
 
@@ -147,7 +164,13 @@ export function PushNotificationsCard({ endpoints }: { endpoints: string[] }) {
         ) : capability === 'activo' ? (
           <div className="space-y-2">
             <p className="text-body-small">{PUSH_COPY.enabled}</p>
-            <Button type="button" variant="outline" size="touch" onClick={disable} disabled={isPending}>
+            <Button
+              type="button"
+              variant="outline"
+              size="touch"
+              onClick={disable}
+              disabled={isPending}
+            >
               {isPending ? PUSH_COPY.disabling : PUSH_COPY.disable}
             </Button>
           </div>

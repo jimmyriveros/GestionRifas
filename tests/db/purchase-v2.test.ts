@@ -11,7 +11,7 @@
  * compradores. Todo se borra al final en una transacción (I-059).
  */
 import { Client as PgClient } from 'pg'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import {
   BUYER_CONSENT_VERSIONS,
@@ -197,12 +197,46 @@ async function atender(
 }
 
 /** El vendedor devuelve lo que quede pendiente: la compra deja de contar para los límites. */
+/**
+ * Con el pago avisado, una boleta solo vuelve al catálogo con una resolución
+ * (V2-P-18, 0099): para limpiar, «Cancelación acordada» sin dinero recibido.
+ */
+async function resolverSinVenta(seller: Client, requestId: string, lineIds: string[]) {
+  for (const lineId of lineIds) {
+    const { error } = await seller.rpc('seller_resolve_without_sale', {
+      p_request_id: requestId,
+      p_operation_id: crypto.randomUUID(),
+      p_line_id: lineId,
+      p_kind: 'agreed_cancellation',
+      p_reason: 'Limpieza de la prueba',
+      p_no_money: true,
+    })
+    if (error) throw new Error(error.message)
+  }
+}
+
+async function tienePagoAvisado(requestId: string) {
+  const { rows } = await db.query<{ declared: boolean }>(
+    'select payment_declared_at is not null as declared from buyer_requests where id = $1',
+    [requestId],
+  )
+  return rows[0]?.declared ?? false
+}
+
 async function devolverPendientes(requestId: string) {
   const { rows } = await db.query<{ id: string }>(
     "select id from buyer_request_lines where request_id = $1 and status = 'pending'",
     [requestId],
   )
   if (rows.length === 0) return
+  if (await tienePagoAvisado(requestId)) {
+    await resolverSinVenta(
+      seller1,
+      requestId,
+      rows.map((l) => l.id),
+    )
+    return
+  }
   const { error } = await atender(
     seller1,
     requestId,
@@ -337,6 +371,9 @@ async function limpiar() {
       buyerIds,
     ])
     await db.query('delete from buyer_request_operations where request_id = any($1::uuid[])', [
+      requestIds,
+    ])
+    await db.query('delete from buyer_line_resolutions where request_id = any($1::uuid[])', [
       requestIds,
     ])
     await db.query('delete from buyer_request_lines where request_id = any($1::uuid[])', [
@@ -656,12 +693,13 @@ describe('Declarar el pago (BR-Y47..BR-Y50)', () => {
     await db.query('select process_due_payment_reviews()')
     expect(await avisos(id, 'buyer_request.review_overdue')).toBe(1)
 
-    // El vendedor la resuelve: asigna una con su dinero y devuelve la otra.
+    // El vendedor la resuelve: asigna una con su dinero y devuelve la otra, esta
+    // con su resolución porque el pago está avisado (V2-P-18, 0099).
     const [l1, l2] = await lineas(id)
     const { error } = await atender(seller1, id, [
       { line_id: l1!, action: 'assign', amount: PRICE },
-      { line_id: l2!, action: 'return' },
     ])
+    await resolverSinVenta(seller1, id, [l2!])
     expect(error).toBeNull()
     expect((await progreso(ana.client, id))?.stage).toBe('confirmed')
     const { rows } = await db.query(
@@ -686,7 +724,7 @@ describe('Declarar el pago (BR-Y47..BR-Y50)', () => {
     )
     expect(rows[0]?.resolved_at).toBeNull()
     const [, l2] = await lineas(id)
-    await atender(seller1, id, [{ line_id: l2!, action: 'return' }])
+    await resolverSinVenta(seller1, id, [l2!])
   })
 
   it('PV-10: el plazo de revisión es el de la rifa, y lo cambia quien cambia la reserva', async () => {
@@ -714,7 +752,7 @@ describe('Declarar el pago (BR-Y47..BR-Y50)', () => {
       (new Date(r.review_due_at!).getTime() - new Date(r.payment_declared_at!).getTime()) / 60_000
     expect(minutos).toBe(120)
     const [l1] = await lineas(id)
-    await atender(seller1, id, [{ line_id: l1!, action: 'return' }])
+    await resolverSinVenta(seller1, id, [l1!])
     await db.query('delete from raffle_public_reservation_settings where raffle_id = $1', [
       raffleId,
     ])
@@ -775,11 +813,19 @@ describe('Cancelar una compra (BR-Y51)', () => {
         "select id from buyer_request_lines where request_id = $1 and status = 'pending'",
         [id],
       )
-      await atender(
-        vendedor,
-        id,
-        rows.map((l) => ({ line_id: l.id, action: 'return' as const })),
-      )
+      if (await tienePagoAvisado(id)) {
+        await resolverSinVenta(
+          vendedor,
+          id,
+          rows.map((l) => l.id),
+        )
+      } else {
+        await atender(
+          vendedor,
+          id,
+          rows.map((l) => ({ line_id: l.id, action: 'return' as const })),
+        )
+      }
     }
   })
 
@@ -842,7 +888,7 @@ describe('Cancelar una compra (BR-Y51)', () => {
       expect(declarada.outcome).toBe('declared')
       expect(etapa).toBe('reported')
       const [l1] = await lineas(id)
-      await atender(seller1, id, [{ line_id: l1!, action: 'return' }])
+      await resolverSinVenta(seller1, id, [l1!])
     }
   })
 })
@@ -870,7 +916,8 @@ describe('Las cuentas del vendedor y el abono de una boleta (BR-Y54, BR-Y55)', (
     await declarar(ana.client, id)
     expect(await cuentas()).toHaveLength(1)
 
-    await atender(seller1, id, [{ line_id: l2!, action: 'return' }])
+    // Con el pago avisado, se devuelve con su resolución (V2-P-18, 0099).
+    await resolverSinVenta(seller1, id, [l2!])
     expect(await cuentas()).toHaveLength(0)
 
     // Sin contexto, o con los dos, no da nada.
@@ -907,7 +954,9 @@ describe('Las cuentas del vendedor y el abono de una boleta (BR-Y54, BR-Y55)', (
     expect(abierto.data).toHaveLength(1)
 
     // El vendedor registra el dinero con el motor de siempre.
-    const pago = await seller1.rpc('create_payment', {
+    const pago = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: purchase.client_id,
       p_total_amount: PRICE - 20000,
       p_allocations: [{ ticket_id: purchase.ticket_id, amount: PRICE - 20000 }],
@@ -925,6 +974,43 @@ describe('Las cuentas del vendedor y el abono de una boleta (BR-Y54, BR-Y55)', (
       p_report_key: crypto.randomUUID(),
     })
     expect(d3.data?.[0]?.outcome).toBe('paid')
+  })
+
+  it('PI-07 (V2-P-17, 0098): el abono avisado, atendido a la vez desde dos teléfonos, se registra UNA vez; el otro pregunta', async () => {
+    const id = await compra(beto, diarios(1))
+    const [l1] = await lineas(id)
+    await atender(seller1, id, [{ line_id: l1!, action: 'assign', amount: 10000 }])
+    const { rows: compras } = await db.query<{ id: string; ticket_id: string; client_id: string }>(
+      'select id, ticket_id, client_id from buyer_purchases where request_line_id = $1',
+      [l1],
+    )
+    const purchase = compras[0]!
+    const aviso = await beto.client.rpc('buyer_declare_installment', {
+      p_purchase_id: purchase.id,
+      p_report_key: crypto.randomUUID(),
+    })
+    expect(aviso.data?.[0]?.outcome).toBe('declared')
+
+    // Dos teléfonos, dos identificadores distintos, el mismo abono.
+    const abono = {
+      p_client_id: purchase.client_id,
+      p_total_amount: 30000,
+      p_allocations: [{ ticket_id: purchase.ticket_id, amount: 30000 }],
+      p_payment_method: 'transfer' as const,
+    }
+    const [a, b] = await Promise.all([
+      seller1.rpc('register_payment', { ...abono, p_operation_id: crypto.randomUUID() }),
+      seller1.rpc('register_payment', { ...abono, p_operation_id: crypto.randomUUID() }),
+    ])
+    const codigos = [a.error?.code ?? 'ok', b.error?.code ?? 'ok'].sort()
+    expect(codigos).toEqual(['RFDUP', 'ok'])
+    const { rows: abonos } = await db.query<{ amount: string }>(
+      'select amount from payment_allocations where ticket_id = $1 order by created_at',
+      [purchase.ticket_id],
+    )
+    expect(abonos.map((r) => Number(r.amount))).toEqual([10000, 30000])
+    const resuelto = await beto.client.rpc('buyer_purchase_report', { p_purchase_id: purchase.id })
+    expect(resuelto.data).toHaveLength(0)
   })
 })
 
@@ -967,7 +1053,7 @@ describe('Las lecturas de «Mis boletas»', () => {
 
     for (const id of [reportada, atencion]) {
       const [l1] = await lineas(id)
-      await atender(seller1, id, [{ line_id: l1!, action: 'return' }])
+      await resolverSinVenta(seller1, id, [l1!])
     }
     await cancelar(caro.client, pendiente)
   })
@@ -2302,8 +2388,9 @@ describe('P03 · Realtime Sync y Notification Engine (D-280, D-281)', () => {
       pending_count: 2,
     })
 
-    // Devolver una sin asignar nada: se dice, y no como confirmación.
-    expect((await atender(seller1, id, [{ line_id: b!, action: 'return' }])).error).toBeNull()
+    // Devolver una sin asignar nada: se dice, y no como confirmación. Con el pago
+    // avisado, con su resolución (V2-P-18, 0099).
+    await resolverSinVenta(seller1, id, [b!])
     expect((await avisosComprador(eli, id)).map((n) => n.kind).sort()).toEqual([
       'purchase.partially_confirmed',
       'purchase.tickets_returned',
@@ -2331,7 +2418,9 @@ describe('P03 · Realtime Sync y Notification Engine (D-280, D-281)', () => {
     )
     const purchase = rows[0]!
     const abonar = (amount: number) =>
-      seller1.rpc('create_payment', {
+      seller1.rpc('register_payment', {
+        p_operation_id: crypto.randomUUID(),
+        p_confirm_new: true,
         p_client_id: purchase.client_id,
         p_total_amount: amount,
         p_allocations: [{ ticket_id: purchase.ticket_id, amount }],
@@ -2594,11 +2683,54 @@ describe('P03 · Realtime Sync y Notification Engine (D-280, D-281)', () => {
 
   // ------------------------------------- Revisión de P03 (D-283, encargo del 2026-12-01)
   it('NE-11 (V2-P-20): con vendedor a cargo, el escalamiento va SOLO a él, con recuentos; inactivo, al personal', async () => {
-    // El vendedor 1 pasa, solo durante la prueba, al equipo del vendedor 2.
-    await db.query(
-      'update memberships set parent_seller_id = $1 where profile_id = $2 and organization_id = $3',
-      [ctx.ids.seller2, ctx.ids.seller1, ctx.demoOrg.id],
-    )
+    // El vendedor 1 pasa, solo durante la prueba, al equipo del vendedor 2. Sin
+    // disparadores: esta prueba es del enrutamiento del escalamiento, y cambiar de
+    // equipo recalcula ganancias según las ventas que hayan dejado OTROS archivos
+    // (una rebaja, una rifa de otra prueba), lo que la hacía depender del orden.
+    // Con vendedor a cargo, la membresía exige una ganancia fija o una lista de equipo
+    // (`memberships_team_tier_list_shape`): se pone una fija y al final se devuelve
+    // exactamente lo que había.
+    let antes: Record<string, unknown> | null = null
+    const equipo = async (parent: string | null) => {
+      await db.query('begin')
+      try {
+        await db.query('set local session_replication_role = replica')
+        if (parent) {
+          const { rows } = await db.query(
+            `select commission_model, fixed_commission_amount, team_tier_list_id
+               from memberships where profile_id = $1 and organization_id = $2`,
+            [ctx.ids.seller1, ctx.demoOrg.id],
+          )
+          antes = rows[0] as Record<string, unknown>
+          await db.query(
+            `update memberships
+                set parent_seller_id = $1, commission_model = 'fixed_per_ticket',
+                    fixed_commission_amount = 10000, team_tier_list_id = null
+              where profile_id = $2 and organization_id = $3`,
+            [parent, ctx.ids.seller1, ctx.demoOrg.id],
+          )
+        } else {
+          await db.query(
+            `update memberships
+                set parent_seller_id = null, commission_model = $1,
+                    fixed_commission_amount = $2, team_tier_list_id = $3
+              where profile_id = $4 and organization_id = $5`,
+            [
+              antes?.commission_model,
+              antes?.fixed_commission_amount,
+              antes?.team_tier_list_id,
+              ctx.ids.seller1,
+              ctx.demoOrg.id,
+            ],
+          )
+        }
+        await db.query('commit')
+      } catch (error) {
+        await db.query('rollback')
+        throw error
+      }
+    }
+    await equipo(ctx.ids.seller2)
     const escalados = async () => {
       const { rows } = await db.query<{ recipient: string; data: Record<string, unknown> }>(
         `select recipient_profile_id recipient, data from notifications
@@ -2677,10 +2809,7 @@ describe('P03 · Realtime Sync y Notification Engine (D-280, D-281)', () => {
       expect(despues.slice(1).every((n) => n.data.audience === 'staff')).toBe(true)
       await devolverPendientes(otra)
     } finally {
-      await db.query(
-        'update memberships set parent_seller_id = null where profile_id = $1 and organization_id = $2',
-        [ctx.ids.seller1, ctx.demoOrg.id],
-      )
+      await equipo(null)
       await devolverPendientes(id)
     }
   }, 60_000)
@@ -2770,6 +2899,14 @@ describe('P03 · Realtime Sync y Notification Engine (D-280, D-281)', () => {
         [requestId],
       )
       if (rows.length === 0) return
+      if (await tienePagoAvisado(requestId)) {
+        await resolverSinVenta(
+          seller,
+          requestId,
+          rows.map((l) => l.id),
+        )
+        return
+      }
       const { error } = await atender(
         seller,
         requestId,
@@ -3087,6 +3224,915 @@ describe('P03 · Realtime Sync y Notification Engine (D-280, D-281)', () => {
       expect(JSON.stringify(datos)).not.toMatch(/Nora|120000|S[2-9A-Z]{6}/)
       await devolverPendientes(demo)
       await devolverCon(otherOrgSeller, ctl)
+    }, 60_000)
+  })
+  describe('D-285 (0097): la secuencia completa en cada ciclo de revisión', () => {
+    async function ciclo(id: string) {
+      const { rows } = await db.query<{
+        review_cycle: number
+        second: string | null
+        escalated: string | null
+        overdue: string | null
+      }>(
+        `select review_cycle, review_second_reminder_at as second, review_escalated_at as escalated,
+                review_overdue_notified_at as overdue
+           from buyer_requests where id = $1`,
+        [id],
+      )
+      return rows[0]!
+    }
+    async function ciclosDe(id: string, kind: string) {
+      const { rows } = await db.query<{ cycle: string | null }>(
+        `select data ->> 'cycle' cycle from notifications
+          where kind = $2 and entity_id = $1 order by created_at`,
+        [id, kind],
+      )
+      return rows.map((r) => r.cycle)
+    }
+    async function marcarNoEncuentro(id: string) {
+      const { data, error } = await seller1.rpc('seller_flag_buyer_request', { p_request_id: id })
+      if (error) throw new Error(error.message)
+      return (data as { outcome: string }[])[0]!.outcome
+    }
+    /** El paso del tiempo: el plazo del ciclo vigente quedó `horas` atrás. */
+    async function plazoHace(id: string, horas: number) {
+      await db.query(
+        `update buyer_requests set submitted_at = least(submitted_at, now() - make_interval(hours => $2 + 48)),
+                payment_declared_at = least(payment_declared_at, now() - make_interval(hours => $2 + 47)),
+                review_due_at = now() - make_interval(hours => $2),
+                expires_at = now() - make_interval(hours => $2)
+          where id = $1`,
+        [id, horas],
+      )
+    }
+    async function trabajos(veces = 1) {
+      for (let i = 0; i < veces; i += 1) {
+        await db.query('select process_due_payment_reviews()')
+        await db.query('select process_purchase_followups()')
+      }
+    }
+    async function escalamientosDe(sellerId: string) {
+      const { rows } = await db.query<{ count: number; day: string; read_at: string | null }>(
+        `select (data ->> 'count')::int count, data ->> 'day' as day, read_at
+           from notifications where kind = 'sales.attention_escalation' and entity_id = $1
+          order by created_at`,
+        [sellerId],
+      )
+      return rows
+    }
+    async function boletasApartadas(id: string) {
+      const { rows } = await db.query<{ n: string }>(
+        `select count(*) n from buyer_request_lines l join ticket_holds h on h.id = l.hold_id
+          where l.request_id = $1 and h.ended_at is null`,
+        [id],
+      )
+      return Number(rows[0]!.n)
+    }
+
+    beforeAll(async () => {
+      await db.query(
+        `insert into tickets (organization_id, raffle_id, seller_id, created_by, daily_number,
+                              weekly_number, inventory_status)
+         select $1, $2, $3, $4, lpad(n::text, 4, '0'), '0001', 'available'
+           from generate_series(441, 520) n
+         on conflict do nothing`,
+        [ctx.demoOrg.id, raffleId, ctx.ids.seller1, ctx.ids.owner],
+      )
+    })
+
+    beforeEach(async () => {
+      await db.query(
+        "delete from push_outbox where notification_id in (select id from notifications where kind = 'sales.attention_escalation' and entity_id = $1)",
+        [ctx.ids.seller1],
+      )
+      await db.query(
+        "delete from notifications where kind = 'sales.attention_escalation' and entity_id = $1",
+        [ctx.ids.seller1],
+      )
+    })
+
+    it('CY-01: el reenvío abre un ciclo con su primer y segundo recordatorio y su escalamiento; el anterior queda intacto', async () => {
+      const ana = await crearComprador('Ana Ciclos', '+573105556001')
+      const id = await compra(ana, numeros(1))
+      const antes = await dinero()
+      await declarar(ana.client, id)
+
+      // Ciclo 1, entero: a las 49 horas de su plazo.
+      await plazoHace(id, 49)
+      await trabajos()
+      expect(await ciclosDe(id, 'buyer_request.review_overdue')).toHaveLength(1)
+      expect(await ciclosDe(id, 'buyer_request.review_second_reminder')).toHaveLength(1)
+      expect((await ciclo(id)).escalated).not.toBeNull()
+      expect(await escalamientosDe(ctx.ids.seller1)).toHaveLength(2) // dueño y administrador
+
+      // «No encuentro el pago» y el reenvío: ciclo 2, con las marcas pendientes.
+      expect(await marcarNoEncuentro(id)).toBe('flagged')
+      expect((await declarar(ana.client, id)).outcome).toBe('resent')
+      const c2 = await ciclo(id)
+      expect(c2.review_cycle).toBe(2)
+      expect(c2.second).toBeNull()
+      expect(c2.escalated).toBeNull()
+      expect(c2.overdue).toBeNull()
+
+      // Ciclo 2, entero.
+      await plazoHace(id, 49)
+      await trabajos()
+      const primeros = await ciclosDe(id, 'buyer_request.review_overdue')
+      const segundos = await ciclosDe(id, 'buyer_request.review_second_reminder')
+      expect(primeros).toHaveLength(2)
+      expect(segundos).toHaveLength(2)
+      expect(new Set(segundos).size).toBe(2)
+      expect(segundos[1]).toBe(primeros[1])
+      expect((await ciclo(id)).escalated).not.toBeNull()
+      // El mismo día: el aviso del escalamiento se ACTUALIZA, no se duplica (0096).
+      expect(await escalamientosDe(ctx.ids.seller1)).toHaveLength(2)
+
+      // Nada se liberó y ningún saldo cambió.
+      expect(await boletasApartadas(id)).toBe(1)
+      expect(await dinero()).toEqual(antes)
+      await devolverPendientes(id)
+    }, 60_000)
+
+    it('CY-02: volver a abrir WhatsApp o reintentar la declaración no abre un ciclo, tampoco después de un reenvío', async () => {
+      const bea = await crearComprador('Bea Ciclos', '+573105556002')
+      const id = await compra(bea, numeros(1))
+      const key = crypto.randomUUID()
+      await declarar(bea.client, id, key)
+      expect((await declarar(bea.client, id, key)).outcome).toBe('already_declared')
+      expect((await declarar(bea.client, id)).outcome).toBe('already_declared')
+      expect((await ciclo(id)).review_cycle).toBe(1)
+
+      await plazoHace(id, 30)
+      await trabajos()
+      const marcas = await ciclo(id)
+      expect(marcas.second).not.toBeNull()
+      expect((await declarar(bea.client, id)).outcome).toBe('already_declared')
+      expect(await ciclo(id)).toEqual(marcas)
+
+      // El reenvío, dos veces seguidas (doble toque): UN ciclo nuevo.
+      await marcarNoEncuentro(id)
+      const [a, b] = await Promise.all([declarar(bea.client, id), declarar(bea.client, id)])
+      expect([a.outcome, b.outcome].sort()).toEqual(['already_declared', 'resent'])
+      expect((await ciclo(id)).review_cycle).toBe(2)
+      expect(await avisos(id, 'buyer_request.payment_resent')).toBe(1)
+      await devolverPendientes(id)
+    }, 60_000)
+
+    it('CY-03: los trabajos repetidos —también a la vez— no duplican ningún aviso', async () => {
+      const ciro = await crearComprador('Ciro Ciclos', '+573105556003')
+      const id = await compra(ciro, numeros(1))
+      await declarar(ciro.client, id)
+      await plazoHace(id, 49)
+      await trabajos(3)
+      const [x, y] = [
+        new PgClient({ connectionString: DB_URL }),
+        new PgClient({ connectionString: DB_URL }),
+      ]
+      await Promise.all([x.connect(), y.connect()])
+      try {
+        await Promise.all([
+          x.query('select process_purchase_followups()'),
+          y.query('select process_purchase_followups()'),
+        ])
+      } finally {
+        await Promise.all([x.end(), y.end()])
+      }
+      expect(await avisos(id, 'buyer_request.review_overdue')).toBe(1)
+      expect(await avisos(id, 'buyer_request.review_second_reminder')).toBe(1)
+      expect(await escalamientosDe(ctx.ids.seller1)).toHaveLength(2)
+      await devolverPendientes(id)
+    }, 60_000)
+
+    it('CY-04: los reenvíos no aplazan el escalamiento para siempre: desde el tercer ciclo sale en la siguiente pasada', async () => {
+      const dora = await crearComprador('Dora Ciclos', '+573105556004')
+      const id = await compra(dora, numeros(1))
+      await declarar(dora.client, id)
+
+      // Ciclo 2 con el plazo por delante: no escala todavía.
+      await marcarNoEncuentro(id)
+      await declarar(dora.client, id)
+      await trabajos()
+      expect((await ciclo(id)).escalated).toBeNull()
+      expect(await escalamientosDe(ctx.ids.seller1)).toHaveLength(0)
+
+      // Ciclo 3, recién abierto y con su plazo por delante: escala ya.
+      await marcarNoEncuentro(id)
+      expect((await declarar(dora.client, id)).outcome).toBe('resent')
+      expect((await ciclo(id)).review_cycle).toBe(3)
+      await trabajos()
+      expect((await ciclo(id)).escalated).not.toBeNull()
+      const dia = await escalamientosDe(ctx.ids.seller1)
+      expect(dia).toHaveLength(2)
+      // La cuenta incluye la compra que escaló por su ciclo, aunque no haya vencido.
+      expect(dia[0]!.count).toBeGreaterThanOrEqual(1)
+      // Y no se repite en las pasadas siguientes del mismo ciclo.
+      await trabajos(2)
+      expect(await escalamientosDe(ctx.ids.seller1)).toHaveLength(2)
+      await devolverPendientes(id)
+    }, 60_000)
+
+    it('CY-05: el escalamiento de un día anterior no se borra ni se reescribe con el ciclo nuevo', async () => {
+      const eva = await crearComprador('Eva Ciclos', '+573105556005')
+      const id = await compra(eva, numeros(1))
+      await declarar(eva.client, id)
+      await plazoHace(id, 49)
+      await trabajos()
+      // El aviso de hoy pasa a ser «de ayer», y se lee.
+      await db.query(
+        `update notifications set data = jsonb_set(data, '{day}', to_jsonb('2000-01-01'::text)),
+                read_at = now()
+          where kind = 'sales.attention_escalation' and entity_id = $1`,
+        [ctx.ids.seller1],
+      )
+      await marcarNoEncuentro(id)
+      await declarar(eva.client, id)
+      await plazoHace(id, 49)
+      await trabajos()
+      const todos = await escalamientosDe(ctx.ids.seller1)
+      expect(todos).toHaveLength(4)
+      const viejos = todos.filter((n) => n.day === '2000-01-01')
+      expect(viejos).toHaveLength(2)
+      expect(viejos.every((n) => n.read_at !== null)).toBe(true)
+      await devolverPendientes(id)
+    }, 60_000)
+
+    it('CY-06: un fallo al guardar el segundo recordatorio del ciclo nuevo no deja la marca; se recupera solo', async () => {
+      const fede = await crearComprador('Fede Ciclos', '+573105556006')
+      const id = await compra(fede, numeros(1))
+      await declarar(fede.client, id)
+      await plazoHace(id, 30)
+      await trabajos()
+      await marcarNoEncuentro(id)
+      await declarar(fede.client, id)
+      await plazoHace(id, 30)
+      await db.query('select process_due_payment_reviews()')
+      await db.query(`create function public.cy06_falla() returns trigger language plpgsql as $f$
+        begin if new.kind = 'buyer_request.review_second_reminder' and new.entity_id = '${id}'
+        then raise exception 'fallo provocado (CY-06)'; end if; return new; end $f$`)
+      await db.query(
+        'create trigger cy06_falla before insert on notifications for each row execute function public.cy06_falla()',
+      )
+      try {
+        await db.query('select process_purchase_followups()')
+      } finally {
+        await db.query('drop trigger cy06_falla on notifications')
+        await db.query('drop function public.cy06_falla()')
+      }
+      expect((await ciclo(id)).second).toBeNull()
+      expect(await avisos(id, 'buyer_request.review_second_reminder')).toBe(1)
+      await db.query('select process_purchase_followups()')
+      expect((await ciclo(id)).second).not.toBeNull()
+      expect(await avisos(id, 'buyer_request.review_second_reminder')).toBe(2)
+      await devolverPendientes(id)
+    }, 60_000)
+  })
+  describe('V2-P-18 (0099): resolver sin venta una boleta con el pago avisado', () => {
+    type Kind =
+      | 'payment_not_found'
+      | 'receipt_incorrect'
+      | 'agreed_cancellation'
+      | 'refund_pending'
+      | 'refund_done'
+    function resolver(
+      seller: Client,
+      requestId: string,
+      lineId: string,
+      kind: Kind,
+      extra: {
+        reason?: string
+        reviewed?: boolean
+        noMoney?: boolean
+        evidence?: string
+        operationId?: string
+      } = {},
+    ) {
+      return seller.rpc('seller_resolve_without_sale', {
+        p_request_id: requestId,
+        p_operation_id: extra.operationId ?? crypto.randomUUID(),
+        p_line_id: lineId,
+        p_kind: kind,
+        p_reason: extra.reason ?? 'Lo revisé con el cliente',
+        p_accounts_reviewed: extra.reviewed ?? false,
+        p_no_money: extra.noMoney ?? false,
+        p_evidence: extra.evidence,
+      })
+    }
+    async function estadoLinea(lineId: string) {
+      const { rows } = await db.query<{ status: string; held: boolean; daily: string }>(
+        `select l.status, (h.ended_at is null) as held, t.daily_number as daily
+           from buyer_request_lines l
+           join ticket_holds h on h.id = l.hold_id
+           join tickets t on t.id = l.ticket_id
+          where l.id = $1`,
+        [lineId],
+      )
+      return rows[0]!
+    }
+    async function resoluciones(lineId: string) {
+      const { rows } = await db.query<{
+        kind: string
+        consumed: boolean
+        closed_reason: string | null
+      }>(
+        `select kind, consumed_at is not null as consumed, closed_reason
+           from buyer_line_resolutions where line_id = $1 order by created_at`,
+        [lineId],
+      )
+      return rows
+    }
+
+    beforeAll(async () => {
+      await db.query(
+        `insert into tickets (organization_id, raffle_id, seller_id, created_by, daily_number,
+                              weekly_number, inventory_status)
+         select $1, $2, $3, $4, lpad(n::text, 4, '0'), '0001', 'available'
+           from generate_series(521, 600) n
+         on conflict do nothing`,
+        [ctx.demoOrg.id, raffleId, ctx.ids.seller1, ctx.ids.owner],
+      )
+    })
+
+    it('RV-01: con el pago avisado, ningún camino devuelve la boleta sin resolución; sin pago avisado, las reglas de siempre', async () => {
+      const gil = await crearComprador('Gil Resolver', '+573105557001')
+      const id = await compra(gil, numeros(2))
+      const [a, b] = await lineas(id)
+      // A. Sin pago avisado: devolver es lo de siempre.
+      expect((await atender(seller1, id, [{ line_id: a!, action: 'return' }])).error).toBeNull()
+      await declarar(gil.client, id)
+      const { error } = await atender(seller1, id, [{ line_id: b!, action: 'return' }])
+      expect(error?.message).toBe(
+        'Esta boleta tiene un pago avisado: para devolverla al catálogo usa «Resolver sin venta».',
+      )
+      expect(await estadoLinea(b!)).toMatchObject({ status: 'pending', held: true })
+      // Tampoco con una escritura directa a la tabla (la garantía es la base, no la RPC).
+      await expect(
+        db.query(
+          `update buyer_request_lines set status = 'returned', resolved_at = now(), operation_id = gen_random_uuid() where id = $1`,
+          [b],
+        ),
+      ).rejects.toThrow(/Resolver sin venta/)
+      // Y la resolución solo vale para una compra con el pago avisado.
+      const sinAviso = await compra(gil, numeros(1))
+      const [c] = await lineas(sinAviso)
+      const r = await resolver(seller1, sinAviso, c!, 'agreed_cancellation', { noMoney: true })
+      expect(r.error?.message).toBe(
+        'Esta compra no tiene un pago avisado: devuelve la boleta desde «Confirmar venta».',
+      )
+      await devolverPendientes(sinAviso)
+      await devolverPendientes(id)
+    }, 60_000)
+
+    it('RV-02 (B) pago no encontrado: exige «No encuentro el pago», motivo, cuentas revisadas y que no hay dinero; libera y avisa', async () => {
+      const hugo = await crearComprador('Hugo Resolver', '+573105557002')
+      const numerosHugo = numeros(1)
+      const id = await compra(hugo, numerosHugo)
+      const [a] = await lineas(id)
+      await declarar(hugo.client, id)
+      const antes = await dinero()
+
+      const sinMarca = await resolver(seller1, id, a!, 'payment_not_found', {
+        reviewed: true,
+        noMoney: true,
+      })
+      expect(sinMarca.error?.message).toBe(
+        'Primero indica «No encuentro el pago». Después podrás devolver la boleta.',
+      )
+      await seller1.rpc('seller_flag_buyer_request', { p_request_id: id })
+      for (const [extra, mensaje] of [
+        [{ reviewed: true }, 'Confirma que revisaste tus cuentas y que no encontraste el dinero.'],
+        [{ noMoney: true }, 'Confirma que revisaste tus cuentas y que no encontraste el dinero.'],
+        [{ reviewed: true, noMoney: true, reason: ' x ' }, 'Escribe el motivo.'],
+      ] as const) {
+        const r = await resolver(seller1, id, a!, 'payment_not_found', extra)
+        expect(r.error?.message).toBe(mensaje)
+      }
+      expect(await estadoLinea(a!)).toMatchObject({ status: 'pending', held: true })
+
+      const op = crypto.randomUUID()
+      const ok = await resolver(seller1, id, a!, 'payment_not_found', {
+        reviewed: true,
+        noMoney: true,
+        operationId: op,
+      })
+      expect(ok.error).toBeNull()
+      expect(ok.data?.[0]?.outcome).toBe('returned')
+      // El reintento no repite nada.
+      const otra = await resolver(seller1, id, a!, 'payment_not_found', {
+        reviewed: true,
+        noMoney: true,
+        operationId: op,
+      })
+      expect(otra.data?.[0]?.outcome).toBe('already_resolved')
+      expect(await estadoLinea(a!)).toMatchObject({ status: 'returned', held: false })
+      expect(await enCatalogo(numerosHugo[0]!)).toBe(true)
+      expect(await resoluciones(a!)).toEqual([
+        { kind: 'payment_not_found', consumed: true, closed_reason: null },
+      ])
+      expect(await dinero()).toEqual(antes)
+      // Un aviso al comprador, con la resolución; la bitácora, sin el motivo.
+      const { rows: avisosB } = await db.query<{ kind: string; data: Record<string, unknown> }>(
+        "select kind, data from buyer_notifications where entity_id = $1 and kind like 'purchase.%' order by created_at",
+        [id],
+      )
+      expect(avisosB.map((n) => n.kind)).toEqual([
+        'purchase.payment_not_found',
+        'purchase.cancelled',
+      ])
+      expect(avisosB[1]!.data.resolution).toBe('payment_not_found')
+      const { rows: bitacora } = await db.query<{ new_values: Record<string, unknown> }>(
+        "select new_values from audit_logs where entity_id = $1 and action = 'buyer_request.resolve_without_sale'",
+        [id],
+      )
+      expect(bitacora).toHaveLength(1)
+      expect(JSON.stringify(bitacora)).not.toContain('Lo revisé')
+    }, 60_000)
+
+    it('RV-03 (C) comprobante incorrecto: las mismas protecciones', async () => {
+      const ines = await crearComprador('Inés Resolver', '+573105557003')
+      const id = await compra(ines, numeros(1))
+      const [a] = await lineas(id)
+      await declarar(ines.client, id)
+      expect(
+        (await resolver(seller1, id, a!, 'receipt_incorrect', { reviewed: true, noMoney: true }))
+          .error?.message,
+      ).toBe('Primero indica «No encuentro el pago». Después podrás devolver la boleta.')
+      await seller1.rpc('seller_flag_buyer_request', { p_request_id: id })
+      expect(
+        (await resolver(seller1, id, a!, 'receipt_incorrect', { reviewed: true })).error?.message,
+      ).toBe('Confirma que revisaste tus cuentas y que no encontraste el dinero.')
+      const ok = await resolver(seller1, id, a!, 'receipt_incorrect', {
+        reviewed: true,
+        noMoney: true,
+      })
+      expect(ok.data?.[0]?.outcome).toBe('returned')
+    }, 60_000)
+
+    it('RV-04 (D) cancelación acordada: sin «No encuentro el pago», con motivo y sin dinero recibido', async () => {
+      const juli = await crearComprador('Juli Resolver', '+573105557004')
+      const id = await compra(juli, numeros(1))
+      const [a] = await lineas(id)
+      await declarar(juli.client, id)
+      expect((await resolver(seller1, id, a!, 'agreed_cancellation')).error?.message).toBe(
+        'Confirma que no recibiste dinero por esta boleta. Si lo recibiste, elige «Recibí dinero y lo voy a devolver».',
+      )
+      const ok = await resolver(seller1, id, a!, 'agreed_cancellation', { noMoney: true })
+      expect(ok.data?.[0]?.outcome).toBe('returned')
+      expect(await estadoLinea(a!)).toMatchObject({ status: 'returned' })
+    }, 60_000)
+
+    it('RV-05 (E) dinero recibido por devolver: la boleta sigue protegida, sin pago ni saldo, con UN aviso; nada la libera sin la devolución', async () => {
+      const kai = await crearComprador('Kai Resolver', '+573105557005')
+      const numerosKai = numeros(1)
+      const id = await compra(kai, numerosKai)
+      const [a] = await lineas(id)
+      await declarar(kai.client, id)
+      const antes = await dinero()
+
+      expect(
+        (await resolver(seller1, id, a!, 'refund_pending', { noMoney: true })).error?.message,
+      ).toBe('Confirma que revisaste tus cuentas y que recibiste dinero que vas a devolver.')
+      const op = crypto.randomUUID()
+      const ok = await resolver(seller1, id, a!, 'refund_pending', {
+        reviewed: true,
+        operationId: op,
+      })
+      expect(ok.data?.[0]?.outcome).toBe('refund_pending')
+      expect(
+        (await resolver(seller1, id, a!, 'refund_pending', { reviewed: true, operationId: op }))
+          .data?.[0]?.outcome,
+      ).toBe('already_resolved')
+      expect(
+        (await resolver(seller1, id, a!, 'refund_pending', { reviewed: true })).error?.message,
+      ).toBe('Esta boleta ya tiene una devolución de dinero pendiente.')
+
+      expect(await estadoLinea(a!)).toMatchObject({ status: 'pending', held: true })
+      expect(await enCatalogo(numerosKai[0]!)).toBe(false)
+      expect(await dinero()).toEqual(antes)
+      const { rows: avisosE } = await db.query<{ kind: string; dedupe_key: string }>(
+        "select kind, dedupe_key from buyer_notifications where entity_id = $1 and kind = 'purchase.refund_pending'",
+        [id],
+      )
+      expect(avisosE).toHaveLength(1)
+
+      // Ni otra resolución, ni la venta de siempre, la devuelven mientras tanto.
+      await seller1.rpc('seller_flag_buyer_request', { p_request_id: id })
+      expect(
+        (await resolver(seller1, id, a!, 'payment_not_found', { reviewed: true, noMoney: true }))
+          .error?.message,
+      ).toBe(
+        'Esta boleta tiene una devolución de dinero pendiente: confírmala antes de devolverla.',
+      )
+      expect((await atender(seller1, id, [{ line_id: a!, action: 'return' }])).error?.message).toBe(
+        'Esta boleta tiene un pago avisado: para devolverla al catálogo usa «Resolver sin venta».',
+      )
+
+      // Revisada y esperando la devolución: sin recordatorios de revisar el pago.
+      await db.query(
+        "delete from notifications where entity_id = $1 and kind like 'buyer_request.review_%'",
+        [id],
+      )
+      await db.query(
+        'update buyer_requests set review_overdue_notified_at = null, review_second_reminder_at = null where id = $1',
+        [id],
+      )
+      await vencerRevision(id)
+      await db.query(
+        "update buyer_requests set review_due_at = now() - interval '30 hours' where id = $1",
+        [id],
+      )
+      await db.query('select process_due_payment_reviews()')
+      await db.query('select process_purchase_followups()')
+      expect(await avisos(id, 'buyer_request.review_overdue')).toBe(0)
+      expect(await avisos(id, 'buyer_request.review_second_reminder')).toBe(0)
+      expect(await estadoLinea(a!)).toMatchObject({ status: 'pending', held: true })
+    }, 60_000)
+
+    it('RV-06 (F) dinero devuelto: exige la devolución pendiente y la evidencia; cierra la pendiente y libera', async () => {
+      const lia = await crearComprador('Lía Resolver', '+573105557006')
+      const numerosLia = numeros(1)
+      const id = await compra(lia, numerosLia)
+      const [a] = await lineas(id)
+      await declarar(lia.client, id)
+      expect(
+        (await resolver(seller1, id, a!, 'refund_done', { evidence: 'Nequi 123' })).error?.message,
+      ).toBe('Esta boleta no tiene una devolución de dinero pendiente.')
+      await resolver(seller1, id, a!, 'refund_pending', { reviewed: true })
+      expect(
+        (await resolver(seller1, id, a!, 'refund_done', { evidence: ' ' })).error?.message,
+      ).toBe('Escribe cómo devolviste el dinero: el medio y la referencia.')
+      const ok = await resolver(seller1, id, a!, 'refund_done', {
+        evidence: 'Nequi, referencia M123456',
+        reason: 'Le devolví el dinero completo',
+      })
+      expect(ok.data?.[0]?.outcome).toBe('refunded')
+      expect(await estadoLinea(a!)).toMatchObject({ status: 'returned', held: false })
+      expect(await enCatalogo(numerosLia[0]!)).toBe(true)
+      expect(await resoluciones(a!)).toEqual([
+        { kind: 'refund_pending', consumed: false, closed_reason: 'refunded' },
+        { kind: 'refund_done', consumed: true, closed_reason: null },
+      ])
+      const { rows } = await db.query<{ data: Record<string, unknown> }>(
+        "select data from buyer_notifications where entity_id = $1 and kind = 'purchase.cancelled'",
+        [id],
+      )
+      expect(rows[0]?.data.resolution).toBe('refund_done')
+      // El comprador ve el estado de su dinero, nunca el motivo ni la evidencia.
+      const vista = await lia.client.rpc('buyer_purchase_resolutions', { p_request_id: id })
+      expect(vista.data?.map((r) => r.state)).toEqual(['refund_done'])
+      expect(JSON.stringify(vista.data)).not.toMatch(/Nequi|devolví/)
+    }, 60_000)
+
+    it('RV-07 (H) por boleta: cada una se resuelve por separado y nada se extiende solo', async () => {
+      const mia = await crearComprador('Mía Resolver', '+573105557007')
+      const id = await compra(mia, numeros(3))
+      const [a, b, c] = await lineas(id)
+      await declarar(mia.client, id)
+      await resolver(seller1, id, a!, 'refund_pending', { reviewed: true })
+      await resolver(seller1, id, b!, 'agreed_cancellation', { noMoney: true })
+      expect(
+        (await atender(seller1, id, [{ line_id: c!, action: 'assign', amount: 0 }])).error,
+      ).toBeNull()
+      expect((await estadoLinea(a!)).status).toBe('pending')
+      expect((await estadoLinea(b!)).status).toBe('returned')
+      expect((await estadoLinea(c!)).status).toBe('assigned')
+      // Vendida al final: la devolución pendiente se cierra como vendida.
+      expect(
+        (await atender(seller1, id, [{ line_id: a!, action: 'assign', amount: 0 }])).error,
+      ).toBeNull()
+      expect(await resoluciones(a!)).toEqual([
+        { kind: 'refund_pending', consumed: false, closed_reason: 'sold' },
+      ])
+    }, 60_000)
+
+    it('RV-08 (G) el pago aparece después: la resolución se conserva y la boleta, si sigue libre, se compra por el camino de siempre', async () => {
+      const noa = await crearComprador('Noa Resolver', '+573105557008')
+      const numerosNoa = numeros(1)
+      const id = await compra(noa, numerosNoa)
+      const [a] = await lineas(id)
+      await declarar(noa.client, id)
+      await seller1.rpc('seller_flag_buyer_request', { p_request_id: id })
+      await resolver(seller1, id, a!, 'payment_not_found', { reviewed: true, noMoney: true })
+      const otra = await compra(noa, numerosNoa)
+      expect(otra).not.toBe(id)
+      expect(await resoluciones(a!)).toHaveLength(1)
+      await devolverPendientes(otra)
+    }, 60_000)
+
+    it('RV-09 nadie más resuelve ni lee: otro vendedor, el personal, otro comprador ni la API directa', async () => {
+      const ole = await crearComprador('Ole Resolver', '+573105557009')
+      const pia = await crearComprador('Pía Resolver', '+573105557010')
+      const id = await compra(ole, numeros(1))
+      const [a] = await lineas(id)
+      await declarar(ole.client, id)
+      await resolver(seller1, id, a!, 'refund_pending', {
+        reviewed: true,
+        reason: 'Recibí $120.000 por Nequi',
+      })
+      for (const ajeno of [seller2, owner]) {
+        const r = await resolver(ajeno, id, a!, 'agreed_cancellation', { noMoney: true })
+        expect(r.error?.message).toBe('La solicitud no existe o no es tuya.')
+        const lectura = await ajeno.rpc('seller_purchase_resolutions', { p_request_id: id })
+        expect(lectura.data ?? []).toHaveLength(0)
+      }
+      const propia = await seller1.rpc('seller_purchase_resolutions', { p_request_id: id })
+      expect(propia.data?.[0]).toMatchObject({ kind: 'refund_pending', is_open: true })
+      const delComprador = await ole.client.rpc('buyer_purchase_resolutions', { p_request_id: id })
+      expect(delComprador.data?.map((r) => Object.keys(r).sort())).toEqual([
+        ['at', 'line_id', 'state'],
+      ])
+      const deOtro = await pia.client.rpc('buyer_purchase_resolutions', { p_request_id: id })
+      expect(deOtro.data ?? []).toHaveLength(0)
+      const directa = await seller1.from('buyer_line_resolutions' as never).select('*')
+      expect(directa.error?.code).toBe('42501')
+      await resolver(seller1, id, a!, 'refund_done', { evidence: 'Nequi M1' })
+    }, 60_000)
+
+    it('RV-10 la devolución pendiente actualiza sola las pantallas del vendedor y del comprador, sin datos', async () => {
+      const quim = await crearComprador('Quim Resolver', '+573105557011')
+      const id = await compra(quim, numeros(1))
+      const [a] = await lineas(id)
+      await declarar(quim.client, id)
+      const nuevas = await senales(async () => {
+        await resolver(seller1, id, a!, 'refund_pending', { reviewed: true })
+      })
+      const topics = nuevas.map((s) => s.topic)
+      expect(topics).toContain(canalDe(ctx.ids.seller1))
+      expect(topics).toContain(canalDe(quim.authId))
+      for (const s of nuevas) {
+        expect(Object.keys(s.payload).sort()).toEqual([
+          'at',
+          'entity',
+          'entity_id',
+          'id',
+          'type',
+          'v',
+        ])
+      }
+      await resolver(seller1, id, a!, 'refund_done', { evidence: 'Nequi M2' })
+    }, 60_000)
+  })
+  describe('V2-P-19 (0100): avisos en el teléfono del comprador, sin cruzar cuentas', () => {
+    const P256 = 'B' + 'A'.repeat(86)
+    const AUTH = 'C'.repeat(22)
+    function endpointNuevo() {
+      return `https://push.example.test/send/${crypto.randomUUID()}`
+    }
+    async function suscribirComprador(buyer: Buyer, endpoint: string) {
+      const { error } = await buyer.client.rpc('upsert_buyer_push_subscription', {
+        p_endpoint: endpoint,
+        p_p256dh: P256,
+        p_auth: AUTH,
+      })
+      if (error) throw new Error(error.message)
+    }
+    async function fila(endpoint: string) {
+      const { rows } = await db.query<{
+        id: string
+        profile_id: string | null
+        buyer_account_id: string | null
+        owner_epoch: number
+        revoked: boolean
+      }>(
+        `select id, profile_id, buyer_account_id, owner_epoch, revoked_at is not null as revoked
+           from push_subscriptions where endpoint = $1`,
+        [endpoint],
+      )
+      return rows[0]
+    }
+    async function colaDe(buyer: Buyer) {
+      const { rows } = await db.query<{ id: string; kind: string; status: string }>(
+        `select o.id, o.payload ->> 'kind' kind, o.status::text status
+           from push_outbox o join buyer_notifications n on n.id = o.buyer_notification_id
+          where n.buyer_account_id = $1 order by o.created_at`,
+        [buyer.accountId],
+      )
+      return rows
+    }
+    /** Toma la cola como el despachador y devuelve, por aviso del comprador, sus dispositivos. */
+    async function tomar(buyer: Buyer) {
+      const { rows } = await db.query<{
+        outbox_id: string
+        subscription_id: string | null
+        endpoint: string | null
+        owner_epoch: number | null
+      }>('select outbox_id, subscription_id, endpoint, owner_epoch from claim_push_outbox(200)')
+      const mias = new Set((await colaDe(buyer)).map((r) => r.id))
+      return rows.filter((r) => mias.has(r.outbox_id))
+    }
+    async function comprobar(outboxId: string, subscriptionId: string, epoch: number) {
+      const { rows } = await db.query<{ ok: boolean }>(
+        'select push_delivery_check($1, $2, $3) as ok',
+        [outboxId, subscriptionId, epoch],
+      )
+      return rows[0]!.ok
+    }
+
+    afterAll(async () => {
+      await db.query(
+        "delete from push_subscriptions where endpoint like 'https://push.example.test/%'",
+      )
+    })
+
+    it('PU-01: un aviso del encargo encola UNA entrega para el teléfono del comprador; los demás, solo la campana', async () => {
+      const rosa = await crearComprador('Rosa Push', '+573105558001')
+      const ep = endpointNuevo()
+      await suscribirComprador(rosa, ep)
+      expect(await fila(ep)).toMatchObject({
+        profile_id: null,
+        buyer_account_id: rosa.accountId,
+        owner_epoch: 1,
+      })
+
+      const id = await compra(rosa, numeros(2))
+      await declarar(rosa.client, id)
+      const [a, b] = await lineas(id)
+      await atender(seller1, id, [{ line_id: a!, action: 'assign', amount: 0 }])
+      await resolverSinVenta(seller1, id, [b!])
+      // Confirmación parcial (del encargo) → teléfono; devolución → solo campana.
+      const kinds = (await colaDe(rosa)).map((r) => r.kind)
+      expect(kinds).toEqual(['purchase.partially_confirmed'])
+      // El mismo aviso no se vuelve a encolar (la deduplicación de I-234 llega al teléfono).
+      const { rows: n } = await db.query<{ id: string }>(
+        "select id from buyer_notifications where buyer_account_id = $1 and kind = 'purchase.partially_confirmed'",
+        [rosa.accountId],
+      )
+      await expect(
+        db.query('insert into push_outbox (buyer_notification_id, payload) values ($1, $2)', [
+          n[0]!.id,
+          { kind: 'purchase.partially_confirmed' },
+        ]),
+      ).rejects.toThrow(/push_outbox_buyer_notification_once/)
+      // Lo que viaja: el tipo y a qué lleva; nunca importes ni nombres.
+      const { rows: payloads } = await db.query<{ payload: Record<string, unknown> }>(
+        'select payload from push_outbox where buyer_notification_id = $1',
+        [n[0]!.id],
+      )
+      expect(Object.keys(payloads[0]!.payload).sort()).toEqual(['entity_id', 'entity_type', 'kind'])
+    }, 60_000)
+
+    it('PU-02: se entrega al dueño de HOY; una cuenta nueva en el mismo navegador nunca recibe lo pendiente de la anterior', async () => {
+      const sara = await crearComprador('Sara Push', '+573105558002')
+      const teo = await crearComprador('Teo Push', '+573105558003')
+      const ep = endpointNuevo()
+      await suscribirComprador(sara, ep)
+      const id = await compra(sara, numeros(1))
+      const [a] = await lineas(id)
+      await atender(seller1, id, [{ line_id: a!, action: 'assign', amount: 0 }])
+      const pendientes = await colaDe(sara)
+      expect(pendientes.map((r) => r.kind)).toEqual(['purchase.confirmed'])
+
+      // El despachador la toma con el dispositivo de Sara, época 1…
+      const tomada = await tomar(sara)
+      expect(tomada).toHaveLength(1)
+      expect(tomada[0]).toMatchObject({ endpoint: ep, owner_epoch: 1 })
+      expect(await comprobar(tomada[0]!.outbox_id, tomada[0]!.subscription_id!, 1)).toBe(true)
+
+      // …y antes de mandarla, Teo activa los avisos en el MISMO navegador.
+      await suscribirComprador(teo, ep)
+      expect(await fila(ep)).toMatchObject({ buyer_account_id: teo.accountId, owner_epoch: 2 })
+      expect(await comprobar(tomada[0]!.outbox_id, tomada[0]!.subscription_id!, 1)).toBe(false)
+
+      // Vuelta a la cola: ya no hay dispositivo de Sara al que mandarla.
+      await db.query(
+        "update push_outbox set status = 'queued', next_attempt_at = now() where id = $1",
+        [tomada[0]!.outbox_id],
+      )
+      const otraVez = await tomar(sara)
+      expect(otraVez.map((r) => r.subscription_id)).toEqual([null])
+    }, 60_000)
+
+    it('PU-03: al entrar con otra cuenta, el navegador se libera; el dueño lo conserva; nadie aprende de quién era', async () => {
+      const uma = await crearComprador('Uma Push', '+573105558004')
+      const vic = await crearComprador('Vic Push', '+573105558005')
+      const ep = endpointNuevo()
+      await suscribirComprador(uma, ep)
+      const mio = await uma.client.rpc('release_push_endpoint', { p_endpoint: ep })
+      expect(mio.data).toBe('mine')
+      const ajeno = await vic.client.rpc('release_push_endpoint', { p_endpoint: ep })
+      expect(ajeno.data).toBe('released')
+      expect(await fila(ep)).toMatchObject({ revoked: true, owner_epoch: 2 })
+      const nada = await vic.client.rpc('release_push_endpoint', { p_endpoint: endpointNuevo() })
+      expect(nada.data).toBe('none')
+      // Un aviso nuevo de Uma ya no encuentra ese dispositivo.
+      const id = await compra(uma, numeros(1))
+      const [a] = await lineas(id)
+      await atender(seller1, id, [{ line_id: a!, action: 'assign', amount: 0 }])
+      expect(await colaDe(uma)).toHaveLength(0)
+      // Borrar: solo el dueño.
+      await suscribirComprador(vic, ep)
+      expect(
+        (await uma.client.rpc('delete_buyer_push_subscription', { p_endpoint: ep })).data,
+      ).toBe(false)
+      expect(
+        (await vic.client.rpc('delete_buyer_push_subscription', { p_endpoint: ep })).data,
+      ).toBe(true)
+      expect(await fila(ep)).toBeUndefined()
+    }, 60_000)
+
+    it('PU-04: el personal que cambia a otra persona en el navegador sube la época; un perfil inactivo no recibe', async () => {
+      const ep = endpointNuevo()
+      const { error } = await seller1.rpc('upsert_push_subscription', {
+        p_endpoint: ep,
+        p_p256dh: P256,
+        p_auth: AUTH,
+      })
+      expect(error).toBeNull()
+      expect(await fila(ep)).toMatchObject({ profile_id: ctx.ids.seller1, owner_epoch: 1 })
+      // Otra persona activa los avisos en el mismo navegador.
+      await owner.rpc('upsert_push_subscription', { p_endpoint: ep, p_p256dh: P256, p_auth: AUTH })
+      expect(await fila(ep)).toMatchObject({ profile_id: ctx.ids.owner, owner_epoch: 2 })
+      // La misma persona otra vez: no cambia de dueño, no sube.
+      await owner.rpc('upsert_push_subscription', { p_endpoint: ep, p_p256dh: P256, p_auth: AUTH })
+      expect((await fila(ep))!.owner_epoch).toBe(2)
+      const { rows } = await db.query<{ ok: boolean }>(
+        'select push_profile_can_receive($1) ok, push_profile_can_receive($2) no',
+        [ctx.ids.owner, crypto.randomUUID()],
+      )
+      expect(rows[0]).toMatchObject({ ok: true, no: false })
+    }, 60_000)
+
+    it('PU-05: nadie lee dispositivos ajenos ni la cola; las funciones del despachador no son de la API', async () => {
+      const wen = await crearComprador('Wen Push', '+573105558006')
+      const xio = await crearComprador('Xio Push', '+573105558007')
+      const ep = endpointNuevo()
+      await suscribirComprador(wen, ep)
+      expect(
+        ((await wen.client.from('push_subscriptions').select('endpoint')).data ?? []).map(
+          (r) => r.endpoint,
+        ),
+      ).toEqual([ep])
+      expect(
+        (await xio.client.from('push_subscriptions').select('endpoint')).data ?? [],
+      ).toHaveLength(0)
+      expect(
+        (await seller1.from('push_subscriptions').select('endpoint').eq('endpoint', ep)).data ?? [],
+      ).toHaveLength(0)
+      for (const [fn, args] of [
+        ['claim_push_outbox', { p_limit: 1 }],
+        [
+          'push_delivery_check',
+          {
+            p_outbox_id: crypto.randomUUID(),
+            p_subscription_id: crypto.randomUUID(),
+            p_owner_epoch: 1,
+          },
+        ],
+      ] as const) {
+        const r = await wen.client.rpc(fn as never, args as never)
+        expect(r.error?.code).toBe('42501')
+      }
+    }, 60_000)
+
+    it('PU-06: el vendedor que también compra tiene sus dos identidades en el mismo navegador, sin cambiar de dueño', async () => {
+      const { rows: yaEra } = await db.query<{ id: string }>(
+        'select id from buyer_accounts where auth_user_id = $1',
+        [ctx.ids.seller2],
+      )
+      if (yaEra.length === 0) {
+        await db.query(
+          `insert into buyer_accounts (auth_user_id, full_name, email, phone_e164, phone_country, origin)
+           values ($1, 'Vendedor Dos Compra', 'vendedor2@demo.test', '+573105558099', 'CO', 'existing_identity')`,
+          [ctx.ids.seller2],
+        )
+      }
+      const ep = endpointNuevo()
+      try {
+        expect(
+          (
+            await seller2.rpc('upsert_push_subscription', {
+              p_endpoint: ep,
+              p_p256dh: P256,
+              p_auth: AUTH,
+            })
+          ).error,
+        ).toBeNull()
+        const comoComprador = await seller2.rpc('upsert_buyer_push_subscription', {
+          p_endpoint: ep,
+          p_p256dh: P256,
+          p_auth: AUTH,
+        })
+        expect(comoComprador.error).toBeNull()
+        const f1 = await fila(ep)
+        expect(f1!.profile_id).toBe(ctx.ids.seller2)
+        expect(f1!.buyer_account_id).not.toBeNull()
+        expect(f1!.owner_epoch).toBe(1)
+        expect((await seller2.rpc('release_push_endpoint', { p_endpoint: ep })).data).toBe('mine')
+        // Otra persona en ese navegador: pierde las DOS identidades y sube la época.
+        await owner.rpc('upsert_push_subscription', {
+          p_endpoint: ep,
+          p_p256dh: P256,
+          p_auth: AUTH,
+        })
+        expect(await fila(ep)).toMatchObject({
+          profile_id: ctx.ids.owner,
+          buyer_account_id: null,
+          owner_epoch: 2,
+        })
+      } finally {
+        if (yaEra.length === 0) {
+          await db.query('delete from buyer_accounts where auth_user_id = $1', [ctx.ids.seller2])
+        }
+      }
     }, 60_000)
   })
 })

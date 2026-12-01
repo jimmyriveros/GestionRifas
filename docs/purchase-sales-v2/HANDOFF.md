@@ -3,7 +3,25 @@
 Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general del proyecto sigue en
 `docs/HANDOFF.md`; aquí solo va lo de V2.
 
-## 1. Última sesión — Corrección de I-234 y decisiones pendientes, 2026-12-01 por la tarde (D-284)
+## 1. Última sesión — Cierre de P03: ciclos, V2-P-17, V2-P-18, V2-P-19 y V2-P-15, 2026-12-01 por la noche (D-285..D-289)
+
+| Campo | Contenido |
+|---|---|
+| Resultado | Registrada la aprobación manual de P03 y las seis decisiones del dueño. Cuatro migraciones nuevas, `0097_review_cycles.sql` (ciclos), `0098_payment_operations.sql` (V2-P-17), `0099_resolve_without_sale.sql` (V2-P-18) y `0100_buyer_push.sql` (V2-P-19), **solo en QA**; V2-P-15 en especificación. P03 sigue `READY_FOR_REVIEW`; P04 no autorizada |
+| Piezas nuevas reutilizables | `register_payment` + `operation-key.ts` (abono idempotente); la pregunta de `ReviewDialog`; `ResolveWithoutSaleDialog` + el disparador de la `0099`; `device-owner.ts` + `PushOwnerGuard` + `push_delivery_check` (push sin cruzar cuentas). [`ARCHITECTURE.md`](ARCHITECTURE.md) §13.7 |
+| Evidencias | `build/purchase-sales-v2/p03-cierre/` (generador de reversos, codemod, registros de pruebas, capturas) |
+
+**Trampas nuevas.**
+
+| Trampa | Qué hacer |
+|---|---|
+| `create_payment` ya **no** se llama desde la API | Usa `register_payment` con un `p_operation_id` nuevo; en pruebas, `p_confirm_new: true` si registras dos abonos iguales seguidos |
+| Devolver una boleta de una compra con el pago avisado | Ya no se puede con `seller_process_buyer_request`: usa `seller_resolve_without_sale` (en pruebas, `resolverSinVenta` con «cancelación acordada») |
+| Borrar líneas de compra en una limpieza | Antes, `delete from buyer_line_resolutions where request_id = any(…)` (la llave es `restrict`) |
+| `String.replace` con `$$` en el texto de reemplazo | Escribe `$`: usa una función como reemplazo (pasó con la `0100`) |
+| La base habitual sigue en la `0096` | Las `0097`–`0100` esperan **una** autorización; con la app nueva y la base vieja, registrar un abono falla (`register_payment` no existe) |
+
+## 1.000000 Sesión anterior — Corrección de I-234 y decisiones pendientes, 2026-12-01 por la tarde (D-284)
 
 | Campo | Contenido |
 |---|---|
@@ -166,12 +184,30 @@ listos para llevar a la página de la especificación V2 —la sección 16, de P
 [`NOTION_SYNC.md`](NOTION_SYNC.md). Quien tenga acceso de escritura los copia, comprueba el resultado y anota la fecha
 allí.
 
-## 5. Siguiente acción exacta
+## 5. Siguiente acción exacta (2026-12-01, por la noche)
 
-Esperar la revisión manual del dueño de P03 (cómo: el relevo «Preparación de la revisión de P03» del
-[`HANDOFF.md`](../HANDOFF.md) global) y sus respuestas a las seis decisiones de
-[`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 2 (I-234 ya está hecha).
-**Ninguna migración nueva sin su autorización. P04 no se empieza sin su autorización.**
+1. **Esperar UNA autorización del dueño** para aplicar `0097`..`0100` a la base habitual ([`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 3, n.º 1).
+2. Con ella, como en la `0096`: respaldo nuevo de la habitual (volumen, volcado lógico, sumas), restauración comprobada en
+   una copia, las cuatro migraciones primero sobre la copia (ya ensayadas sobre la copia de `habitual-0096`: sin cambio
+   de datos ni avisos; `build/purchase-sales-v2/p03-cierre/ensayo/`), después sobre la habitual, y `npm run dev:local`.
+3. **Última revisión local del dueño** (con sus datos, tras el paso 2):
+
+| # | Qué probar | Dónde | Qué debe pasar |
+|---|---|---|---|
+| 1 | Registrar un abono y, enseguida, el mismo otra vez | Vendedor → un cliente con saldo → «Registrar abono» | La segunda vez, «¿Es un nuevo abono?» con el anterior; «Registrar otro abono» lo registra; «Volver a editar» no guarda nada |
+| 2 | Una compra con el pago avisado → «Opciones de la boleta» | Comprador: comprar y «Enviar comprobante por WhatsApp»; vendedor: «Ventas pendientes» → la compra | No aparece «Devolver al catálogo»; aparece «Resolver sin venta», con «Acordamos cancelarla» y «Recibí dinero y lo voy a devolver» |
+| 3 | «Recibí dinero y lo voy a devolver» | El diálogo | La boleta queda con «Devolución de dinero pendiente»; el comprador lo lee en su compra y en su campana; ningún pago nuevo |
+| 4 | «Confirmar que devolviste el dinero» | El menú de esa boleta | Pide qué pasó y la referencia; la boleta vuelve al catálogo; el comprador lee que se le devolvió el dinero |
+| 5 | «No encuentro el pago» y después «Resolver sin venta» | La compra | Aparecen también «No encontré el pago» y «El comprobante no es válido», cada uno con sus confirmaciones |
+| 6 | Avisos en el teléfono del comprador | Comprador → «Mi cuenta» → «Avisos en este dispositivo» | Solo con claves VAPID configuradas en local y la app instalada en iPhone; sin claves la sección no aparece |
+| 7 | Ciclos de revisión (reloj) | **Solo en QA**: el procedimiento de mover plazos del relevo de D-283 | Tras un reenvío, el ciclo nuevo repite primer y segundo recordatorio y escalamiento; desde el tercer ciclo escala enseguida |
+
+**Ninguna migración más sin su autorización. P04 no se empieza sin su autorización.** V2-P-15 espera su contrato.
+
+## 5.00 Siguiente acción (anterior, 2026-12-01, por la tarde)
+
+Esperar la revisión manual del dueño de P03 y sus respuestas a las seis decisiones de la Parte 2 (hecho: aprobada y
+resueltas, D-289).
 
 ## 5.0 Siguiente acción (anterior, 2026-11-30)
 

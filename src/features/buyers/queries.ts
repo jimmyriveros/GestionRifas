@@ -472,3 +472,21 @@ export async function listBuyerLinkProposals(): Promise<BuyerLinkProposal[]> {
     phoneMatches: row.phone_matches,
   }))
 }
+
+/**
+ * Lo que el comprador sabe de su dinero en cada boleta resuelta sin venta
+ * (V2-P-18, 0099): si espera una devolución o si ya se la confirmaron. Nunca el
+ * motivo ni la evidencia del vendedor (`buyer_purchase_resolutions`).
+ */
+export async function listBuyerPurchaseResolutions(
+  requestId: string,
+): Promise<Map<string, 'refund_pending' | 'refund_done'>> {
+  const supabase = await createClient()
+  const { data } = await supabase.rpc('buyer_purchase_resolutions', { p_request_id: requestId })
+  const out = new Map<string, 'refund_pending' | 'refund_done'>()
+  for (const row of data ?? []) {
+    if (row.state === 'refund_pending' || row.state === 'refund_done')
+      out.set(row.line_id, row.state)
+  }
+  return out
+}

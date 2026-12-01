@@ -189,7 +189,9 @@ export async function cambiarCliente(ticketId: string, clientId: string): Promis
 /** El vendedor 2 registra un abono después, por su RPC de siempre. */
 export async function abonar(clientId: string, ticketId: string, amount: number): Promise<void> {
   const seller = await signedInClient(ACCOUNTS.otherSeller)
-  const { error } = await seller.rpc('create_payment', {
+  const { error } = await seller.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: clientId,
     p_total_amount: amount,
     p_allocations: [{ ticket_id: ticketId, amount }],

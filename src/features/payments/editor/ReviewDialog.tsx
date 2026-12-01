@@ -58,6 +58,20 @@ export function TicketResultRow({ row }: { row: TicketResultRowData }) {
 export type ReviewGroup = { title?: string; rows: readonly TicketResultRowData[] }
 
 /**
+ * Una pregunta antes de guardar (V2-P-17, D-286): «¿Es un nuevo abono?». Mientras
+ * está abierta, sustituye al aviso y al pie; lo escrito sigue intacto debajo, y
+ * «Volver a editar» la cierra sin guardar nada.
+ */
+export type ReviewQuestion = {
+  title: string
+  body: ReactNode
+  /** «Ver abono anterior»: un enlace, nunca una acción que guarde. */
+  secondary: ReactNode
+  confirmLabel: string
+  onConfirm: () => void
+}
+
+/**
  * Review Dialog (P02.1 §9, D-277): lo que el vendedor va a guardar, antes de
  * guardarlo, sin interpretar nada técnico. Cada boleta con su precio, lo
  * recibido, su estado proyectado y su saldo; después, los totales y la forma de
@@ -81,6 +95,7 @@ export function ReviewDialog({
   onConfirm,
   pending,
   confirmDisabled,
+  question,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -96,6 +111,7 @@ export function ReviewDialog({
   onConfirm: () => void
   pending: boolean
   confirmDisabled?: boolean
+  question?: ReviewQuestion | null
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
@@ -153,7 +169,22 @@ export function ReviewDialog({
               </strong>
             </p>
           ))}
-          {notice ? (
+          {question ? (
+            <section
+              aria-labelledby="review-question-title"
+              className="border-status-warning-border bg-status-warning-surface mt-3 rounded-md border px-3 py-2.5"
+              data-review-question
+            >
+              <h3
+                id="review-question-title"
+                className="text-status-warning-text flex items-center gap-1.5 text-sm font-bold"
+              >
+                <AlertTriangleIcon className="size-4 shrink-0" aria-hidden />
+                {question.title}
+              </h3>
+              <div className="text-foreground mt-1.5 text-[0.8125rem]">{question.body}</div>
+            </section>
+          ) : notice ? (
             <div className="mt-3">
               <Notice
                 tone={notice.tone}
@@ -185,14 +216,15 @@ export function ReviewDialog({
           >
             {EDITOR_COPY.review.back}
           </Button>
+          {question ? question.secondary : null}
           <Button
             type="button"
             className="h-11 flex-1 sm:flex-none"
-            onClick={onConfirm}
+            onClick={question ? question.onConfirm : onConfirm}
             disabled={pending || confirmDisabled}
             aria-busy={pending || undefined}
           >
-            {pending ? EDITOR_COPY.review.saving : confirmLabel}
+            {pending ? EDITOR_COPY.review.saving : question ? question.confirmLabel : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

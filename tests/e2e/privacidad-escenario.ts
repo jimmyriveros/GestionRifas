@@ -89,7 +89,9 @@ export async function crearCarteraSecreta(): Promise<CarteraSecreta> {
   })
 
   const vendedor = await signedInClient(ACCOUNTS.seller)
-  const { error: errorAbono } = await vendedor.rpc('create_payment', {
+  const { error: errorAbono } = await vendedor.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: cliente.id,
     p_total_amount: ABONO_SECRETO,
     p_allocations: [{ ticket_id: ticket.id, amount: ABONO_SECRETO }],

@@ -254,7 +254,6 @@ describe('funciones privilegiadas', () => {
       'bulk_delete_tickets',
       'cancel_ticket',
       'commission_summary',
-      'create_payment',
       'create_payment_reminder',
       'create_seller_payment_account',
       // 0053: cada quien registra y quita SU dispositivo. Ninguna recibe
@@ -268,6 +267,8 @@ describe('funciones privilegiadas', () => {
       // organizacion desde el navegador (BR-S14, D-189).
       'mark_reminder_occurrence_attended',
       'reassign_ticket_client',
+      // 0098 (V2-P-17): la unica puerta del abono manual; create_payment queda interna.
+      'register_payment',
       'release_ticket_client',
       'reorder_seller_payment_accounts',
       'report_payment_totals',
@@ -440,6 +441,19 @@ describe('funciones privilegiadas', () => {
       'buyer_notification_feed',
       'buyer_notifications_unread_count',
       'buyer_request_line_payments',
+      // Cierre de P03 (D-287, 0099): «Resolver sin venta». La escritura y la
+      // lectura del vendedor exigen ser el vendedor de la compra; la del
+      // comprador, `require_buyer()` y que la compra sea suya.
+      'seller_resolve_without_sale',
+      'seller_purchase_resolutions',
+      'buyer_purchase_resolutions',
+      // Cierre de P03 (D-288, 0100): el push del comprador. Registran o quitan
+      // SU dispositivo (`require_buyer()`); liberar responde solo mine/released/
+      // none. El despachador (`claim_push_outbox`, `push_delivery_check`) y las
+      // auxiliares de la entrega NO estan aqui (I-078).
+      'upsert_buyer_push_subscription',
+      'delete_buyer_push_subscription',
+      'release_push_endpoint',
       'extend_ticket_hold',
       'raffle_hold_settings_for',
       'return_ticket_hold',
@@ -450,6 +464,8 @@ describe('funciones privilegiadas', () => {
       'set_raffle_hold_settings',
       'take_ticket_hold',
       // Usadas por las POLITICAS de RLS: sin EXECUTE no se lee nada
+      // (0100: la cuenta de comprador PROPIA, para leer sus dispositivos)
+      'current_buyer_account_id',
       'current_org_ids',
       'current_profile_id',
       'current_profile_leads_team',
@@ -490,7 +506,7 @@ describe('funciones privilegiadas', () => {
       from pg_proc p
       join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public'
-        and p.proname in ('create_payment','update_payment_allocation',
+        and p.proname in ('register_payment','update_payment_allocation',
                           'update_ticket_sale_price','reassign_ticket_client',
                           'release_ticket_client','set_ticket_clearance_delivery',
                           'set_seller_whatsapp_settings','set_seller_weekly_results_message',

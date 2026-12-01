@@ -465,3 +465,36 @@ export async function getSellerPurchaseProgress(
     canFlag: row.can_flag,
   }
 }
+
+/** Cómo se resolvió sin venta cada boleta de una compra (V2-P-18, 0099). */
+export type PurchaseResolution = {
+  lineId: string
+  kind:
+    | 'payment_not_found'
+    | 'receipt_incorrect'
+    | 'agreed_cancellation'
+    | 'refund_pending'
+    | 'refund_done'
+  isOpen: boolean
+  createdAt: string
+}
+
+/** Solo las del vendedor de la compra: lo decide la base (`seller_purchase_resolutions`). */
+export async function listSellerPurchaseResolutions(
+  requestId: string,
+): Promise<PurchaseResolution[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('seller_purchase_resolutions', {
+    p_request_id: requestId,
+  })
+  // Una base todavía sin la 0099 no tiene la función ni, por tanto, ninguna
+  // resolución: la pantalla sigue como antes. Cualquier otro error sí se lanza.
+  if (error && (error.code === 'PGRST202' || error.code === '42883')) return []
+  if (error) throw error
+  return (data ?? []).map((row) => ({
+    lineId: row.line_id,
+    kind: row.kind as PurchaseResolution['kind'],
+    isOpen: row.is_open,
+    createdAt: row.created_at,
+  }))
+}

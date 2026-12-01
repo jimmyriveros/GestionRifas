@@ -178,7 +178,9 @@ async function venderYCobrar(
     .eq('id', ticketId)
     .single()
 
-  const { error: pagoError } = await sesion.rpc('create_payment', {
+  const { error: pagoError } = await sesion.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: clienteId,
     p_total_amount: fila!.sale_price!,
     p_allocations: [{ ticket_id: ticketId, amount: fila!.sale_price! }],
@@ -527,7 +529,9 @@ describe('E8 — lo que debe el cliente es el precio rebajado', () => {
 
   it('E8-14 (CASO E): un abono parcial deja el saldo contra el precio REBAJADO', async () => {
     const abono = 40_000
-    const { error } = await suelto.rpc('create_payment', {
+    const { error } = await suelto.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: clientes.get(sueltoId)!,
       p_total_amount: abono,
       p_allocations: [{ ticket_id: ticketId, amount: abono }],
@@ -544,7 +548,9 @@ describe('E8 — lo que debe el cliente es el precio rebajado', () => {
 
   it('E8-15 (CASO E): al completar el precio REBAJADO la boleta queda Pagada', async () => {
     const resto = rebajado - 40_000
-    const { error } = await suelto.rpc('create_payment', {
+    const { error } = await suelto.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: clientes.get(sueltoId)!,
       p_total_amount: resto,
       p_allocations: [{ ticket_id: ticketId, amount: resto }],
@@ -566,7 +572,9 @@ describe('E8 — lo que debe el cliente es el precio rebajado', () => {
   })
 
   it('E8-16: el sobrepago se bloquea contra el precio REBAJADO, no el oficial', async () => {
-    const { error } = await suelto.rpc('create_payment', {
+    const { error } = await suelto.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: clientes.get(sueltoId)!,
       p_total_amount: 1,
       p_allocations: [{ ticket_id: ticketId, amount: 1 }],
@@ -622,7 +630,9 @@ describe('E8 — compatibilidad con lo que ya existia', () => {
 
     // El pago lo registra su vendedor: desde D-198 `create_payment` solo acepta
     // al vendedor del cliente (BR-F02).
-    const { error: pagoError } = await equipo.rpc('create_payment', {
+    const { error: pagoError } = await equipo.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: clientes.get(equipoId)!,
       p_total_amount: PRECIO,
       p_allocations: [{ ticket_id: antigua!.id, amount: PRECIO }],

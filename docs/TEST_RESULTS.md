@@ -20733,3 +20733,34 @@ base habitual; después, con respaldo nuevo, en la base habitual. Sin push ni de
 - No se repararon las dos compras históricas (decisión del dueño pendiente).
 - No se cambió la regla del segundo recordatorio y del escalamiento por ciclo (decisión pendiente).
 - No se implementó V2-P-15, V2-P-17, V2-P-18 ni V2-P-19.
+
+## Cierre de P03: ciclos, V2-P-17, V2-P-18 y V2-P-19 (D-285..D-288, `0097`..`0100`, solo en QA) — 2026-12-01, por la noche
+
+| Comando | Resultado | Notas |
+|---|---|---|
+| `npm run qa:reset` (cadena completa hasta la `0100` + semilla) | ✅ | Cuatro veces durante la entrega |
+| `npx vitest run --config vitest.db.config.mts` (completa) | ✅ **73 archivos, 1.845 + 1 omitida** | Primera corrida: 4 fallos (dos catálogos de privilegios que no conocían lo nuevo, el comparador del gate y NE-11), corregidos |
+| Pruebas nuevas de base | ✅ CY-01..06, PI-01..12, RV-01..10, PU-01..06 | Sin su migración fallan: CY 5 de 6, PI 11 de 11; con el reverso de la `0099` la suite de compras no arranca |
+| `npx vitest run` (unitarias) | ✅ **136 archivos, 2.617** | Nuevas: la clave de operación (5), los textos del teléfono del comprador (9), las frases de devolución (1), el esquema del abono (1) |
+| `npm run verify` | ✅ | `tsc`, lint 0 errores y 2 advertencias (las de siempre), unitarias, `next build` |
+| `npx playwright test` (completa) | **1.165 ✅ / 7 ❌ / 6 sin correr** (1 h 18 min) | Los 7, explicados arriba |
+| Repetición de los archivos afectados sobre QA limpio | ✅ **29/29** | `cierre-cuentas`, `cierre-navegacion`, `desactivacion-segura`, `ventas-pendientes` (+ móvil), `cierre-p03` |
+| Compilación de producción contra QA, `--repeat-each=3` | ✅ **33/33** | `back-navigation` completa (I-227) y `cierre-p03` |
+| Ensayo sobre una copia del respaldo de la base habitual (`habitual-0096`) | ✅ | `0096` → `0100`: solo cambia `buyer_requests` por la columna nueva (las de antes, idénticas por huella); los trabajos dentro de una transacción deshecha no escriben **ningún** aviso, ni con la `0100` ni con la `0096`; los cuatro reversos devuelven el estado y el esquema de la `0096` (solo cambia el orden de los permisos de `create_payment`, que son los mismos); reaplicar y volver a deshacer, igual |
+
+**Errores encontrados y corregidos en el camino** (todos de esta entrega):
+
+- El ayudante `plazoHace` de las pruebas de ciclos se aplicó primero a otra prueba (reemplazo de la primera coincidencia): revertido y aplicado en su sitio.
+- `String.replace` con `$$` en el texto de reemplazo convirtió `as $$` en `as $` en la `0100`: corregido con la herramienta de edición.
+- La política de lectura del comprador consultaba `buyer_accounts`, que `authenticated` no puede leer: `current_buyer_account_id()`.
+- La época de push subía cuando la MISMA persona añadía su segunda identidad: la condición ahora compara personas.
+- `push_delivery_check` como SQL se validaba antes de existir las columnas: pasó a plpgsql.
+- Las limpiezas de pruebas borran líneas, pagos y avisos: resoluciones `restrict` (7 limpiezas borran antes), operaciones de abono y entregas de push en cascada.
+- NE-11 dependía de las ventas que dejan otros archivos al recalcular ganancias: el cambio de equipo de la prueba se hace sin disparadores y restaurando la membresía.
+- La red F7-25 rechazó acciones de push sin guarda de su módulo: una versión por portal, cada una con su guarda.
+- El comparador del gate de producción no conocía `payment_operations`: cada operación nueva se explica por su pago nuevo.
+- La E2E de «Resolver sin venta» esperaba 15 s mientras la primera compilación en desarrollo retenía la cola de acciones de Next: margen de 60 s.
+
+**Lo que no se probó:** el push en dispositivos físicos (Android, iPhone instalado, pantalla bloqueada, cambio de cuenta
+en el mismo teléfono); la entrega real a un servicio de push (sin claves en local, el despachador no envía); V2-P-15 (sin
+implementar). Producción sigue en la `0084`; la base habitual, en la `0096`.

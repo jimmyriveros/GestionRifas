@@ -73,6 +73,13 @@ si la quieres, se añade a esta migración.
 
 ---
 
+> **Estado al 2026-12-01, por la noche (cierre de P03, D-285..D-289).** Aprobadas por el dueño e **implementadas solo
+> en QA**: la secuencia por ciclo (D-285, `0097`), V2-P-17 (D-286, `0098`), V2-P-18 (D-287, `0099`) y V2-P-19 (D-288,
+> `0100`). V2-P-15: especificación definitiva en [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md), **sin implementar**: sigue como
+> gate de producción. Las secciones de abajo son la propuesta que se aprobó y se conservan como historia; donde la
+> implementación se apartó de ella, lo dicen `DECISIONS.md` V2-D-79 a V2-D-91 (por ejemplo, `create_payment` sí dejó
+> de ser ejecutable desde la API, y una persona que vende y compra tiene las dos identidades en la misma fila de push).
+
 ## 2. V2-P-17 / I-229 — idempotencia del registro de abonos (requisito de producción)
 
 ### 2.1 Por qué no basta lo que hay

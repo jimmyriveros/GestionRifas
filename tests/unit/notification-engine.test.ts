@@ -217,6 +217,36 @@ describe('avisos del comprador', () => {
     )
   })
 
+  it('V2-P-18: la devolución de dinero se dice pendiente o confirmada, sin importes', () => {
+    expect(buyerNotificationMessage('purchase.refund_pending', compra)).toBe(
+      'Julián indicó que te devolverá el dinero de una boleta de tu compra SUE8ZBP. Tu boleta sigue protegida hasta que confirme la devolución.',
+    )
+    expect(
+      buyerNotificationMessage('purchase.cancelled', { ...compra, resolution: 'refund_done' }),
+    ).toBe(
+      'Julián confirmó que te devolvió el dinero, y las boletas de tu compra SUE8ZBP volvieron al catálogo.',
+    )
+    expect(
+      buyerNotificationMessage('purchase.tickets_returned', {
+        ...compra,
+        operation_returned: 1,
+        resolution: 'refund_done',
+      }),
+    ).toBe(
+      'Julián confirmó que te devolvió el dinero de 1 boleta de tu compra SUE8ZBP. Las demás siguen en proceso.',
+    )
+    // Las demás resoluciones dicen lo de siempre: devolver no es devolver dinero.
+    expect(
+      buyerNotificationMessage('purchase.cancelled', {
+        ...compra,
+        reason: 'returned',
+        resolution: 'payment_not_found',
+      }),
+    ).toBe(
+      'Julián devolvió al catálogo las boletas de tu compra SUE8ZBP. Si ya habías pagado, escríbele.',
+    )
+  })
+
   it('un tipo que esta versión no conoce se dice con honestidad', () => {
     expect(buyerNotificationMessage('algo.nuevo', {})).toBe('Tienes una novedad en tus compras.')
   })

@@ -51,13 +51,28 @@ type ClaimedRow = {
   endpoint: string | null
   p256dh: string | null
   auth: string | null
+  /** V2-P-19 (0100): la época del dispositivo cuando se tomó el aviso. */
+  owner_epoch: number | null
 }
 
-type Device = { subscriptionId: string; endpoint: string; p256dh: string; auth: string }
+type Device = {
+  subscriptionId: string
+  endpoint: string
+  p256dh: string
+  auth: string
+  epoch: number
+}
 
 /** Un aviso con la lista de teléfonos a los que hay que mandarlo. */
 /** `entityId`: solo lo traen los avisos que llevan a algo concreto (D-263). */
-type Job = { outboxId: string; kind: string; entityId: string | null; devices: Device[] }
+type Job = {
+  outboxId: string
+  kind: string
+  entityId: string | null
+  /** V2-P-19: a qué lleva un aviso del comprador (su compra o su boleta). */
+  entityType: string | null
+  devices: Device[]
+}
 
 function groupByOutbox(rows: ClaimedRow[]): Job[] {
   const jobs = new Map<string, Job>()
@@ -66,7 +81,9 @@ function groupByOutbox(rows: ClaimedRow[]): Job[] {
     if (!job) {
       const kind = typeof row.payload?.kind === 'string' ? row.payload.kind : 'desconocido'
       const entityId = typeof row.payload?.entity_id === 'string' ? row.payload.entity_id : null
-      job = { outboxId: row.outbox_id, kind, entityId, devices: [] }
+      const entityType =
+        typeof row.payload?.entity_type === 'string' ? row.payload.entity_type : null
+      job = { outboxId: row.outbox_id, kind, entityId, entityType, devices: [] }
       jobs.set(row.outbox_id, job)
     }
     // Las columnas del dispositivo vienen en NULL cuando esa persona ya no tiene
@@ -77,6 +94,7 @@ function groupByOutbox(rows: ClaimedRow[]): Job[] {
         endpoint: row.endpoint,
         p256dh: row.p256dh,
         auth: row.auth,
+        epoch: row.owner_epoch ?? 1,
       })
     }
   }
@@ -121,6 +139,9 @@ export function decideOutboxOutcome(
   return { status: 'failed', reason, retryable: false }
 }
 
+/** El dispositivo cambió de dueño entre tomar el aviso y mandarlo. */
+export const OWNER_CHANGED = 'El dispositivo ya no es de quien debía recibir el aviso.'
+
 export async function runPushDispatch(options: { limit?: number } = {}): Promise<DispatchSummary> {
   const summary: DispatchSummary = {
     claimed: 0,
@@ -148,10 +169,22 @@ export async function runPushDispatch(options: { limit?: number } = {}): Promise
   summary.claimed = jobs.length
 
   for (const job of jobs) {
-    const payload = pushPayloadJson(job.kind, job.entityId)
+    const payload = pushPayloadJson(job.kind, job.entityId, job.entityType)
     const outcomes: PushOutcome[] = []
 
     for (const device of job.devices) {
+      // V2-P-19 (0100): justo antes de mandar, el dispositivo tiene que seguir
+      // siendo de quien recibe este aviso, con la misma época con que se tomó.
+      // Si otra cuenta lo activó o lo liberó entretanto, no se le manda nada.
+      const { data: stillOwned } = await supabase.rpc('push_delivery_check', {
+        p_outbox_id: job.outboxId,
+        p_subscription_id: device.subscriptionId,
+        p_owner_epoch: device.epoch,
+      })
+      if (stillOwned !== true) {
+        outcomes.push({ kind: 'failed', reason: OWNER_CHANGED })
+        continue
+      }
       const outcome = await sendPushMessage({
         endpoint: device.endpoint,
         p256dh: device.p256dh,

@@ -3,6 +3,7 @@ import { LocalCartSync } from '@/features/buyers/components/LocalCartSync'
 import { requireBuyer } from '@/features/buyers/session'
 import { HelpProvider } from '@/features/help/components/HelpProvider'
 import { BuyerNotificationBell } from '@/features/notifications/components/BuyerNotificationBell'
+import { PushOwnerGuard } from '@/features/push/components/PushOwnerGuard'
 import { RealtimeSyncProvider } from '@/features/realtime/components/RealtimeSyncProvider'
 import { realtimeSyncEnabled } from '@/features/realtime/enabled'
 import { syncReadAt } from '@/features/realtime/read-at'
@@ -31,6 +32,8 @@ export default async function BuyerPortalLayout({ children }: { children: React.
       entities={['notification', 'access']}
       readAt={readAt}
     >
+      {/* V2-P-19: los avisos de este navegador, de quien entró. */}
+      <PushOwnerGuard audience="buyer" />
       <BuyerHeader
         firstName={firstName}
         hasInternalAccess={profile.hasInternalAccess}

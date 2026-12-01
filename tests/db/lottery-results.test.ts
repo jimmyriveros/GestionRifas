@@ -103,8 +103,7 @@ async function createTicket(values: {
       created_by: ctx.ids.owner,
       daily_number: values.daily,
       weekly_number: values.weekly,
-      inventory_status:
-        status === 'assigned' || status === 'cancelled' ? 'available' : status,
+      inventory_status: status === 'assigned' || status === 'cancelled' ? 'available' : status,
       created_at: values.createdAt ?? CREATED_BEFORE,
       approved_at: values.approvedAt ?? null,
       approved_by: values.approvedAt ? ctx.ids.owner : null,
@@ -181,9 +180,11 @@ async function confirmResult(values: {
       draw_number: nextDrawNumber(),
       reference_date: referenceDate,
       original_scheduled_at: scheduleStatus === 'schedule_unverified' ? null : DRAW_AT,
-      official_scheduled_at: scheduleStatus === 'schedule_unverified' ? null : (values.officialAt ?? DRAW_AT),
+      official_scheduled_at:
+        scheduleStatus === 'schedule_unverified' ? null : (values.officialAt ?? DRAW_AT),
       schedule_status: scheduleStatus,
-      source_url: 'https://cnjsa.coljuegos.gov.co/publicaciones/306418/cronograma-de-sorteos-ordinarios-y-extraordinarios/',
+      source_url:
+        'https://cnjsa.coljuegos.gov.co/publicaciones/306418/cronograma-de-sorteos-ordinarios-y-extraordinarios/',
       source_authority: 'CNJSA',
       verified_at: '2099-01-02T12:00:00-05:00',
     })
@@ -297,7 +298,11 @@ afterAll(async () => {
 })
 
 /** Una boleta como las de antes de la 0084: fuera del formato de su rifa (D-261). */
-async function createLegacyTicket(raffleId: string, daily: string, weekly: string): Promise<string> {
+async function createLegacyTicket(
+  raffleId: string,
+  daily: string,
+  weekly: string,
+): Promise<string> {
   const pg = new PgClient({ connectionString: DB_URL })
   await pg.connect()
   try {
@@ -483,7 +488,9 @@ describe('asignacion al instante oficial (BR-L09, BR-L10)', () => {
       status: 'assigned',
       assignedAt: BEFORE,
     })
-    const { error: payError } = await seller1.rpc('create_payment', {
+    const { error: payError } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 1000,
       p_allocations: [{ ticket_id: ticketId, amount: 1000 }],
@@ -627,9 +634,11 @@ describe('Boyaca compara el semanal (BR-L01)', () => {
     expect(ids).toEqual(expect.arrayContaining([a, b]))
     expect(ids.every((id) => id === a || id === b || true)).toBe(true)
     const rows = await matchesOf(resultId)
-    expect(rows.filter((r) => r.ticket_id === a || r.ticket_id === b).every((r) => r.match_field === 'weekly_number')).toBe(
-      true,
-    )
+    expect(
+      rows
+        .filter((r) => r.ticket_id === a || r.ticket_id === b)
+        .every((r) => r.match_field === 'weekly_number'),
+    ).toBe(true)
   })
 })
 
@@ -900,9 +909,7 @@ describe('lectura del Panel (Etapa 4, D-147)', () => {
         | { winning_number: string | null; validation_status: string }[]
         | null
     }
-    const result = Array.isArray(row.lottery_results)
-      ? row.lottery_results[0]
-      : row.lottery_results
+    const result = Array.isArray(row.lottery_results) ? row.lottery_results[0] : row.lottery_results
     expect(result?.winning_number).toBe(daily)
     expect(result?.validation_status).toBe('confirmed')
 

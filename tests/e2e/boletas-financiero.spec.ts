@@ -70,7 +70,9 @@ async function escenario(nombre: string, abono: number, precio = PRECIO): Promis
   if (abono > 0) {
     // Lo cobra SU vendedor: desde D-198 el Dueño ya no registra abonos (BR-Q06).
     const vendedor = await signedInClient(ACCOUNTS.seller)
-    const { error } = await vendedor.rpc('create_payment', {
+    const { error } = await vendedor.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: cliente.id,
       p_total_amount: abono,
       p_allocations: [{ ticket_id: ticket.id, amount: abono }],

@@ -348,3 +348,37 @@ regresión que ya pasaba); con ella, 9/9.
 | I234-09 | Vendedores distintos, cada uno a su personal, sin datos del cliente | ✅ |
 | NE-11 | Escalamiento al vendedor a cargo, según sus permisos | ✅ (sin cambios) |
 | — | Reverso `0096_a_0095.sql` sobre la copia de la base habitual: definiciones, índice y privilegios idénticos a la `0095`; reaplicación idéntica; datos sin cambios | ✅ |
+
+### 12.6 Cierre de P03 (2026-12-01, D-285..D-288; solo en QA)
+
+| Id | Escenario | Estado |
+|---|---|---|
+| CY-01 | El reenvío abre un ciclo con su primer y segundo recordatorio y su escalamiento; el anterior intacto; nada se libera ni cambia dinero | ✅ |
+| CY-02 | Reabrir WhatsApp o reintentar no abre ciclo; el reenvío doble abre uno | ✅ |
+| CY-03 | Trabajos repetidos y concurrentes sin duplicados | ✅ |
+| CY-04 | Desde el tercer ciclo escala sin esperar; no se repite en el mismo ciclo | ✅ |
+| CY-05 | El escalamiento de un día anterior no se borra ni se reescribe | ✅ |
+| CY-06 | Un fallo al guardar el segundo recordatorio del ciclo nuevo no deja marca; se recupera | ✅ |
+| PI-01 | Doble toque: un abono | ✅ |
+| PI-02 | Dos solicitudes a la vez con el mismo identificador | ✅ |
+| PI-03 | Tiempo de espera antes de guardar: nada queda; el reintento lo registra una vez | ✅ |
+| PI-04 | Respuesta perdida después de guardar: el reintento devuelve el original | ✅ |
+| PI-05 | Cerrar y volver a abrir: con la clave, el original aunque pasen horas; sin ella, la pregunta | ✅ (base y unitarias) |
+| PI-06 | Mismo identificador con otros datos: rechazado, nada registrado | ✅ |
+| PI-07 | Abono avisado por el comprador, atendido a la vez desde dos teléfonos | ✅ |
+| PI-08 | Abono manual desde otro teléfono: pregunta; confirmado, se registra | ✅ |
+| PI-09 | Segundo abono legítimo del mismo valor: aviso solo con boleta en común y dentro de 10 minutos; uno anulado no cuenta | ✅ |
+| PI-10 | Otro vendedor no lee, no reutiliza ni salta la operación; `create_payment` cerrado | ✅ |
+| PI-11 | Fallo dentro de `create_payment`: ni abono ni operación | ✅ |
+| PI-12 | Fallo al guardar la operación: se deshace el abono | ✅ |
+| RV-01 | Ningún camino devuelve sin resolución (ni la venta ni una escritura directa); sin pago avisado, lo de siempre | ✅ |
+| RV-02..RV-04 | B, C y D con sus protecciones; idempotente; aviso con la resolución; bitácora sin el motivo | ✅ |
+| RV-05 | E: protegida, sin pago, un aviso; nada la libera; sin recordatorios de revisar | ✅ |
+| RV-06 | F: exige la pendiente y la evidencia; cierra y libera; el comprador no ve motivo ni evidencia | ✅ |
+| RV-07 | H: por boleta; vendida al final, la pendiente se cierra como vendida | ✅ |
+| RV-08 | G: el pago aparece después; la boleta se compra por el camino de siempre | ✅ |
+| RV-09 | Nadie más resuelve ni lee | ✅ |
+| RV-10 | Realtime actualiza las dos pantallas, sin datos | ✅ |
+| PU-01..PU-06 | Push del comprador: uno por aviso del encargo; dueño de hoy; cambio de cuenta (época y comprobación al entregar); liberar al entrar; personal; RLS; vendedor que también compra | ✅ |
+| E2E | «Resolver sin venta» de punta a punta y «¿Es un nuevo abono?» (`cierre-p03.spec.ts`) | ✅ 2/2, y 3/3 repetidas sobre compilación de producción |
+| Físico | Push en Android e iPhone instalado, pantalla bloqueada y cambio de cuenta en el mismo teléfono | **Pendiente** (§9) |

@@ -62,12 +62,15 @@ test.afterAll(async () => {
     )
     return rows.map((r) => r.id)
   })
-  if (ids.length > 0) {
-    await seller.rpc('seller_process_buyer_request', {
+  // Con el pago avisado, cada boleta vuelve con su resolución (V2-P-18, 0099).
+  for (const lineId of ids) {
+    await seller.rpc('seller_resolve_without_sale', {
       p_request_id: declarada,
       p_operation_id: crypto.randomUUID(),
-      p_lines: ids.map((line_id) => ({ line_id, action: 'return' })),
-      p_payment_method: 'transfer',
+      p_line_id: lineId,
+      p_kind: 'agreed_cancellation',
+      p_reason: 'Limpieza de la prueba',
+      p_no_money: true,
     })
   }
   await limpiarPago(ctx)
@@ -180,13 +183,18 @@ test('reactivado, la desactivación normal vuelve a explicar lo pendiente; resue
     )
     return rows.map((r) => r.id)
   })
-  const { error } = await seller.rpc('seller_process_buyer_request', {
-    p_request_id: declarada,
-    p_operation_id: crypto.randomUUID(),
-    p_lines: ids.map((line_id) => ({ line_id, action: 'return' })),
-    p_payment_method: 'transfer',
-  })
-  expect(error).toBeNull()
+  // Con el pago avisado, la devuelve con su resolución (V2-P-18, 0099).
+  for (const lineId of ids) {
+    const { error } = await seller.rpc('seller_resolve_without_sale', {
+      p_request_id: declarada,
+      p_operation_id: crypto.randomUUID(),
+      p_line_id: lineId,
+      p_kind: 'agreed_cancellation',
+      p_reason: 'Acordamos cancelarla',
+      p_no_money: true,
+    })
+    expect(error).toBeNull()
+  }
 
   dialogo = await abrirDesactivar(page)
   await expect(dialogo.getByRole('heading', { name: 'Desactivar usuario' })).toBeVisible()

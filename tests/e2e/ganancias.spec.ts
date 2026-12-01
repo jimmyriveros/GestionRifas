@@ -122,7 +122,9 @@ test.describe('Lista general de tramos (BR-G29)', () => {
     await page.getByRole('link', { name: /Ganancias de vendedores/ }).click()
     await page.waitForURL(/\/owner\/settings\/earnings$/)
 
-    await expect(page.getByRole('heading', { name: 'Ganancias de vendedores', level: 1 })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Ganancias de vendedores', level: 1 }),
+    ).toBeVisible()
     await expect(page.getByText(`Versión ${before.version} · guardada el`)).toBeVisible()
 
     const guardar = page.getByRole('button', { name: 'Guardar lista general' })
@@ -141,7 +143,9 @@ test.describe('Lista general de tramos (BR-G29)', () => {
     // El «hasta» del tramo anterior se deriva del nuevo, mientras se escribe.
     await expect(page.getByText(`De ${last.minTickets} a ${desde - 1} boletas`)).toBeVisible()
     await expect(page.getByText(`${desde} boletas o más`)).toBeVisible()
-    await expect(page.getByText(/Al guardar, esta lista se usará en las próximas altas/)).toBeVisible()
+    await expect(
+      page.getByText(/Al guardar, esta lista se usará en las próximas altas/),
+    ).toBeVisible()
 
     await guardar.click()
     await expect(
@@ -171,9 +175,9 @@ test.describe('Lista general de tramos (BR-G29)', () => {
       .select('min_tickets, rate')
       .eq('list_id', before.id)
       .order('min_tickets')
-    expect(viejos!.map((fila) => ({ minTickets: fila.min_tickets, rate: Number(fila.rate) }))).toEqual(
-      before.tiers,
-    )
+    expect(
+      viejos!.map((fila) => ({ minTickets: fila.min_tickets, rate: Number(fila.rate) })),
+    ).toEqual(before.tiers)
     const { count } = await svc
       .from('memberships')
       .select('id', { count: 'exact', head: true })
@@ -202,7 +206,10 @@ test.describe('El personal configura el acuerdo de un vendedor (BR-G30, BR-G31)'
     const svc = serviceClient()
     const { organizationId } = await controlOrganization()
     const template = await currentTemplate(organizationId)
-    expect(template.tiers.length, 'la lista general debe tener al menos dos tramos').toBeGreaterThan(1)
+    expect(
+      template.tiers.length,
+      'la lista general debe tener al menos dos tramos',
+    ).toBeGreaterThan(1)
 
     const email = uniqueEmail('tramos-propios')
     const nombre = `Vendedora Tramos ${Date.now().toString(36)}`
@@ -214,7 +221,10 @@ test.describe('El personal configura el acuerdo de un vendedor (BR-G30, BR-G31)'
 
     await loginAs(page, ACCOUNTS.controlOwner)
     await page.goto('/owner/sellers')
-    await page.getByRole('button', { name: /Nuevo vendedor|Invitar vendedor/ }).first().click()
+    await page
+      .getByRole('button', { name: /Nuevo vendedor|Invitar vendedor/ })
+      .first()
+      .click()
 
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Nombre completo').fill(nombre)
@@ -228,13 +238,17 @@ test.describe('El personal configura el acuerdo de un vendedor (BR-G30, BR-G31)'
     await expect(dialog.getByText(/mitad del precio/i)).toHaveCount(0)
 
     await dialog.getByRole('button', { name: 'Personalizar tramos' }).click()
-    await expect(dialog.getByText('Solo valen para esta persona. La lista general no cambia.')).toBeVisible()
+    await expect(
+      dialog.getByText('Solo valen para esta persona. La lista general no cambia.'),
+    ).toBeVisible()
 
     // Un tramo sin cifra no se envia, y no se crea ni la cuenta ni el correo.
     await dialog.getByLabel('Tramo 2: ganancia por boleta').fill('')
     await dialog.getByRole('button', { name: 'Enviar invitación' }).click()
     await expect(
-      dialog.getByText('Cada tramo necesita desde cuántas boletas aplica y cuánto se gana por boleta.'),
+      dialog.getByText(
+        'Cada tramo necesita desde cuántas boletas aplica y cuánto se gana por boleta.',
+      ),
     ).toBeVisible()
     const { data: nadie } = await svc.from('profiles').select('id').eq('email', email)
     expect(nadie).toEqual([])
@@ -273,7 +287,9 @@ test.describe('El personal configura el acuerdo de un vendedor (BR-G30, BR-G31)'
     await page.goto(`/owner/sellers/${perfil!.id}`)
     const tarjeta = agreementCard(page)
     await expect(tarjeta.getByText('Ganancia por tramos', { exact: true })).toBeVisible()
-    await expect(tarjeta.getByText('Con tramos personalizados, solo para esta persona.')).toBeVisible()
+    await expect(
+      tarjeta.getByText('Con tramos personalizados, solo para esta persona.'),
+    ).toBeVisible()
     await expect(tarjeta.getByText(formatCOP(propioFinal), { exact: true })).toBeVisible()
 
     // El cambio es explicito: el dialogo abre con lo guardado y no deja guardar
@@ -324,7 +340,10 @@ test.describe('Con el teclado', () => {
   }) => {
     await loginAs(page, ACCOUNTS.controlOwner)
     await page.goto('/owner/sellers')
-    await page.getByRole('button', { name: /Nuevo vendedor|Invitar vendedor/ }).first().click()
+    await page
+      .getByRole('button', { name: /Nuevo vendedor|Invitar vendedor/ })
+      .first()
+      .click()
 
     const dialog = page.getByRole('dialog')
     const tramos = dialog.getByRole('radio', { name: 'Ganancia por tramos' })
@@ -365,7 +384,10 @@ test.describe('El alta no arrastra lo que ya no se eligió', () => {
 
     await loginAs(page, ACCOUNTS.controlOwner)
     await page.goto('/owner/sellers')
-    await page.getByRole('button', { name: /Nuevo vendedor|Invitar vendedor/ }).first().click()
+    await page
+      .getByRole('button', { name: /Nuevo vendedor|Invitar vendedor/ })
+      .first()
+      .click()
 
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Nombre completo').fill(`Vendedor Fijo ${Date.now().toString(36)}`)
@@ -470,7 +492,9 @@ test.describe('Jefe de equipo por tramos (BR-G27, BR-G20, BR-G28)', () => {
       const ids: string[] = []
       for (let i = 0; i < cuantas; i++) {
         serie += 1
-        const diario = String(base * 100 + serie).padStart(4, '0').slice(-4)
+        const diario = String(base * 100 + serie)
+          .padStart(4, '0')
+          .slice(-4)
         const { data: boleta } = await svc
           .from('tickets')
           .insert({
@@ -492,7 +516,9 @@ test.describe('Jefe de equipo por tramos (BR-G27, BR-G20, BR-G28)', () => {
         ids.push(boleta!.id)
       }
       const sesion = await signedInClient(vendedor.email)
-      const { error } = await sesion.rpc('create_payment', {
+      const { error } = await sesion.rpc('register_payment', {
+        p_operation_id: crypto.randomUUID(),
+        p_confirm_new: true,
         p_client_id: cliente!.id,
         p_total_amount: ids.length * precio,
         p_allocations: ids.map((id) => ({ ticket_id: id, amount: precio })),
@@ -515,9 +541,15 @@ test.describe('Jefe de equipo por tramos (BR-G27, BR-G20, BR-G28)', () => {
     // El panel del jefe.
     await loginAs(page, jefe.email)
     const tarjeta = page.locator('[data-slot="card"]').filter({ hasText: 'Ganancia por boleta' })
-    await expect(tarjeta.locator('[data-slot="card-content"] p').first()).toHaveText(formatCOP(tarifa))
-    await expect(tarjeta.getByText(`Llevas ${formatCOP(propio)} ganados por tus boletas`)).toBeVisible()
-    await expect(tarjeta.getByText(`Y ${formatCOP(equipo)} por las ventas de tu equipo`)).toBeVisible()
+    await expect(tarjeta.locator('[data-slot="card-content"] p').first()).toHaveText(
+      formatCOP(tarifa),
+    )
+    await expect(
+      tarjeta.getByText(`Llevas ${formatCOP(propio)} ganados por tus boletas`),
+    ).toBeVisible()
+    await expect(
+      tarjeta.getByText(`Y ${formatCOP(equipo)} por las ventas de tu equipo`),
+    ).toBeVisible()
     await expect(tarjeta.getByText(`En total, ${formatCOP(propio + equipo)}`)).toBeVisible()
     await expect(
       tarjeta.getByText('Tu tramo cuenta tus boletas y las de tu equipo: 25 boletas cobradas.'),
@@ -533,7 +565,10 @@ test.describe('Jefe de equipo por tramos (BR-G27, BR-G20, BR-G28)', () => {
     // «Mi equipo»: lo que le deja el equipo y la nota del tramo.
     await page.goto('/seller/team')
     await expect(
-      page.locator('[data-slot="card"]').filter({ hasText: 'Ganas tú' }).getByText(formatCOP(equipo)),
+      page
+        .locator('[data-slot="card"]')
+        .filter({ hasText: 'Ganas tú' })
+        .getByText(formatCOP(equipo)),
     ).toBeVisible()
     await expect(
       page.getByText('Las boletas que cobra tu equipo también cuentan para tu tramo.'),
@@ -580,7 +615,9 @@ test.describe('Jefe de equipo por tramos (BR-G27, BR-G20, BR-G28)', () => {
       page,
       `La ganancia de ${jefe.name} quedó guardada. Recalculamos lo que lleva ganado en 1 rifa.`,
     )
-    await expect(acuerdo.getByText(`${formatCOP(nuevo)} por cada boleta que cobre completa`)).toBeVisible()
+    await expect(
+      acuerdo.getByText(`${formatCOP(nuevo)} por cada boleta que cobre completa`),
+    ).toBeVisible()
 
     const { data: comision } = await svc
       .from('seller_commissions')

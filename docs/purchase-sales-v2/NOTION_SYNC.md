@@ -356,6 +356,19 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 > un pago avisado, las compras de un vendedor suspendido para siempre y los avisos en el teléfono del comprador.
 > Explicadas, con ejemplos y recomendación, en la documentación del proyecto.
 
+## 2.l Texto para añadir — cierre de P03, 01/12/2026, por la noche
+
+> **18.11 Cierre de P03 — decisiones del dueño, protecciones financieras y push (01/12/2026).** El dueño aprobó la
+> revisión manual de P03 (Realtime, avisos de los dos portales y Help Engine) y la corrección de I-234; producción no
+> autorizada. Resolvió las seis decisiones: S6JQ7CF y SZX2U9T quedan como están; la secuencia de recordatorios se repite
+> en cada ciclo de revisión, con tope (desde el tercer ciclo escala sin esperar); V2-P-17, V2-P-18 y V2-P-19 aprobadas;
+> V2-P-15 aprobada conceptualmente, solo el Dueño, en especificación y sin implementar (gate de producción). Claude
+> implementó, **solo en QA**, cuatro migraciones —0097 ciclos, 0098 abono idempotente con «¿Es un nuevo abono?», 0099
+> «Resolver sin venta» (casos A–H, garantía en la base) y 0100 push del comprador sin cruzar cuentas—, cada una con su
+> reverso ensayado. `create_payment` deja de ser ejecutable desde la API. La base habitual sigue en la 0096: las cuatro
+> esperan una sola autorización. Pruebas: `test:db` **73 archivos, 1.845 + 1 omitida** sobre `qa:reset`; unitarias **136 archivos, 2.617**; `verify` ✅ (lint 0 errores y las 2 advertencias de siempre; `next build`); E2E completa **1.165 ✅ / 7 ❌ / 6 sin correr** (1 h 18 min); los 7, explicados: 2 conocidos (I-227 solo en desarrollo, **33/33** sobre compilación de producción; I-148, pasa aislada), 2 pruebas que devolvían por el camino ahora cerrado (adaptadas), 1 limpieza que dejaba una operación de abono (corregida: cascada al vendedor) y su consecuencia, y la pausa (exige las migraciones en un commit); repetidos los archivos afectados sobre QA limpio, **29/29**; ensayo sobre una copia de la base habitual: las cuatro migraciones sin cambiar ningún dato ni escribir avisos, y los reversos devuelven el esquema de la `0096`. Pendiente: push en dispositivos físicos, el contrato de V2-P-15,
+> la estabilización (P04, no autorizada). Fuente: reporte del cierre de P03, sin push, merge ni despliegue.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |

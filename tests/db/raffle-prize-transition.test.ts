@@ -846,7 +846,9 @@ describe('T2 — los seis premios confirmados en una rifa equivalente (2065)', (
       [boleta.principal, ana, 120_000],
       [boleta.tresCifras, carlos, 1],
     ] as const) {
-      const { error } = await seller1.rpc('create_payment', {
+      const { error } = await seller1.rpc('register_payment', {
+        p_operation_id: crypto.randomUUID(),
+        p_confirm_new: true,
         p_client_id: cliente,
         p_total_amount: valor,
         p_allocations: [{ ticket_id: ticket, amount: valor }],

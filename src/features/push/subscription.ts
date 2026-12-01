@@ -118,6 +118,9 @@ export const PUSH_COPY = {
    */
   description:
     'Además de la campana, podemos avisarte en este dispositivo cuando llegue la hora de un recordatorio.',
+  /** La misma idea para el comprador (V2-P-19): de qué avisa, y que no muestra dinero. */
+  buyerDescription:
+    'Además de la campana, podemos avisarte en este dispositivo cuando tu compra o tus boletas tengan novedades. Los avisos no muestran valores ni datos de pago.',
 
   enable: 'Activar avisos',
   enabling: 'Activando...',

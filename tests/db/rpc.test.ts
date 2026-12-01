@@ -513,7 +513,9 @@ describe('restricciones de rifas cerradas (BR-R08, BR-R09)', () => {
     expect(bulk.error).not.toBeNull()
 
     // BR-R09: las deudas pendientes SI se pueden cobrar
-    const pago = await seller1.rpc('create_payment', {
+    const pago = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 30_000,
       p_allocations: [{ ticket_id: boleta!.id, amount: 30_000 }],
@@ -522,7 +524,9 @@ describe('restricciones de rifas cerradas (BR-R08, BR-R09)', () => {
 
     // En cambio, una rifa ANULADA no admite ningun pago
     await ctx.svc.from('raffles').update({ status: 'cancelled' }).eq('id', rifa!.id)
-    const pagoAnulada = await seller1.rpc('create_payment', {
+    const pagoAnulada = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 10_000,
       p_allocations: [{ ticket_id: boleta!.id, amount: 10_000 }],

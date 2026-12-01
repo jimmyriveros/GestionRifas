@@ -33,6 +33,7 @@ import { DistributionDialog } from '@/features/payments/editor/DistributionDialo
 import { ReviewDialog, type TicketResultRowData } from '@/features/payments/editor/ReviewDialog'
 import { capOf, editorPaymentStatus } from '@/features/payments/editor/rules'
 import { useLeaveGuard } from '@/features/payments/editor/leave-guard'
+import { forgetOperationId, operationIdFor } from '@/features/payments/editor/operation-key'
 import { TaskLayout, TaskSection } from '@/features/payments/editor/TaskLayout'
 import { TaskSuccess } from '@/features/payments/editor/TaskSuccess'
 import {
@@ -49,11 +50,11 @@ import { initialRaw, useAllocationDraft } from '@/features/payments/editor/use-a
 import { SyncDraftNotice } from '@/features/realtime/components/SyncDraftNotice'
 import { ticketCardNumbers } from '@/features/tickets/components/TicketCard'
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '@/lib/constants'
-import { formatDateEs, todayBogota } from '@/lib/dates'
+import { formatDateEs, formatTimeEs, todayBogota } from '@/lib/dates'
 import { formatCOP } from '@/lib/money'
 import { ticketLabel } from '@/lib/tickets'
 
-import { createPayment, type TicketBalanceAfter } from '../actions'
+import { createPayment, type PreviousPayment, type TicketBalanceAfter } from '../actions'
 import { INSTALLMENT_COPY } from '../installment-copy'
 import { paymentReturnKind } from '../return-to'
 import type { PayableTicketWithRaffle } from '../queries'
@@ -188,6 +189,8 @@ function InstallmentEditor({
   const [reviewOpen, setReviewOpen] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // «¿Es un nuevo abono?» (V2-P-17): `undefined` sin pregunta; `null`, sin detalles.
+  const [duplicate, setDuplicate] = useState<PreviousPayment | null | undefined>(undefined)
   const [isPending, startTransition] = useTransition()
   const savingRef = useRef(false)
   const methodId = useId()
@@ -199,7 +202,7 @@ function InstallmentEditor({
   const receivedText = valid ? formatCOP(totals.received) : E.summary.invalidTotal
   const afterText = valid ? formatCOP(Math.max(0, totals.balance)) : E.summary.invalidTotal
 
-  function save() {
+  function save(confirmNew = false) {
     // Un segundo toque mientras se guarda no hace nada (P02.1 §9).
     if (savingRef.current) return
     savingRef.current = true
@@ -208,11 +211,22 @@ function InstallmentEditor({
       .filter((row) => row.amount > 0)
       .map((row) => ({ ticketId: row.id, amount: row.amount }))
     const total = allocations.reduce((sum, allocation) => sum + allocation.amount, 0)
+    // El MISMO identificador en cada reintento de estos datos (V2-P-17, 0098).
+    const operationId = operationIdFor({
+      clientId,
+      totalAmount: total,
+      allocations,
+      paymentDate,
+      paymentMethod: method,
+      notes,
+    })
     startTransition(async () => {
       try {
         let result: Awaited<ReturnType<typeof createPayment>>
         try {
           result = await createPayment({
+            operationId,
+            confirmNew,
             clientId,
             totalAmount: total,
             paymentDate,
@@ -221,7 +235,7 @@ function InstallmentEditor({
             allocations,
           })
         } catch {
-          // Sin respuesta no se sabe si quedó: no se repite a ciegas (I-229).
+          // Sin respuesta no se sabe si quedó; reintentar con la misma clave no repite nada.
           setError(C.lost)
           return
         }
@@ -230,6 +244,12 @@ function InstallmentEditor({
           setError(result.error)
           return
         }
+        if (result.data.status === 'duplicate') {
+          setDuplicate(result.data.previous)
+          return
+        }
+        forgetOperationId(clientId)
+        setDuplicate(undefined)
         setReviewOpen(false)
         onSaved({
           total,
@@ -528,7 +548,10 @@ function InstallmentEditor({
 
       <ReviewDialog
         open={reviewOpen}
-        onOpenChange={setReviewOpen}
+        onOpenChange={(open) => {
+          setReviewOpen(open)
+          if (!open) setDuplicate(undefined)
+        }}
         title={C.review.title}
         subtitle={C.review.subtitle(clientName, selected.filter((row) => row.amount > 0).length)}
         counts={E.review.counts({
@@ -547,11 +570,53 @@ function InstallmentEditor({
         notice={{ tone: 'warning', text: E.review.check(totals.received) }}
         error={error}
         confirmLabel={C.review.confirm}
-        onConfirm={save}
+        onConfirm={() => save()}
         pending={isPending}
         confirmDisabled={!canReview}
+        question={
+          duplicate === undefined
+            ? null
+            : {
+                title: C.duplicate.title,
+                body: <DuplicateBody previous={duplicate} clientName={clientName} />,
+                secondary: (
+                  <Button asChild variant="outline" className="h-11 flex-1 sm:flex-none">
+                    <Link href={`/seller/clients/${clientId}`}>{C.duplicate.view}</Link>
+                  </Button>
+                ),
+                confirmLabel: C.duplicate.confirm,
+                onConfirm: () => save(true),
+              }
+        }
       />
     </div>
+  )
+}
+
+/** Lo que se sabe del abono anterior: valor, boletas, fecha y hora (V2-P-17). */
+function DuplicateBody({
+  previous,
+  clientName,
+}: {
+  previous: PreviousPayment | null
+  clientName: string
+}) {
+  if (!previous) return <p>{C.duplicate.unknown}</p>
+  return (
+    <>
+      <p>{C.duplicate.lead(previous.totalAmount, clientName)}</p>
+      <ul className="text-muted-foreground mt-1 text-xs">
+        {previous.tickets.map((ticket) => (
+          <li key={ticket.ticketId} className="tabular-nums">
+            {C.duplicate.ticketLine(ticket.label, ticket.amount)}
+          </li>
+        ))}
+        <li>
+          {C.duplicate.when(formatDateEs(previous.createdAt), formatTimeEs(previous.createdAt))}
+        </li>
+      </ul>
+      <p className="mt-1.5 font-medium">{C.duplicate.hint}</p>
+    </>
   )
 }
 

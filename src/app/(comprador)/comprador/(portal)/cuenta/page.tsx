@@ -11,6 +11,8 @@ import {
   BuyerProfileForm,
 } from '@/features/buyers/components/BuyerProfileForm'
 import { phoneCountry } from '@/features/buyers/rules'
+import { PushNotificationsCard } from '@/features/push/components/PushNotificationsCard'
+import { listPushEndpoints } from '@/features/push/queries'
 import { requireBuyer } from '@/features/buyers/session'
 
 const C = BUYER_COPY.account
@@ -23,7 +25,10 @@ export const metadata = { title: 'Mi cuenta' }
  * es la misma cuenta de Auth.
  */
 export default async function BuyerAccountPage() {
-  const profile = await requireBuyer('/comprador/cuenta')
+  const [profile, pushEndpoints] = await Promise.all([
+    requireBuyer('/comprador/cuenta'),
+    listPushEndpoints('buyer'),
+  ])
   const country = phoneCountry(profile.phoneCountry)
   const national =
     country && profile.phoneE164.startsWith(`+${country.dial}`)
@@ -83,6 +88,9 @@ export default async function BuyerAccountPage() {
           <ChangePasswordForm />
         </CardContent>
       </Card>
+
+      {/* V2-P-19: los avisos en este dispositivo, pedidos aquí y nunca solos. */}
+      <PushNotificationsCard endpoints={pushEndpoints} audience="buyer" />
 
       <Card className="border-border-glass bg-surface-glass-subtle">
         <CardHeader>

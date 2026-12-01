@@ -353,7 +353,9 @@ async function seedDemoBusiness(orgId: string, ids: Record<string, string>) {
   console.log('  boletas asignadas: 6 de vendedor1, 2 de vendedor2')
 
   // Pago PARCIAL: $40.000 sobre una boleta de $120.000 -> Abonada, faltan $80.000
-  const parcial = await v1.rpc('create_payment', {
+  const parcial = await v1.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: ana,
     p_total_amount: 40_000,
     p_allocations: [{ ticket_id: s1ToAssign[0]!, amount: 40_000 }],
@@ -363,7 +365,9 @@ async function seedDemoBusiness(orgId: string, ids: Record<string, string>) {
   if (parcial.error) throw parcial.error
 
   // Pago COMPLETO: $120.000 -> Pagada, saldo $0
-  const completo = await v1.rpc('create_payment', {
+  const completo = await v1.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: carlos,
     p_total_amount: 120_000,
     p_allocations: [{ ticket_id: s1ToAssign[2]!, amount: 120_000 }],
@@ -375,7 +379,9 @@ async function seedDemoBusiness(orgId: string, ids: Record<string, string>) {
   // Pago REPARTIDO entre dos boletas, las dos Abonadas. La de $100.000 es el
   // CASO CRITICO de D-098: el importe que con el precio viejo la dejaba Pagada
   // ahora deja $20.000 pendientes, y la pantalla tiene que decirlo.
-  const repartido = await v1.rpc('create_payment', {
+  const repartido = await v1.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: beatriz,
     p_total_amount: 150_000,
     p_allocations: [
@@ -388,7 +394,9 @@ async function seedDemoBusiness(orgId: string, ids: Record<string, string>) {
   if (repartido.error) throw repartido.error
 
   // Pago que luego se ANULA (el historial debe conservarlo)
-  const aAnular = await v1.rpc('create_payment', {
+  const aAnular = await v1.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: ana,
     p_total_amount: 20_000,
     p_allocations: [{ ticket_id: s1ToAssign[1]!, amount: 20_000 }],

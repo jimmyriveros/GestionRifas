@@ -151,7 +151,9 @@ async function createSoldTickets(): Promise<void> {
 /** Paga por completo las siguientes `n` boletas, con la sesion del vendedor. */
 async function payMore(n: number): Promise<void> {
   const target = ticketIds.slice(paidCount, paidCount + n)
-  const { error } = await seller.rpc('create_payment', {
+  const { error } = await seller.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: clientId,
     p_total_amount: target.length * PRICE,
     p_allocations: target.map((id) => ({ ticket_id: id, amount: PRICE })),

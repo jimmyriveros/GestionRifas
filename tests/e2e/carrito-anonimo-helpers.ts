@@ -169,6 +169,9 @@ export async function unmountCartCatalogs(fixture: CartFixture): Promise<void> {
         [requestIds],
       )
       await db.query('delete from notifications where entity_id = any($1::uuid[])', [requestIds])
+      await db.query('delete from buyer_line_resolutions where request_id = any($1::uuid[])', [
+        requestIds,
+      ])
       await db.query('delete from buyer_request_lines where request_id = any($1::uuid[])', [
         requestIds,
       ])

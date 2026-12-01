@@ -45,6 +45,7 @@ export type BuyerNotificationKind =
   | 'purchase.cancelled'
   | 'payment.registered'
   | 'payment.ticket_paid'
+  | 'purchase.refund_pending'
 
 type NotificationData = Record<string, unknown>
 
@@ -546,6 +547,13 @@ export function buyerNotificationMessage(kind: string, data: NotificationData): 
       const returned = count(data, 'operation_returned')
       const pending = count(data, 'pending_count')
       const quien = seller ?? 'Tu vendedor'
+      // V2-P-18 (0099): devuelta después de devolverle el dinero, se dice así.
+      if (data.resolution === 'refund_done') {
+        return (
+          `${quien} confirmó que te devolvió el dinero de ${boletas(returned)} de tu compra${reference ? ` ${reference}` : ''}.` +
+          (pending > 0 ? ' Las demás siguen en proceso.' : '')
+        )
+      }
       return (
         `${quien} devolvió al catálogo ${boletas(returned)} de tu compra${reference ? ` ${reference}` : ''}.` +
         (pending > 0 ? ' Las demás siguen en proceso.' : '')
@@ -563,7 +571,13 @@ export function buyerNotificationMessage(kind: string, data: NotificationData): 
         ? 'La reserva de las boletas que faltaban de tu compra terminó sin un pago. Volvieron al catálogo.'
         : `La reserva de tu compra${reference ? ` ${reference}` : ''} terminó sin un pago y las boletas volvieron al catálogo. Puedes volver a intentarlo.`
 
+    case 'purchase.refund_pending':
+      return `${seller ?? 'Tu vendedor'} indicó que te devolverá el dinero de una boleta de tu compra${reference ? ` ${reference}` : ''}. Tu boleta sigue protegida hasta que confirme la devolución.`
+
     case 'purchase.cancelled':
+      if (data.resolution === 'refund_done') {
+        return `${seller ?? 'Tu vendedor'} confirmó que te devolvió el dinero, y las boletas de tu compra${reference ? ` ${reference}` : ''} volvieron al catálogo.`
+      }
       return data.reason === 'seller_inactive'
         ? `${seller ?? 'Tu vendedor'} ya no recibe compras, así que tu compra${reference ? ` ${reference}` : ''} se canceló. No tienes que pagar por ella.`
         : `${seller ?? 'Tu vendedor'} devolvió al catálogo las boletas de tu compra${reference ? ` ${reference}` : ''}. Si ya habías pagado, escríbele.`

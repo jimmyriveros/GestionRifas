@@ -168,6 +168,20 @@ El resultado de P03 es **favorable para continuar con su revisión manual**. **P
 | V2-P-15, V2-P-17, V2-P-18, V2-P-19 | **No autoriza todavía implementarlas.** Pide cada decisión explicada en lenguaje sencillo, con un ejemplo con personas, alternativas, ventajas y riesgos, recomendación, la pregunta concreta y su alcance técnico. Hecho: `PENDING_DECISIONS.md`, Parte 2 |
 | Entorno | Dejar `npm run dev:local` arriba con sus datos al terminar; sin operaciones innecesarias en la base habitual; sin push, merge, despliegue ni Supabase remoto |
 
+## 0.l Aprobado y resuelto por el dueño el 2026-12-01, por la noche («RIFAS — P03 Final Closure»)
+
+| Tema | Lo que el dueño resolvió |
+|---|---|
+| **Revisión manual de P03** | **Aprobada**: actualizaciones y avisos de los dos portales funcionan, y el Help Engine es fácil de usar. Aprueba también la corrección de I-234 (`0096`). Quedan explícitos: seguridad, push, dispositivos físicos y estabilización. **Producción no autorizada** |
+| Decisión 1 — S6JQ7CF y SZX2U9T | **Dejarlas como están**, sin generar los avisos históricos y conservando la evidencia del incidente |
+| Decisión 2 — ciclos de revisión | **Repetir la secuencia completa** (primer recordatorio, +24 h, +48 h desde el plazo persistido) en cada ciclo legítimo; reabrir WhatsApp o reintentar no abre ciclo; trabajos repetidos sin duplicados; los reenvíos abusivos no aplazan el escalamiento para siempre; no se borran escalamientos; nada se libera ni cambia saldos. **Hecho: D-285, `0097`** |
+| Decisión 3 — V2-P-17 | **Aprobada** con sus doce escenarios y el aviso de 10 minutos «¿Es un nuevo abono?» (solo aviso, no la vida de la clave), integrado en la revisión y conservando el borrador. **Hecho: D-286, `0098`** |
+| Decisión 4 — V2-P-18 | Resolución explícita con el pago avisado, **nunca** devolver al catálogo con dinero por devolver; los casos A–H. **Hecho: D-287, `0099`** |
+| Decisión 5 — V2-P-15 | **Aprobada conceptualmente**, solo el Dueño, sin acceso general a la cartera; A, B y C. Pide una especificación enfocada y **no implementar** cambios de permisos financieros hasta aprobar su contrato. Sigue como gate de producción. **Hecho: [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md), sin implementar** |
+| Decisión 6 — V2-P-19 | **Aprobada**, cambios aditivos en `push_subscriptions` y `push_outbox`, conservando las suscripciones; la propiedad se valida al entregar y una cuenta anterior nunca recibe en el mismo endpoint. **Hecho: D-288, `0100`** |
+| Base de datos | Las migraciones nuevas, **solo en QA**: no aplicarlas a la base habitual; agrupar los resultados para **una sola** autorización local |
+| Entorno | Sin Supabase remoto, push, merge ni despliegue; preservar sus archivos y datos de revisión; **no iniciar P04** |
+
 ## 1. Decisiones técnicas mías (`V2-D`)
 
 | Id | Decisión | Por qué | Alternativa descartada |
@@ -250,6 +264,20 @@ El resultado de P03 es **favorable para continuar con su revisión manual**. **P
 | V2-D-77 | **El escalamiento del mismo día actualiza su aviso** —recuento nuevo, otra vez sin leer— en vez de descartarse; al teléfono solo si ya se había leído | Conserva la política de un aviso al día por vendedor y destinatario sin dejar compras escaladas fuera del recuento |
 | V2-D-78 | **No se reparó lo histórico.** Las dos compras marcadas sin aviso (S6JQ7CF, SZX2U9T) quedan como estaban y se presentan como decisión | Reparar sería generar avisos antiguos, que el dueño pidió presentar antes |
 | V2-D-74 | Los dos fallos de `configuracion-cobro` se corrigieron **en las pruebas**: `getByText` exacto para la insignia, y la geometría medida sin animaciones | Causa reproducida: la subcadena coincidía con el aviso, y la medida caía dentro de los 200 ms de la animación del menú (608 y 591 px, las cifras del fallo). Ningún trabajo programado ni señal de Realtime intervino |
+
+| V2-D-79 | **Un ciclo de revisión es un reenvío del comprobante después de «No encuentro el pago»** (`buyer_requests.review_cycle`, 0097). Reenviar abre el ciclo con su secuencia entera; reabrir WhatsApp o reintentar sigue en `already_declared`. Las compras de antes empiezan en 1 + los reenvíos que dejó la bitácora | Es el único hecho que reinicia el plazo (0093). Contar lo que ya existe en vez de inventar ciclos |
+| V2-D-80 | **Desde el tercer ciclo, el escalamiento sale en la siguiente pasada** (`purchase_review_cycle_policy`) | No había tope de reenvíos que reutilizar; cada reenvío exige antes «No encuentro el pago», así que tres ciclos son tres desacuerdos sobre el mismo dinero: justo lo que el vendedor a cargo o el personal deben saber. Un tope de reenvíos dejaría al comprador sin forma de corregir su comprobante |
+| V2-D-81 | **`register_payment` envuelve a `create_payment` y devuelve lo mismo (el id del pago)**; `create_payment` deja de ser ejecutable por `authenticated` | Una sola puerta para el abono manual. Mantener el retorno evita reescribir 92 llamadas de pruebas y la semilla: se convirtieron con un script (`p_confirm_new: true`, un id nuevo por llamada) |
+| V2-D-82 | **El aviso de 10 minutos lo exige la base** (`RFDUP`), con un candado por cliente: mismo vendedor, cliente y valor, alguna boleta en común, sin anular, en los últimos 10 minutos. La pantalla lo convierte en la pregunta | Un aviso solo en la pantalla se saltaría desde otro teléfono o con dos envíos a la vez |
+| V2-D-83 | **La clave del abono se guarda en el navegador sin datos**: el id y una huella FNV de 32 bits, 24 h; se borra al guardar | Sobrevive a cerrar y volver a abrir la pantalla sin dejar importes ni boletas escritos. La de la base no caduca |
+| V2-D-84 | **La garantía de V2-P-18 es un disparador en `buyer_request_lines`**, no una comprobación en una RPC: cualquier camino que devuelva una boleta con el pago avisado necesita una resolución sin usar. La RPC nueva registra la resolución y **reutiliza** `seller_process_buyer_request` para devolver | Ningún camino viejo ni futuro la salta; la devolución, su operación idempotente, su aviso y sus señales son los de siempre |
+| V2-D-85 | **Una compra que solo espera devoluciones de dinero no recibe recordatorios de revisar, pero sí escala** | La revisión ya se hizo; el dinero por devolver sigue siendo algo que el vendedor a cargo o el personal deben ver |
+| V2-D-86 | Llaves foráneas: las resoluciones a sus líneas, **`restrict`** (las limpiezas de pruebas las borran antes, 7 rutinas); la operación de abono a su pago **y a su vendedor** y la entrega de push a su aviso, **en cascada** | La resolución es evidencia financiera; las otras dos son transporte sin sentido sin su fila, y la aplicación nunca borra pagos, perfiles ni avisos. La del vendedor se pasó a cascada al ver en la E2E completa que una limpieza que borra pagos sin disparadores dejaba la operación y bloqueaba borrar al usuario de prueba |
+| V2-D-87 | **Con el pago avisado, el menú de la boleta cambia «Devolver al catálogo» por «Resolver sin venta»**, que se guarda aparte y por boleta, con solo las opciones que caben en ese estado | Encargo: formularios cortos y solo las acciones autorizadas. Devolver dentro de «Confirmar venta» ya no es posible para esas boletas |
+| V2-D-88 | **Una fila de push por navegador, con las DOS identidades solo si son la misma persona**; `owner_epoch` sube con cada cambio de persona; el despachador comprueba la propiedad al tomar y otra vez justo antes de mandar | El vendedor que también compra recibe los dos tipos en su teléfono; un cambio de cuenta nunca hereda lo pendiente. Lo que queda: los milisegundos entre la comprobación y el envío |
+| V2-D-89 | Al **cerrar sesión** y al **entrar** a un portal, el navegador libera o comprueba su suscripción; si falla, la base sigue protegiendo | El encargo pide no depender del borrado al salir |
+| V2-D-90 | Al teléfono del comprador van **solo** los seis acontecimientos del encargo; «devueltas al catálogo» y «devolución pendiente», solo a la campana | Lo pedido, y ninguno lleva valores |
+| V2-D-91 | **V2-P-15 queda en especificación** ([`V2-P-15_SPEC.md`](V2-P-15_SPEC.md)), sin migración ni permisos nuevos | Lo exige el encargo hasta aprobar el contrato |
 
 ## 2. Decisiones pendientes del dueño (`V2-P`)
 

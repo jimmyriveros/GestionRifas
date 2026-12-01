@@ -97,7 +97,9 @@ test.describe('Editar precio de venta', () => {
     })
 
     const seller = await signedInClient(ACCOUNTS.seller)
-    const { error: payError } = await seller.rpc('create_payment', {
+    const { error: payError } = await seller.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: client.id,
       p_total_amount: 100_000,
       p_allocations: [{ ticket_id: ticket.id, amount: 100_000 }],
@@ -130,7 +132,9 @@ test.describe('Editar precio de venta', () => {
     const abono = PRICE - 20_000
 
     const seller = await signedInClient(ACCOUNTS.seller)
-    const { error: payError } = await seller.rpc('create_payment', {
+    const { error: payError } = await seller.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: client.id,
       p_total_amount: abono,
       p_allocations: [{ ticket_id: ticket.id, amount: abono }],

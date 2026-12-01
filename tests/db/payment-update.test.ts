@@ -56,7 +56,9 @@ async function pay(
   ticketId: string,
   amount: number,
 ): Promise<string> {
-  const { data, error } = await asSeller.rpc('create_payment', {
+  const { data, error } = await asSeller.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: clientId,
     p_total_amount: amount,
     p_allocations: [{ ticket_id: ticketId, amount }],
@@ -172,7 +174,9 @@ describe('update_payment_allocation recálculo (BR-F07, BR-F16)', () => {
     const t1 = await assignFreshTicket(ctx.clients.carlos.id)
     const t2 = await assignFreshTicket(ctx.clients.carlos.id)
 
-    const { data: paymentId, error: createError } = await seller1.rpc('create_payment', {
+    const { data: paymentId, error: createError } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.carlos.id,
       p_total_amount: 70_000,
       p_allocations: [
@@ -324,7 +328,9 @@ describe('update_payment_allocation en cero (BR-F16, D-158)', () => {
     const t1 = await assignFreshTicket(ctx.clients.carlos.id)
     const t2 = await assignFreshTicket(ctx.clients.carlos.id)
 
-    const { data: paymentId, error: createError } = await seller1.rpc('create_payment', {
+    const { data: paymentId, error: createError } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.carlos.id,
       p_total_amount: 70_000,
       p_allocations: [
@@ -424,7 +430,9 @@ describe('update_payment_allocation en cero (BR-F16, D-158)', () => {
   it('registrar un abono NUEVO de $0 sigue prohibido (BR-F03)', async () => {
     const ticketId = await assignFreshTicket(ctx.clients.ana.id)
 
-    const { error } = await seller1.rpc('create_payment', {
+    const { error } = await seller1.rpc('register_payment', {
+      p_operation_id: crypto.randomUUID(),
+      p_confirm_new: true,
       p_client_id: ctx.clients.ana.id,
       p_total_amount: 0,
       p_allocations: [{ ticket_id: ticketId, amount: 0 }],

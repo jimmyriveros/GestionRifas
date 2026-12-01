@@ -93,7 +93,9 @@ async function vender(ticketId: string) {
 }
 
 async function abonar(ticketId: string, amount: number) {
-  const { error } = await seller1.rpc('create_payment', {
+  const { error } = await seller1.rpc('register_payment', {
+    p_operation_id: crypto.randomUUID(),
+    p_confirm_new: true,
     p_client_id: clienteSecreto,
     p_total_amount: amount,
     p_allocations: [{ ticket_id: ticketId, amount }],
@@ -1018,9 +1020,11 @@ describe('BR-Q06 el personal no toca la cartera', () => {
           s.rpc('assign_ticket', { p_ticket_id: boletas.disponible, p_client_id: clienteSecreto }),
       ],
       [
-        'create_payment',
+        'register_payment',
         (s) =>
-          s.rpc('create_payment', {
+          s.rpc('register_payment', {
+            p_operation_id: crypto.randomUUID(),
+            p_confirm_new: true,
             p_client_id: clienteSecreto,
             p_total_amount: 1_000,
             p_allocations: [{ ticket_id: boletas.sinPagar, amount: 1_000 }],
@@ -1198,7 +1202,9 @@ describe('BR-Q03 el inventario sigue siendo del personal', () => {
     })
     expect(letras.error).not.toBeNull()
     // D-261: la frase nombra el número de la rifa («Diario») y dice qué escribir.
-    expect(letras.error!.message).toBe('El número «Diario» lleva solo cifras, sin letras ni símbolos.')
+    expect(letras.error!.message).toBe(
+      'El número «Diario» lleva solo cifras, sin letras ni símbolos.',
+    )
   })
 
   it('crea una boleta sin venta con su propio id, sin poder leerla de vuelta', async () => {

@@ -87,3 +87,36 @@ export async function disablePushNotifications(input: unknown): Promise<ActionRe
   revalidateReminders()
   return { ok: true }
 }
+
+/**
+ * Este navegador, con la sesión de AHORA (V2-P-19): si su suscripción es de otra
+ * persona, la base la revoca. Responde solo `mine`, `released` o `none`.
+ * Se llama al entrar a un portal y antes de cerrar sesión; si falla, la
+ * comprobación al entregar sigue impidiendo el cruce.
+ */
+export async function checkPushOwnership(
+  input: unknown,
+): Promise<{ ok: true; data: 'mine' | 'released' | 'none' } | { error: string }> {
+  const auth = await authorizeAction(['owner', 'admin', 'seller'])
+  if ('error' in auth) return auth
+  const parsed = pushEndpointSchema.safeParse(input)
+  if (!parsed.success) return { error: 'Dispositivo no válido.' }
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('release_push_endpoint', {
+    p_endpoint: parsed.data.endpoint,
+  })
+  if (error) return { error: mapPgError(error) }
+  return { ok: true, data: data === 'mine' || data === 'released' ? data : 'none' }
+}
+
+/** Al cerrar sesión: este navegador deja de ser de nadie (V2-P-19). */
+export async function releasePushOnLogout(input: unknown): Promise<ActionResult> {
+  const auth = await authorizeAction(['owner', 'admin', 'seller'])
+  if ('error' in auth) return auth
+  const parsed = pushEndpointSchema.safeParse(input)
+  if (!parsed.success) return { ok: true }
+  const supabase = await createClient()
+  // Borra la fila solo si es suya (también si la comparte con su cuenta de comprador).
+  await supabase.rpc('delete_push_subscription', { p_endpoint: parsed.data.endpoint })
+  return { ok: true }
+}

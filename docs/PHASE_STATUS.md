@@ -3,7 +3,7 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-01, por la tarde, **I-234 corregida, SOLO EN LOCAL** (D-284, migración **`0096`**, en QA y en
+- **Actualizado:** 2026-12-01, por la noche, **cierre de P03 SOLO EN QA** (D-285..D-289, migraciones **`0097`**..**`0100`**): el dueño aprobó la revisión manual de P03; secuencia de recordatorios por ciclo, abono idempotente (V2-P-17), «Resolver sin venta» (V2-P-18) y push del comprador (V2-P-19) implementados y probados en QA; V2-P-15 en especificación. **La base habitual sigue en la `0096`** hasta una sola autorización. P03 `READY_FOR_REVIEW`; **P04 no autorizada**. Detalle: `purchase-sales-v2/PHASE_STATUS.md`. Antes, por la tarde, **I-234 corregida, SOLO EN LOCAL** (D-284, migración **`0096`**, en QA y en
   la base local habitual con respaldo nuevo; sin push ni despliegue): un aviso por acontecimiento y ninguna compra
   marcada como avisada, recordada o escalada sin su aviso. P03 sigue en **`READY_FOR_REVIEW`**; P04 no autorizada.
   Las decisiones pendientes antes de producción (V2-P-15, 17, 18 y 19, y dos más de I-234), explicadas en

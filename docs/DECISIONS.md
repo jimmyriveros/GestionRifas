@@ -18082,3 +18082,37 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
 
 - **Alternativas descartadas:** editar la `0095` (está en un commit y en la base habitual); un `on conflict do update` ciego en el escalamiento (no distingue un aviso nuevo de uno ya leído para el teléfono); reponer las marcas de lo histórico (borrar marcas lo prohibió el dueño).
 - **Consecuencias:** **I-234 resuelta en local** (QA y base habitual). Reverso: `supabase/recovery/0096_a_0095.sql`, ensayado. Sin cambios comerciales, financieros ni de permisos. Producción sigue en la `0084`. Pruebas: `TEST_RESULTS`, «I-234».
+
+## D-285 — Purchase & Sales Experience V2: la secuencia de recordatorios, completa en cada ciclo de revisión (2026-12-01)
+
+- **Contexto:** Decisión 2 del cierre de P03 (`purchase-sales-v2/DECISIONS.md` §0.l). Tras un reenvío del comprobante, el ciclo nuevo tenía su primer recordatorio (0096) pero no el segundo ni el escalamiento.
+- **Decisión:** migración **`0097_review_cycles.sql`**: `buyer_requests.review_cycle`; el reenvío pone a cero las marcas del segundo recordatorio y del escalamiento y sube el ciclo; el segundo recordatorio es uno por compra y ciclo; desde el tercer ciclo, el escalamiento no espera las 48 h (V2-D-79, V2-D-80).
+- **Alternativas descartadas:** un tope de reenvíos (dejaría al comprador sin corregir su comprobante); contar las 48 h desde la primera declaración (escalaría compras recién reenviadas y en plazo).
+- **Consecuencias:** solo avisos y marcas; nada se libera ni cambia saldos. Reverso `supabase/recovery/0097_a_0096.sql`, ensayado. **Solo en QA.**
+
+## D-286 — Purchase & Sales Experience V2: el abono manual, una vez por operación (V2-P-17, I-229) (2026-12-01)
+
+- **Contexto:** Decisión 3 del cierre de P03. Un abono era una llamada sin reintento seguro (I-229).
+- **Decisión:** migración **`0098_payment_operations.sql`**: `payment_operations` y `register_payment`, que envuelve a `create_payment` en la misma transacción, con identificador por vendedor, huella de los datos, candado por operación y respuesta original al reintento; el aviso de 10 minutos lo exige la base (`RFDUP`) y la pantalla pregunta «¿Es un nuevo abono?» dentro de la revisión (`ReviewDialog` gana la pregunta). `create_payment` deja de ser ejecutable desde la API (V2-D-81 a V2-D-83).
+- **Alternativas descartadas:** cambiar la firma de `create_payment` (rompía 92 llamadas y la semilla); el aviso solo en la pantalla (se salta desde otro teléfono).
+- **Consecuencias:** I-229 (1) corregida **en QA**; no se cierra hasta aplicarse en la base habitual y revisarse. Reverso `0098_a_0097.sql` (conserva los abonos). **Solo en QA.**
+
+## D-287 — Purchase & Sales Experience V2: resolver sin venta una boleta con el pago avisado (V2-P-18, I-232) (2026-12-01)
+
+- **Contexto:** Decisión 4 del cierre de P03.
+- **Decisión:** migración **`0099_resolve_without_sale.sql`**: `buyer_line_resolutions`, `seller_resolve_without_sale` (por boleta, idempotente) y el disparador que exige una resolución para devolver una boleta con el pago avisado. Pago no encontrado y comprobante incorrecto exigen «No encuentro el pago», motivo, cuentas revisadas y que no hay dinero; la cancelación acordada, motivo y que no hay dinero; el dinero recibido deja la boleta protegida con la devolución pendiente; el dinero devuelto, con evidencia, la devuelve al catálogo. En pantalla, «Resolver sin venta» (V2-D-84 a V2-D-87).
+- **Alternativas descartadas:** comprobar solo en la RPC de la venta (un camino nuevo podría saltarla); registrar la devolución como un pago negativo (prohibido: sin reembolso ficticio ni cambio de saldo).
+- **Consecuencias:** I-232 corregida **en QA**; no se cierra hasta la base habitual y la revisión. Reverso `0099_a_0098.sql`, que se niega con devoluciones pendientes abiertas. **Solo en QA.**
+
+## D-288 — Purchase & Sales Experience V2: avisos en el teléfono del comprador, sin cruzar cuentas (V2-P-19, I-233) (2026-12-01)
+
+- **Contexto:** Decisión 6 del cierre de P03.
+- **Decisión:** migración **`0100_buyer_push.sql`**, aditiva: `push_subscriptions` admite cuenta de comprador y `owner_epoch`; `push_outbox` admite avisos del comprador (uno por aviso); el despachador entrega al dueño de hoy y lo comprueba otra vez antes de mandar (`push_delivery_check`); el navegador se libera al cerrar sesión y al entrar otra cuenta (`release_push_endpoint`); texto genérico por acontecimiento; la tarjeta «Avisos en este dispositivo» del vendedor se reutiliza en «Mi cuenta» del comprador (V2-D-88 a V2-D-90).
+- **Alternativas descartadas:** tablas de push aparte para compradores (dos despachadores); confiar en el borrado al cerrar sesión.
+- **Consecuencias:** las suscripciones existentes se conservan (época 1). **Sin prueba en dispositivos físicos** (I-233). Reverso `0100_a_0099.sql`. **Solo en QA.**
+
+## D-289 — Purchase & Sales Experience V2: cierre de P03 —aprobación manual, decisiones del dueño y V2-P-15 en especificación— (2026-12-01)
+
+- **Contexto:** encargo «RIFAS — P03 Final Closure».
+- **Decisión:** se registra la aprobación manual de P03 y de I-234; las decisiones 1 a 6 del dueño (`purchase-sales-v2/DECISIONS.md` §0.l); D-285 a D-288 se implementan y prueban **solo en QA**; V2-P-15 queda en `purchase-sales-v2/V2-P-15_SPEC.md`, **sin implementar** (V2-D-91).
+- **Consecuencias:** la base habitual sigue en la `0096` hasta una sola autorización del dueño para `0097`–`0100`. **P04 no autorizada.** Producción sigue en la `0084`.

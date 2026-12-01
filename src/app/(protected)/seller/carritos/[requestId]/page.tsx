@@ -19,6 +19,7 @@ import {
   getSellerRequest,
   listPendingRequestLines,
   listResolvedRequestLines,
+  listSellerPurchaseResolutions,
   listSellerRequestClients,
 } from '@/features/buyer-requests/queries'
 import { SELLER_SALES_COPY } from '@/features/buyer-requests/sales-copy'
@@ -79,7 +80,7 @@ export default async function SellerSaleDetailPage({ params }: Props) {
 
   const stage = progress.stage
   const open = progress.pendingCount > 0 && stage !== 'expired'
-  const [pending, linkedClients, shareTarget, resolvedLines] = await Promise.all([
+  const [pending, linkedClients, shareTarget, resolvedLines, resolutions] = await Promise.all([
     open ? listPendingRequestLines(requestId) : Promise.resolve({ lines: [], total: 0 }),
     request.clientId ? Promise.resolve([]) : listSellerRequestClients(requestId),
     readShareTarget(request),
@@ -87,6 +88,10 @@ export default async function SellerSaleDetailPage({ params }: Props) {
       assigned: request.assignedCount,
       returned: request.returnedCount,
     }),
+    // V2-P-18 (0099): las boletas que esperan la devolución de su dinero.
+    open && progress.paymentDeclaredAt !== null
+      ? listSellerPurchaseResolutions(requestId)
+      : Promise.resolve([]),
   ])
   const groupCount = request.numberFormat.groups.length
   const phoneDigits = request.buyerPhone.replace(/\D/g, '')
@@ -229,6 +234,10 @@ export default async function SellerSaleDetailPage({ params }: Props) {
             buyerName={request.buyerName}
             canFlag={progress.canFlag}
             paymentDeclared={progress.paymentDeclaredAt !== null}
+            flagged={progress.attentionReason !== null}
+            refundPendingLineIds={resolutions
+              .filter((resolution) => resolution.isOpen)
+              .map((resolution) => resolution.lineId)}
             purchaseLine={purchaseLine}
             timePanel={timePanel}
             header={
