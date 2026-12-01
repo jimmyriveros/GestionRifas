@@ -2722,30 +2722,371 @@ describe('P03 · Realtime Sync y Notification Engine (D-280, D-281)', () => {
     expect((await avisosComprador(eli, id)).map((n) => n.kind)).toEqual(['purchase.confirmed'])
   }, 60_000)
 
-  // I-234 — DEFECTO CONOCIDO, fijado a propósito para que no pase inadvertido:
-  // la clave de deduplicación del aviso de compra vencida es fija (`'expired'`)
-  // y la restricción única es por cuenta, así que solo se guarda el PRIMERO.
-  // Cuando se autorice y aplique la corrección (propuesta `0096`), esta prueba
-  // fallará: se cambia la última línea para esperar las dos compras.
-  it('NE-12 (I-234, defecto conocido): las dos compras vencidas se marcan, pero solo la primera llega a la bandeja', async () => {
-    // Un comprador nuevo: el trabajo programado de QA pudo avisar ya a los de antes.
-    const fede = await crearComprador('Fede Vencida P03', '+573105553303')
-    const primera = await compra(fede, numeros(1))
-    await vencer(primera)
-    await db.query('select process_expired_buyer_requests()')
-    const segunda = await compra(fede, numeros(1))
-    await vencer(segunda)
-    await db.query('select process_expired_buyer_requests()')
-    const { rows } = await db.query<{ n: string }>(
-      `select count(*) n from buyer_requests where id = any($1::uuid[]) and expiry_notified_at is not null`,
-      [[primera, segunda]],
-    )
-    expect(Number(rows[0]!.n)).toBe(2)
-    const avisos = await db.query<{ entity_id: string }>(
-      `select entity_id from buyer_notifications where buyer_account_id = $1 and kind = 'purchase.expired'`,
-      [fede.accountId],
-    )
-    // Lo correcto sería [primera, segunda]. Hoy:
-    expect(avisos.rows.map((r) => r.entity_id)).toEqual([primera])
-  }, 60_000)
+  // ---------------------------------------------- I-234 (0096, D-284)
+  // Un aviso por ACONTECIMIENTO, y ninguna compra marcada como avisada, recordada
+  // o escalada sin su aviso guardado. Sustituye a NE-12, que fijaba el defecto.
+  describe('I-234 (0096): un aviso por acontecimiento y ninguna marca sin su aviso', () => {
+    let fallos = 0
+    /** Una conexión más, para las ejecuciones concurrentes. */
+    async function otraConexion() {
+      const c = new PgClient({ connectionString: DB_URL })
+      await c.connect()
+      return c
+    }
+    async function avisosVencida(accountId: string) {
+      const { rows } = await db.query<{ entity_id: string; data: Record<string, unknown> }>(
+        `select entity_id, data from buyer_notifications
+          where buyer_account_id = $1 and kind = 'purchase.expired' order by created_at`,
+        [accountId],
+      )
+      return rows
+    }
+    async function marcadas(ids: string[], columna: string) {
+      const { rows } = await db.query<{ n: string }>(
+        `select count(*) n from buyer_requests where id = any($1::uuid[]) and ${columna} is not null`,
+        [ids],
+      )
+      return Number(rows[0]!.n)
+    }
+    /** Un disparador que hace fallar el guardado de un aviso, como fallaría de verdad. */
+    async function conFallo(tabla: string, condicion: string, accion: () => Promise<unknown>) {
+      fallos += 1
+      const fn = `public.i234_falla_${fallos}`
+      await db.query(`create function ${fn}() returns trigger language plpgsql as $f$
+        begin if ${condicion} then raise exception 'fallo provocado del aviso (I-234)'; end if; return new; end $f$`)
+      await db.query(
+        `create trigger i234_falla_${fallos} before insert or update on ${tabla} for each row execute function ${fn}()`,
+      )
+      try {
+        await accion()
+      } finally {
+        await db.query(`drop trigger i234_falla_${fallos} on ${tabla}`)
+        await db.query(`drop function ${fn}()`)
+      }
+    }
+    async function devolverCon(seller: Client, requestId: string) {
+      const { rows } = await db.query<{ id: string }>(
+        "select id from buyer_request_lines where request_id = $1 and status = 'pending'",
+        [requestId],
+      )
+      if (rows.length === 0) return
+      const { error } = await atender(
+        seller,
+        requestId,
+        rows.map((l) => ({ line_id: l.id, action: 'return' as const })),
+      )
+      if (error) throw new Error(error.message)
+    }
+    async function escalamientos(sellerId: string) {
+      const { rows } = await db.query<{
+        recipient: string
+        count: number
+        read_at: string | null
+        day: string
+      }>(
+        `select recipient_profile_id recipient, (data ->> 'count')::int count, read_at, data ->> 'day' as day
+           from notifications where kind = 'sales.attention_escalation' and entity_id = $1
+          order by recipient_profile_id`,
+        [sellerId],
+      )
+      return rows
+    }
+    async function vencidasSinResolver(sellerId: string) {
+      const { rows } = await db.query<{ n: string }>(
+        `select count(*) n from buyer_requests
+          where seller_id = $1 and payment_declared_at is not null and review_due_at <= now()
+            and assigned_count + returned_count < line_count`,
+        [sellerId],
+      )
+      return Number(rows[0]!.n)
+    }
+    async function cruzarEscalamiento(ids: string[]) {
+      await db.query(
+        `update buyer_requests
+            set review_due_at = now() - interval '49 hours',
+                review_overdue_notified_at = coalesce(review_overdue_notified_at, now())
+          where id = any($1::uuid[])`,
+        [ids],
+      )
+    }
+
+    beforeAll(async () => {
+      // Boletas propias de este bloque para el vendedor 1, a continuación de las de P03.
+      await db.query(
+        `insert into tickets (organization_id, raffle_id, seller_id, created_by, daily_number,
+                              weekly_number, inventory_status)
+         select $1, $2, $3, $4, lpad(n::text, 4, '0'), '0001', 'available'
+           from generate_series(381, 440) n
+         on conflict do nothing`,
+        [ctx.demoOrg.id, raffleId, ctx.ids.seller1, ctx.ids.owner],
+      )
+    })
+
+    afterAll(async () => {
+      await db.query(
+        "delete from push_outbox where notification_id in (select id from notifications where kind = 'sales.attention_escalation' and entity_id = any($1::uuid[]))",
+        [[ctx.ids.seller1, ctx.ids.otherOrgSeller]],
+      )
+      await db.query(
+        "delete from notifications where kind = 'sales.attention_escalation' and entity_id = any($1::uuid[])",
+        [[ctx.ids.seller1, ctx.ids.otherOrgSeller]],
+      )
+    })
+
+    // ---------------------------------------------------- Compras vencidas
+    it('I234-01: la primera y la segunda compra vencida del mismo comprador avisan, cada una una vez', async () => {
+      const fede = await crearComprador('Fede Vencida I234', '+573105553303')
+      const primera = await compra(fede, numeros(1))
+      await vencer(primera)
+      await db.query('select process_expired_buyer_requests()')
+      const segunda = await compra(fede, numeros(1))
+      await vencer(segunda)
+      await db.query('select process_expired_buyer_requests()')
+      await db.query('select process_expired_buyer_requests()')
+      expect(await marcadas([primera, segunda], 'expiry_notified_at')).toBe(2)
+      expect((await avisosVencida(fede.accountId)).map((n) => n.entity_id)).toEqual([
+        primera,
+        segunda,
+      ])
+    }, 60_000)
+
+    it('I234-02: varias compras que vencen a la vez, con vendedores y rifas distintos: un aviso por compra, no por boleta', async () => {
+      const gabi = await crearComprador('Gabi Vencida I234', '+573105553404')
+      const dos = await compra(gabi, numeros(2))
+      const una = await compra(gabi, numeros(1))
+      const otraOrg = await compra(gabi, ['0018', '0019'], SLUG_CTL)
+      for (const id of [dos, una, otraOrg]) await vencer(id)
+      await db.query('select process_expired_buyer_requests()')
+      const avisos = await avisosVencida(gabi.accountId)
+      expect(avisos.map((n) => n.entity_id).sort()).toEqual([dos, una, otraOrg].sort())
+      const deOtra = avisos.find((n) => n.entity_id === otraOrg)!
+      expect(deOtra.data.raffle_name).toBe(RIFA_CTL)
+      expect(avisos.find((n) => n.entity_id === dos)!.data.raffle_name).toBe(RIFA)
+      // Sin importes ni teléfonos (BR-Y99).
+      expect(JSON.stringify(avisos)).not.toMatch(/120000|\+57/)
+    }, 60_000)
+
+    it('I234-03: dos ejecuciones a la vez marcan y avisan cada compra una sola vez', async () => {
+      const hugo = await crearComprador('Hugo Vencida I234', '+573105553505')
+      const ids = [
+        await compra(hugo, numeros(1)),
+        await compra(hugo, numeros(1)),
+        await compra(hugo, numeros(1)),
+      ]
+      for (const id of ids) await vencer(id)
+      const [a, b] = await Promise.all([otraConexion(), otraConexion()])
+      try {
+        const [ra, rb] = await Promise.all([
+          a.query<{ n: number }>('select process_expired_buyer_requests() n'),
+          b.query<{ n: number }>('select process_expired_buyer_requests() n'),
+        ])
+        // Entre las dos —y la tarea programada de QA, que también corre cada minuto— suman las tres.
+        expect(Number(ra.rows[0]!.n) + Number(rb.rows[0]!.n)).toBeLessThanOrEqual(3)
+      } finally {
+        await a.end()
+        await b.end()
+      }
+      await db.query('select process_expired_buyer_requests()')
+      expect(await marcadas(ids, 'expiry_notified_at')).toBe(3)
+      expect((await avisosVencida(hugo.accountId)).map((n) => n.entity_id).sort()).toEqual(
+        [...ids].sort(),
+      )
+    }, 60_000)
+
+    it('I234-04: si el aviso no se puede guardar, la compra NO queda marcada; la siguiente ejecución lo recupera', async () => {
+      const inés = await crearComprador('Ines Vencida I234', '+573105553606')
+      const id = await compra(inés, numeros(1))
+      // El fallo se instala ANTES de vencerla: la tarea programada de QA corre cada minuto.
+      await conFallo(
+        'buyer_notifications',
+        `new.buyer_account_id = '${inés.accountId}'`,
+        async () => {
+          await vencer(id)
+          await db.query('select process_expired_buyer_requests()')
+        },
+      )
+      expect(await marcadas([id], 'expiry_notified_at')).toBe(0)
+      expect(await avisosVencida(inés.accountId)).toHaveLength(0)
+      // La recuperación: sin fallo, aviso y marca juntos.
+      await db.query('select process_expired_buyer_requests()')
+      expect(await marcadas([id], 'expiry_notified_at')).toBe(1)
+      expect((await avisosVencida(inés.accountId)).map((n) => n.entity_id)).toEqual([id])
+    }, 60_000)
+
+    // ------------------------------------------- El primer recordatorio, por ciclo
+    it('I234-05: tras «No encuentro el pago» y el reenvío, el plazo nuevo tiene SU primer recordatorio, una vez', async () => {
+      const juan = await crearComprador('Juan Ciclo I234', '+573105553707')
+      const id = await compra(juan, numeros(1))
+      await declarar(juan.client, id)
+      await vencerRevision(id)
+      await db.query('select process_due_payment_reviews()')
+      expect(await avisos(id, 'buyer_request.review_overdue')).toBe(1)
+
+      const { error } = await seller1.rpc('seller_flag_buyer_request', { p_request_id: id })
+      expect(error).toBeNull()
+      expect((await declarar(juan.client, id)).outcome).toBe('resent')
+      // Con un fallo al guardar, el ciclo nuevo NO queda como recordado.
+      await conFallo(
+        'notifications',
+        `new.kind = 'buyer_request.review_overdue' and new.entity_id = '${id}'`,
+        async () => {
+          await vencerRevision(id)
+          await db.query('select process_due_payment_reviews()')
+        },
+      )
+      expect(await marcadas([id], 'review_overdue_notified_at')).toBe(0)
+      expect(await avisos(id, 'buyer_request.review_overdue')).toBe(1)
+      // Recuperado: el recordatorio del ciclo nuevo, y repetir no lo duplica.
+      await db.query('select process_due_payment_reviews()')
+      await db.query('select process_due_payment_reviews()')
+      expect(await marcadas([id], 'review_overdue_notified_at')).toBe(1)
+      const { rows } = await db.query<{ cycle: string | null }>(
+        `select data ->> 'cycle' cycle from notifications
+          where kind = 'buyer_request.review_overdue' and entity_id = $1 order by created_at`,
+        [id],
+      )
+      expect(rows).toHaveLength(2)
+      expect(rows[0]!.cycle).not.toBe(rows[1]!.cycle)
+      await devolverPendientes(id)
+    }, 60_000)
+
+    // ---------------------------------------------------------- Escalamiento
+    it('I234-06: una compra que cruza el plazo el mismo día ACTUALIZA el aviso —recuento y sin leer—; ninguna queda marcada sin contarse', async () => {
+      await db.query(
+        "delete from notifications where kind = 'sales.attention_escalation' and entity_id = $1",
+        [ctx.ids.seller1],
+      )
+      const kiko = await crearComprador('Kiko Escala I234', '+573105553808')
+      const a = await compra(kiko, numeros(1))
+      const b = await compra(kiko, numeros(1))
+      const resuelta = await compra(kiko, numeros(1))
+      for (const id of [a, b, resuelta]) await declarar(kiko.client, id)
+      // La resuelta antes del plazo no escala.
+      await devolverPendientes(resuelta)
+      await cruzarEscalamiento([a, resuelta])
+      await db.query('select process_purchase_followups()')
+
+      const primero = await escalamientos(ctx.ids.seller1)
+      expect(primero.map((n) => n.recipient).sort()).toEqual([ctx.ids.owner, ctx.ids.admin].sort())
+      expect(primero.every((n) => n.count === primero[0]!.count)).toBe(true)
+      const recuentoA = await vencidasSinResolver(ctx.ids.seller1)
+      expect(primero[0]!.count).toBe(recuentoA)
+      expect(await marcadas([a], 'review_escalated_at')).toBe(1)
+      expect(await marcadas([resuelta], 'review_escalated_at')).toBe(0)
+
+      // El personal ya lo leyó; repetir el trabajo no cambia nada.
+      await db.query(
+        "update notifications set read_at = now() where kind = 'sales.attention_escalation' and entity_id = $1",
+        [ctx.ids.seller1],
+      )
+      await db.query('select process_purchase_followups()')
+      expect((await escalamientos(ctx.ids.seller1)).every((n) => n.read_at !== null)).toBe(true)
+
+      // La segunda cruza el plazo ese mismo día: el MISMO aviso, con el recuento nuevo y sin leer.
+      await cruzarEscalamiento([b])
+      await db.query('select process_purchase_followups()')
+      const despues = await escalamientos(ctx.ids.seller1)
+      expect(despues).toHaveLength(2)
+      expect(despues.every((n) => n.read_at === null)).toBe(true)
+      expect(despues[0]!.count).toBe(await vencidasSinResolver(ctx.ids.seller1))
+      expect(despues[0]!.count).toBeGreaterThan(primero[0]!.count)
+      expect(await marcadas([a, b], 'review_escalated_at')).toBe(2)
+
+      // Ninguna compra escalada de este vendedor sin un aviso del día que la cuente.
+      const { rows: sinAviso } = await db.query<{ n: string }>(
+        `select count(*) n from buyer_requests r
+          where r.seller_id = $1 and r.review_escalated_at is not null
+            and not exists (select 1 from notifications n
+                             where n.kind = 'sales.attention_escalation' and n.entity_id = r.seller_id
+                               and n.data ->> 'day' = to_char(r.review_escalated_at at time zone 'America/Bogota', 'YYYY-MM-DD'))`,
+        [ctx.ids.seller1],
+      )
+      expect(Number(sinAviso[0]!.n)).toBe(0)
+      for (const id of [a, b]) await devolverPendientes(id)
+    }, 90_000)
+
+    it('I234-07: si el aviso del escalamiento no se puede guardar, ninguna compra queda escalada; la siguiente ejecución lo recupera', async () => {
+      await db.query(
+        "delete from notifications where kind = 'sales.attention_escalation' and entity_id = $1",
+        [ctx.ids.seller1],
+      )
+      const lalo = await crearComprador('Lalo Escala I234', '+573105553909')
+      const id = await compra(lalo, numeros(1))
+      await declarar(lalo.client, id)
+      await conFallo(
+        'notifications',
+        `new.kind = 'sales.attention_escalation' and new.entity_id = '${ctx.ids.seller1}' and new.recipient_profile_id = '${ctx.ids.admin}'`,
+        async () => {
+          await cruzarEscalamiento([id])
+          await db.query('select process_purchase_followups()')
+        },
+      )
+      // Falló el del Administrador: tampoco queda el del Dueño, ni la marca.
+      expect(await escalamientos(ctx.ids.seller1)).toHaveLength(0)
+      expect(await marcadas([id], 'review_escalated_at')).toBe(0)
+      await db.query('select process_purchase_followups()')
+      expect((await escalamientos(ctx.ids.seller1)).map((n) => n.recipient).sort()).toEqual(
+        [ctx.ids.owner, ctx.ids.admin].sort(),
+      )
+      expect(await marcadas([id], 'review_escalated_at')).toBe(1)
+      await devolverPendientes(id)
+    }, 60_000)
+
+    it('I234-08: dos ejecuciones a la vez dejan un aviso por destinatario y cada compra escalada una vez', async () => {
+      await db.query(
+        "delete from notifications where kind = 'sales.attention_escalation' and entity_id = $1",
+        [ctx.ids.seller1],
+      )
+      const memo = await crearComprador('Memo Escala I234', '+573105554010')
+      const ids = [await compra(memo, numeros(1)), await compra(memo, numeros(1))]
+      for (const id of ids) await declarar(memo.client, id)
+      await cruzarEscalamiento(ids)
+      const [x, y] = await Promise.all([otraConexion(), otraConexion()])
+      try {
+        await Promise.all([
+          x.query('select process_purchase_followups()'),
+          y.query('select process_purchase_followups()'),
+        ])
+      } finally {
+        await x.end()
+        await y.end()
+      }
+      await db.query('select process_purchase_followups()')
+      const avisosDia = await escalamientos(ctx.ids.seller1)
+      expect(avisosDia.map((n) => n.recipient).sort()).toEqual(
+        [ctx.ids.owner, ctx.ids.admin].sort(),
+      )
+      expect(avisosDia[0]!.count).toBe(await vencidasSinResolver(ctx.ids.seller1))
+      expect(await marcadas(ids, 'review_escalated_at')).toBe(2)
+      for (const id of ids) await devolverPendientes(id)
+    }, 60_000)
+
+    it('I234-09: vendedores distintos escalan por separado, cada uno a SU personal, sin datos del cliente', async () => {
+      const nora = await crearComprador('Nora Escala I234', '+573105554111')
+      const demo = await compra(nora, numeros(1))
+      const ctl = await compra(nora, ['0020'], SLUG_CTL)
+      await declarar(nora.client, demo)
+      await declarar(nora.client, ctl)
+      await cruzarEscalamiento([demo, ctl])
+      await db.query('select process_purchase_followups()')
+      const { rows: duenoCtl } = await db.query<{ profile_id: string }>(
+        "select profile_id from memberships where organization_id = $1 and role in ('owner', 'admin') and is_active order by profile_id",
+        [ctx.controlOrg.id],
+      )
+      const deCtl = await escalamientos(ctx.ids.otherOrgSeller)
+      expect(deCtl.map((n) => n.recipient).sort()).toEqual(duenoCtl.map((r) => r.profile_id).sort())
+      const deDemo = await escalamientos(ctx.ids.seller1)
+      expect(deDemo.some((n) => duenoCtl.some((r) => r.profile_id === n.recipient))).toBe(false)
+      const { rows: datos } = await db.query<{ data: Record<string, unknown> }>(
+        "select data from notifications where kind = 'sales.attention_escalation' and entity_id = any($1::uuid[])",
+        [[ctx.ids.seller1, ctx.ids.otherOrgSeller]],
+      )
+      for (const d of datos) {
+        expect(Object.keys(d.data).sort()).toEqual(['audience', 'count', 'day', 'seller_name'])
+      }
+      expect(JSON.stringify(datos)).not.toMatch(/Nora|120000|S[2-9A-Z]{6}/)
+      await devolverPendientes(demo)
+      await devolverCon(otherOrgSeller, ctl)
+    }, 60_000)
+  })
 })

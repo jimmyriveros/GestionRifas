@@ -12,7 +12,7 @@ números de migración se asignan al autorizar (la siguiente libre hoy es la `00
 
 | # | Id | Problema | Riesgo si no se hace | Migración | Depende de | Prioridad |
 |---|---|---|---|---|---|---|
-| 1 | **I-234** (+ escalamiento del mismo día) | Se pierden avisos: el de la 2.ª compra vencida de un comprador y el escalamiento de una compra que cruza las 48 h después del aviso del día | Avisos que no llegan; ningún dato ni dinero afectado | Sí, pequeña: dos funciones | — | **Alta y barata**: antes de V2-P-19 |
+| 1 | ~~**I-234**~~ **HECHA el 2026-12-01** (D-284, migración `0096`) | Se perdían avisos y se marcaban compras sin su aviso | — | `0096`, en QA y en la base habitual | — | — |
 | 2 | **V2-P-17** | Un abono puede registrarse dos veces (I-229) | **Dinero duplicado** en saldos | Sí: una tabla y una función | — | **Crítica** (requisito de producción) |
 | 3 | **V2-P-18** | Devolver al catálogo una boleta con un pago declarado es una acción ordinaria (I-232) | Una boleta pagada se vende a otro | Pantalla sin migración + base con migración | — | **Crítica** (requisito de producción) |
 | 4 | **V2-P-15** | Las compras protegidas de un vendedor que debe seguir suspendido no tienen quién las resuelva (I-228) | Boletas bloqueadas indefinidamente | Sí | **V2-P-18** (reutiliza su procedimiento) | Alta (requisito de producción) |
@@ -23,7 +23,18 @@ construye encima de 3; 5 puede ir al final o en P04.
 
 ---
 
-## 1. I-234 — avisos que se pierden (hallado el 2026-12-01)
+## 1. I-234 — avisos que se pierden (hallado el 2026-12-01; **corregido el mismo día, D-284**)
+
+> **Hecho el 2026-12-01**, autorizado por el dueño: migración `0096_notification_event_dedupe.sql` y su reverso
+> `supabase/recovery/0096_a_0095.sql`. Respecto a la propuesta de abajo: (1) el aviso del día del escalamiento se
+> busca y se **actualiza** dentro de la misma subtransacción que marca las compras; (2) la auditoría encontró la misma
+> causa en el **primer recordatorio** al vendedor, que era único por compra para siempre: ahora es uno por compra y
+> **ciclo** de revisión; (3) los tres trabajos —compras vencidas, recordatorios y escalamiento— solo ponen una marca
+> con el aviso de ese acontecimiento guardado, cada compra o vendedor en su propia subtransacción. Pruebas y
+> resultados: `docs/TEST_RESULTS.md`, «I-234». Lo que sigue abierto se decide en
+> [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 2, decisiones 1 y 2.
+>
+> Lo de abajo se conserva como la propuesta con la que se autorizó.
 
 | Defecto | Dónde | Efecto | Prueba |
 |---|---|---|---|
@@ -213,11 +224,18 @@ Aprobado funcionalmente por el dueño (encargo §4). Esta es la propuesta técni
 
 ## 6. Lo que necesito de ti
 
-| Pregunta | Si dices que sí |
-|---|---|
-| ¿Autorizas la migración de **I-234** (§1), incluida la actualización del aviso del día? | Una migración pequeña con su reverso, en QA y después en tu base habitual con el procedimiento de D-283 |
-| ¿El segundo recordatorio y el escalamiento deben **repetirse en cada ciclo** después de un reenvío del comprobante (§1, final)? | Se añade a la misma migración |
-| ¿Autorizas la propuesta de **V2-P-17** (§2)? ¿10 minutos para «abono igual reciente»? | Una migración y el cambio del formulario |
-| ¿Apruebas las reglas de **V2-P-18** (§3): motivos, confirmación del dinero y «devolución pendiente por fuera de Rifas»? | Una migración y el cambio de la pantalla |
-| ¿Apruebas el procedimiento de **V2-P-15** (§4) y qué hacer con un pago real de un suspendido permanente? | Una función más sobre V2-P-18 |
-| ¿Autorizas la propuesta técnica de **V2-P-19** (§5)? | Una migración del motor push, la petición del permiso y las pruebas, con un dispositivo físico |
+Las preguntas, explicadas en lenguaje sencillo, con un ejemplo con personas, sus alternativas, ventajas y riesgos, mi
+recomendación y el alcance técnico de cada una, están en [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), **Parte 2**.
+Resumen:
+
+| # | Pregunta | Recomiendo |
+|---|---|---|
+| 1 | ¿Dejo como están las dos compras antiguas marcadas como avisadas sin su aviso (S6JQ7CF, SZX2U9T) o creo sus avisos? | Dejarlas |
+| 2 | ¿Cada plazo de revisión nuevo —tras un reenvío del comprobante— repite el segundo recordatorio y el escalamiento? | Sí |
+| 3 | ¿Autorizas V2-P-17? ¿Ventana de «abono igual reciente»: 10 minutos, 30 minutos o todo el día? | Sí, 10 minutos |
+| 4 | V2-P-18: ¿sin motivo no se devuelve una compra con pago avisado? ¿La lista de motivos? ¿La «devolución pendiente por fuera de Rifas»? ¿Exigir antes «No encuentro el pago»? | Sí a las cuatro |
+| 5 | V2-P-15: ¿qué salidas para un vendedor suspendido para siempre (devolver el dinero, venta excepcional de la Dueña)? ¿Qué prueba del pago? ¿Solo la Dueña? | Las dos salidas; el comprobante y, si se puede, la confirmación del vendedor; solo la Dueña |
+| 6 | ¿Autorizas V2-P-19 con esta propuesta técnica, incluida la limpieza al cerrar sesión y al entrar otra persona? | Sí |
+
+**La versión de esta sección del 2026-12-01 por la mañana** preguntaba también si se autorizaba I-234: se autorizó y
+se hizo (arriba).

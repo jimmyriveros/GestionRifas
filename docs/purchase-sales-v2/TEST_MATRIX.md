@@ -292,7 +292,7 @@ Ninguna prueba recarga la página que observa.
 | Recuperación | E RT12, RT13 | ✅ |
 | Recordatorio adicional | B NE-10 | ✅ |
 | Escalamiento agregado | B NE-10 (Dueño y Administrador) y **NE-11 (vendedor a cargo, D-283)**: solo él recibe, con recuentos y sin acceso a la compra ni a los pagos del integrante; inactivo, el Dueño y el Administrador | ✅ |
-| Aviso de una segunda compra vencida del mismo comprador | B NE-12 **fija el defecto I-234**: se marcan las dos, llega una | ❌ conocido |
+| Aviso de una segunda compra vencida del mismo comprador | B I234-01 (antes NE-12, que fijaba el defecto) | ✅ desde la `0096` |
 | Operación resuelta antes del recordatorio | B NE-10 | ✅ |
 | Recordatorio que no debe repetirse | B NE-10 | ✅ |
 
@@ -329,3 +329,22 @@ Ninguna prueba recarga la página que observa.
 | `configuracion-cobro:470` y `:744` | Causas reproducidas en las pruebas; 31/31 y 12/12 tras corregir, también en producción | ✅ |
 | I-227 | Desarrollo: `:25` 0/8, `:127` 1/8; producción: 0/32 | ℹ️ del modo desarrollo |
 | I-231 (las cinco) | `checkout-v22` 10/10 en desarrollo y 5/5 en producción | ✅ |
+
+### 12.5 I-234 — un aviso por acontecimiento (2026-12-01, D-284, `0096`)
+
+Todas en `tests/db/purchase-v2.test.ts`, bloque «I-234». **Sin la `0096` fallan 8 de 9** (la I234-09 es una guarda de
+regresión que ya pasaba); con ella, 9/9.
+
+| ID | Escenario pedido | Resultado |
+|---|---|---|
+| I234-01 | Primera compra que vence y, después, la segunda del mismo comprador; ejecución repetida | ✅ dos avisos, uno por compra |
+| I234-02 | Varias compras del mismo comprador que vencen a la vez, con vendedores y rifas distintos; un aviso por compra, no por boleta; sin importes | ✅ |
+| I234-03 | Dos ejecuciones concurrentes (dos conexiones) | ✅ cada compra marcada y avisada una vez |
+| I234-04 | Fallo al guardar el aviso; recuperación en la ejecución siguiente | ✅ sin marca ni aviso; después, los dos |
+| I234-05 | Primer recordatorio por ciclo tras «No encuentro el pago» y el reenvío; fallo al guardar; repetición | ✅ dos recordatorios con ciclos distintos |
+| I234-06 | Primer escalamiento; otra compra que cruza el plazo el mismo día; compra resuelta antes; repetición; ninguna compra escalada sin aviso que la cuente | ✅ el mismo aviso, recuento nuevo y sin leer |
+| I234-07 | Fallo de persistencia del aviso del escalamiento (el del Administrador) y recuperación | ✅ ni el del Dueño ni la marca; después, todo |
+| I234-08 | Dos ejecuciones concurrentes del escalamiento | ✅ un aviso por destinatario, cada compra una vez |
+| I234-09 | Vendedores distintos, cada uno a su personal, sin datos del cliente | ✅ |
+| NE-11 | Escalamiento al vendedor a cargo, según sus permisos | ✅ (sin cambios) |
+| — | Reverso `0096_a_0095.sql` sobre la copia de la base habitual: definiciones, índice y privilegios idénticos a la `0095`; reaplicación idéntica; datos sin cambios | ✅ |

@@ -15,8 +15,8 @@ publicación.
 P00–P04, con su documentación en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) (D-270). **Al 2026-12-01:
 P00, P01, P02 y P02.1 están `VERIFIED`; P03 —Realtime Sync, Notification Engine y Help Engine, migraciones `0094` y
 `0095`— está en `READY_FOR_REVIEW`, con su arquitectura aprobada (D-283); P04 no se empieza sin autorización.**
-**La base local habitual tiene datos de revisión del dueño: no se reinicia ni se siembra. Está en la `0095` desde el
-2026-12-01 (D-283), con respaldo probado en `build/purchase-sales-v2/habitual-0095/`; una migración nueva no se le
+**La base local habitual tiene datos de revisión del dueño: no se reinicia ni se siembra. Está en la `0096` desde el
+2026-12-01 (D-284; la `0094` y la `0095`, D-283), con respaldo probado en `build/purchase-sales-v2/habitual-0096/`; una migración nueva no se le
 aplica sin su autorización. Las pruebas corren
 contra la pila de QA** (`npm run qa:start`, D-271,
 `TESTING.md` §2.a).
@@ -240,7 +240,19 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — Preparación de la revisión de P03 de V2: la `0094` y la `0095` en la base habitual, decisiones del dueño y estabilización, SOLO EN LOCAL (2026-12-01, D-283)
+## 1.a Último relevo significativo — I-234 corregida: un aviso por acontecimiento y ninguna marca sin su aviso, SOLO EN LOCAL (2026-12-01, por la tarde, D-284, migración `0096`)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo «Rifas — P03: Corrección I-234 y decisiones pendientes»: el dueño aprobó la preparación de P03 y autorizó **solo** I-234. La `0096` corrige las claves (la compra; el ciclo de revisión del primer recordatorio, hallado en la auditoría de todos los tipos) y hace que los trabajos marquen solo con el aviso guardado; el escalamiento del mismo día actualiza su aviso. **En QA y en la base habitual**, con respaldo nuevo, ensayo y reverso comprobados. P03 sigue `READY_FOR_REVIEW`; P04 no autorizada |
+| Archivos | `supabase/migrations/0096_notification_event_dedupe.sql`, `supabase/recovery/0096_a_0095.sql` (generado por `build/purchase-sales-v2/p03-revision/gen-reverso-0096.mjs`); `tests/db/purchase-v2.test.ts` (bloque «I-234»); `purchase-sales-v2/ARCHITECTURE.md` §13.3.1 (la regla de las claves), `CLAUDE.md` §34.6, `DATA_MODEL` §4.35; `purchase-sales-v2/PENDING_DECISIONS.md`, Parte 2 |
+| Decisiones | **D-284**; del dueño, V2 `DECISIONS` §0.k; mías, V2-D-75 a V2-D-78 |
+| Verificación | 9 pruebas nuevas (sin la `0096` fallan 8); `test:db` **1.811 + 1**; E2E relacionadas **43/43**; `verify` ✅. Detalle: `TEST_RESULTS`, «I-234» |
+| Pendiente del dueño | Su revisión manual de P03 (las instrucciones del relevo anterior, abajo, siguen valiendo) y las seis decisiones de `PENDING_DECISIONS.md`, Parte 2 |
+| Advertencias | Un aviso nuevo necesita una clave que identifique el **acontecimiento** (§13.3.1); un trabajo que marca algo como avisado, solo con el aviso guardado |
+| Git | `feature/portal-comprador`, commit local de esta corrección. Sin push |
+
+## 1.a.0 Relevo anterior — Preparación de la revisión de P03 de V2: la `0094` y la `0095` en la base habitual, decisiones del dueño y estabilización, SOLO EN LOCAL (2026-12-01, D-283)
 
 | Campo | Entrega |
 |---|---|

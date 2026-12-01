@@ -588,8 +588,30 @@ solo. Apagado, o con una base sin la `0094`, la aplicación se comporta como ant
   pantalla a la que lleva.
 
 **Un aviso nuevo:** el `kind` en la restricción (migración), su frase en `text.ts`, su destino en
-`notificationHref` o `buyerNotificationHref`, su texto de teléfono en `push/messages.ts` si va al teléfono, y una
-prueba que escriba la frase a mano.
+`notificationHref` o `buyerNotificationHref`, su texto de teléfono en `push/messages.ts` si va al teléfono, su
+**clave de deduplicación** según la regla de abajo, y una prueba que escriba la frase a mano.
+
+#### 13.3.1 La clave de deduplicación: la identidad del ACONTECIMIENTO (I-234, D-284, `0096`)
+
+Una clave dice **qué hecho es**, no qué tipo de aviso es. Si dos hechos legítimos distintos pueden tener la misma
+clave, el segundo se pierde en silencio: eso fue I-234.
+
+| Regla | Cómo |
+|---|---|
+| La clave lleva la **entidad** afectada | La compra, el pago, la boleta, el vendedor… nunca solo el tipo y el destinatario |
+| Si el mismo hecho puede **repetirse** sobre la entidad, lleva lo que distingue cada vez | La operación (`buyer_request_operations.id`), el pago, el instante de la marca, el **ciclo** de revisión (`buyer_review_cycle_key(review_due_at)`), el día del escalamiento, la versión de un premio |
+| Un hecho que solo ocurre una vez por entidad puede ser solo la entidad | «Vencida» y «cancelada por la salida del vendedor»: `'expired:' || compra`, `'cancelled:' || compra` |
+| En `buyer_notifications` va en `dedupe_key`; en `notifications`, en un índice único parcial por `kind` | Ejemplo: `notifications_buyer_review_overdue_cycle_once (recipient_profile_id, entity_id, data->>'cycle')` |
+| Repetir el **mismo** intento no debe crear otro aviso | Esa es la única tarea de la clave: chocar con el mismo hecho, nunca con otro |
+| Un trabajo que **marca** algo como avisado lo hace en la misma transacción que el aviso y **solo si el aviso de ese hecho existe** | Cada fila o cada vendedor en su propia subtransacción (`begin … exception when others …`): si su aviso falla, su marca no se pone y la siguiente ejecución lo reintenta. Así ninguna marca queda sin su aviso |
+| Un aviso **agrupado** se actualiza, no se descarta | El escalamiento es uno por destinatario, vendedor y día: si otra compra cruza el plazo ese día, el mismo aviso toma el recuento nuevo y vuelve a quedar sin leer; al teléfono solo si ya se había leído |
+| Un aviso que dispara una operación de negocio **no** la revierte si falla | Los disparadores (`buyer_notify_*`) atrapan su error; la consistencia «marca ⇔ aviso» la garantizan los **trabajos** que marcan |
+| Cada canal es independiente | La señal de Realtime sale de los disparadores de la `0094`; el envío al teléfono, de `push_outbox` solo para un aviso nuevo o que vuelve a quedar sin leer |
+
+Revisado el 2026-12-01 en todos los tipos: los avisos de pago y de operación del comprador, el abono avisado, el pago
+avisado, la compra cancelada, el segundo recordatorio, la lotería, los recordatorios de pago, las fechas de una rifa
+y los premios ya identificaban su hecho. Los que no —vencida, cancelada por salida, «no encuentra tu pago», el
+primer recordatorio y el escalamiento— se corrigieron en la `0096`.
 
 ### 13.4 Recordatorios y escalamiento (V2-P-13)
 

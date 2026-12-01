@@ -1893,6 +1893,19 @@ Reverso: `supabase/recovery/0092_a_0091.sql`.
 
 Reversos: `supabase/recovery/0095_a_0094.sql` y `0094_a_0093.sql`, en ese orden.
 
+**`0096` — I-234, D-284 (solo en local): un aviso por acontecimiento y ninguna marca sin su aviso.** Sin tablas ni
+columnas nuevas; no reescribe datos.
+
+| Objeto | Qué cambia |
+|---|---|
+| `buyer_notify_request_changes` | Las claves llevan la compra: `'expired:' || id`, `'cancelled:' || id`, `'flag:' || id || ':' || instante`. Antes eran fijas por cuenta |
+| `buyer_review_cycle_key(review_due_at)` (nueva, interna) | La clave de un ciclo de revisión: `review_due_at` en microsegundos |
+| `buyer_notify_payment_report` | El primer recordatorio (`buyer_request.review_overdue`) guarda su `cycle` en `data` |
+| `notifications_buyer_review_overdue_cycle_once` | Sustituye a `notifications_buyer_review_overdue_once`: único por (destinatario, compra, `data->>'cycle'`). Los avisos anteriores no tienen ciclo y ya eran únicos |
+| `process_due_payment_reviews`, `process_expired_buyer_requests`, `process_purchase_followups` | Cada compra (o vendedor, en el escalamiento) en su propia subtransacción; la marca se pone solo si el aviso de ese acontecimiento existe. El escalamiento del mismo día **actualiza** su aviso (recuento nuevo, otra vez sin leer) en vez de descartarlo |
+
+Reverso: `supabase/recovery/0096_a_0095.sql`, antes que los de la `0095` y la `0094`.
+
 ## 5. Índices
 
 | Tabla | Índice | Motivo |

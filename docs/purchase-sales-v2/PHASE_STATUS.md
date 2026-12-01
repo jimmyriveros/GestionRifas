@@ -10,7 +10,7 @@ revisó la fase**.
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
 | P02 | Experiencia unificada del vendedor | **VERIFIED** | 2026-12-01 | — (**aprobación funcional formal del dueño**, D-283; sus problemas conocidos, riesgos financieros y pruebas físicas siguen abiertos) |
 | P02.1 | Seller Experience Refinement + **Final Refinement V2.2** (Checkout & Seller Experience) | **VERIFIED** | 2026-11-30 | — (**aprobada por el dueño** tras sus pruebas funcionales y visuales, y confirmado el 2026-12-01 —V2.1 y V2.2—; sus observaciones técnicas, pruebas físicas y problemas conocidos **siguen abiertos**, abajo) |
-| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** | 2026-12-01 | — (arquitectura aprobada; **a la espera de la revisión manual del dueño**; `0094` y `0095` en QA **y en la base habitual** desde el 2026-12-01, D-283) |
+| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** | 2026-12-01 | — (arquitectura aprobada; **a la espera de la revisión manual del dueño**; `0094`, `0095` y **`0096`** —I-234, D-284— en QA y en la base habitual) |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03; **no autorizada** |
 
 ---
@@ -343,6 +343,17 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 | Propuestas | [`PRE_PRODUCTION_PROPOSALS.md`](PRE_PRODUCTION_PROPOSALS.md): I-234, `V2-P-17`, `V2-P-18`, `V2-P-15`, `V2-P-19`, con dependencias y prioridades. **Nada aplicado** |
 | Pruebas | Unitarias **2.601/2.601**; `verify` ✅; base `purchase-v2` **58/58** dos veces (3 nuevas); E2E completa **1.173/1.176** —tres fallos conocidos y anteriores: I-227, I-148, I-164—; en producción, **72/72** de las suites afectadas e I-227 **0/32**; `checkout-v22` (I-231) 10/10. Una primera corrección de RT25 se retiró porque rompía 10 pruebas de consultas redundantes. Detalle: `docs/TEST_RESULTS.md`, «Preparación de la revisión de P03» |
 | Próxima acción | La revisión manual del dueño (`HANDOFF.md` §1) y sus respuestas a `PRE_PRODUCTION_PROPOSALS.md` §6. **P04 no se empieza sin su autorización** |
+
+### Corrección de I-234 (2026-12-01, por la tarde, D-284)
+
+| Campo | Registro |
+|---|---|
+| Encargo | «Rifas — P03: Corrección I-234 y decisiones pendientes». El dueño aprobó la preparación de P03 y autorizó **solo** I-234 |
+| Hecho | Migración **`0096_notification_event_dedupe.sql`**: claves por acontecimiento (incluido el primer recordatorio por ciclo, hallado en la auditoría) y ninguna marca sin su aviso; el escalamiento del mismo día actualiza su aviso. Reverso `0096_a_0095.sql`. Regla para claves futuras: [`ARCHITECTURE.md`](ARCHITECTURE.md) §13.3.1 |
+| Pruebas | 9 nuevas (sin la `0096` fallan 8); `test:db` **1.811 + 1**; E2E relacionadas **43/43**; `verify` ✅; ensayo y reverso sobre una copia de la base habitual |
+| Base habitual | En la `0096` con respaldo nuevo (`build/purchase-sales-v2/habitual-0096/`); sin avisos nuevos ni cambios de datos; dos compras históricas sin aviso, **no reparadas** |
+| Decisiones | Explicadas para el dueño en [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 2: las dos compras históricas, la secuencia por ciclo, V2-P-17, V2-P-18, V2-P-15 y V2-P-19 |
+| Próxima acción | Revisión manual del dueño de P03 y sus respuestas. **P04 no autorizada** |
 
 ## P04 — QA integral y estabilización
 

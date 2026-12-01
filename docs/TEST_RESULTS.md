@@ -20671,3 +20671,65 @@ demás, en la pila de QA o en una copia aislada del respaldo. Sin push ni despli
 - **`npm run test:db` completa no se repitió**: no hubo cambios de base; se ejecutó entero el archivo afectado.
 
 ---
+
+## I-234 — un aviso por acontecimiento y ninguna marca sin su aviso: la `0096` (2026-12-01, por la tarde, D-284)
+
+Encargo del dueño «Rifas — P03: Corrección I-234 y decisiones pendientes». Primero en QA y en una copia aislada de la
+base habitual; después, con respaldo nuevo, en la base habitual. Sin push ni despliegue. Evidencias (fuera de Git):
+`build/purchase-sales-v2/habitual-0096/` y `build/purchase-sales-v2/p03-revision/` (`testdb-i234*.log`,
+`testdb-completa-0096.log`, `e2e-i234.log`, `verify-0096.log`).
+
+### a. Auditoría de la deduplicación de todos los avisos
+
+| Aviso | Clave antes | Resultado |
+|---|---|---|
+| «Tu compra venció» (comprador) | `'expired'` por cuenta | **Defecto** → `'expired:' || compra` |
+| Cancelada por la salida del vendedor (comprador) | `'cancelled'` por cuenta | **Defecto** → `'cancelled:' || compra` |
+| «No encuentra tu pago» (comprador) | `'flag:' || segundo` por cuenta | **Defecto** (dos compras en el mismo segundo) → compra + instante |
+| Primer recordatorio al vendedor | único por compra **para siempre** | **Defecto, hallado en esta auditoría**: tras «No encuentro el pago» y el reenvío, el plazo nuevo marcaba la compra sin aviso → uno por compra y ciclo |
+| Escalamiento | uno por (destinatario, vendedor, día); marcaba todas las compras | **Defecto** → el aviso del día se actualiza y la marca va con él |
+| Segundo recordatorio | uno por compra | Correcto por diseño (V2-D-58); que se repita por ciclo es una decisión del dueño |
+| Pago y operación del comprador, abono avisado, pago avisado, compra iniciada y cancelada, lotería, recordatorios de pago, fechas de una rifa, premios | operación, pago, aviso, versión, ocurrencia, cambio | Correctos |
+
+### b. La migración, en QA
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `npm run qa:reset` | ✅ aplica de la `0001` a la `0096` | — |
+| `vitest … purchase-v2.test.ts` | ✅ **66/66**, con 9 nuevas (`I234-01..09`; sustituyen a NE-12) | Primera pasada: 4 fallos **de la prueba** —`day` sin `as` como alias en SQL—. Y una carrera **de la prueba**: la tarea programada de QA corre cada minuto y podía procesar la compra antes de instalar el fallo provocado; el vencimiento pasó a hacerse con el fallo ya instalado |
+| Las 9 con el **reverso aplicado** (sin la `0096`) | ❌ **8 de 9**, como se esperaba (la I234-09, de vendedores distintos, ya pasaba) | Prueba de que detectan el defecto. Después, `qa:migrate` volvió a aplicar la `0096` |
+| `npm run test:db` completa, sobre `qa:reset` | ✅ **72 archivos, 1.811 + 1 omitida** | — |
+| E2E `realtime-sync`, `compra-v2` y `ventas-pendientes` | ✅ **43/43** | — |
+| `npm run verify` | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; **2.601** unitarias; `next build` | — |
+
+### c. Ensayo sobre una copia de la base habitual (contenedor sin red, tareas apagadas)
+
+| Paso | Resultado |
+|---|---|
+| Respaldo nuevo (12:00 Bogotá, con la compra SKD8GBC que el dueño acababa de confirmar) restaurado | ✅ **0 diferencias** con el estado previo |
+| Marcas históricas sin aviso (`marcas-historicas.sql`) | **S6JQ7CF y SZX2U9T** (I-234). S24SK9C: recordatorio por diseño (marcada «No encuentro el pago») y aviso de la marca anterior a la bandeja. Ninguna escalada |
+| `0096` aplicada | ✅ datos: **0 diferencias**; cambian 5 funciones, una nueva interna (`buyer_review_cycle_key`, sin acceso para `anon` ni `authenticated`) y el índice del primer recordatorio |
+| Los tres trabajos, dos veces | ✅ **0 avisos nuevos**; marcas históricas sin cambios |
+| Reverso `0096_a_0095.sql` | ✅ funciones, índice y privilegios **idénticos** a la `0095` (huellas md5) |
+| `0096` otra vez | ✅ idéntica a la primera aplicación; datos sin cambios en todo el ciclo |
+
+### d. La base habitual
+
+| Paso | Resultado |
+|---|---|
+| Destino | `supabase_db_Rifas`, 54322, sin enlace remoto, en la `0095`. El dueño estaba probando: se le preguntó y eligió detener la pila **ahora** |
+| Respaldo | `build/purchase-sales-v2/habitual-0096/`: volúmenes con la pila detenida, volcado lógico, roles, llave y `SHA256SUMS`; restaurado: **0 diferencias** |
+| Antes de migrar | Respecto al respaldo, solo dos internas de Realtime y 3 ejecuciones de tareas |
+| `npx supabase migration up --local` | ✅ solo la `0096`. Después: **solo** cambia el historial de migraciones (95 → 96) |
+| Definiciones | ✅ idénticas a las del ensayo |
+| Integridad (`integridad-0093.sql`, `integridad-0095.sql`) | ✅ dinero, referencias, permisos, Realtime (15 personas) y campanas sin diferencias; ninguna función abierta a `anon` |
+| Marcas históricas | ✅ sin cambios: nada se borró ni se reenvió |
+| Trabajos tras migrar (12 vencidas, 2 recordatorios, 2 seguimientos) | ✅ sin errores y **sin avisos nuevos** (80 internos y 2 del comprador, como antes) |
+| `npm run dev:local` | ✅ `/login`, `/comprador/ingresar` y el catálogo de Julian: 200 |
+| Estado final | Frente a después de migrar, solo el historial de tareas |
+
+### e. Lo que no se hizo
+
+- No se repararon las dos compras históricas (decisión del dueño pendiente).
+- No se cambió la regla del segundo recordatorio y del escalamiento por ciclo (decisión pendiente).
+- No se implementó V2-P-15, V2-P-17, V2-P-18 ni V2-P-19.

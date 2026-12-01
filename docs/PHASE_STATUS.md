@@ -3,7 +3,12 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-01, **preparación de la revisión de P03 de V2, decisiones y estabilización, SOLO EN LOCAL**
+- **Actualizado:** 2026-12-01, por la tarde, **I-234 corregida, SOLO EN LOCAL** (D-284, migración **`0096`**, en QA y en
+  la base local habitual con respaldo nuevo; sin push ni despliegue): un aviso por acontecimiento y ninguna compra
+  marcada como avisada, recordada o escalada sin su aviso. P03 sigue en **`READY_FOR_REVIEW`**; P04 no autorizada.
+  Las decisiones pendientes antes de producción (V2-P-15, 17, 18 y 19, y dos más de I-234), explicadas en
+  `purchase-sales-v2/PENDING_DECISIONS.md`, Parte 2.
+- **Antes:** 2026-12-01, **preparación de la revisión de P03 de V2, decisiones y estabilización, SOLO EN LOCAL**
   (encargo del dueño «RIFAS — P03 Preparación de revisión…»; **D-283**; sin migraciones nuevas; sin push ni
   despliegue). **P02 y P02.1 pasan a `VERIFIED`** por aprobación del dueño; la arquitectura de P03 queda aprobada y
   P03 sigue en **`READY_FOR_REVIEW`**; **P04 no autorizada**. La **`0094`** y la **`0095`** están ahora también en la

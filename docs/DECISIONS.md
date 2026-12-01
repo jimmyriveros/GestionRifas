@@ -18066,3 +18066,19 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
 
 - **Alternativas descartadas:** marcar a mano las compras antiguas de la base habitual para que los trabajos no las avisaran (cambiaba datos del dueño sin autorización; las consecuencias eran pocas, ciertas y anunciadas); volver a leer la pantalla en la primera unión al canal de cada conexión (se implementó y se retiró: la E2E completa dio 10 fallos de las pruebas que vigilan las consultas redundantes, I-199 e I-200; el replay solo relee cuando hubo una señal); corregir I-234 editando la `0095` (ya está en un commit y en la base habitual: va en una migración nueva, que necesita autorización).
 - **Consecuencias:** sin migraciones nuevas. **I-234** abierta (avisos que se pierden; propuesta en el mismo documento, §1). BR-Y100 y BR-Y101 aprobados en sus cifras. P03 sigue en `READY_FOR_REVIEW`. Respaldo y evidencias: `build/purchase-sales-v2/habitual-0095/` y `build/purchase-sales-v2/p03-revision/`.
+
+## D-284 — Purchase & Sales Experience V2: corrección de I-234 —un aviso por acontecimiento y ninguna marca sin su aviso— (2026-12-01)
+
+- **Contexto:** al aplicar la `0095` a la base habitual (D-283) se vio que el aviso de «compra vencida» usaba una clave fija por comprador y que el escalamiento marcaba compras sin contarlas en un aviso. El dueño autorizó corregirlo (`purchase-sales-v2/DECISIONS.md` §0.k) y pidió revisar el mismo defecto en los demás tipos.
+- **Decisión:**
+
+| Qué | De quién | Por qué |
+|---|---|---|
+| Migración **`0096_notification_event_dedupe.sql`**: claves que identifican el acontecimiento (la compra en «vencida», «cancelada por salida» y «no encuentra tu pago»; el ciclo de revisión en el primer recordatorio) | Dueño (autorización) y mía (forma, V2-D-75) | Un hecho nuevo y legítimo chocaba con uno anterior y se descartaba |
+| Los tres trabajos marcan **solo con su aviso guardado**, cada compra o vendedor en su subtransacción | Dueño (regla) y mía (V2-D-76) | Consistencia transaccional; recuperación automática en la siguiente ejecución |
+| El escalamiento del mismo día **actualiza** su aviso | Mía (V2-D-77) | Ninguna compra escalada sin estar en el recuento |
+| La regla para claves futuras, en `ARCHITECTURE.md` §13.3.1 y en `CLAUDE.md` §34.6 | Dueño (pedido) y mía | Que no se repita |
+| Sin reparación histórica: dos compras afectadas, presentadas como decisión | Dueño (regla) y mía (V2-D-78) | No generar avisos antiguos sin autorización |
+
+- **Alternativas descartadas:** editar la `0095` (está en un commit y en la base habitual); un `on conflict do update` ciego en el escalamiento (no distingue un aviso nuevo de uno ya leído para el teléfono); reponer las marcas de lo histórico (borrar marcas lo prohibió el dueño).
+- **Consecuencias:** **I-234 resuelta en local** (QA y base habitual). Reverso: `supabase/recovery/0096_a_0095.sql`, ensayado. Sin cambios comerciales, financieros ni de permisos. Producción sigue en la `0084`. Pruebas: `TEST_RESULTS`, «I-234».

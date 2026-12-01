@@ -342,6 +342,20 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 > conectara, y un refresco que se intentaba sin conexión. Se encontró un defecto nuevo —algunos avisos del comprador
 > y del escalamiento se pierden— con su corrección propuesta.
 
+## 2.k Texto para añadir — corrección de I-234, 01/12/2026, por la tarde
+
+> **Avisos que se perdían (corregido).** Algunos avisos se descartaban en silencio: el comprador recibía solo el
+> primer «Tu compra venció» de toda su vida; después de «No encuentro el pago» y un reenvío del comprobante, el
+> vendedor no recibía el recordatorio del plazo nuevo; y si otra compra alcanzaba el plazo de escalamiento el mismo
+> día, el aviso al personal no la contaba. Ahora cada aviso corresponde a un acontecimiento concreto, ninguna compra
+> queda marcada como avisada sin su aviso guardado, y el aviso del día al personal se actualiza con el recuento.
+> Aplicado en la base de revisión del dueño, con respaldo previo; no generó avisos antiguos ni cambió ninguna compra,
+> boleta ni pago.
+>
+> **Decisiones pendientes antes de producción:** el registro de abonos sin duplicados, resolver sin venta una compra con
+> un pago avisado, las compras de un vendedor suspendido para siempre y los avisos en el teléfono del comprador.
+> Explicadas, con ejemplos y recomendación, en la documentación del proyecto.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -358,3 +372,4 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 
 | 2026-11-30 | P03 | **Sin sincronizar.** La página de la especificación V2 abrió por enlace en el navegador integrado, pero en esta sesión cargó **solo el título**, no su contenido: no se pudieron leer las secciones de Notificaciones, Sincronización y Help Engine. Como indica el encargo, se trabajó con la documentación local equivalente (`MASTER_PLAN`, `ARCHITECTURE` §2.3, §5.4 y §6, `DECISIONS`, `PENDING_DECISIONS`). El texto para llevar está en §2.i |
 | 2026-12-01 | Cierre de P02 y P02.1, estado real de P03 y decisiones del dueño, texto de §2.j | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno (memoria del proyecto: las páginas abren por enlace y no se pueden editar) |
+| 2026-12-01 | Corrección de I-234 y decisiones pendientes, texto de §2.k | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

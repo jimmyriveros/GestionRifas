@@ -3,7 +3,24 @@
 Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general del proyecto sigue en
 `docs/HANDOFF.md`; aquí solo va lo de V2.
 
-## 1. Última sesión — Preparación de la revisión de P03, decisiones y estabilización, 2026-12-01 (D-283)
+## 1. Última sesión — Corrección de I-234 y decisiones pendientes, 2026-12-01 por la tarde (D-284)
+
+| Campo | Contenido |
+|---|---|
+| Resultado | **I-234 resuelta en local** con la `0096` (QA y base habitual): claves por acontecimiento, el primer recordatorio por ciclo de revisión, ninguna marca sin su aviso y el escalamiento del mismo día actualizado. P03 sigue `READY_FOR_REVIEW`; P04 no autorizada |
+| Decisiones pendientes | Explicadas en [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 2: dos compras históricas sin aviso, la secuencia de recordatorios por ciclo, V2-P-17, V2-P-18, V2-P-15 y V2-P-19. **Ninguna implementada** |
+| Evidencias | `build/purchase-sales-v2/habitual-0096/` (respaldo, ensayo, reverso, marcas históricas) y `build/purchase-sales-v2/p03-revision/` |
+
+**Trampas nuevas.**
+
+| Trampa | Qué hacer |
+|---|---|
+| La base habitual está en la **`0096`** | El respaldo para volver atrás es `build/purchase-sales-v2/habitual-0096/` |
+| Una prueba que provoca un fallo con un disparador y una tarea programada de QA que corre cada minuto | Instala el fallo **antes** de vencer la compra: si no, la tarea puede procesarla primero (I234-04, -05, -07) |
+| `data ->> 'day' day` en SQL | `day` necesita `as` como alias |
+| Las pruebas I-234 con el reverso aplicado | Fallan 8 de 9 a propósito; después, `npm run qa:migrate` |
+
+## 1.00000 Sesión anterior — Preparación de la revisión de P03, decisiones y estabilización, 2026-12-01 (D-283)
 
 | Campo | Contenido |
 |---|---|
@@ -101,8 +118,8 @@ entorno de revisión está en la base habitual con `dev:local`; cómo revisarlo,
 | Trampa | Qué hacer |
 |---|---|
 | **Hay dos pilas locales de Supabase** (D-271): la **habitual** (`Rifas`), con los datos de revisión del dueño, y la de **QA** (`RifasQA`), desechable. Mismos puertos: nunca a la vez | `npm run qa:status` dice cuál corre. Todo lo que reinicia, siembra o prueba va contra QA: `qa:start` → `qa:reset` → pruebas → `qa:stop` |
-| **La habitual está en la `0095` desde el 2026-12-01** (D-283; antes, `0093` con D-276 y `0091` con D-273) | Se aplicaron con autorización del dueño y un respaldo nuevo probado: `build/purchase-sales-v2/habitual-0095/`, con `LEEME.md` y `CONSECUENCIAS.md`. **Una migración nueva tampoco llega sola**: cada una necesita su autorización y el mismo procedimiento. No se reinicia ni se siembra |
-| De la `0091` a la `0095`, en QA **y en la habitual** | La `0094` y la `0095` desde D-283. Producción sigue en la `0084` |
+| **La habitual está en la `0096` desde el 2026-12-01** (D-284; la `0094` y la `0095` con D-283; antes, `0093` con D-276 y `0091` con D-273) | Se aplicaron con autorización del dueño y un respaldo nuevo probado: `build/purchase-sales-v2/habitual-0096/` (y, para la `0094`/`0095`, `habitual-0095/` con `CONSECUENCIAS.md`). **Una migración nueva tampoco llega sola**: cada una necesita su autorización y el mismo procedimiento. No se reinicia ni se siembra |
+| De la `0091` a la `0096`, en QA **y en la habitual** | La `0094` y la `0095` desde D-283; la `0096` desde D-284. Producción sigue en la `0084` |
 | `qa:reset` y `qa:migrate` copian `supabase/migrations/` **del árbol de trabajo** | Una migración a medio escribir se aplica. La línea base de navegador y de rendimiento de P00 se tomó, sin querer, con la `0091` ya aplicada (`docs/TEST_RESULTS.md`, P01) |
 | No editar `src/` con una E2E en curso | `next dev` recarga en caliente dentro de la suite |
 | Cambios sin commit del dueño: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` | No tocarlos, no añadirlos a un commit de V2. `designs/` contiene los prototipos y **no está en Git** (V2-P-10) |
@@ -151,8 +168,9 @@ allí.
 
 ## 5. Siguiente acción exacta
 
-Esperar la revisión manual del dueño de P03 (cómo: §1.a del [`HANDOFF.md`](../HANDOFF.md) global) y sus respuestas a
-[`PRE_PRODUCTION_PROPOSALS.md`](PRE_PRODUCTION_PROPOSALS.md) §6: I-234, `V2-P-17`, `V2-P-18`, `V2-P-15` y `V2-P-19`.
+Esperar la revisión manual del dueño de P03 (cómo: el relevo «Preparación de la revisión de P03» del
+[`HANDOFF.md`](../HANDOFF.md) global) y sus respuestas a las seis decisiones de
+[`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 2 (I-234 ya está hecha).
 **Ninguna migración nueva sin su autorización. P04 no se empieza sin su autorización.**
 
 ## 5.0 Siguiente acción (anterior, 2026-11-30)

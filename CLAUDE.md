@@ -1267,7 +1267,7 @@ construir una función nueva, comprueba si le corresponde usar alguno; no crees 
 |---|---|---|
 | cambia algo que otra persona tiene abierto en pantalla | **Realtime Sync**: un disparador que publique la señal y `SyncScope` en la pantalla. La señal no lleva datos y recibirla solo vuelve a leer | `docs/purchase-sales-v2/ARCHITECTURE.md` §13.2 |
 | tiene un formulario con borrador en una pantalla que se actualiza sola | `SyncDraftNotice` | §13.2 |
-| tiene que avisarle algo a alguien | **Notification Engine**: un `kind`, su frase en `notifications/text.ts` y su destino. Nunca una tabla de avisos nueva | §13.3 |
+| tiene que avisarle algo a alguien | **Notification Engine**: un `kind`, su frase en `notifications/text.ts`, su destino y una **clave de deduplicación que identifique el acontecimiento**, no el tipo (I-234). Si un trabajo marca algo como avisado, solo con su aviso guardado. Nunca una tabla de avisos nueva | §13.3 y §13.3.1 |
 | necesita insistir o escalar lo que nadie resuelve | El patrón de `process_purchase_followups` y `purchase_followup_policy` | §13.4 |
 | necesita explicar algo | **Help Engine**: una entrada en `features/help/registry.ts` y `HelpToggle`, `HelpButton`, `HelpTip` o `HelpInline` | §13.5 |
 
