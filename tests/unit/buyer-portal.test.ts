@@ -139,9 +139,12 @@ describe('BR-Y15: los avisos de una solicitud al vendedor', () => {
         raffle_name: 'Rifa Navidad 2026',
         reference: 'SUE8ZBP',
       }),
-    ).toBe('Sofía te envió una solicitud de 2 boletas de Rifa Navidad 2026. Referencia SUE8ZBP.')
+    ).toBe(
+      // D-281: para el vendedor es una compra (D-275), y todavía no hay pago avisado.
+      'Sofía inició una compra de 2 boletas de Rifa Navidad 2026. Referencia SUE8ZBP. Todavía no ha avisado de un pago.',
+    )
     expect(notificationMessage('buyer_request.submitted', { line_count: 1 })).toBe(
-      'Alguien te envió una solicitud de 1 boleta.',
+      'Alguien inició una compra de 1 boleta. Todavía no ha avisado de un pago.',
     )
     expect(notificationHref('buyer_request.submitted', REQUEST)).toBe(`/seller/carritos/${REQUEST}`)
   })
@@ -149,8 +152,8 @@ describe('BR-Y15: los avisos de una solicitud al vendedor', () => {
   it('el aviso del teléfono no lleva nombres, números ni importes (BR-V05)', () => {
     const payload = pushPayloadJson('buyer_request.submitted', REQUEST)
     expect(JSON.parse(payload)).toEqual({
-      title: 'Tienes una solicitud nueva',
-      body: 'Abre Rifas para ver el carrito y atenderlo.',
+      title: 'Tienes una compra nueva',
+      body: 'Todavía está pendiente de pago. Abre Rifas para verla.',
       url: `/seller/carritos/${REQUEST}`,
       tag: `buyer-request-${REQUEST}`,
     })

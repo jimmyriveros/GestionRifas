@@ -1765,6 +1765,42 @@ pasa por funciones que la autorizan dentro; las tablas no tienen ni una polític
 
 **Sin resolver:** el registro de abonos (`create_payment`) sigue sin clave de reintento (R-04); el escalamiento de lo que nadie atiende es de P03.
 
+### 4.36 Realtime Sync, la bandeja del comprador y el escalamiento (`0094`, `0095`; BR-Y92..BR-Y104; D-280, D-281; **solo en local**)
+
+**El modelo.** Por el canal de tiempo real viaja una **señal sin datos**; todo lo que se ve sale después de una
+lectura normal, con la sesión y la RLS de siempre. El canal no es una segunda vía de acceso a los datos.
+
+| Riesgo | Cómo se cierra | Prueba |
+|---|---|---|
+| Un comprador recibe algo de una compra ajena | Su canal es `sync:user:{su auth.uid}`; los disparadores publican solo al vendedor y al comprador de la fila | RS-04, RS-06 |
+| Suscribirse a un canal manipulando el identificador | `sync_can_listen` (política `rifas_sync_listen` de `realtime.messages`) exige que el canal sea el de la sesión | RS-01: otro vendedor, otro comprador, sin sesión, identificador inventado, comodín y un canal de organización → rechazados |
+| Que el filtro del cliente sea la única defensa | No hay filtro de cliente: la autorización la evalúa Realtime contra la base al unirse | RS-01, RS-02 |
+| Un canal global con información financiera | No existe. Hay canal por persona y por catálogo publicado, y ninguno lleva datos | RS-04 (las claves de la señal) |
+| Datos personales o financieros en la señal | El contrato son seis claves; el navegador descarta lo que no lo cumple y no usa nada de lo recibido como dato | RS-04; unitarias de `parseSyncEvent` |
+| Un navegador publica una señal falsa | Sin política de escritura sobre `realtime.messages`; las funciones `sync_emit*` no son ejecutables por `authenticated` | RS-03 |
+| Una señal confirma una venta o mueve dinero | Recibirla solo llama a `router.refresh()`. Ninguna escritura depende de una señal | Unitarias del coordinador; RT23 |
+| Credenciales administrativas en el navegador | El canal usa el token de la sesión; la clave de servicio no sale del servidor | Revisión de `RealtimeSyncProvider` y `/api/realtime/token` |
+| Un acceso revocado sigue recibiendo | `sync_emit_user` no publica a quien ya no tiene acceso (salvo la señal `access`, que le hace releer); no puede volver a unirse | RS-07 |
+| La suspensión de un vendedor no corta su canal | Igual: se le publica `access`, su pantalla relee y la guarda del servidor lo saca; lo siguiente no se le envía | RS-07 |
+| Cambiar de cuenta conserva suscripciones | El proveedor cierra canales y conexión al cambiar `userId`; el token que entrega la ruta es el de la sesión vigente | RT20 (E2E) |
+| Funciones propias abiertas a `anon` (I-020) | Ninguna. Sin sesión no hay canal, ni el del catálogo | `catalog.test.ts`; RS-02, RS-08 |
+| El comprador lee la bandeja de otro | `buyer_notifications` sin acceso directo; lectura y marcado empiezan por `require_buyer()` | NE-06 |
+| Un aviso lleva dinero o contacto | Los datos del aviso no incluyen importes, teléfonos ni cuentas | RS-06, NE-03 |
+| El escalamiento abre la cartera al personal | El aviso lleva vendedor, cantidad, día y audiencia; quien lo recibe sigue sin leer la compra | NE-10 |
+| Un enlace profundo revela algo | La pantalla de destino comprueba sesión y propiedad; sin permiso, «Página no encontrada» | E2E «avisos» |
+
+**`GET /api/realtime/token`.** Verifica la sesión contra Auth y devuelve el token de acceso de esa sesión, sin
+parámetros y con `private, no-store`. Es el mismo token que ya está en las cookies de esa persona (que no son
+`httpOnly`): no concede nada nuevo. Sin sesión, el proxy redirige o la ruta responde 401.
+
+**Límite conocido.** Realtime evalúa la autorización al unirse y al renovar el token. Una conexión abierta antes de
+una revocación podría seguir unida hasta que su token venza (una hora como mucho); por eso el corte se hace **en la
+publicación** (`sync_emit_user`), que es inmediato y está probado (RS-07). Lo que podría llegar a esa conexión
+sería, en todo caso, una señal sin datos.
+
+**Sin comprobar:** la versión de Realtime del proyecto remoto y su política de límites de conexiones; el
+comportamiento con muchas conexiones simultáneas; dispositivos físicos. V2 no está en producción (I-219).
+
 ## 5. Protección de Server Actions y Route Handlers
 
 Toda Server Action parametrizada de negocio debe seguir esta secuencia. Las acciones públicas de

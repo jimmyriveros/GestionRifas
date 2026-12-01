@@ -32,6 +32,19 @@ export type NotificationKind =
   | 'buyer_request.payment_resent'
   | 'buyer_request.cancelled'
   | 'buyer_purchase.payment_reported'
+  | 'buyer_request.review_second_reminder'
+  | 'sales.attention_escalation'
+
+/** Los avisos de la bandeja de una cuenta de comprador (0095, BR-Y98). */
+export type BuyerNotificationKind =
+  | 'purchase.confirmed'
+  | 'purchase.partially_confirmed'
+  | 'purchase.tickets_returned'
+  | 'purchase.payment_not_found'
+  | 'purchase.expired'
+  | 'purchase.cancelled'
+  | 'payment.registered'
+  | 'payment.ticket_paid'
 
 type NotificationData = Record<string, unknown>
 
@@ -244,9 +257,13 @@ function isoDate(data: NotificationData, key: string): string | null {
 }
 
 /**
- * D-263: alguien envio una solicitud desde el catalogo del vendedor. Dice quien
- * —su primer nombre—, cuantas boletas, de que rifa y la referencia que va a leer
- * en WhatsApp. Ni importes ni contacto: eso esta dentro, en «Carritos».
+ * D-263, redactado de nuevo en D-281: alguien INICIÓ UNA COMPRA desde el catálogo
+ * del vendedor —para él ya no es una «solicitud» (D-275)—. Dice quién —su primer
+ * nombre—, cuántas boletas, de qué rifa y la referencia que va a leer en
+ * WhatsApp. Ni importes ni contacto: eso está dentro, en «Ventas pendientes».
+ *
+ * Un aviso por compra, no por cada boleta que alguien mete en su carrito: sale
+ * de `buyer_submit_cart`, cuando la compra se inicia de verdad.
  */
 function buyerRequestMessage(data: NotificationData): string {
   const name = text(data, 'buyer_first_name') ?? 'Alguien'
@@ -255,8 +272,9 @@ function buyerRequestMessage(data: NotificationData): string {
   const reference = text(data, 'reference')
   const boletas = lines === 1 ? '1 boleta' : `${lines.toLocaleString('es-CO')} boletas`
   return (
-    `${name} te envió una solicitud de ${boletas}${raffle ? ` de ${raffle}` : ''}.` +
-    (reference ? ` Referencia ${reference}.` : '')
+    `${name} inició una compra de ${boletas}${raffle ? ` de ${raffle}` : ''}.` +
+    (reference ? ` Referencia ${reference}.` : '') +
+    ' Todavía no ha avisado de un pago.'
   )
 }
 
@@ -270,17 +288,44 @@ function buyerPaymentReportedMessage(data: NotificationData): string {
   const reference = text(data, 'reference')
   return (
     `${name} indicó que realizó un pago${reference ? ` de la compra ${reference}` : ''}.` +
-    ' Verifícalo en tu cuenta antes de confirmar.'
+    ' Verifica el dinero recibido para confirmar su compra.'
   )
 }
 
 function buyerReviewOverdueMessage(data: NotificationData): string {
   const name = text(data, 'buyer_first_name') ?? 'Un comprador'
   const reference = text(data, 'reference')
+  // D-281: dice el MOTIVO real —venció el plazo para revisar el pago— y no «más
+  // de un día», que era falso con un plazo distinto de 24 horas (BR-Y48).
   return (
-    `El pago que indicó ${name}${reference ? ` (compra ${reference})` : ''} lleva más de un día sin resolver.` +
-    ' Sus boletas siguen reservadas: confírmalo o devuélvelas.'
+    `Tienes una compra pendiente de revisar: venció el plazo para revisar el pago que indicó ${name}${reference ? ` (compra ${reference})` : ''}.` +
+    ' Sus boletas siguen protegidas hasta que la resuelvas.'
   )
+}
+
+/** El segundo recordatorio de la misma compra (V2-P-13, BR-Y100). Uno, no más. */
+function buyerReviewSecondReminderMessage(data: NotificationData): string {
+  const name = text(data, 'buyer_first_name') ?? 'un comprador'
+  const reference = text(data, 'reference')
+  return (
+    `Recordatorio: la compra de ${name}${reference ? ` (${reference})` : ''} sigue pendiente de revisar.` +
+    ' Revisa tu cuenta y confirma la venta, o marca que no encuentras el pago.'
+  )
+}
+
+/**
+ * El escalamiento por RECUENTOS (V2-P-13, BR-Y101, BR-Y102). Lo lee el vendedor
+ * a cargo o el personal: dice de QUIÉN y CUÁNTAS, y nada más —ni clientes, ni
+ * importes, ni referencias—.
+ */
+function salesEscalationMessage(data: NotificationData): string {
+  const seller = text(data, 'seller_name') ?? 'Un vendedor'
+  const total = count(data, 'count')
+  const compras =
+    total === 1
+      ? '1 compra que requiere atención'
+      : `${Math.max(total, 2).toLocaleString('es-CO')} compras que requieren atención`
+  return `${seller} tiene ${compras}. Pídele que ${total === 1 ? 'la revise' : 'las revise'}.`
 }
 
 /**
@@ -303,11 +348,12 @@ function buyerRequestCancelledMessage(data: NotificationData): string {
 }
 
 function buyerInstallmentReportedMessage(data: NotificationData): string {
+  const client = text(data, 'client_first_name') ?? 'Un cliente'
   const ticket = text(data, 'ticket_label')
   const raffle = text(data, 'raffle_name')
   return (
-    `Un cliente indicó que abonó a la boleta${ticket ? ` ${ticket}` : ''}${raffle ? ` de ${raffle}` : ''}.` +
-    ' Verifícalo en tu cuenta antes de registrar el abono.'
+    `${client} reportó un nuevo abono a la boleta${ticket ? ` ${ticket}` : ''}${raffle ? ` de ${raffle}` : ''}.` +
+    ' Verifícalo en tu cuenta antes de registrarlo.'
   )
 }
 
@@ -348,8 +394,17 @@ function raffleDatesMessage(data: NotificationData): string {
  * que ya paso y no hay nada que hacer con ellos, asi que no se les inventa un
  * enlace (D-189).
  */
-export function notificationHref(kind: string, entityId?: string | null): string | null {
+export function notificationHref(
+  kind: string,
+  entityId?: string | null,
+  data?: NotificationData,
+): string | null {
   if (kind === 'payment_reminder.due') return '/seller/settings/reminders'
+  // D-281: el escalamiento lleva a la ficha de ese vendedor —donde quien lo lee
+  // ve cuántas operaciones tiene por resolver, y nada de sus clientes—.
+  if (kind === 'sales.attention_escalation' && entityId) {
+    return data?.audience === 'team' ? `/seller/team/${entityId}` : `/owner/sellers/${entityId}`
+  }
   // D-263: el aviso de una solicitud lleva al carrito que hay que atender.
   if (kind === 'buyer_request.submitted' && entityId) return `/seller/carritos/${entityId}`
   // D-272: el pago declarado y su recordatorio llevan a la misma compra; el
@@ -357,6 +412,7 @@ export function notificationHref(kind: string, entityId?: string | null): string
   if (
     (kind === 'buyer_request.payment_reported' ||
       kind === 'buyer_request.review_overdue' ||
+      kind === 'buyer_request.review_second_reminder' ||
       kind === 'buyer_request.payment_resent') &&
     entityId
   ) {
@@ -426,9 +482,123 @@ export function notificationMessage(kind: string, data: NotificationData): strin
     case 'buyer_purchase.payment_reported':
       return buyerInstallmentReportedMessage(data)
 
+    case 'buyer_request.review_second_reminder':
+      return buyerReviewSecondReminderMessage(data)
+
+    case 'sales.attention_escalation':
+      return salesEscalationMessage(data)
+
     default:
       // Un aviso de un tipo que esta version no conoce: se muestra algo
       // honesto en vez de una cadena vacia o el nombre tecnico del evento.
       return 'Novedad en tu equipo.'
   }
+}
+
+// ---------------------------------------------------------------------------
+// La bandeja del comprador (0095, D-281, BR-Y98, BR-Y99)
+// ---------------------------------------------------------------------------
+
+/**
+ * Cómo se nombra al vendedor en un aviso del comprador: su alias o su primer
+ * nombre, la misma regla que el resto de su portal (`shortSellerName`). Nunca
+ * «tu vendedora»: la aplicación no infiere el género de nadie (D-272).
+ */
+function sellerShort(data: NotificationData): string | null {
+  const alias = text(data, 'seller_alias')
+  if (alias) return alias.trim()
+  const full = text(data, 'seller_name')
+  return full ? (full.trim().split(/\s+/)[0] ?? null) : null
+}
+
+function boletas(n: number): string {
+  return n === 1 ? '1 boleta' : `${n.toLocaleString('es-CO')} boletas`
+}
+
+/**
+ * El texto de cada aviso del comprador.
+ *
+ * SIN IMPORTES, TELÉFONOS NI CUENTAS: el dinero se lee dentro, en la compra o en
+ * la boleta, con la sesión de su dueño. Y ninguna frase promete más de lo que
+ * pasó: «confirmada» solo cuando TODAS las boletas quedaron asignadas (BR-Y81).
+ */
+export function buyerNotificationMessage(kind: string, data: NotificationData): string {
+  const seller = sellerShort(data)
+  const reference = text(data, 'reference')
+  const ticket = text(data, 'ticket_label')
+
+  switch (kind) {
+    case 'purchase.confirmed':
+      return '¡Tu compra fue confirmada! Ya puedes consultar tus boletas y pagos.'
+
+    case 'purchase.partially_confirmed': {
+      const assigned = count(data, 'assigned_count')
+      const total = count(data, 'line_count')
+      const pending = count(data, 'pending_count')
+      const quien = seller ?? 'Tu vendedor'
+      return (
+        `${quien} confirmó ${assigned === 1 ? '1 boleta' : `${assigned} boletas`} de las ${total} de tu compra.` +
+        (pending === 1 ? ' 1 sigue en proceso.' : ` ${pending} siguen en proceso.`)
+      )
+    }
+
+    case 'purchase.tickets_returned': {
+      const returned = count(data, 'operation_returned')
+      const pending = count(data, 'pending_count')
+      const quien = seller ?? 'Tu vendedor'
+      return (
+        `${quien} devolvió al catálogo ${boletas(returned)} de tu compra${reference ? ` ${reference}` : ''}.` +
+        (pending > 0 ? ' Las demás siguen en proceso.' : '')
+      )
+    }
+
+    case 'purchase.payment_not_found':
+      return (
+        `${seller ?? 'Tu vendedor'} necesita revisar tu pago.` +
+        ' Escríbele o vuelve a enviarle el comprobante. Tus boletas siguen protegidas.'
+      )
+
+    case 'purchase.expired':
+      return count(data, 'assigned_count') > 0
+        ? 'La reserva de las boletas que faltaban de tu compra terminó sin un pago. Volvieron al catálogo.'
+        : `La reserva de tu compra${reference ? ` ${reference}` : ''} terminó sin un pago y las boletas volvieron al catálogo. Puedes volver a intentarlo.`
+
+    case 'purchase.cancelled':
+      return data.reason === 'seller_inactive'
+        ? `${seller ?? 'Tu vendedor'} ya no recibe compras, así que tu compra${reference ? ` ${reference}` : ''} se canceló. No tienes que pagar por ella.`
+        : `${seller ?? 'Tu vendedor'} devolvió al catálogo las boletas de tu compra${reference ? ` ${reference}` : ''}. Si ya habías pagado, escríbele.`
+
+    case 'payment.registered': {
+      const n = count(data, 'ticket_count')
+      const quien = seller ?? 'Tu vendedor'
+      return n > 1
+        ? `${quien} registró un abono a ${n} de tus boletas.`
+        : `${quien} registró un abono a tu boleta${ticket ? ` ${ticket}` : ''}.`
+    }
+
+    case 'payment.ticket_paid': {
+      const n = count(data, 'ticket_count')
+      return n > 1
+        ? `Tus ${n} boletas quedaron pagadas.`
+        : `Tu boleta${ticket ? ` ${ticket}` : ''} quedó pagada.`
+    }
+
+    default:
+      return 'Tienes una novedad en tus compras.'
+  }
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * A dónde lleva un aviso del comprador. La dirección NO autoriza nada: cada
+ * pantalla vuelve a comprobar, con la sesión, que la compra o la boleta es suya,
+ * y responde «Página no encontrada» si no lo es o ya no existe.
+ */
+export function buyerNotificationHref(entityType: string, entityId: string | null): string {
+  if (entityId && UUID_RE.test(entityId)) {
+    if (entityType === 'purchase') return `/comprador/solicitudes/${entityId}`
+    if (entityType === 'ticket') return `/comprador/boletas/${entityId}`
+  }
+  return '/comprador/boletas'
 }

@@ -275,6 +275,40 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 >
 > **Pendiente.** I-229 (V2-P-17) y V2-P-15 antes de producción; pruebas en dispositivo físico; la revisión del dueño.
 
+## 2.i Texto para una sección nueva — P03, 30/11/2026
+
+> **P03 — Motores transversales (implementada en local, en revisión)**
+>
+> **Aprobación.** El dueño probó P02.1 con el refinamiento V2.2 y **aprobó su experiencia funcional y visual**. Sus
+> pendientes técnicos siguen abiertos: el reintento seguro de abonos, el procedimiento para un vendedor que deba
+> seguir suspendido, la devolución de una boleta con un pago avisado y las pruebas en dispositivo físico.
+>
+> **Sincronización.** Lo que confirma una persona se ve de inmediato en la pantalla de la otra, sin recargar. Cuando
+> el vendedor confirma una venta, el comprador pasa solo a «Compra confirmada», con cada boleta Pagada o Abonada y
+> su saldo. Funciona igual con una compra nueva, un pago avisado, un abono, «No encuentro el pago», una reserva
+> vencida y una cancelación.
+>
+> - Por el canal viaja solo «esto cambió», sin nombres ni dinero; la pantalla vuelve a leer con sus permisos.
+> - Cada persona escucha únicamente lo suyo, y lo decide la base de datos.
+> - Si se cae la conexión, al volver se ve el estado vigente.
+> - Con algo escrito sin guardar, la pantalla no se actualiza sola: avisa y la persona decide.
+>
+> **Avisos.** El comprador tiene su campana, sin depender de ningún permiso del navegador: compra confirmada,
+> confirmación parcial, abono registrado, boleta pagada, pago por revisar, compra vencida o cancelada. Cada aviso
+> lleva a su compra o a su boleta y no trae importes.
+>
+> **Recordatorios.** Una compra con el pago avisado que nadie resuelve recibe un segundo recordatorio a las 24 horas
+> y, a las 48, un aviso a su vendedor a cargo —o al Dueño y los Administradores— que dice de qué vendedor y cuántas.
+> Nada se libera y nadie gana permisos. **Los plazos son una propuesta pendiente de revisión.**
+>
+> **Ayuda.** «Ayuda» junto a lo que explica, una sugerencia que se puede descartar y una página de ayuda para el
+> vendedor y otra para el comprador, con las 18 ayudas iniciales.
+>
+> **No incluido:** el aviso en el teléfono del comprador (propuesto como entrega propia).
+
+**Y en la sección de Notificaciones, Sincronización y Help Engine de la especificación**, sustituir «por definir» por
+un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -288,3 +322,5 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 | 2026-11-29 | Sección 19 (P02.1), texto de §2.g. La sección 16 se volvió a leer por enlace para contrastar lo implementado | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-30 | Sección 19 (P02.1): el párrafo final de §2.g, actualizado con V2-P-16 decidida y la propuesta de I-229 | **Sin sincronizar**: sigue sin acceso de escritura |
 | 2026-11-30 | Sección 17 (P02.1 Final Refinement V2.2), texto de §2.h. La página se abrió por enlace: se confirmó el índice 17.1–17.7, pero sus apartados están plegados y no se pudieron leer desde este entorno; la fuente funcional fue el encargo del dueño y el `LEEME.md` del prototipo V2.2 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+
+| 2026-11-30 | P03 | **Sin sincronizar.** La página de la especificación V2 abrió por enlace en el navegador integrado, pero en esta sesión cargó **solo el título**, no su contenido: no se pudieron leer las secciones de Notificaciones, Sincronización y Help Engine. Como indica el encargo, se trabajó con la documentación local equivalente (`MASTER_PLAN`, `ARCHITECTURE` §2.3, §5.4 y §6, `DECISIONS`, `PENDING_DECISIONS`). El texto para llevar está en §2.i |

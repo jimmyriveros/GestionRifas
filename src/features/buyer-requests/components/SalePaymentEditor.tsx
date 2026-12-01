@@ -28,6 +28,8 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { CustomerContext } from '@/features/clients/components/CustomerContext'
+import { useHelpViewer } from '@/features/help/components/HelpProvider'
+import { HelpTip } from '@/features/help/components/HelpTip'
 import { AmountField } from '@/features/payments/editor/AmountField'
 import { EDITOR_COPY } from '@/features/payments/editor/copy'
 import { DistributionDialog } from '@/features/payments/editor/DistributionDialog'
@@ -51,6 +53,7 @@ import {
 import { TicketOptionsMenu } from '@/features/payments/editor/TicketOptionsMenu'
 import { useLeaveGuard } from '@/features/payments/editor/leave-guard'
 import { initialRaw, useAllocationDraft } from '@/features/payments/editor/use-allocation-draft'
+import { SyncDraftNotice } from '@/features/realtime/components/SyncDraftNotice'
 import { ticketCardNumbers } from '@/features/tickets/components/TicketCard'
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '@/lib/constants'
 import { formatDateEs, todayBogota } from '@/lib/dates'
@@ -170,6 +173,10 @@ export function SalePaymentEditor({
   const [notes, setNotes] = useState('')
   const [priceEdit, setPriceEdit] = useState<{ id: string; raw: string } | null>(null)
   const [distributing, setDistributing] = useState(false)
+  // Solo para el tip de «Repartir un pago»: si ya usó una acción para todas, no
+  // hace falta sugerírsela. Vive en esta pantalla; no se guarda ni se envía.
+  const [usedBulk, setUsedBulk] = useState(false)
+  const helpViewer = useHelpViewer()
   const [reviewOpen, setReviewOpen] = useState(false)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
@@ -372,7 +379,7 @@ export function SalePaymentEditor({
     <TaskSection
       title={C.editor.title}
       caption={C.editor.caption}
-      help={C.editor.help}
+      helpId="seller.sale.confirm"
       helpTopic={C.editor.helpTopic}
     >
       {!raffleActive ? (
@@ -381,6 +388,12 @@ export function SalePaymentEditor({
         </div>
       ) : null}
       {linesNotice ? <div className="mt-3">{linesNotice}</div> : null}
+      {/* Un cambio que llega con algo escrito no lo pisa: se avisa (BR-Y96). */}
+      <SyncDraftNotice
+        active={draft.dirty || notes.trim() !== ''}
+        entities={['purchase']}
+        kind="sale"
+      />
 
       {totals.assigned > 1 ? (
         <div role="group" aria-label={E.bulk.groupAria} className="my-3.5 flex flex-wrap gap-2">
@@ -390,6 +403,7 @@ export function SalePaymentEditor({
             className="h-auto min-h-11 min-w-[7.875rem] flex-1 gap-[0.4375rem] px-3.5 py-2.5 font-semibold whitespace-normal md:flex-none"
             onClick={() => {
               draft.fullAll()
+              setUsedBulk(true)
               announce(E.bulk.markAll)
             }}
           >
@@ -409,6 +423,29 @@ export function SalePaymentEditor({
       ) : (
         <div className="h-3.5" />
       )}
+
+      {/* Nivel 3 del Help Engine: quien va escribiendo boleta por boleta y no ha
+          usado el reparto recibe UNA sugerencia, que puede descartar. */}
+      <HelpTip
+        id="seller.sale.distribute.tip"
+        viewer={helpViewer}
+        when={
+          !usedBulk &&
+          !distributing &&
+          draft.rows.filter((row) => row.action === 'assign' && row.amount > 0).length >= 2
+        }
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-11"
+            onClick={() => setDistributing(true)}
+          >
+            {E.bulk.distribute}
+          </Button>
+        }
+      />
 
       <p role="status" className="sr-only">
         {status ?? ''}
@@ -653,6 +690,7 @@ export function SalePaymentEditor({
         }))}
         onApply={(amounts, total) => {
           draft.apply(amounts)
+          setUsedBulk(true)
           setDistributing(false)
           announce(E.distribution.applied(total, amounts.size))
           toast.success(E.distribution.applied(total, amounts.size))

@@ -374,7 +374,7 @@ D-257 y el tema del catálogo (`CatalogBackdrop`, extraído del layout del catá
 el «Deshacer» en `features/buyers/anonymous-cart.ts`, puro. «Cómo pagar» (D-267) decide qué enseñar en
 `features/buyers/request-payment.ts`, puro; lo pinta `RequestPaymentPanel` con una `PaymentAccountCard` por cuenta,
 que reutiliza `useClipboard` del catálogo y `accountDestination` de `features/payment-accounts/accounts.ts`; vuelve a
-leer con `CatalogRefreshOnFocus` y `RetryButton`, y juzga el vencimiento con `useNowSyncedWith` de `use-now`.
+leer con `CatalogRefreshOnFocus` —desde D-280, `SyncScope` (`features/realtime`), que hace lo mismo y además escucha las señales de Realtime Sync: `purchase-sales-v2/ARCHITECTURE.md` §13— y `RetryButton`, y juzga el vencimiento con `useNowSyncedWith` de `use-now`.
 
 **La boleta promocional (D-268)** vive en `features/promo-posters`: `rules.ts`, `copy.ts`, `schemas.ts` y `payload.ts`
 son puros —las reglas, TODOS los textos, el contrato de las acciones y la lectura de lo que devuelve la base—;
@@ -2592,7 +2592,7 @@ custodia: `admin-queries.ts`, `selection/` (dos acciones de lote más, `BulkAssi
 | `InventorySearchForm` + `InventoryResults` | El buscador va por la URL (un formulario `GET`): atrás, adelante y un enlace guardado funcionan |
 | `use-now` | Un solo temporizador de 15 s para todas las cuentas atrás, ajustado a la hora de la base con `server_now`. Solo informa. `useNowSyncedWith(serverNow)` (D-267) da 0 hasta ajustarse con ESA hora: para quien cambia algo visible con ella |
 
-**El refresco.** La página del vendedor monta `CatalogRefreshOnFocus` —el del catálogo, ampliado con un intervalo y una
+**El refresco.** La página del vendedor monta `CatalogRefreshOnFocus` (hoy `SyncScope`, D-280) —el del catálogo, ampliado con un intervalo y una
 lista de horas—: se refresca al volver a la pestaña, cada 30 s y en el vencimiento de cada apartado. Eso es solo para
 la vista: **la validación es de la base** en cada operación, y una pantalla vieja recibe su frase. Las pantallas del
 personal no se refrescan solas, como antes de D-257: se actualizan al navegar.

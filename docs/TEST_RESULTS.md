@@ -20422,6 +20422,98 @@ solicitud» y la pestaña de una compra cerrada se titula «Confirmar venta» (I
 | «Un comando de segundo plano que no finalizó» | Era el **vigilante** (`Monitor`) del registro de la tercera pasada de las suites afectadas: un `tail` que filtraba sus líneas. Entregó su resultado (64 ✅, 1 ❌, 2 sin ejecutar), caducó a los 30 minutos y el aviso llegó al empezar esta sesión. **No era una prueba**: esa pasada terminó y su fallo se repitió en verde (7/7) |
 
 
+## P03 de V2 — Realtime Sync, Notification Engine y Help Engine (2026-11-30, D-280, D-281, D-282; `0094` y `0095`)
+
+Encargo del dueño («RIFAS — P03»). **Todo en la pila de QA** (`qa:start`, que detuvo la habitual sin borrarla); la
+base habitual sigue en la `0093` y no se tocó. Sin push ni despliegue.
+
+### a) Comandos
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| Prueba de concepto de Realtime (`build/purchase-sales-v2/p03/tools/poc-realtime.mjs`), antes de escribir el cliente | ✅ canal propio unido; otro vendedor, sin sesión e identificador inventado **rechazados por la base**; 0 señales tras un `rollback`; 50 emisiones en una transacción = 1 señal | — |
+| `npx tsc --noEmit` y `eslint` de lo tocado (durante el trabajo) | ✅ al final | `react-hooks/refs` en el proveedor (una referencia leída durante el pintado): el coordinador pasa a un estado perezoso. Una importación sin uso en `TaskLayout` |
+| `npx vitest run` (primera pasada) | ❌ 1 de 2.591 | Una prueba de P01 fijaba el texto anterior del abono avisado («no al cliente»); el encargo de P03 pide nombrarlo. Actualizada |
+| Unitarias nuevas: `realtime-sync` (27), `notification-engine` (20), `help-engine` (17) | ✅ 64/64 | — |
+| Base, bloque «P03» de `purchase-v2.test.ts` (17) | ✅ 17/17 a la primera | — |
+| `npm run test:db` (primera completa) | ❌ 2 de 1.800 | **De mis migraciones:** (1) `sync_can_listen` estaba abierta a `anon` para el canal del catálogo, contra I-020: ahora el canal del catálogo exige sesión y quien no la tiene sigue revalidando al volver; (2) faltaba la «Nota de reversion» en la `0094` y la `0095` |
+| Reversos `0095_a_0094.sql` y `0094_a_0093.sql`, dentro de una transacción revertida | ✅ sin errores; no queda ninguna función, disparador, política ni trabajo de P03 | — |
+| E2E nueva `realtime-sync.spec.ts`, pasadas de trabajo | ✅ **18/18** al final | Corregidas, todas de la prueba: una aserción mía sobre «Compras en proceso» (la pantalla sí se había actualizado), el selector de la medición, esperar la hidratación antes del teclado, y contar precargas como refrescos en una compilación de producción. Una **del producto**: «Compra confirmada» no decía el pago de cada boleta (V2-D-57) |
+| Capturas (`tools/visual.spec.ts`): 7 anchos; Catalog, Light y Dark | ✅ **98**, 0 desbordes, 0 errores de consola | Al mirarlas: la bandeja y la ayuda del comprador salían con la superficie clara; el panel «más ayuda» tapaba el menú lateral y repetía lo ya visible. Corregido y repetido |
+| `npm run verify` (primera) | ❌ 34 de 2.591 | `color-system-v2` lee los bloques `.catalog-theme {` de `globals.css` y yo había cambiado su selector para tematizar los paneles. Se devolvió el selector; el panel lleva él mismo la clase. 132/132 |
+| `npm run test:db` (segunda completa), sobre `qa:reset` | ⚠️ **1.799 de 1.800** + 1 omitida (72 archivos) | `seller-isolation`, «rechaza asignar una boleta que no esta disponible»: `tickets_combo_unique` al sembrar dos boletas con números al azar que coincidieron. **Ajeno a P03**; repetida aislada **3 de 3** (27/27 cada vez) |
+| E2E completa (primera), sobre `qa:reset` | ❌ **1.148 de 1.174** | **20 míos:** `seleccion-multiple` (8) y `seleccion-movil` (12) buscan la única región `status` de la lista y yo había añadido otra (el anuncio accesible del proveedor). Se quitó el `role`; queda `aria-live`. **1 de la prueba por un cambio mío:** `carrito-anonimo-movil:94` cuenta tabulaciones y «Ayuda» añade una. **5 conocidos:** `back-navigation:25` y `:127`, `premios-ganados:164` y `:443` (I-148), `pausa-publicacion:185` (exige las migraciones en un commit) |
+| Las 7 suites afectadas, repetidas | ✅ 105 de 106 | Quedó `back-navigation:25` (abajo) |
+| `npm run verify` (final, servidor detenido) | ✅ `tsc`; lint **0 errores** y las 2 advertencias de siempre; **135 archivos, 2.591 unitarias** (64 más); `next build` correcto | — |
+| E2E completa (final), sobre `qa:reset`, con el código inmóvil | ⚠️ **1.169 de 1.175** en 1,3 h (escritorio y teléfono) | Seis fallos. **Conocidos y ajenos a P03 (4):** `back-navigation:127` (I-227), `premios-ganados:164` y `:443` (I-148), `pausa-publicacion:185` (exige las migraciones en un commit). **Sin explicar (2):** `configuracion-cobro:470` —«Pausado» resolvió a dos elementos: la insignia y el aviso «El recordatorio quedó pausado.», que seguía en pantalla a los 15 s— y `:744` —la lista medía por encima del final de «Para enviar ahora»—. En la primera E2E completa pasaron; después, aisladas con `--repeat-each=8`, **16 de 16**, y el archivo entero tres veces, **31 de 31** cada una. **Hipótesis sin confirmar:** un aviso de recordatorio creado por el trabajo programado a mitad de la prueba, que desde P03 vuelve a pedir la pantalla. Queda en I-233 (11) |
+| `pausa-publicacion` después del commit | ⏳ Se ejecuta después del commit de la fase; su resultado está al final de esta sección | — |
+
+### b) Latencia de la actualización (encargo §10)
+
+**Qué se midió.** Un comprador con el detalle de su boleta abierto; el vendedor registra 20 abonos seguidos, uno cada
+1,2 s, con su sesión real. Cada muestra va desde que **el servidor responde que el abono quedó guardado** hasta el
+**primer cambio del contenido** en la pantalla del comprador (un `MutationObserver` en la propia página). Incluye la
+entrega de la señal, la espera de agrupación (120 ms), la relectura en el servidor y el pintado.
+
+| Modo | Mediana | p95 | Máximo | Desde el envío de la operación (mediana / p95) |
+|---|---|---|---|---|
+| `next dev` | **357 ms** | **376 ms** | 380 ms | 471 ms / 500 ms |
+| Compilación de producción servida en local | **268 ms** | **287 ms** | 287 ms | 396 ms / 425 ms |
+
+La señal sola —de la confirmación en la base a su llegada a un cliente suscrito— midió 0 a 3 ms en la prueba de concepto.
+
+| Otras medidas (una muestra cada una, compilación de producción) | ms |
+|---|---|
+| RT03: clic del vendedor en «Confirmar venta» → el comprador ve «Compra confirmada» (incluye la transacción) | 1.064 |
+| RT01: el comprador envía su compra (dos llamadas) → el vendedor la ve en la lista | 993 |
+| RT02: el comprador avisa de su pago → el vendedor ve «Por confirmar» | 437 |
+| RT07: segundo abono justo después del primero → «Pagada» (espera el intervalo mínimo de 800 ms entre dos refrescos) | 798 |
+| Solicitudes de la pantalla del comprador por una venta de tres boletas con dinero | 1 |
+
+**Condiciones.** Un solo equipo (Windows 11), Supabase local en Docker, Chromium de Playwright, sin latencia de red
+añadida, una persona conectada por canal. **No es una garantía para redes móviles ni conexiones inestables**, y no se
+midió contra el Realtime de un proyecto remoto ni con carga.
+
+### c) El clic perdido de `back-navigation` (I-227): medido, y no es del producto
+
+`:25` (lista del personal) falló en la E2E completa y en la repetición. Misma firma que I-227 (`:127`, lista del
+vendedor): tras el clic no sale ninguna petición al detalle.
+
+| Código | Servidor | `:25` | `:127` |
+|---|---|---|---|
+| P03, Realtime encendido | `next dev` | 2 de 8 | 5 de 8 |
+| P03, Realtime apagado (`RIFAS_REALTIME_SYNC=off`) | `next dev` | 3 de 8 | 2 de 8 |
+| Anterior a P03 (`src` de `7488e56`, con `git stash`, restaurado después) | `next dev` | **0 de 8** | 5 de 8 |
+| P03, con la librería de Realtime cargada de forma diferida | `next dev` | 2 de 8 | 4 de 8 |
+| **P03, compilación de producción** | `next start` | **0 de 16** | **0 de 16** |
+
+**Lectura.** `:127` es el intermitente de siempre. `:25` **empeoró con P03 en modo desarrollo** —también con
+Realtime apagado, así que no es el canal—: hipótesis, el armazón tiene más que hidratar y la ventana en que un clic
+inmediato se pierde es más larga. **Con una compilación de producción no ocurre ninguna de las dos** (0 de 32), que
+es lo que I-227 tenía sin comprobar. La carga diferida de la librería se conserva: aligera cada pantalla, aunque no
+cambió esta tasa. **No se corrigió la prueba** (es de D-263 y de P01): sigue pulsando en cuanto ve el encabezado.
+
+### d) Lo que no se ejecutó ni se probó
+
+- **Nada en un dispositivo físico**: WhatsApp real y el regreso desde él, teclado en pantalla, lector de pantalla, dos
+  teléfonos con la misma cuenta. RT15 y RT17 se probaron con el evento de visibilidad y con dos contextos de navegador.
+- **El aviso en el teléfono (push) del comprador**: no existe (`V2-P-19`). El del vendedor no cambió y conserva sus
+  suites; no se probó en un dispositivo.
+- **El escalamiento al vendedor a cargo**: se probó el caso sin vendedor a cargo (Dueño y Administrador).
+- **Las dos partes por su pantalla** solo en RT03. En los demás escenarios una parte actúa con su sesión real por las
+  mismas funciones que llama la aplicación, y la otra se observa en su navegador sin recargar. Ninguno es una
+  simulación de estados dentro de un componente.
+- **Los trabajos programados por su reloj**: `process_expired_buyer_requests` y `process_purchase_followups` se
+  llamaron a mano después de mover las fechas (D-043); se comprobó que los dos trabajos quedan registrados en `cron`.
+- **Realtime remoto, carga y muchas conexiones**; la **base habitual**, que no se tocó; **Notion**, que abrió por
+  enlace y no cargó su contenido.
+
+**Errores míos de herramienta, sin efecto en el producto:** un comando compuesto incluía un borrado con comodín en una
+carpeta temporal y el sistema lo bloqueó; se rehízo sin borrar nada. Dos textos de documentación perdieron un
+fragmento entre acentos graves al pasar por la terminal; se corrigieron y el resto se escribió con archivos.
+
+---
+
 ## P02.1 Final Refinement V2.2 de V2 — Checkout & Seller Experience (2026-11-30, D-279, sin migración)
 
 Encargo del dueño («RIFAS — P02.1 FINAL REFINEMENT»). **Todo en la pila de QA** (`qa:start`, que detuvo la habitual

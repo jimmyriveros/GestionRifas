@@ -3,7 +3,34 @@
 Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general del proyecto sigue en
 `docs/HANDOFF.md`; aquí solo va lo de V2.
 
-## 1. Última sesión — P02.1 Final Refinement V2.2, Checkout & Seller Experience, 2026-11-30 (D-279)
+## 1. Última sesión — P03: Realtime Sync, Notification Engine y Help Engine, 2026-11-30 (D-280, D-281, D-282)
+
+| Campo | Contenido |
+|---|---|
+| Resultado | **P02.1 aprobada por el dueño (`VERIFIED`)**, con sus observaciones técnicas abiertas. **P03 implementada en local, `READY_FOR_REVIEW`.** Lo que confirma una persona se ve de inmediato en la pantalla de la otra, sin recargar; el comprador tiene bandeja de avisos; hay segundo recordatorio y escalamiento por recuentos; y un Help Engine con registro y cinco niveles |
+| Dónde está descrito | [`ARCHITECTURE.md`](ARCHITECTURE.md) §13: auditoría, elección técnica, contrato de la señal, matriz de eventos y de avisos, y **cómo integrar un módulo nuevo** en cada motor. `CLAUDE.md` §34.6 manda comprobar estos motores antes de crear nada |
+| Decisiones | Del dueño: [`DECISIONS.md`](DECISIONS.md) §0.i. **D-280, D-281, D-282**; BR-Y92..BR-Y109. Mías: V2-D-56 a V2-D-69. Pendientes del dueño: `V2-P-15`, `V2-P-17`, `V2-P-18`, **`V2-P-19`** y **`V2-P-20`** |
+| Migraciones | `0094` y `0095`, **solo en QA**. La base habitual sigue en la `0093`: con el código de P03 funciona, sin sincronización automática ni avisos del comprador (los canales se rechazan y se deja de insistir; la bandeja no aparece) |
+| Verificación | Unitarias **2.591/2.591** (135 archivos; 64 nuevas); `verify` ✅ (`tsc`, lint 0 errores, `next build`); base **1.799 de 1.800 + 1 omitida** (72 archivos) —el fallo, una colisión de números al azar en `seller-isolation`, ajena a P03 y repetida 3 de 3—, con el bloque de P03 **17/17**; E2E nueva `realtime-sync` **18/18**, también contra una compilación de producción; E2E completa **1.169 de 1.175**: cuatro fallos conocidos —I-227, I-148 (dos) y `pausa-publicacion:185`, que exige el commit— y **dos de `configuracion-cobro` que no se reprodujeron** en cinco repeticiones (I-233). 98 capturas, 0 desbordes, 0 errores de consola. |
+| Evidencias | `build/purchase-sales-v2/p03/` (sin versionar): `capturas/`, `capturas-e2e/`, `latencia-e2e-dev.json`, `latencia-e2e-prod.json`, los registros de cada corrida y `tools/` |
+| Pendiente | La revisión del dueño; aplicar la `0094` y la `0095` a la base habitual **con su autorización**; `V2-P-19` y `V2-P-20`; dispositivo físico; Notion |
+
+**Trampas nuevas de P03.**
+
+| Trampa | Qué hacer |
+|---|---|
+| Una señal de Realtime **no lleva datos** y no se le añaden | Si una pantalla necesita un dato, lo lee al refrescarse. Añadir un campo a la señal es saltarse la RLS |
+| `role="status"` ya lo usan la barra de selección múltiple y el panel de plazos | Una región viva nueva va con `aria-live`, **sin** `role="status"`: dos en la misma pantalla rompieron 20 pruebas |
+| Ninguna función propia se abre a `anon` (I-020) | Por eso quien mira un catálogo sin sesión no tiene canal |
+| Cada migración termina con su «Nota de reversion» | `catalog.test.ts` lo exige; y cada función que la aplicación llama se declara en su lista |
+| Los bloques `.catalog-theme {` de `globals.css` los lee una prueba de color | No cambies su selector. Un panel portalizado lleva él mismo `.catalog-theme.catalog-panel` (`useCatalogSurfaceClass`) |
+| La librería de Realtime se carga con `import()` dentro del efecto | No la importes arriba: entra en el JavaScript inicial de todas las pantallas |
+| Los avisos del comprador salen de **disparadores diferidos** | En una prueba de base que hace `begin … rollback` no aparecen: se evalúan al confirmar |
+| En una compilación de producción Next precarga enlaces | Una prueba que cuente solicitudes RSC debe ignorar las que llevan `next-router-prefetch` |
+| `npm run verify` deja `.next` con la dirección de producción | Para servir producción en local contra QA: `node build/purchase-sales-v2/p03/tools/prod-local.mjs build` y `… start` |
+| Las capturas de `tools/visual.spec.ts` crean compras en QA | `qa:reset` antes de una suite de navegador |
+
+## 1.00 Sesión anterior — P02.1 Final Refinement V2.2, Checkout & Seller Experience, 2026-11-30 (D-279)
 
 | Campo | Contenido |
 |---|---|
@@ -76,7 +103,15 @@ entorno de revisión está en la base habitual con `dev:local`; cómo revisarlo,
 | Los campos de dinero del editor guardan **lo escrito** y lo reformatean al salir («120000» → «120.000») | En una prueba, compara con la cifra con punto si el campo ya perdió el foco |
 | Datos visuales de P02.1 | `build/purchase-sales-v2/p02.1/tools/datos.mts` (compras sintéticas en QA) y `app-capture.mts` / `app-flows.mts` (capturas); el prototipo, `ref-capture.mjs`. Solo contra la pila de QA. Después, `qa:reset` antes de la E2E: las suites exigen una base recién sembrada |
 
-## 3. Antes de empezar P03
+## 3. Antes de empezar P04
+
+1. `git status --short --branch` y `git log --oneline -5`: la base es el commit de P03.
+2. Leer [`MASTER_PLAN.md`](MASTER_PLAN.md) §4 P04, [`ARCHITECTURE.md`](ARCHITECTURE.md) §13, [`TEST_MATRIX.md`](TEST_MATRIX.md) y este archivo.
+3. Confirmar con el dueño lo pendiente: `V2-P-15`, `V2-P-17`, `V2-P-18`, `V2-P-19`, `V2-P-20` y el estado de P02.
+4. Docker arriba, `npm run qa:start` y `npm run qa:reset`. Nunca reiniciar la habitual.
+5. Línea base: `npm run verify`, `npm run test:db` y la E2E completa; las intermitentes conocidas están en I-148 e I-227.
+
+## 3.0 Lo que se pidió antes de empezar P03 (histórico)
 
 1. `git status --short --branch` y `git log --oneline -5`: confirmar que la base es el commit de P02.
 2. Leer [`MASTER_PLAN.md`](MASTER_PLAN.md) §4 P03, [`ARCHITECTURE.md`](ARCHITECTURE.md) §2.3, §5.4, §6 y §10.3, y este archivo.
@@ -94,6 +129,7 @@ allí.
 
 ## 5. Siguiente acción exacta
 
-Esperar la aprobación final del dueño de P02.1 con el refinamiento V2.2 (D-279) y su respuesta a `V2-P-17` (I-229). Para
-revisarla a mano: §1.a de [`HANDOFF.md`](../HANDOFF.md) global, «Revisión manual de V2.2». P03 no se empieza sin su
-autorización.
+Esperar la revisión del dueño de P03 y sus respuestas: si autoriza aplicar la `0094` y la `0095` a la base habitual
+para revisarla a mano, `V2-P-17` (I-229), `V2-P-18` (I-232), `V2-P-19` (push del comprador), `V2-P-20` (plazos) y si
+P02 pasa a `VERIFIED`. Cómo revisarla: §1.a de [`HANDOFF.md`](../HANDOFF.md) global, «Revisión manual de P03».
+**P04 no se empieza sin su autorización.**

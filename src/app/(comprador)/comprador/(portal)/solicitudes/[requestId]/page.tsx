@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { DataTablePagination } from '@/components/data/DataTablePagination'
-import { StatusBadge } from '@/components/data/StatusBadge'
+import { PaymentStatusBadge, StatusBadge } from '@/components/data/StatusBadge'
 import { Notice } from '@/components/feedback/Notice'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -25,10 +25,12 @@ import { initialsOf, isPurchaseOpen, purchaseActions } from '@/features/buyers/p
 import {
   CART_PAGE_SIZE,
   getBuyerRequest,
+  listBuyerRequestLinePayments,
   listBuyerRequestLines,
   requestNumbersPreview,
+  type BuyerLinePayment,
 } from '@/features/buyers/queries'
-import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefreshOnFocus'
+import { SyncScope } from '@/features/realtime/components/SyncScope'
 import { WhatsappIcon } from '@/features/catalog/components/WhatsappIcon'
 import { shortSellerName } from '@/features/catalog/whatsapp'
 import { BUYER_LINE_STATUS_TONES } from '@/lib/constants'
@@ -71,10 +73,19 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
   ])
   if (!request || !progress) notFound()
 
-  const [{ lines, total }, preview] = await Promise.all([
+  const [{ lines, total }, preview, linePayments] = await Promise.all([
     listBuyerRequestLines(requestId, page),
     requestNumbersPreview(requestId),
+    // Solo hay dinero que enseñar de las boletas que ya son del comprador.
+    request.assignedCount > 0
+      ? listBuyerRequestLinePayments(requestId)
+      : Promise.resolve(new Map<string, BuyerLinePayment>()),
   ])
+  // El saldo de las boletas confirmadas de ESTA compra (BR-Y104).
+  let confirmedBalance = 0
+  for (const payment of linePayments.values()) {
+    confirmedBalance += Math.max(payment.salePrice - payment.paidAmount, 0)
+  }
 
   const groups = request.numberFormat.groups.length
   const stage = progress.stage
@@ -210,6 +221,9 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
                         )}
                         {line.status === 'reserved' && stage !== 'attention' ? (
                           <span className="tabular-nums">{formatCOP(request.ticketPrice)}</span>
+                        ) : stage === 'confirmed' && linePayments.has(line.id) ? (
+                          // Compra confirmada: cada boleta dice cómo quedó su pago.
+                          <LinePayment payment={linePayments.get(line.id)!} />
                         ) : (
                           <StatusBadge tone={BUYER_LINE_STATUS_TONES[line.status]}>
                             {D.lineStatus[line.status]}
@@ -236,6 +250,16 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
                   </span>
                   <span className="text-xl font-semibold tabular-nums">
                     {formatCOP(progress.pendingValue)}
+                  </span>
+                </p>
+              ) : stage === 'confirmed' && confirmedBalance > 0 ? (
+                <p
+                  className="border-border-glass flex items-center justify-between gap-2 border-t pt-3"
+                  data-confirmed-balance
+                >
+                  <span className="font-semibold">{D.balance}</span>
+                  <span className="text-xl font-semibold tabular-nums">
+                    {formatCOP(confirmedBalance)}
                   </span>
                 </p>
               ) : null}
@@ -346,11 +370,27 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
 
       {/* Al volver de WhatsApp o del banco, y cuando vence la reserva, la pantalla
           se vuelve a leer una vez: la etapa la da la base, no un reloj propio. */}
-      {open ? (
-        <CatalogRefreshOnFocus
-          refreshAt={stage === 'awaiting_payment' ? [Date.parse(request.expiresAt)] : undefined}
-        />
-      ) : null}
+      <SyncScope
+        entities={['purchase', 'payment', 'ticket']}
+        refreshAt={
+          open && stage === 'awaiting_payment' ? [Date.parse(request.expiresAt)] : undefined
+        }
+      />
     </>
+  )
+}
+
+/** El pago de una boleta confirmada: su estado y, si falta algo, cuánto (BR-Y104). */
+function LinePayment({ payment }: { payment: BuyerLinePayment }) {
+  const missing = Math.max(payment.salePrice - payment.paidAmount, 0)
+  return (
+    <span className="flex flex-wrap items-center justify-end gap-2">
+      {missing > 0 ? (
+        <span className="text-muted-foreground text-xs tabular-nums">
+          {D.missing(formatCOP(missing))}
+        </span>
+      ) : null}
+      <PaymentStatusBadge status={payment.status} />
+    </span>
   )
 }

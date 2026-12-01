@@ -14,7 +14,7 @@ import {
   type PendingSale,
 } from '@/features/buyer-requests/queries'
 import { SELLER_SALES_COPY } from '@/features/buyer-requests/sales-copy'
-import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefreshOnFocus'
+import { SyncScope } from '@/features/realtime/components/SyncScope'
 import { PurchaseStageBadge } from '@/features/buyers/components/PurchaseStatus'
 import { initialsOf } from '@/features/buyers/purchase-status'
 import { buyerPortalEnabled } from '@/lib/buyer-portal'
@@ -187,7 +187,7 @@ export default async function SellerPendingSalesPage({ searchParams }: Props) {
 
       {/* Al volver a la pestaña —o al recuperar la conexión— la lista se vuelve a
           leer: un pago avisado mientras tanto aparece sin recargar a mano. */}
-      <CatalogRefreshOnFocus />
+      <SyncScope entities={['purchase', 'payment']} />
     </div>
   )
 }

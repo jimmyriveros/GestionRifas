@@ -20,7 +20,7 @@ import {
   listBuyerLinkProposals,
   listBuyerTickets,
 } from '@/features/buyers/queries'
-import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefreshOnFocus'
+import { SyncScope } from '@/features/realtime/components/SyncScope'
 import { TICKET_PAYMENT_STATUS_LABELS, TICKET_PAYMENT_STATUS_VALUES } from '@/lib/constants'
 
 const C = BUYER_COPY.tickets
@@ -205,9 +205,10 @@ export default async function BuyerTicketsPage({ searchParams }: Props) {
         ) : null}
       </section>
 
-      {/* Al volver de WhatsApp o del banco, la pantalla se vuelve a leer una vez:
-          una compra confirmada mientras tanto ya aparece como boletas. */}
-      {inProcess.length > 0 ? <CatalogRefreshOnFocus /> : null}
+      {/* Realtime Sync (D-280): una compra confirmada, un abono registrado o una
+          boleta nueva aparecen sin recargar; y al volver de WhatsApp o del banco
+          la pantalla se vuelve a leer una vez. */}
+      <SyncScope entities={['purchase', 'payment', 'ticket']} />
     </>
   )
 }

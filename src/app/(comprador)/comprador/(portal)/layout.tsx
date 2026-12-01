@@ -1,6 +1,11 @@
 import { BuyerHeader } from '@/features/buyers/components/BuyerHeader'
 import { LocalCartSync } from '@/features/buyers/components/LocalCartSync'
 import { requireBuyer } from '@/features/buyers/session'
+import { HelpProvider } from '@/features/help/components/HelpProvider'
+import { BuyerNotificationBell } from '@/features/notifications/components/BuyerNotificationBell'
+import { RealtimeSyncProvider } from '@/features/realtime/components/RealtimeSyncProvider'
+import { realtimeSyncEnabled } from '@/features/realtime/enabled'
+import { getAuthUser } from '@/lib/auth/session'
 
 /**
  * El portal del comprador con sesion (D-263, D-272): «Comprar», «Mis boletas»
@@ -14,15 +19,21 @@ import { requireBuyer } from '@/features/buyers/session'
 export default async function BuyerPortalLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireBuyer('/comprador/boletas')
   const firstName = profile.fullName.split(' ')[0] ?? profile.fullName
+  // Realtime Sync (D-280): el canal privado es el de la sesión, no el de la cuenta.
+  const user = realtimeSyncEnabled() ? await getAuthUser() : null
 
   return (
-    <>
-      <BuyerHeader firstName={firstName} hasInternalAccess={profile.hasInternalAccess} />
+    <RealtimeSyncProvider userId={user?.id ?? null} entities={['notification', 'access']}>
+      <BuyerHeader
+        firstName={firstName}
+        hasInternalAccess={profile.hasInternalAccess}
+        notifications={<BuyerNotificationBell />}
+      />
       {/* En el teléfono la navegación va abajo, fija: el contenido le deja su sitio. */}
       <main className="mx-auto w-full max-w-6xl space-y-6 px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-12">
         <LocalCartSync />
-        {children}
+        <HelpProvider viewer={profile.accountId}>{children}</HelpProvider>
       </main>
-    </>
+    </RealtimeSyncProvider>
   )
 }

@@ -141,10 +141,14 @@ sección 17 de la especificación V2.
 
 | Bloque | Qué se construye |
 |---|---|
-| Help Engine | Registro central de ayudas (integrada, bajo demanda, tip, guía, centro de ayuda) sobre la base de `features/tour` |
-| Notification Engine | Los seis eventos del recorrido sobre `notifications` + `push_outbox`, con destinatario comprador |
-| Actualización dinámica | Contratos de refresco al volver a la pantalla, desde WhatsApp o al recuperar conexión; realtime solo si se justifica |
-| Componentes compartidos | Consolidar Purchase Status, Smart Ticket Card, Smart Payment Editor, Customer Resolution, con pruebas |
+| Realtime Sync | Señales sin datos publicadas por la base tras cada operación confirmada, por canal privado autorizado en la base; `SyncScope`, `RealtimeSyncProvider`, `SyncDraftNotice` (D-280, `0094`) |
+| Notification Engine | La bandeja del comprador sobre la misma campana; avisos del comprador y del vendedor; enlaces profundos; deduplicación (D-281, `0095`) |
+| Recordatorios | Segundo recordatorio y escalamiento por recuentos (V2-P-13); la compra vencida se marca y avisa |
+| Help Engine | Registro tipado y cinco niveles: integrada, bajo demanda, tip, guía y centro de ayuda (D-282, sin migración) |
+
+Encargo «RIFAS — P03» (DECISIONS V2 §0.i), que amplió el plan original: la sincronización en tiempo real pasó de
+«solo si se justifica» a **prioridad**, tras la prueba del dueño. Tal como quedó: [`ARCHITECTURE.md`](ARCHITECTURE.md)
+§13. **Hecha el 2026-11-30; `READY_FOR_REVIEW`.** No se construyó el aviso en el teléfono del comprador (`V2-P-19`).
 
 ### P04 — QA integral y estabilización
 
@@ -159,7 +163,7 @@ entregables del encargo §P04.7. Resultado: **candidato a producción, no un des
 2. P01 en este orden: línea base de pruebas y rendimiento → migración `0091` (lecturas y declaración) → capa de
    estado → «Mis boletas» → checkout → abono posterior → pruebas y validación visual.
 3. P02: migración `0092` → Ventas pendientes → editor → excepciones → abonos con reintento seguro.
-4. P03: migración `0093` → avisos del comprador → Help Engine → refresco dinámico.
+4. P03: migraciones `0094` y `0095` → Realtime Sync → avisos del comprador y recordatorios → Help Engine.
 5. P04: QA completa y evidencias.
 
 ## 6. Cómo continuar desde una sesión nueva

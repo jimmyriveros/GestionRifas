@@ -17998,3 +17998,52 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
 | Token `--catalog-link` (violeta claro, #b68afb) solo dentro del catálogo, para los enlaces de texto del checkout | Mía | El primario mide 3,3:1 sobre la tarjeta |
 
 - **Consecuencias:** nuevas BR-Y87..BR-Y91. `CartSteps` y `CartSubmitPanel` se retiran (sus funciones viven en `CheckoutSteps` y `CheckoutPayButton`). Textos nuevos en el glosario. **Sin migración**, sin cambios en `buyer_submit_cart`, `seller_process_buyer_request` ni `create_payment`. Pendientes que no cambian: I-229 (`V2-P-17`), `V2-P-15`, I-219.
+
+## D-280 — Purchase & Sales Experience V2, P03: Rifas Realtime Sync (2026-11-30)
+
+- **Contexto:** el dueño aprobó P02.1 y autorizó P03 (`purchase-sales-v2/DECISIONS.md` §0.i). Al probar, el comprador seguía en «Por confirmar» después de que el vendedor confirmara, hasta volver a consultar. Pidió sincronización inmediata, segura y reutilizable, no un arreglo de esa pantalla.
+- **Decisión:**
+
+| Qué | De quién | Por qué |
+|---|---|---|
+| Las pantallas se actualizan con una **señal sin datos** publicada por la base cuando la transacción confirma; el navegador relee con su sesión (BR-Y92, BR-Y93) | Dueño (regla) y mía (forma) | El servidor es la autoridad; la señal no puede filtrar nada ni decidir nada |
+| **Supabase Realtime, Broadcast en canal privado, publicado por disparadores `AFTER`** (`sync_emit`, migración `0094`). Ni Postgres Changes ni un servidor propio | Mía (V2-D-56) | Reutiliza lo que la plataforma ya daba; cubre toda ruta de escritura sin tocar ninguna función financiera |
+| Un canal por persona (`sync:user:{auth.uid}`) y uno por catálogo publicado, autorizados en la base (`sync_can_listen`, política sobre `realtime.messages`); sin política de escritura (BR-Y94) | Dueño (regla) y mía | Un identificador manipulado se rechaza; a un acceso revocado no se le publica |
+| `SyncScope` sustituye a `CatalogRefreshOnFocus`; `RealtimeSyncProvider` y `SyncCoordinator` agrupan y revalidan (BR-Y95, BR-Y97) | Mía | Reutilizar antes de crear |
+| Un borrador abierto no se pisa: `SyncDraftNotice` (BR-Y96) | Dueño | No sobrescribir en silencio |
+| El token del canal sale de `GET /api/realtime/token` | Mía (V2-D-60) | Sin un segundo refresco de sesión en el navegador |
+
+- **Consecuencias:** BR-Y92..BR-Y97. Migración `0094` con su reverso (`supabase/recovery/0094_a_0093.sql`), **solo en la pila de QA**. Detrás de `RIFAS_BUYER_PORTAL`; `RIFAS_REALTIME_SYNC=off` lo apaga. Contrato, matriz de eventos y cómo integrar un módulo: `purchase-sales-v2/ARCHITECTURE.md` §13.2. Seguridad: `SECURITY` §4.36.
+
+## D-281 — Purchase & Sales Experience V2, P03: Rifas Notification Engine, recordatorios y escalamiento (2026-11-30)
+
+- **Contexto:** el comprador no recibía ningún aviso y una compra en «Requiere atención» tenía un solo recordatorio (V2-P-09, V2-P-13, aprobados en su dirección).
+- **Decisión:**
+
+| Qué | De quién | Por qué |
+|---|---|---|
+| **Bandeja del comprador** (`buyer_notifications`) con la misma campana, que ahora recibe avisos ya redactados (BR-Y98) | Dueño (V2-P-09) y mía (forma) | `notifications` exige perfil y membresía; no se construyó un motor paralelo |
+| Los avisos del comprador salen de disparadores sobre lo ya guardado, dos de ellos diferidos al confirmar la transacción (BR-Y99) | Mía | No tocar `seller_process_buyer_request`, `create_payment` ni `buyer_submit_cart`; un aviso que falla no revierte nada |
+| Segundo recordatorio a las 24 h y escalamiento por recuentos a las 48 h del vencimiento de la revisión (BR-Y100..BR-Y103) | Dueño (dirección) y mía (cifras, V2-D-58, **pendientes de su revisión**) | No había plazo aprobado |
+| El escalamiento dice de qué vendedor y cuántas; nada del cliente ni del dinero (BR-Y102) | Dueño | Privacidad administrativa (D-198) |
+| Una compra vencida sin pago se marca con un trabajo cada minuto | Mía (V2-D-63) | Un hecho que avisa y publica, sin decidir el vencimiento |
+| «Compra confirmada» dice el pago de cada boleta y el saldo (BR-Y104) | Dueño (resultado esperado) y mía (V2-D-57) | La pantalla aprobada no lo decía |
+| Textos de los avisos del vendedor redactados de nuevo (BR-Y109) | Dueño (textos) | V2-D-64 |
+| **No hecho:** el aviso en el teléfono del comprador | Mía (V2-D-69) | `V2-P-19` |
+
+- **Consecuencias:** BR-Y98..BR-Y104 y BR-Y109. Migración `0095` con su reverso (`supabase/recovery/0095_a_0094.sql`), **solo en la pila de QA**. Dos `kind` internos nuevos y ocho del comprador. Detalle: `purchase-sales-v2/ARCHITECTURE.md` §13.3 y §13.4; `DATA_MODEL` §4.35.
+
+## D-282 — Purchase & Sales Experience V2, P03: Rifas Help Engine (2026-11-30)
+
+- **Contexto:** existía un botón «Ayuda» privado dentro de `TaskLayout` y un `details` en la compra del comprador. El dueño pidió una capacidad central y reutilizable, sin un sistema complejo.
+- **Decisión:**
+
+| Qué | De quién | Por qué |
+|---|---|---|
+| Un **registro tipado en código** (`src/features/help/registry.ts`), sin administrador de contenidos (BR-Y108) | Dueño | Suficiente y extensible |
+| Cinco niveles con sus piezas: `HelpInline`, `HelpToggle` y `HelpButton`, `HelpTip`, guías y `HelpCenter` (BR-Y105..BR-Y107) | Dueño (niveles) y mía (piezas) | `HelpToggle` es el patrón aprobado en P02.1, ahora alimentado por el registro |
+| El descarte de una sugerencia vive en el navegador, por persona y versión | Mía | Como los recorridos (D-074): preferencia de interfaz, sin seguimiento |
+| Centro de ayuda mínimo por rol | Mía (V2-D-65) | Sin módulo nuevo |
+| Las 18 ayudas iniciales del encargo, con los textos ya aprobados cuando existían | Dueño | — |
+
+- **Consecuencias:** BR-Y105..BR-Y108. **Sin migración.** Cómo añadir una ayuda: `purchase-sales-v2/ARCHITECTURE.md` §13.5.

@@ -1,12 +1,9 @@
 'use client'
 
-import { CircleHelpIcon, InfoIcon } from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
-import { Notice } from '@/components/feedback/Notice'
-import { cn } from '@/lib/utils'
-
-import { EDITOR_COPY } from './copy'
+import { HelpToggle } from '@/features/help/components/HelpToggle'
+import type { HelpId } from '@/features/help/registry'
 
 /**
  * Task Layout (P02.1, D-277): la estructura de una pantalla orientada a UNA
@@ -51,13 +48,16 @@ export function TaskLayout({ main, aside }: { main: ReactNode; aside: ReactNode 
 export function TaskSection({
   title,
   caption,
+  helpId,
   help,
   helpTopic,
   children,
 }: {
   title: string
   caption?: ReactNode
-  /** El contenido de la ayuda. Sin él, no hay botón de ayuda. */
+  /** La ayuda del registro del Help Engine (D-282). Es la forma preferida. */
+  helpId?: HelpId
+  /** Un contenido suelto, para una ayuda que todavía no está en el registro. */
   help?: ReactNode
   helpTopic?: string
   children: ReactNode
@@ -72,47 +72,15 @@ export function TaskSection({
         >
           {title}
         </h2>
-        {help ? (
-          <ContextualHelpToggle topic={helpTopic ?? title}>{help}</ContextualHelpToggle>
+        {helpId || help ? (
+          <HelpToggle id={helpId} topic={helpTopic ?? title}>
+            {help}
+          </HelpToggle>
         ) : null}
       </div>
       {caption ? <p className="text-muted-foreground text-[0.8125rem]">{caption}</p> : null}
       {children}
     </section>
-  )
-}
-
-/**
- * Contextual Help (P02.1 §13): «Ayuda» junto a lo que explica, que se abre y se
- * cierra en el sitio. Es la base sobre la que P03 montará el Help Engine: el
- * contenido llega desde fuera y el botón solo decide si se ve.
- */
-function ContextualHelpToggle({ topic, children }: { topic: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  const panelId = useId()
-  return (
-    <>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={EDITOR_COPY.help.toggleAria(topic)}
-        onClick={() => setOpen((value) => !value)}
-        className={cn(
-          'text-muted-foreground hover:text-foreground focus-visible:outline-focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
-        )}
-      >
-        <CircleHelpIcon className="size-5" strokeWidth={1.7} aria-hidden />
-        {EDITOR_COPY.help.toggle}
-      </button>
-      <div id={panelId} hidden={!open} className="my-1.5 basis-full">
-        {open ? (
-          <Notice tone="info" density="compact" icon={<InfoIcon />}>
-            {children}
-          </Notice>
-        ) : null}
-      </div>
-    </>
   )
 }
 

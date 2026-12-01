@@ -280,3 +280,60 @@ Contrato visual: `designs/Rifas_Experience_V2_2/` (fuera de Git). V2.1 sigue man
 `vendedor/<escenario>/<ancho>-<tema>-{ref,app}.png`, con `tools/` (datos y capturas) y `capturas.log`. Las capturas de
 página completa de un editor con un campo enfocado muestran la barra superior pegada a mitad de página: es un artefacto
 de la captura (el desplazamiento al enfocar), no de la pantalla.
+
+## 10. P03 — Realtime Sync, Notification Engine y Help Engine (2026-11-30, D-280..D-282)
+
+P03 **no rediseña nada**: no hay prototipo nuevo que comparar. Se validó lo nuevo contra el sistema de diseño —tokens,
+`Notice`, `Popover`, `Sheet`, `PaymentStatusBadge`— y que las pantallas aprobadas sigan iguales.
+
+### 10.1 Cómo se validó
+
+`build/purchase-sales-v2/p03/tools/visual.spec.ts` (se ejecuta con `npx playwright test -c
+build/purchase-sales-v2/p03/tools/playwright.visual.config.ts`, contra la pila de QA): crea sus compras con sesiones
+reales y captura cada pieza en **320, 375, 390, 768, 1024, 1360 y 1600 px**; el comprador en **Catalog** y el
+vendedor en **Light** y **Dark**. En cada captura comprueba que no hay desborde horizontal ni errores de consola, y
+espera a que termine la transición del panel.
+
+| Pieza | Comprador (Catalog) | Vendedor (Light y Dark) |
+|---|---|---|
+| «Compra confirmada» con el pago de cada boleta y el saldo | ✔ | — |
+| Bandeja de avisos abierta, con un aviso sin leer | ✔ | — (la campana interna no cambió de aspecto) |
+| Ayuda bajo demanda: panel anclado (≥ 768) u hoja inferior | ✔ «Cómo realizar el pago» | ✔ «Ver más ayuda de esta pantalla» |
+| Ayuda en el sitio | — | ✔ |
+| Tip | — | ✔ |
+| Aviso de borrador | — | ✔ |
+| Centro de ayuda | ✔ | ✔ |
+
+**98 capturas, 0 desbordes, 0 errores de consola**, en `build/purchase-sales-v2/p03/capturas/` (sin versionar), con
+`informe.json`. Las 6 de las pruebas de navegador están en `build/purchase-sales-v2/p03/capturas-e2e/`.
+
+### 10.2 Lo que se corrigió al mirar las capturas
+
+| Defecto | Corrección |
+|---|---|
+| En el portal del comprador, la bandeja y la hoja de ayuda salían con la superficie **clara**: Radix las pinta en `body`, fuera de `.catalog-theme` | El panel lleva él también `.catalog-theme`, con `.catalog-panel` para su fondo (`useCatalogSurfaceClass`) |
+| El panel «más ayuda» del vendedor se alineaba al final de su enlace y tapaba el menú lateral | Un disparador de texto alinea el panel a su inicio |
+| Ese panel repetía, abierta, la ayuda que ya estaba a la vista | Se excluye (`exclude`) |
+| La campana medía 36 px en el teléfono | 44 px bajo `md` |
+
+### 10.3 Actualizaciones automáticas: sin parpadeos ni saltos
+
+| Comprobación | Cómo | Resultado |
+|---|---|---|
+| La página no se recarga | Una marca en `window` antes del cambio sigue ahí después, en todos los escenarios | ✔ |
+| No se pierde lo escrito | RT23: el valor del campo sigue tras llegar el cambio; el aviso aparece | ✔ |
+| Sin ráfagas | Una venta de tres boletas con dinero provoca como mucho 2 solicitudes de la pantalla en el comprador | ✔ |
+| Sin diálogo que interrumpa | Tras el cambio no hay ningún `dialog`; el aviso es una nota discreta | ✔ |
+| Sin redirección | La dirección no cambia al llegar un aviso | ✔ |
+
+**No se midió** el desplazamiento de la página píxel a píxel ni el foco con un lector de pantalla real: lo primero se
+observó en las capturas antes y después (`rt03-1`, `rt03-2`), lo segundo queda para un dispositivo físico.
+
+### 10.4 Diferencias aceptadas
+
+| Diferencia | Motivo |
+|---|---|
+| «Compra confirmada» dice el estado de pago de cada boleta, «Falta $…» y «Saldo pendiente» | Lo pide el encargo de P03 (§6); extensión con piezas existentes (V2-D-57) |
+| «Ayuda» junto al título del checkout | Una entrada por pantalla (BR-Y105); el prototipo V2.2 no tenía ayuda |
+| La campana en el encabezado del comprador | El encargo pide su bandeja; ocupa el sitio entre el nombre y «Cerrar sesión» |
+| Los diálogos del comprador anteriores a P03 siguen con la superficie clara | No se tocaron visuales aprobadas (I-233) |

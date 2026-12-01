@@ -5,7 +5,7 @@ import { DataTablePagination } from '@/components/data/DataTablePagination'
 import { EmptyState } from '@/components/data/EmptyState'
 import { PageHeader } from '@/components/data/PageHeader'
 import { Notice } from '@/components/feedback/Notice'
-import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefreshOnFocus'
+import { SyncScope } from '@/features/realtime/components/SyncScope'
 import { listClientOptions } from '@/features/clients/queries'
 import { INVENTORY_COPY } from '@/features/inventory/copy'
 import { InventoryResults } from '@/features/inventory/components/InventoryResults'
@@ -102,7 +102,8 @@ export default async function SellerInventoryPage({
 
   return (
     <div className="space-y-6">
-      <CatalogRefreshOnFocus
+      <SyncScope
+        entities={['ticket']}
         intervalMs={REFRESH_EVERY_MS}
         refreshAt={holds.map((hold) => Date.parse(hold.expiresAt))}
       />

@@ -1,6 +1,11 @@
+import { CircleHelpIcon } from 'lucide-react'
+import Link from 'next/link'
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChangePasswordForm } from '@/features/auth/components/ChangePasswordForm'
 import { BUYER_COPY } from '@/features/buyers/copy'
+import { HELP_COPY } from '@/features/help/copy'
+import { HELP_CENTER_PATH } from '@/features/help/registry'
 import {
   BuyerMarketingSwitch,
   BuyerProfileForm,
@@ -36,6 +41,16 @@ export default async function BuyerAccountPage() {
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">{C.title}</h1>
         <p className="text-muted-foreground text-sm">{C.description}</p>
+        {/* El centro de ayuda del comprador (Help Engine, D-282). */}
+        <p>
+          <Link
+            href={HELP_CENTER_PATH.buyer}
+            className="text-link inline-flex min-h-11 items-center gap-1.5 text-sm font-medium underline underline-offset-2"
+          >
+            <CircleHelpIcon className="size-4" aria-hidden />
+            {HELP_COPY.center.link}
+          </Link>
+        </p>
       </div>
 
       <Card className="border-border-glass bg-surface-glass-subtle">

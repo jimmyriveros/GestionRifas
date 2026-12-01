@@ -8,9 +8,9 @@ revisó la fase**.
 |---|---|---|---|---|
 | P00 | Auditoría y preparación | **VERIFIED** | 2026-11-29 | — |
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
-| P02 | Experiencia unificada del vendedor | **READY_FOR_REVIEW** | 2026-11-29 | — (a la espera de la revisión del dueño) |
-| P02.1 | Seller Experience Refinement + **Final Refinement V2.2** (Checkout & Seller Experience) | **READY_FOR_REVIEW** | 2026-11-30 | — (a la espera de la aprobación final del dueño; V2.2 implementada el 2026-11-30, D-279) |
-| P03 | Motores transversales y automatización | NOT_STARTED | — | La revisión de P02 y de P02.1. `V2-P-15` quedó resuelta de forma provisional (D-276). Migraciones desde la `0094` |
+| P02 | Experiencia unificada del vendedor | **READY_FOR_REVIEW** | 2026-11-29 | — (sus pantallas son las que P02.1 refinó y el dueño aprobó; su mensaje nombra P02.1, así que este estado no se cambia sin que lo diga) |
+| P02.1 | Seller Experience Refinement + **Final Refinement V2.2** (Checkout & Seller Experience) | **VERIFIED** | 2026-11-30 | — (**aprobada por el dueño** tras sus pruebas funcionales y visuales; sus observaciones técnicas, pruebas físicas y problemas conocidos **siguen abiertos**, abajo) |
+| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** | 2026-11-30 | — (a la espera de la revisión del dueño; migraciones `0094` y `0095` solo en QA) |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03 |
 
 ---
@@ -276,13 +276,59 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 5. **Problemas reales que permanecen:** I-231, I-232 (`V2-P-18`), I-229 (`V2-P-17`), I-230, I-228, I-227, I-224, I-219, I-220 e I-223; `V2-P-15` antes de producción.
 6. **Qué revisar antes de empezar P03:** [`HANDOFF.md`](HANDOFF.md) §3.
 
+### Aprobación de P02.1 (2026-11-30, encargo «RIFAS — P03»)
+
+| Campo | Registro |
+|---|---|
+| Aprobación | **El dueño hizo personalmente las pruebas funcionales y visuales de P02.1 Final Refinement —Checkout & Seller Experience V2.2—, todas satisfactorias, y aprobó la experiencia funcional y visual.** P02.1 pasa a **`VERIFIED`** |
+| Lo que su aprobación NO cierra | Lo dijo expresamente: no considerar resuelto ningún problema solo por su aprobación visual |
+| Observaciones técnicas que siguen abiertas | I-229 (1) / `V2-P-17` (reintento seguro de abonos; necesita migración y autorización); I-232 / `V2-P-18` (devolver con el pago declarado); I-228 / `V2-P-15` (compras de un vendedor que deba seguir suspendido); I-230 (dos textos); I-231 (lo que V2.2 dejó); R-24 (la comparación con los HTML fue de composición y medidas, no de píxeles) |
+| Pruebas físicas pendientes | WhatsApp real en iPhone y Android; teclado en pantalla con la barra inferior; lector de pantalla; el menú de compartir del teléfono (`docs/TESTING.md` §4.24 a §4.27) |
+| Otros pendientes | Rendimiento con compilación de producción de las pantallas del vendedor (P04); Notion sin sincronizar; `designs/` fuera de Git (V2-P-10) |
+| Pruebas de autenticación posteriores a V2.2 | Las registradas: `checkout-v22.spec.ts`, 10/10 (activación en otra pestaña y en otro navegador, precio cambiado, sesión vencida antes y después de reservar). **No hay registro de otras**: el registro sin activación (Escenario F) sigue sin poder probarse con la configuración real |
+
 ## P03 — Motores transversales y automatización
 
 | Campo | Registro |
 |---|---|
-| Estado | `NOT_STARTED` |
-| Requisitos previos | P02 `VERIFIED`; V2-P-09 |
-| Migración prevista | `0093` |
+| Objetivo | Tres capacidades compartidas: Rifas Realtime Sync, Rifas Notification Engine y Rifas Help Engine, más los recordatorios y el escalamiento de V2-P-13 |
+| Alcance | Encargo «RIFAS — P03» ([`DECISIONS.md`](DECISIONS.md) §0.i). **Fuera:** P04, rediseños globales, módulos financieros, producción, `V2-P-17` y `V2-P-18` (necesitan autorización) |
+| Fecha | 2026-11-30 |
+| Estado | **`READY_FOR_REVIEW`**: implementada y probada en local; pasa a `VERIFIED` cuando el dueño la revise. Resultado propuesto: **apto con observaciones** |
+| Cambios realizados | **Realtime Sync:** señal sin datos publicada por la base tras cada operación confirmada; canal privado por persona autorizado en la base; `SyncScope`, `RealtimeSyncProvider`, `SyncCoordinator`; borradores protegidos (BR-Y92..BR-Y97). **Avisos:** bandeja del comprador sobre la misma campana; ocho avisos del comprador, dos del personal y del vendedor; enlaces profundos; «Compra confirmada» con el pago de cada boleta (BR-Y98, BR-Y99, BR-Y104, BR-Y109). **Recordatorios:** segundo recordatorio, escalamiento por recuentos y marca de la compra vencida (BR-Y100..BR-Y103). **Ayuda:** registro tipado, cinco niveles, 18 ayudas iniciales y dos centros de ayuda (BR-Y105..BR-Y108) |
+| Archivos | `supabase/migrations/0094_realtime_sync.sql`, `0095_notification_engine_v2.sql` y sus reversos; `src/features/realtime/` (nueva), `src/features/help/` (nueva), `src/app/api/realtime/token/`; `src/features/notifications/` (bandeja compartida, textos, bandeja del comprador); `src/features/push/messages.ts`; `AppShell`, `UserMenu`, `BuyerHeader`, `CheckoutLayout`, `TaskLayout`, `SalePaymentEditor`, `InstallmentEditor`, `PurchaseStatus`; las pantallas que declaran su alcance; `globals.css` (una regla); pruebas en `tests/{unit,db,e2e}`. Retirado: `CatalogRefreshOnFocus` (ahora `SyncScope`) |
+| Componentes | [`ARCHITECTURE.md`](ARCHITECTURE.md) §13 |
+| Migraciones | **`0094`** y **`0095`**, **solo en la pila de QA**. Reversos ensayados: `supabase/recovery/0095_a_0094.sql` y `0094_a_0093.sql`. **No aplicadas a la base habitual** (necesitan la autorización del dueño y el procedimiento de D-273) |
+| Decisiones | Del dueño: [`DECISIONS.md`](DECISIONS.md) §0.i. **D-280, D-281, D-282.** Mías: V2-D-56 a V2-D-69. Pendientes nuevas: **`V2-P-19`** (push del comprador) y **`V2-P-20`** (plazos del seguimiento). Siguen: `V2-P-15`, `V2-P-17`, `V2-P-18` |
+| Pruebas | Unitarias **2.591/2.591** (135 archivos; 64 nuevas); `verify` ✅ (`tsc`, lint 0 errores, `next build`); base **1.799 de 1.800 + 1 omitida** (72 archivos) —el fallo, una colisión de números al azar en `seller-isolation`, ajena a P03 y repetida 3 de 3—, con el bloque de P03 **17/17**; E2E nueva `realtime-sync` **18/18**, también contra una compilación de producción; E2E completa **1.169 de 1.175**: cuatro fallos conocidos —I-227, I-148 (dos) y `pausa-publicacion:185`, que exige el commit— y **dos de `configuracion-cobro` que no se reprodujeron** en cinco repeticiones (I-233). 98 capturas, 0 desbordes, 0 errores de consola. |
+| Latencia | Del servidor confirmado al cambio visible, 20 abonos seguidos, en local: **mediana 357 ms, p95 376 ms** en modo desarrollo; **mediana 268 ms, p95 287 ms** con compilación de producción. Detalle y condiciones en `docs/TEST_RESULTS.md` |
+| Evidencias | 98 capturas (7 anchos; Catalog, Light y Dark; 0 desbordes, 0 errores de consola) en `build/purchase-sales-v2/p03/capturas/`; 9 de las pruebas de navegador en `capturas-e2e/`; latencias en `latencia-e2e-*.json`; registros de cada corrida en la misma carpeta (sin versionar). [`VISUAL_VALIDATION.md`](VISUAL_VALIDATION.md) §10; [`TEST_MATRIX.md`](TEST_MATRIX.md) §12 |
+| Bloqueos | Ninguno |
+| Próxima acción | Revisión del dueño. **P04 no se empieza sin su autorización** |
+
+### Observaciones de P03
+
+| # | Observación | Dónde |
+|---|---|---|
+| 1 | **El comprador no recibe avisos en el teléfono**; su bandeja interna sí | I-233 (1), `V2-P-19` |
+| 2 | Los plazos del segundo recordatorio y del escalamiento (24 h y 48 h) son una propuesta | `V2-P-20`, V2-D-58 |
+| 3 | El escalamiento al **vendedor a cargo** no tiene prueba propia: se probó el caso del Dueño y el Administrador | `TEST_MATRIX` §12.2 |
+| 4 | Realtime evalúa la autorización al unirse; el corte de un acceso revocado se hace en la publicación | I-233 (3), `SECURITY` §4.36 |
+| 5 | Sin probar contra el Realtime del proyecto remoto, con carga ni en dispositivos físicos | I-233 (4) |
+| 6 | En la prueba simultánea, solo RT03 mueve **las dos** partes por su pantalla; en las demás, una parte actúa con su sesión real por la API | `TEST_MATRIX` §12 |
+| 7 | El reintento seguro de abonos sigue sin resolver y necesita una migración autorizada | I-229 (1), `V2-P-17` |
+| 8 | Devolver con el pago declarado sigue igual; ahora se comunica | I-232, `V2-P-18` |
+| 9 | En modo desarrollo, un clic inmediato en una fila se pierde a veces (I-227); con P03 también en la lista del personal. Con compilación de producción: 0 de 32 | I-227, `TEST_RESULTS` |
+| 10 | Notion abrió por enlace pero no cargó su contenido en esta sesión: se trabajó con la documentación local | [`NOTION_SYNC.md`](NOTION_SYNC.md) §3 |
+
+### Los seis puntos de `CLAUDE.md` §34.3
+
+1. **Funcionalidades implementadas:** las de «Cambios realizados»; BR-Y92 a BR-Y109.
+2. **Pruebas y resultados:** `docs/TEST_RESULTS.md`, «P03»; los errores encontrados y corregidos están ahí.
+3. **Migraciones:** `0094` (Realtime Sync: publicación de señales, autorización de canales, diez disparadores) y `0095` (bandeja del comprador, avisos, recordatorios, escalamiento, dos trabajos programados). Anteriores de V2: `0091`, `0092`, `0093`.
+4. **Variables de entorno:** ninguna obligatoria. Opcional: `RIFAS_REALTIME_SYNC=off` apaga el canal de tiempo real. Sigue haciendo falta `RIFAS_BUYER_PORTAL=on` (la pone `dev:local`).
+5. **Problemas reales que permanecen:** I-233 (nueva), I-229 (1), I-232, I-228, I-231, I-230, I-227, I-224, I-219, I-220, I-223 e I-148.
+6. **Qué revisar antes de empezar P04:** [`HANDOFF.md`](HANDOFF.md) §3.
 
 ## P04 — QA integral y estabilización
 

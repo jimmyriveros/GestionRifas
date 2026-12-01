@@ -1860,6 +1860,39 @@ Reverso: `supabase/recovery/0092_a_0091.sql`.
 
 `seller_process_buyer_request`, `buyer_request_stage` y `buyer_request_state` **no cambian**. Reverso: `supabase/recovery/0093_a_0092.sql`.
 
+### 4.35 Realtime Sync, la bandeja del comprador y el seguimiento (`0094`, `0095`, BR-Y92..BR-Y104, D-280, D-281; **solo en local**)
+
+**`0094` — no guarda datos de negocio.**
+
+| Objeto | Qué es |
+|---|---|
+| `sync_emit(canal, entidad, id)` | Publica una señal sin datos con `realtime.send`. Una por canal, entidad e id y transacción (memoria en `rifas.sync_sent`, local a la transacción). Nunca lanza |
+| `sync_emit_user`, `sync_emit_buyer`, `sync_emit_catalog` | Resuelven el canal: una persona, la sesión de una cuenta de comprador, el catálogo publicado de un vendedor |
+| `sync_user_active(persona)` | Si esa persona conserva su acceso. La usan la publicación y la autorización |
+| `sync_can_listen(canal)` | Autoriza la escucha. Única función de la `0094` ejecutable por `authenticated` |
+| Política `rifas_sync_listen` sobre `realtime.messages` | `select` para `authenticated` con `sync_can_listen`. No hay política de escritura |
+| Disparadores `sync_*` (`AFTER`) | Sobre `buyer_requests`, `buyer_payment_reports`, `buyer_purchases`, `buyer_client_links`, `payments`, `payment_allocations`, `tickets` (solo si cambia vendedor, cliente, estado o precio), `ticket_holds`, `notifications` y `memberships` (solo acceso o rol) |
+
+**`0095`.**
+
+| Objeto | Qué es |
+|---|---|
+| `buyer_notifications` | La bandeja de una cuenta de comprador: `kind`, `entity_type` (`purchase`, `ticket`, `tickets`), `entity_id`, `dedupe_key`, `data`, `read_at`. Único `(buyer_account_id, kind, dedupe_key)`. RLS forzada, sin políticas ni privilegios para `authenticated` |
+| `buyer_notify(...)` | Inserta un aviso; un conflicto o un error no lanza |
+| `buyer_notify_operation` (diferido, sobre `buyer_request_operations`) | Compra confirmada, parcial, boletas devueltas o cancelada por devolución |
+| `buyer_notify_payment` (diferido, sobre `payments`) | Abono registrado o boleta pagada, uno por comprador y pago; nada si el pago es de una venta recién confirmada |
+| `buyer_notify_request_changes` (sobre `buyer_requests`) | Pago no encontrado, cancelada por salida del vendedor, vencida |
+| `buyer_notification_feed(límite)`, `buyer_notifications_unread_count()`, `buyer_mark_notifications_read(ids)` | Leer, contar y marcar, solo lo propio |
+| `buyer_request_line_payments(compra)` | El estado de pago de las boletas confirmadas de una compra del comprador |
+| `buyer_requests.expiry_notified_at`, `review_second_reminder_at`, `review_escalated_at` | Marcas de lo ya avisado. No deciden vencimientos ni protección |
+| `purchase_followup_policy()` | Los plazos y el tope por pasada, en un solo sitio |
+| `process_expired_buyer_requests()` · cron `buyer-purchases-expired`, cada minuto | Marca la compra vencida sin pago |
+| `process_purchase_followups()` · cron `buyer-purchase-followups`, cada 5 minutos | Segundo recordatorio y escalamiento por recuentos |
+| `notifications.kind` | Dos más: `buyer_request.review_second_reminder`, `sales.attention_escalation`; índices únicos por compra y por (destinatario, vendedor, día) |
+| `notifications_name_installment_client` (antes de insertar) | Añade el primer nombre del cliente al aviso de un abono avisado |
+
+Reversos: `supabase/recovery/0095_a_0094.sql` y `0094_a_0093.sql`, en ese orden.
+
 ## 5. Índices
 
 | Tabla | Índice | Motivo |

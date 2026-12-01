@@ -25,7 +25,7 @@ import { SELLER_SALES_COPY } from '@/features/buyer-requests/sales-copy'
 import { purchaseTimeInfo } from '@/features/buyer-requests/time-panel'
 import { ReservationCountdown } from '@/features/buyers/components/ReservationCountdown'
 import { BUYER_OPERATION_MAX_LINES, formatE164 } from '@/features/buyers/rules'
-import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefreshOnFocus'
+import { SyncScope } from '@/features/realtime/components/SyncScope'
 import { WhatsappIcon } from '@/features/catalog/components/WhatsappIcon'
 import { CustomerContext } from '@/features/clients/components/CustomerContext'
 import { EDITOR_COPY } from '@/features/payments/editor/copy'
@@ -283,17 +283,18 @@ export default async function SellerSaleDetailPage({ params }: Props) {
 
       {/* Al volver a la pestaña la compra se vuelve a leer: si el comprador avisó
           de su pago mientras tanto, o la reserva venció, se ve sin recargar. */}
-      {open ? (
-        <CatalogRefreshOnFocus
-          refreshAt={
-            stage === 'awaiting_payment'
+      <SyncScope
+        entities={['purchase', 'payment']}
+        refreshAt={
+          !open
+            ? undefined
+            : stage === 'awaiting_payment'
               ? [Date.parse(request.expiresAt)]
               : progress.reviewDueAt && (stage === 'reported' || stage === 'attention')
                 ? [Date.parse(progress.reviewDueAt)]
                 : undefined
-          }
-        />
-      ) : null}
+        }
+      />
     </RequestShareCoordinator>
   )
 }

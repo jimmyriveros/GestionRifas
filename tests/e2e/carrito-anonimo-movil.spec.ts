@@ -94,8 +94,9 @@ test('a 320 px no desborda, la barra cabe entera y el texto no se recorta', asyn
 test('con la barra puesta, lo que recibe el foco queda por encima de ella', async ({ page }) => {
   await openLongCart(page)
   await page.getByRole('link', { name: 'Volver al catálogo' }).focus()
-  // Recorre con el teclado hasta la séptima boleta.
-  for (let index = 0; index < 7; index += 1) await page.keyboard.press('Tab')
+  // Recorre con el teclado hasta la séptima boleta. Desde D-282 hay una parada
+  // más antes de la lista: «Ayuda», junto al título del checkout.
+  for (let index = 0; index < 8; index += 1) await page.keyboard.press('Tab')
   const focused = page.locator(':focus')
   await expect(focused).toHaveAccessibleName(`Quitar la boleta ${fx.daily} / ${fx.weeklies[6]}`)
   await expect(page.getByText('Total · 14 boletas')).toBeVisible()

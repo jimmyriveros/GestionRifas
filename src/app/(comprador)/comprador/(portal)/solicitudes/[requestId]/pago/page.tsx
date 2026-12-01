@@ -17,7 +17,7 @@ import { getPurchaseProgress } from '@/features/buyers/purchase-queries'
 import { isPurchaseOpen } from '@/features/buyers/purchase-status'
 import { getBuyerRequest, requestNumbersPreview } from '@/features/buyers/queries'
 import { getBuyerProfile } from '@/features/buyers/session'
-import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefreshOnFocus'
+import { SyncScope } from '@/features/realtime/components/SyncScope'
 import { WhatsappIcon } from '@/features/catalog/components/WhatsappIcon'
 import { shortSellerName } from '@/features/catalog/whatsapp'
 import { formatDateTimeEs } from '@/lib/dates'
@@ -244,7 +244,10 @@ export default async function BuyerPurchasePaymentPage({ params, searchParams }:
         />
       </CheckoutLayout>
 
-      <CatalogRefreshOnFocus refreshAt={awaiting ? [Date.parse(request.expiresAt)] : undefined} />
+      <SyncScope
+        entities={['purchase']}
+        refreshAt={awaiting ? [Date.parse(request.expiresAt)] : undefined}
+      />
     </>
   )
 }

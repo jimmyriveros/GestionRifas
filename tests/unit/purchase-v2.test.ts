@@ -332,15 +332,20 @@ describe('Los avisos del vendedor (BR-Y47, BR-Y49, BR-V05)', () => {
   it('el pago declarado dice que el comprador lo INDICÓ y pide verificarlo', () => {
     const message = notificationMessage('buyer_request.payment_reported', data)
     expect(message).toBe(
-      'Laura indicó que realizó un pago de la compra SUE8ZBP. Verifícalo en tu cuenta antes de confirmar.',
+      // D-281: la segunda frase es la del encargo P03.
+      'Laura indicó que realizó un pago de la compra SUE8ZBP. Verifica el dinero recibido para confirmar su compra.',
     )
-    expect(message).not.toMatch(/recibi|lleg[óo]|comprobante/i)
+    // Pide VERIFICAR el dinero; no dice que Rifas lo recibió ni que llegó un comprobante.
+    expect(message).not.toMatch(/recibimos|recibió|lleg[óo]|comprobante/i)
   })
 
-  it('el recordatorio dice que las boletas siguen reservadas y qué hacer', () => {
+  it('el recordatorio dice el motivo real y que las boletas siguen protegidas', () => {
     const message = notificationMessage('buyer_request.review_overdue', data)
-    expect(message).toContain('lleva más de un día sin resolver')
-    expect(message).toContain('confírmalo o devuélvelas')
+    // D-281: «más de un día» era falso con un plazo distinto de 24 horas, y
+    // «devuélvelas» invitaba a devolver con un pago avisado (I-232).
+    expect(message).toContain('venció el plazo para revisar el pago que indicó Laura')
+    expect(message).toContain('Sus boletas siguen protegidas hasta que la resuelvas.')
+    expect(message).not.toContain('más de un día')
   })
 
   it('la cancelación dice que las boletas volvieron al catálogo', () => {
@@ -349,13 +354,15 @@ describe('Los avisos del vendedor (BR-Y47, BR-Y49, BR-V05)', () => {
     )
   })
 
-  it('el abono declarado nombra la boleta, no al cliente', () => {
+  it('el abono declarado nombra la boleta y, desde la 0095, al cliente del vendedor', () => {
+    // Un aviso anterior a la 0095 no trae el nombre: sigue diciendo «Un cliente».
     const message = notificationMessage('buyer_purchase.payment_reported', {
       ticket_label: '0482 / 2701',
       raffle_name: 'Gran Premio',
     })
+    expect(message).toContain('Un cliente reportó un nuevo abono')
     expect(message).toContain('boleta 0482 / 2701 de Gran Premio')
-    expect(message).toContain('antes de registrar el abono')
+    expect(message).toContain('antes de registrarlo')
   })
 
   it('cada aviso lleva al objeto exacto', () => {

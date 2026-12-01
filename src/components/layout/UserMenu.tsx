@@ -1,4 +1,4 @@
-import { KeyRoundIcon, SettingsIcon } from 'lucide-react'
+import { CircleHelpIcon, KeyRoundIcon, SettingsIcon } from 'lucide-react'
 import Link from 'next/link'
 
 import { LogoutButton } from '@/features/auth/components/LogoutButton'
@@ -96,6 +96,16 @@ export function UserMenu({ fullName, email, role, navItems = [] }: UserMenuProps
         ) : null}
         <DropdownMenuSeparator />
         <TourLauncher />
+        {/* El centro de ayuda del Help Engine (D-282). Hoy solo el vendedor tiene
+            ayudas registradas: al personal no se le ofrece una página vacía. */}
+        {role === 'seller' ? (
+          <DropdownMenuItem asChild>
+            <Link href="/seller/ayuda">
+              <CircleHelpIcon />
+              Ayuda
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <InstallMenuItem />
         {/*
           «Configuración» tiene una por portal, en el MISMO sitio (D-237): la

@@ -586,12 +586,16 @@ export const BUYER_COPY = {
         ['Compra confirmada', 'Tus boletas ya son tuyas; pueden tener saldo por pagar.'],
       ] as const,
       note: 'Rifas no recibe el dinero: le pagas directamente a tu vendedor.',
+      more: 'Más ayuda sobre tu compra',
     },
     detail: {
       back: 'Mis boletas',
       seller: 'Tu vendedor',
       total: 'Total',
       pendingTotal: 'Total por pagar',
+      // D-281: lo que «Compra confirmada» dice del dinero de cada boleta.
+      balance: 'Saldo pendiente',
+      missing: (amount: string) => `Falta ${amount}`,
       info: 'Información de la compra',
       reference: 'Referencia',
       started: 'Iniciada',

@@ -1258,6 +1258,24 @@ decisiones aceptadas en `DECISIONS`. Nada ahí depende del historial de una conv
 
 ---
 
+## 34.6 Capacidades compartidas: Realtime Sync, Notification Engine y Help Engine
+
+Desde P03 de Purchase & Sales Experience V2 (D-280, D-281, D-282) hay tres motores transversales. **Antes de
+construir una función nueva, comprueba si le corresponde usar alguno; no crees una solución independiente.**
+
+| Si la función… | Usa | Dónde está descrito |
+|---|---|---|
+| cambia algo que otra persona tiene abierto en pantalla | **Realtime Sync**: un disparador que publique la señal y `SyncScope` en la pantalla. La señal no lleva datos y recibirla solo vuelve a leer | `docs/purchase-sales-v2/ARCHITECTURE.md` §13.2 |
+| tiene un formulario con borrador en una pantalla que se actualiza sola | `SyncDraftNotice` | §13.2 |
+| tiene que avisarle algo a alguien | **Notification Engine**: un `kind`, su frase en `notifications/text.ts` y su destino. Nunca una tabla de avisos nueva | §13.3 |
+| necesita insistir o escalar lo que nadie resuelve | El patrón de `process_purchase_followups` y `purchase_followup_policy` | §13.4 |
+| necesita explicar algo | **Help Engine**: una entrada en `features/help/registry.ts` y `HelpToggle`, `HelpButton`, `HelpTip` o `HelpInline` | §13.5 |
+
+Lo que ninguno hace, y no se le añade: decidir un estado financiero en el navegador, transportar datos personales por
+el canal, abrir la cartera de un vendedor al personal ni obligar a leer una ayuda.
+
+---
+
 # 35. UX WRITING Y REDACCIÓN DE TEXTOS
 
 La guía permanente de redacción es `docs/UX_COPY_GUIDELINES.md` y se importa aquí, de modo que está

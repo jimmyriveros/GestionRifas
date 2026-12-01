@@ -659,6 +659,17 @@ Una función, un nombre. Si un texto nuevo necesita otro término, primero se ca
 | El panel temporal de una compra (D-279) | **Reserva temporal** («Vence en 12 min»), **Plazo de revisión** («Quedan 23 h 42 min»), **Boletas protegidas**, **Pago no encontrado**, y la fecha: «Confirmada el …», «Venció el …», «Cancelada el …» | «Tus boletas se liberarán en …» —el plazo de revisión no libera nada—, Expira, Caduca |
 | La fecha de la compra en su encabezado (D-279) | **«3 boletas · Compra del 30 nov 2026, 9:45 a. m.»** | Creada el, Fecha de registro, Solicitud del |
 | Salir de una venta o un abono con lo escrito sin guardar (D-278) | El aviso: **Salir sin confirmar la venta** / **Salir sin registrar el abono**, con «Lo que escribiste todavía no se ha guardado. Si sales ahora, se pierde.»; los botones, **Seguir editando** y **Salir sin guardar** | «¿Estás seguro?», «Descartar cambios», «Cancelar» —que en este diálogo no dice si se queda o se va— |
+| Lo que se abre desde la campana, en los portales internos y en el del comprador (D-281) | **Novedades**; cada una es un **aviso**; sin leer, **«Novedades: 2 sin leer»**; marcarlas, **Marcar como leídas** | Notificaciones, alertas, bandeja de entrada, mensajes |
+| El aviso al vendedor de una compra recién iniciada (D-281) | **«{Cliente} inició una compra de 2 boletas…»**, con **«Todavía no ha avisado de un pago.»** | «te envió una solicitud» —su texto hasta P03—, pedido, orden |
+| El aviso al vendedor de un abono avisado (D-281) | **«{Cliente} reportó un nuevo abono a la boleta …»** | «abonó», «pagó», «envió un abono»: no se sabe |
+| El aviso al vendedor cuando vence su plazo para revisar un pago (D-281) | **«Tienes una compra pendiente de revisar: venció el plazo para revisar el pago que indicó {Cliente}…»**; el segundo, **«Recordatorio: la compra de {Cliente} sigue pendiente de revisar.»** | «lleva más de un día» —falso con otro plazo—, «devuélvelas», vencida, atrasada |
+| El aviso al vendedor a cargo o al personal de lo que nadie resuelve (D-281) | **«{Vendedor} tiene 3 compras que requieren atención. Pídele que las revise.»** | Cualquier nombre de cliente, referencia o importe; «incidencias», «casos» |
+| Los avisos del comprador (D-281) | **«¡Tu compra fue confirmada! Ya puedes consultar tus boletas y pagos.»** · **«{Vendedor} confirmó 2 boletas de las 3 de tu compra. 1 sigue en proceso.»** · **«{Vendedor} registró un abono a tu boleta …»** · **«Tu boleta … quedó pagada.»** · **«{Vendedor} necesita revisar tu pago…»** | Importes, teléfonos o cuentas dentro del aviso; «tu vendedora»; «pago recibido» |
+| Que una pantalla se actualizó sola, dicho a quien no la ve (D-280) | **«La información de esta pantalla se actualizó.»** (solo para el lector de pantalla) | Sincronizado, refrescado, recargado; cualquier diálogo |
+| Un cambio que llega con algo escrito sin guardar (D-280) | **«Esta compra cambió»** y **«Los saldos cambiaron»**, con **Actualizar ahora** | Conflicto, colisión, «versión desactualizada», Recargar |
+| El control que abre una explicación (D-282) | **Ayuda**, con su tema en el nombre accesible —«Ayuda: cómo confirmar la venta»—; la página que las reúne, **Ayuda**; el enlace a ella, **Ver toda la ayuda**; dentro de una ayuda, **Ver más ayuda de esta pantalla** | Soporte, FAQ, Tutorial, Centro de ayuda como rótulo, «?» a secas, Info |
+| Una recomendación breve que se puede descartar (D-282) | Se oye como **«Sugerencia: …»**; se descarta con **Entendido** | Tip, consejo, truco, «No volver a mostrar», Cerrar |
+| En «Compra confirmada», el dinero de cada boleta (D-281) | **Pagada · Abonada · Sin pagar**, **«Falta $70.000»** junto a la que no está pagada y **Saldo pendiente** de la compra | «Confirmada» a secas cuando la compra ya terminó; Debe, Restante |
 
 **«Rebaja», no «descuento» (D-099).** Un vendedor puede vender una boleta más barata, y en pantalla
 eso se llama **rebajar**: «Puedes rebajarlo hasta $60.000», «rebaja de $20.000». *Descuento* se evita
@@ -2198,6 +2209,24 @@ El cierre de cuentas pendiente va en un aviso aparte y **no** se presenta como u
 * **Un abono avisado por el comprador es dinero por verificar**: «Tu cliente avisó de un abono desde su portal el … Compruébalo en tu cuenta: el aviso no es un pago, y aquí solo registras el dinero que de verdad recibiste.».
 * **Sin respuesta del servidor en un abono no se promete nada**: «No pudimos confirmar si el abono se guardó. Revisa los pagos del cliente antes de volver a intentarlo, para no registrarlo dos veces.» (I-229: el registro de abonos no tiene reintento seguro).
 
+**Una pantalla que se actualiza sola no lo anuncia con un diálogo** (D-280, BR-Y97). El cambio se ve —la etapa nueva, el saldo nuevo— y quien usa un lector de pantalla oye una frase: «La información de esta pantalla se actualizó.». Ni «sincronizando», ni un indicador de conexión, ni un aviso por cada refresco: la persona no tiene que saber que existe un canal. Si llega un aviso con la pantalla abierta, se dice con una nota discreta que no bloquea ni redirige, y **no** se dice si la persona ya está en la pantalla a la que llevaría.
+
+**Con algo escrito sin guardar, se avisa y se deja decidir** (D-280, BR-Y96). «Esta compra cambió. Hubo un cambio mientras la editabas. Actualiza para verlo antes de confirmar. Si cambiaron sus boletas, tendrás que escribir los valores otra vez.» Son las tres partes de §7 —qué pasó, qué hacer, qué se conserva o se pierde— y el botón dice la acción: **«Actualizar ahora»**.
+
+**Un aviso dice un hecho real, una vez, y no promete lo que no pasó** (D-281, BR-Y99, BR-Y109).
+
+* Una confirmación **parcial** no dice «tu compra fue confirmada»: dice cuántas boletas son suyas y cuántas siguen en proceso.
+* El abono que salda una boleta dice **«quedó pagada»**; no se le suma otro aviso de «registró un abono».
+* **Ningún aviso lleva importes, teléfonos ni cuentas.** El dinero se lee dentro, en la compra o en la boleta.
+* Al vendedor se le pide **verificar el dinero recibido**; nunca se dice que Rifas recibió algo ni que llegó un comprobante (BR-W08).
+* Cuando el vendedor devolvió todas las boletas de una compra, al comprador no se le dice «no tienes que pagar»: **«Si ya habías pagado, escríbele.»** (I-232).
+* El escalamiento dice **de qué vendedor y cuántas**. Nunca de qué cliente.
+* En el teléfono —pantalla bloqueada— todo es genérico (BR-V05), y la compra nueva no apura: «Todavía está pendiente de pago.»
+
+**La ayuda se escribe como una respuesta, no como un manual** (D-282, BR-Y105..BR-Y108). El título es la pregunta que alguien se hace —«Cómo repartir un pago», «Qué significa «Por confirmar»»—; el cuerpo, dos o tres frases, una idea cada una; si hay un orden, pasos numerados que empiezan por un verbo. Cita los botones con sus palabras exactas y entre comillas angulares. Lo imprescindible para no equivocarse **no** va en una ayuda: va escrito en la pantalla. Y se dice **rebajar**, no «descuento», también aquí (D-099): el encargo de P03 escribía «aplicar un descuento» y manda el glosario.
+
+**El botón de ayuda siempre tiene texto.** «Ayuda», con su icono, y un nombre accesible que dice de qué: «Ayuda: cómo confirmar la venta». Un «?» suelto obliga a adivinar. Una sugerencia se descarta con **«Entendido»**, no con una «×»: confirma que se leyó y dice lo que hace.
+
 ## Anexo B — Dónde vive cada texto
 
 | Tipo de texto | Dónde se escribe |
@@ -2426,6 +2455,13 @@ El cierre de cuentas pendiente va en un aviso aparte y **no** se presenta como u
 | Todos los textos del Checkout Layout: los tres pasos, volver, «Tu selección», el resumen, «Tu cuenta» y sus vistas, «Revisa tu correo», la cuenta lista y la sesión vencida | `src/features/buyers/copy.ts` (`BUYER_COPY.checkout`), **todos juntos** (D-279). Los pintan las piezas de `src/features/buyers/checkout/`, que no escriben ninguno |
 | Las opciones de una boleta en el editor del vendedor | `EDITOR_COPY.menu` en `src/features/payments/editor/copy.ts`; lo pinta `TicketOptionsMenu` (D-279) |
 | El panel temporal de una compra y la línea «Compra del …» | `SELLER_SALES_COPY.timePanel` y `SELLER_SALES_COPY.detail.purchaseLine` en `src/features/buyer-requests/sales-copy.ts`; lo pinta `PurchaseTimePanel` (D-279) |
+| El texto de cada aviso del **comprador** y a dónde lleva | `src/features/notifications/text.ts` (`buyerNotificationMessage`, `buyerNotificationHref`), con los demás avisos (D-281). Una prueba unitaria escribe cada frase a mano |
+| Los rótulos de la bandeja —«Novedades», «Marcar como leídas», «Ver», las dos frases de la bandeja vacía— | `src/features/notifications/menu-copy.ts` (`NOTIFICATION_MENU_COPY`, D-281). `NotificationMenu` no escribe ninguno |
+| El segundo recordatorio y el escalamiento por recuentos | `buyerReviewSecondReminderMessage` y `salesEscalationMessage`, en `notifications/text.ts`; los del teléfono, en `push/messages.ts` (D-281) |
+| «La información de esta pantalla se actualizó.» y los dos avisos de borrador | `src/features/realtime/copy.ts` (`SYNC_COPY`, D-280). Los pintan `RealtimeSyncProvider` y `SyncDraftNotice` |
+| El contenido de cada ayuda: título, párrafos, pasos y acción relacionada | `src/features/help/registry.ts` (`HELP_ENTRIES`), **todas juntas** (D-282). Las que ya estaban aprobadas se toman de su archivo —`sales-copy`, `installment-copy`, `buyers/copy`—, no se copian. Una prueba unitaria barre el registro en busca de términos prohibidos |
+| Los rótulos del Help Engine —«Ayuda», «Ver más ayuda de esta pantalla», «Entendido», «Ver toda la ayuda», el título y la descripción del centro— | `src/features/help/copy.ts` (`HELP_COPY`, D-282) |
+| «Saldo pendiente» y «Falta $…» de «Compra confirmada»; «Más ayuda sobre tu compra» | `BUYER_COPY.purchase.detail` (`balance`, `missing`) y `BUYER_COPY.purchase.help.more` (D-281, D-282) |
 
 Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extrae.
 
@@ -2480,6 +2516,12 @@ Un mismo mensaje no se escribe dos veces: si dos pantallas lo necesitan, se extr
 | El prototipo V2.2 bloquea «Devolver al catálogo» con un pago en revisión | La base permite al vendedor devolver; la pantalla **avisa** en la propia opción y no inventa una regla (V2-D-52) |
 | «Total de la compra» en «Realiza tu pago» (D-272) y «Total de tu compra» en el resumen del checkout (V2.2) | Manda V2.2: el resumen es el mismo en las tres etapas y dice **Total de tu compra** también en el pago (D-279) |
 | «Carrito · Tu cuenta · Pago» (D-266) y «Selección · Tu cuenta · Pago» (V2.2) | Manda el encargo V2.2: **Selección**. «Carrito» sigue siendo lo que se elige y la sección «Comprar» (D-272) |
+| El encargo de P03 escribe «aplicar un descuento» entre las ayudas del vendedor, y el Anexo A prohíbe «descuento» | Manda el glosario: la ayuda se titula **«Cómo rebajar el precio de una boleta»** (D-282, V2-D-66) |
+| El Anexo A decía «el abono declarado nombra la boleta, no al cliente», y el encargo de P03 pide **«[Cliente] reportó un nuevo abono»** | Manda el encargo: lo lee el vendedor, que ya tiene a ese cliente en su cartera. «Reportó» se acepta en este aviso —como «Pago reportado» en la etapa (D-274)—; el **botón** «Reportar pago» sigue prohibido |
+| El encargo de P03 escribe «Tu vendedor necesita revisar tu pago» y D-272 pide nombrar al vendedor | Se nombra: **«{Vendedor} necesita revisar tu pago.»**; «Tu vendedor» queda para cuando el aviso no trae el nombre |
+| El ejemplo del encargo dice «Un vendedor tiene 3 compras que requieren atención» | Se nombra al vendedor —**«{Vendedor} tiene 3 compras…»**—: sin el nombre el aviso no deja hacer nada, y no es un dato de la cartera (V2-D-59) |
+| «Confirmada» era lo que decía cada boleta en «Compra confirmada», y el encargo espera «Pagada» y «Abonada» | Con la compra ya confirmada, la boleta dice su **estado de pago**; mientras la compra sigue abierta, sigue diciendo **Confirmada** (V2-D-57) |
+| «Ayuda» ya era la tercera sección del comprador en el prototipo, sustituida por «Mi cuenta» (D-272) | No vuelve como sección: la ayuda se abre en contexto y su página se alcanza desde «Mi cuenta» y desde cualquier panel de ayuda (V2-D-65) |
 
 ## Anexo D — Estado de aplicación
 

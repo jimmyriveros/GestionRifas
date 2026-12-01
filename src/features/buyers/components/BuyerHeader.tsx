@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -66,9 +67,12 @@ function isActive(pathname: string, match: readonly string[]): boolean {
 export function BuyerHeader({
   firstName,
   hasInternalAccess,
+  notifications,
 }: {
   firstName: string
   hasInternalAccess: boolean
+  /** La campana del comprador (D-281): un componente de servidor, en su sitio. */
+  notifications?: ReactNode
 }) {
   const pathname = usePathname()
 
@@ -117,6 +121,7 @@ export function BuyerHeader({
               <Link href="/">{C.internalPanel}</Link>
             </Button>
           ) : null}
+          {notifications}
           <form action={logoutBuyer}>
             <Button type="submit" variant="ghost" size="touch" className="gap-2">
               <LogOutIcon className="size-4" aria-hidden />

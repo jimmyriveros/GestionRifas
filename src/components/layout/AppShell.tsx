@@ -15,7 +15,11 @@ import {
   type SidebarPreference,
 } from '@/components/layout/sidebar-preference'
 import { UserMenu } from '@/components/layout/UserMenu'
+import { HelpProvider } from '@/features/help/components/HelpProvider'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
+import { RealtimeSyncProvider } from '@/features/realtime/components/RealtimeSyncProvider'
+import type { SyncEntity } from '@/features/realtime/contract'
+import { realtimeSyncEnabled } from '@/features/realtime/enabled'
 import { TourProvider } from '@/features/tour/components/TourProvider'
 import type { AppRole } from '@/lib/constants'
 
@@ -43,21 +47,34 @@ export async function AppShell({
   // (D-131, `sidebar-preference.ts`).
   const sidebarPreference = parseSidebarPreference((await cookies()).get(SIDEBAR_COOKIE)?.value)
 
+  // Realtime Sync (D-280): el armazón escucha lo que pinta él mismo —la campana
+  // y, para el vendedor, el contador de «Ventas pendientes»— y el acceso de la
+  // persona. Cada pantalla añade lo suyo con `SyncScope`.
+  const shellEntities: SyncEntity[] =
+    role === 'seller' ? ['notification', 'access', 'purchase'] : ['notification', 'access']
+
   return (
-    <TourProvider role={role} profileId={profileId}>
-      <CompactHeaderProvider>
-        <AppShellLayout
-          orgName={orgName}
-          role={role}
-          fullName={fullName}
-          email={email}
-          navItems={navItems}
-          sidebarPreference={sidebarPreference}
-        >
-          {children}
-        </AppShellLayout>
-      </CompactHeaderProvider>
-    </TourProvider>
+    <RealtimeSyncProvider
+      userId={realtimeSyncEnabled() ? profileId : null}
+      entities={shellEntities}
+    >
+      <TourProvider role={role} profileId={profileId}>
+        <HelpProvider viewer={profileId}>
+          <CompactHeaderProvider>
+            <AppShellLayout
+              orgName={orgName}
+              role={role}
+              fullName={fullName}
+              email={email}
+              navItems={navItems}
+              sidebarPreference={sidebarPreference}
+            >
+              {children}
+            </AppShellLayout>
+          </CompactHeaderProvider>
+        </HelpProvider>
+      </TourProvider>
+    </RealtimeSyncProvider>
   )
 }
 

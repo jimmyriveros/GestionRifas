@@ -46,6 +46,7 @@ import {
   TransactionSummary,
 } from '@/features/payments/editor/TransactionSummary'
 import { initialRaw, useAllocationDraft } from '@/features/payments/editor/use-allocation-draft'
+import { SyncDraftNotice } from '@/features/realtime/components/SyncDraftNotice'
 import { ticketCardNumbers } from '@/features/tickets/components/TicketCard'
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '@/lib/constants'
 import { formatDateEs, todayBogota } from '@/lib/dates'
@@ -270,10 +271,16 @@ function InstallmentEditor({
     <TaskSection
       title={selected.length === 1 ? C.sectionOne : C.sectionMany}
       caption={C.caption}
-      help={C.help}
+      helpId="seller.installment.register"
       helpTopic={C.helpTopic}
     >
       {reported ? <div className="mt-3">{reported}</div> : null}
+      {/* Un cambio que llega con algo escrito no lo pisa: se avisa (BR-Y96). */}
+      <SyncDraftNotice
+        active={draft.dirty || notes.trim() !== ''}
+        entities={['payment', 'ticket']}
+        kind="installment"
+      />
       {selected.length > 1 ? (
         <div role="group" aria-label={E.bulk.groupAria} className="my-3.5 flex flex-wrap gap-2">
           <Button

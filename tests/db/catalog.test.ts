@@ -427,6 +427,19 @@ describe('funciones privilegiadas', () => {
       'seller_pending_sales_count',
       'seller_purchase_progress',
       'seller_recent_closed_sales',
+      // 0094 (D-280): Realtime Sync. La única que se ejecuta desde fuera es la
+      // que AUTORIZA la escucha de un canal: la evalúa la política de
+      // `realtime.messages` con el rol de quien se une. Las que publican
+      // (`sync_emit*`) y los disparadores `sync_*` NO están aquí (I-078).
+      'sync_can_listen',
+      // 0095 (D-281): la bandeja del comprador y el estado de pago de las
+      // boletas confirmadas de una compra. Las cuatro piden su sesión dentro
+      // —`require_buyer`—. `buyer_notify`, los motores del cron y la política
+      // de plazos NO están aquí: son internos (I-078).
+      'buyer_mark_notifications_read',
+      'buyer_notification_feed',
+      'buyer_notifications_unread_count',
+      'buyer_request_line_payments',
       'extend_ticket_hold',
       'raffle_hold_settings_for',
       'return_ticket_hold',

@@ -9,13 +9,16 @@ import { catalogCartMarks } from '@/features/buyers/queries'
 import { CatalogHeader } from '@/features/catalog/components/CatalogHeader'
 import { CatalogHero } from '@/features/catalog/components/CatalogHero'
 import { CatalogPagination } from '@/features/catalog/components/CatalogPagination'
-import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefreshOnFocus'
+import { SyncScope } from '@/features/realtime/components/SyncScope'
 import { CatalogSummary } from '@/features/catalog/components/CatalogSummary'
 import { CatalogTicketCard } from '@/features/catalog/components/CatalogTicketCard'
 import { getPublicCatalog } from '@/features/catalog/queries'
 import { CatalogStickyProvider } from '@/features/catalog/sticky'
 import { CATALOG_SEARCH_EMPTY_DESCRIPTION } from '@/features/search/hints'
+import { RealtimeSyncProvider } from '@/features/realtime/components/RealtimeSyncProvider'
+import { realtimeSyncEnabled } from '@/features/realtime/enabled'
 import { isActiveBuyer } from '@/lib/auth/buyer-session'
+import { getAuthUser } from '@/lib/auth/session'
 import { catalogCartEnabled } from '@/lib/buyer-portal-flag'
 
 /**
@@ -124,7 +127,7 @@ export default async function PublicCatalogPage({
       saber cuando el segundo se pierde de vista. Es lo unico que comparten.
     */
     <CatalogStickyProvider>
-      <CatalogRefreshOnFocus />
+      <SyncScope entities={['ticket']} />
 
       <CatalogHeader sellerName={sellerName} raffleName={raffleName} />
 
@@ -212,14 +215,23 @@ export default async function PublicCatalogPage({
 
   if (!withCart) return page
 
+  // Realtime Sync (D-280): quien mira el catálogo CON SU SESIÓN ve la
+  // disponibilidad al día. La señal no dice qué boleta cambió, y lo elegido NO
+  // se toca: una boleta del carrito que ya no está se trata al continuar, como
+  // en V2.2 (BR-Y89). Sin sesión no se abre ningún canal (I-020): esa visita
+  // revalida al volver a la pestaña, como siempre.
+  const viewer = buyer && realtimeSyncEnabled() ? await getAuthUser() : null
+
   return (
-    <CatalogCartProvider
-      mode={buyer ? 'buyer' : 'anonymous'}
-      slug={slug}
-      initialKeys={marks?.keys}
-      initialCount={marks?.count}
-    >
-      {page}
-    </CatalogCartProvider>
+    <RealtimeSyncProvider userId={viewer?.id ?? null} catalogSlug={viewer ? slug : null}>
+      <CatalogCartProvider
+        mode={buyer ? 'buyer' : 'anonymous'}
+        slug={slug}
+        initialKeys={marks?.keys}
+        initialCount={marks?.count}
+      >
+        {page}
+      </CatalogCartProvider>
+    </RealtimeSyncProvider>
   )
 }

@@ -216,6 +216,36 @@ export async function listBuyerRequestLines(
   }
 }
 
+export type BuyerLinePayment = {
+  salePrice: number
+  paidAmount: number
+  status: TicketPaymentStatus
+}
+
+/**
+ * El estado de pago de las boletas YA CONFIRMADAS de una compra, por línea
+ * (0095, BR-Y104): lo que «Compra confirmada» dice de cada una. Es dinero del
+ * propio comprador. Si la lectura falla, la pantalla sigue sin ese detalle.
+ */
+export async function listBuyerRequestLinePayments(
+  requestId: string,
+): Promise<Map<string, BuyerLinePayment>> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('buyer_request_line_payments', {
+    p_request_id: requestId,
+  })
+  const result = new Map<string, BuyerLinePayment>()
+  if (error) return result
+  for (const row of data ?? []) {
+    result.set(row.line_id, {
+      salePrice: Number(row.sale_price),
+      paidAmount: Number(row.paid_amount),
+      status: row.payment_status as TicketPaymentStatus,
+    })
+  }
+  return result
+}
+
 /** Los primeros numeros de una solicitud, para el mensaje de WhatsApp. */
 export async function requestNumbersPreview(
   requestId: string,

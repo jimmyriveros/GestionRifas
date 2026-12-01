@@ -233,3 +233,76 @@ modificado, sobrepago, importe inválido, abono histórico, nuevo, último saldo
 resolución parcial siguen cubiertos por las E2E de P02/P02.1 (§10) con los selectores nuevos. Los estados de la compra
 se verificaron con capturas reales (R s12-*). **Devolución bloqueada por protección financiera:** la base no la
 bloquea para el vendedor (V2-D-52); la pantalla avisa.
+
+## 12. P03 — Realtime Sync, Notification Engine y Help Engine (D-280, D-281, D-282)
+
+Capas: **U** unitaria (`tests/unit/realtime-sync`, `notification-engine`, `help-engine`) · **B** base
+(`tests/db/purchase-v2.test.ts`, bloque «P03») · **E** navegador (`tests/e2e/realtime-sync.spec.ts`) · **R**
+captura real · **F** falta dispositivo físico. En **E**, «2N» son dos contextos de navegador con sesiones reales;
+«N+S» es un navegador observado y la otra parte actuando con **su sesión real** por las mismas RPC de la aplicación.
+Ninguna prueba recarga la página que observa.
+
+### 12.1 Sincronización
+
+| ID | Escenario | Cobertura | Resultado |
+|---|---|---|---|
+| RT01 | Nueva compra visible de inmediato en el vendedor | B RS-04 · E N+S | ✅ |
+| RT02 | Pago declarado actualiza estado y contador | B RS-06 · E N+S (contador y campana) | ✅ |
+| RT03 | Venta confirmada actualiza al comprador ($120.000 + $50.000, saldo $70.000) | E **2N**, con el vendedor en su pantalla | ✅ |
+| RT04 | Confirmación parcial | B NE-02 · E N+S | ✅ |
+| RT05 | Venta sin abono, saldo correcto | E N+S | ✅ |
+| RT06 | Nuevo abono actualiza saldo e histórico | B NE-03 · E N+S | ✅ |
+| RT07 | Último abono → Pagada | B NE-03 · E N+S | ✅ |
+| RT08 | Pago no encontrado | B NE-04 · E N+S | ✅ |
+| RT09 | Reserva vencida sin pago, los dos portales | B NE-05 · E 2N+S (la marca del cron, llamada a mano) | ✅ |
+| RT10 | Plazo de revisión vencido conserva la protección | B (PV de P01) · E N+S (el motor del cron, llamado a mano) | ✅ |
+| RT11 | Compra cancelada | E N+S | ✅ |
+| RT12 | Comprador sin conexión durante la confirmación | E (`setOffline`) | ✅ |
+| RT13 | Vendedor sin canal cuando se reporta un pago | E (el WebSocket se cierra con `routeWebSocket`) | ✅ |
+| RT14 | Recuperación de conexión | E (con RT12) · U | ✅ |
+| RT15 | Regreso desde WhatsApp | E: el evento de visibilidad, con el canal caído. **F**: WhatsApp real | ✅ / F |
+| RT16 | Varias pestañas con la misma cuenta | E | ✅ |
+| RT17 | Dos dispositivos con la misma cuenta | E: dos contextos de navegador. **F**: dos dispositivos físicos | ✅ / F |
+| RT18 | Eventos duplicados | U · B RS-05 (una señal por transacción) | ✅ |
+| RT19 | Eventos fuera de orden | U (la señal no lleva estado) | ✅ |
+| RT20 | Cierre de sesión y cambio de cuenta | E (el WebSocket se cierra; el token es el de la cuenta nueva) | ✅ |
+| RT21 | Suscribirse a una compra o un canal ajeno | B RS-01, RS-02 (cliente real de Realtime) · E (sin sesión no hay token) | ✅ |
+| RT22 | Revocación de acceso durante una suscripción | B RS-07 | ✅ |
+| RT23 | Cambio concurrente con un borrador del vendedor | U · E N+S | ✅ |
+| RT24 | Fallo de notificación tras una operación guardada | B NE-07 | ✅ |
+| — | Una operación no provoca una ráfaga de solicitudes | E (≤ 2 solicitudes por una venta de tres boletas) · U | ✅ |
+| — | Latencia | E, 20 muestras | `docs/TEST_RESULTS.md` |
+
+### 12.2 Notificaciones
+
+| Escenario | Cobertura | Resultado |
+|---|---|---|
+| Notificación interna sin permiso push | E «avisos» (el permiso del navegador no está concedido) | ✅ |
+| Push permitido / rechazado / sin soporte | Vendedor: suites de antes (`push-*`), sin cambios. **Comprador: no construido** (`V2-P-19`) | — |
+| Notificación duplicada | B RS-06, NE-02, NE-03, NE-05 · E | ✅ |
+| Leída desde otro dispositivo | B NE-06 (la señal al marcar) | ✅ |
+| Contador actualizado | E «avisos», RT02 | ✅ |
+| Enlace profundo correcto | E «avisos» · U | ✅ |
+| Enlace profundo sin sesión | E «avisos» (ingresa y vuelve a la compra) | ✅ |
+| Enlace profundo sin permisos | E «avisos» («Página no encontrada») | ✅ |
+| Fallo de entrega | B NE-07 (el aviso). El push: suites de antes | ✅ |
+| Recuperación | E RT12, RT13 | ✅ |
+| Recordatorio adicional | B NE-10 | ✅ |
+| Escalamiento agregado | B NE-10 (Dueño y Administrador). **Sin prueba** del caso «vendedor a cargo»: se leyó en el código | ✅ / parcial |
+| Operación resuelta antes del recordatorio | B NE-10 | ✅ |
+| Recordatorio que no debe repetirse | B NE-10 | ✅ |
+
+### 12.3 Help Engine
+
+| Escenario | Cobertura | Resultado |
+|---|---|---|
+| Ayuda integrada | E «ayuda» vendedor · U | ✅ |
+| Ayuda contextual (en el sitio y en panel) | E «ayuda» vendedor y comprador | ✅ |
+| Tip por condición / descartado / no vuelve | E «ayuda» vendedor · U | ✅ |
+| Disponible de nuevo bajo demanda | E (centro de ayuda) · U | ✅ |
+| Cambio de rol | U · E (cada centro enseña solo lo suyo) | ✅ |
+| Cambio de pantalla | U (`helpForScreen`) | ✅ |
+| Varias ayudas elegibles | U (`pickTip`, `createTipTurn`). Hoy solo hay un tip registrado | ✅ |
+| Navegación por teclado | E (Enter abre, Escape cierra). **F**: lector de pantalla | ✅ / F |
+| Mobile, tablet, desktop | R (siete anchos) | ✅ |
+| Light, Dark y Catalog | R | ✅ |

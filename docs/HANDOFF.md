@@ -240,7 +240,37 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — P02.1 Final Refinement V2.2 de Purchase & Sales Experience: Checkout & Seller Experience, SOLO EN LOCAL (2026-11-30, sin migración)
+## 1.a Último relevo significativo — P03 de Purchase & Sales Experience V2: Realtime Sync, Notification Engine y Help Engine, SOLO EN LOCAL (2026-11-30, migraciones `0094` y `0095`)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo del dueño «RIFAS — P03», que **aprobó P02.1** (sin cerrar sus observaciones técnicas) y pidió sincronización inmediata entre los dos portales. **Realtime Sync:** cada operación confirmada publica una señal sin datos y la pantalla de la otra persona se vuelve a leer sola —compra nueva, pago avisado, venta confirmada o parcial, abono, pago no encontrado, reserva vencida, cancelación—; con algo escrito sin guardar, se avisa en vez de pisarlo. **Notification Engine:** el comprador tiene su campana; segundo recordatorio y escalamiento por recuentos. **Help Engine:** registro de ayudas, «Ayuda» en contexto, una sugerencia descartable y un centro de ayuda por rol. P03 en **`READY_FOR_REVIEW`** |
+| Archivos | `supabase/migrations/0094_realtime_sync.sql`, `0095_notification_engine_v2.sql`, `supabase/recovery/0094_a_0093.sql`, `0095_a_0094.sql`; `src/features/realtime/`, `src/features/help/`, `src/app/api/realtime/token/` (nuevas); `src/features/notifications/`, `push/messages.ts`; `components/layout/{AppShell,UserMenu}`; pantallas del comprador y del vendedor; `globals.css`; `tests/unit/{realtime-sync,notification-engine,help-engine}`, `tests/db/purchase-v2.test.ts` (bloque P03), `tests/e2e/realtime-sync.spec.ts` |
+| Reutilización | Supabase Realtime, que ya estaba encendido y sin usar; `CatalogRefreshOnFocus` → `SyncScope`; `router.refresh()` como invalidación; la campana y `notifications/text.ts`; `push_outbox` para los avisos nuevos del vendedor; el patrón de `process_due_payment_reviews`; el botón «Ayuda» de P02.1; `Popover`, `Sheet`, `Notice`, `PaymentStatusBadge`. **Sin tocar** `seller_process_buyer_request`, `create_payment` ni `buyer_submit_cart` |
+| Decisiones | **D-280, D-281, D-282** (BR-Y92..BR-Y109). Del dueño: V2 `DECISIONS` §0.i. Mías: `V2-D-56` a `V2-D-69`. **Pendientes del dueño:** `V2-P-19` (push del comprador), `V2-P-20` (plazos de 24 h y 48 h), y siguen `V2-P-15`, `V2-P-17`, `V2-P-18` |
+| Verificación | Unitarias **2.591/2.591** (135 archivos; 64 nuevas); `verify` ✅ (`tsc`, lint 0 errores, `next build`); base **1.799 de 1.800 + 1 omitida** (72 archivos) —el fallo, una colisión de números al azar en `seller-isolation`, ajena a P03 y repetida 3 de 3—, con el bloque de P03 **17/17**; E2E nueva `realtime-sync` **18/18**, también contra una compilación de producción; E2E completa **1.169 de 1.175**: cuatro fallos conocidos —I-227, I-148 (dos) y `pausa-publicacion:185`, que exige el commit— y **dos de `configuracion-cobro` que no se reprodujeron** en cinco repeticiones (I-233). 98 capturas, 0 desbordes, 0 errores de consola. Detalle en `TEST_RESULTS`, «P03» |
+| Advertencias | Las de `purchase-sales-v2/HANDOFF.md` §1: la señal no lleva datos; no añadir un segundo `role="status"`; nada abierto a `anon`; cada migración con su nota de reversión; los bloques `.catalog-theme` no cambian de selector; la librería de Realtime se carga con `import()` |
+| Pendiente | Revisión del dueño; aplicar la `0094` y la `0095` a la base habitual **solo con su autorización**; `V2-P-17` a `V2-P-20`; dispositivo físico; Notion |
+| Git | `feature/portal-comprador`. Un commit local «feat(v2): P03…»; su hash está en el reporte. Sin push. Sin tocar: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` |
+
+**Revisión manual de P03.** Necesita las migraciones `0094` y `0095`, que **no** están en la base habitual. Dos formas:
+
+*A. Con datos de prueba, sin tocar los tuyos (recomendada para una primera mirada).*
+
+1. `npm run qa:start` y `npm run qa:reset` (detiene la pila habitual sin borrarla y siembra la de QA).
+2. `npx tsx scripts/seed-buyer-demo.ts --local` y `npm run dev:local`.
+3. **Ventana 1 (vendedor):** `http://localhost:3000/login` con `vendedor1@demo.test` (contraseña local de la siembra) → «Ventas pendientes».
+4. **Ventana 2, privada (comprador):** `http://localhost:3000/catalogo/julian-demo` → elegir dos boletas → crear la cuenta (el correo de activación llega a Mailpit, `http://127.0.0.1:54324`) → «Continuar al pago».
+5. Sin tocar la ventana 1, la compra **aparece** en «Pendientes de pago». En la ventana 2, «Enviar comprobante por WhatsApp»: en la ventana 1 pasa a «Por confirmar» y sube el contador.
+6. En la ventana 1, abrir la compra, escribir $120.000 y $50.000, «Revisar y confirmar» → «Confirmar venta». **Sin tocar la ventana 2**, la compra pasa a «Compra confirmada», con Pagada, Abonada, «Falta $70.000» y el saldo; la campana marca 1.
+7. Ayuda: «Ayuda» junto a «Boletas de la compra»; escribir a mano dos importes para ver la sugerencia; menú de usuario → «Ayuda». En el comprador: «Ayuda» en «Realiza tu pago» y «Mi cuenta» → «Ver toda la ayuda».
+8. Al terminar: `npm run qa:stop` (vuelve la pila habitual).
+
+*B. Con tus datos de revisión.* Hay que aplicar antes la `0094` y la `0095` a la base habitual, **con tu autorización** y el procedimiento de D-273 y D-276 (respaldo nuevo, probado en un entorno aislado, y comparación antes y después). No se hizo.
+
+Sin las migraciones, el código de P03 funciona sobre la base habitual como antes de P03: sin actualización automática y sin campana del comprador.
+
+## 1.a.0 Relevo anterior — P02.1 Final Refinement V2.2 de Purchase & Sales Experience: Checkout & Seller Experience, SOLO EN LOCAL (2026-11-30, sin migración)
 
 | Campo | Entrega |
 |---|---|

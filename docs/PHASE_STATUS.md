@@ -3,7 +3,15 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-30, revisión final de V2.2 preparada — las verificaciones de I-231 con E2E (`checkout-v22`,
+- **Actualizado:** 2026-11-30, **P03 de Purchase & Sales Experience V2 — Realtime Sync, Notification Engine y Help
+  Engine, SOLO EN LOCAL** (encargo del dueño «RIFAS — P03»; **D-280, D-281, D-282**, BR-Y92..BR-Y109; migraciones
+  **`0094`** y **`0095`**, solo en la pila de QA; sin push ni despliegue). **El dueño aprobó P02.1** —experiencia
+  funcional y visual—, sin cerrar sus observaciones técnicas ni las pruebas físicas. P03: lo que confirma una persona se
+  ve de inmediato en la pantalla de la otra, por una señal sin datos que publica la base y un canal privado que ella
+  misma autoriza; bandeja de avisos del comprador; segundo recordatorio y escalamiento por recuentos; y un registro de
+  ayudas con cinco niveles. P03 en **`READY_FOR_REVIEW`**; P04 sin autorizar. Detalle en
+  `purchase-sales-v2/PHASE_STATUS.md` y `TEST_RESULTS`, «P03».
+- **Antes:** 2026-11-30, revisión final de V2.2 preparada — las verificaciones de I-231 con E2E (`checkout-v22`,
   10/10) y un defecto corregido (sesión vencida antes de reservar); análisis de devolver con el pago declarado
   (**I-232**, propuesta **`V2-P-18`**, sin aplicar). P02.1 sigue en **`READY_FOR_REVIEW`**; P03 sin autorizar.
 - **Antes:** 2026-11-30, **P02.1 Final Refinement V2.2 — Checkout & Seller Experience, SOLO EN LOCAL**

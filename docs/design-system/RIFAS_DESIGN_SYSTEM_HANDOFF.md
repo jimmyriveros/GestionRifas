@@ -7302,3 +7302,22 @@ Light and Dark (`docs/purchase-sales-v2/VISUAL_VALIDATION.md` §8).
 
 **Validation:** prototype and app captured at the same width in `build/purchase-sales-v2/p02.1/v2.2/`
 (`docs/purchase-sales-v2/VISUAL_VALIDATION.md` §9).
+
+## 19. Rifas Experience Patterns — P03 (Realtime Sync, Notification Engine, Help Engine; 2026-11-30, D-280..D-282)
+
+No new visual identity and no new tokens. Three shared capabilities and the patterns they add:
+
+| Pattern | Component | Notes |
+|---|---|---|
+| Live screen | `SyncScope` (replaces `CatalogRefreshOnFocus`) | Renders nothing. A screen declares the entities that affect it; updates never move focus or scroll |
+| Draft protected | `SyncDraftNotice` | `Notice` warning with one action, «Actualizar ahora». Appears only when a change arrives while something is typed |
+| Notification tray | `NotificationMenu` | The same bell for staff, sellers and buyers. Receives items already worded. 44 px target under `md` |
+| Help, in place | `HelpToggle` | The approved P02.1 «Ayuda» disclosure, now fed by the help registry |
+| Help, on demand | `HelpButton` | `Popover` from 768 px, bottom `Sheet` below. `variant="link"` for a text link inside another help |
+| Tip | `HelpTip` | Info-toned strip in the flow (never floating), one at a time, dismissed with «Entendido» |
+| Help center | `HelpCenter` | Native `details` list grouped by module |
+| Catalog surface for portalled panels | `useCatalogSurfaceClass` · `.catalog-theme.catalog-panel` | Radix portals render in `body`, outside `.catalog-theme`; the panel carries the class itself so the buyer's tray and help use Catalog tokens |
+
+Approved screens are unchanged. One extension: «Compra confirmada» shows each ticket's payment badge
+(`PaymentStatusBadge`), what is missing and the purchase balance. Full description:
+`docs/purchase-sales-v2/ARCHITECTURE.md` §13; evidence: `docs/purchase-sales-v2/VISUAL_VALIDATION.md` §10.

@@ -446,6 +446,17 @@
 }
 
 /*
+ * Un panel PORTALIZADO dentro del catálogo o del portal del comprador (D-281,
+ * D-282): Radix lo pinta en `body`, fuera de `.catalog-theme`, así que recibe
+ * los mismos tokens llevando él también `.catalog-theme`, más `.catalog-panel`
+ * (`use-catalog-surface.ts`): su fondo es el de un panel, no el de la página.
+ */
+.catalog-theme.catalog-panel {
+  background-color: var(--ds-surface-popover);
+  color: var(--ds-text-on-popover);
+}
+
+/*
  * El fondo blanco del `body` asomaria por dos sitios: el rebote del scroll en
  * un telefono y la barra de direcciones al ocultarse. Se tine el body cuando la
  * pagina que contiene es un catalogo, y solo entonces.

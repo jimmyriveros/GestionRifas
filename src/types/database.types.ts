@@ -5277,6 +5277,24 @@ export type Database = {
           terms_version: string
         }[]
       }
+      buyer_mark_notifications_read: {
+        Args: { p_ids?: string[] }
+        Returns: number
+      }
+      buyer_notification_feed: {
+        Args: { p_limit?: number }
+        Returns: {
+          created_at: string
+          data: Json
+          entity_id: string
+          entity_type: string
+          id: string
+          kind: string
+          read_at: string | null
+          unread_count: number
+        }[]
+      }
+      buyer_notifications_unread_count: { Args: never; Returns: number }
       buyer_purchase_progress: {
         Args: { p_request_id: string }
         Returns: {
@@ -5377,6 +5395,16 @@ export type Database = {
           status: string
           total_count: number
           weekly_number: string
+        }[]
+      }
+      buyer_request_line_payments: {
+        Args: { p_request_id: string }
+        Returns: {
+          line_id: string
+          paid_amount: number
+          payment_status: string
+          purchase_id: string
+          sale_price: number
         }[]
       }
       buyer_request_max_lines: { Args: never; Returns: number }

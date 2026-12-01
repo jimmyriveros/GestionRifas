@@ -21,7 +21,7 @@ const T = SELLER_SALES_COPY.timePanel
  * LA CUENTA REGRESIVA SOLO INFORMA. Usa el reloj ajustado a la base (`use-now`,
  * cada 15 s) y la fecha GUARDADA: recargar, volver o cambiar de dispositivo no
  * la reinicia. Al llegar a cero no decide nada: la página vuelve a pedirse
- * (`CatalogRefreshOnFocus`) y la base dice la etapa nueva. La cifra no se
+ * (`SyncScope`) y la base dice la etapa nueva. La cifra no se
  * anuncia en cada cambio; el cambio de ETAPA sí, por la región `status`.
  */
 export function PurchaseTimePanel({ info, serverNow }: { info: TimePanelInfo; serverNow: string }) {

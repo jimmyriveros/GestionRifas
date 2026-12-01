@@ -1867,6 +1867,26 @@ barra inferior, y un lector de pantalla sobre las etapas.
 | `tests/e2e/abono-desde-boleta-movil.spec.ts`, `compartir-afiche*.spec.ts`, `boleta-promocional*.spec.ts`, `portal-comprador-movil.spec.ts`, `formularios-alineacion*.spec.ts` | Ajustadas | Las mismas garantías con las pantallas nuevas; la alineación de D-210 se comprueba ahora en el campo «Recibido» y su botón, también con un error debajo |
 
 | `tests/unit/task-back-navigation.test.tsx` | Nueva (D-278) | El historial sabe la entrada anterior —también de solo parámetros— y la olvida tras atrás/adelante; la `BackButton` contextual usa el historial solo si lleva al destino y si no va con `replace`; el modo de siempre no cambia; el aviso de salir pregunta solo con cambios; el borrador dice si cambió; cada destino del abono tiene su nombre |
+### 4.28 Realtime Sync, Notification Engine y Help Engine: Purchase & Sales Experience V2, P03 (BR-Y92..BR-Y109; D-280, D-281, D-282; `0094`, `0095`)
+
+| Archivo | Pruebas | Qué demuestra |
+|---|---|---|
+| `tests/unit/realtime-sync.test.ts` | Nueva: **27** | El contrato de la señal (solo seis claves; lo demás se descarta) y el coordinador con un reloj falso: repetidas, fuera de orden, ráfagas en un refresco, intervalo mínimo, borrador protegido, revalidar al volver, sin alarmas al desmontar |
+| `tests/unit/notification-engine.test.ts` | Nueva: **20** | Cada frase de los avisos nuevos, escrita a mano; la parcial no se presenta como completa; sin importes; enlaces; el teléfono sin nombres ni cifras |
+| `tests/unit/help-engine.test.ts` | Nueva: **17** | El registro (ids únicos, las 18 ayudas del encargo, términos prohibidos), la ayuda por pantalla y por rol, el centro, y la memoria y el turno de los tips |
+| `tests/db/purchase-v2.test.ts`, bloque «P03» | **17** (RS-01..RS-08, NE-02..NE-10) | Con un cliente real de Realtime: canal propio sí, ajenos y manipulados no; señales a quien corresponde y sin datos; nada tras un `rollback`; una señal por transacción; acceso revocado sin canal ni señales; avisos del comprador sin duplicar; la venta queda aunque el aviso falle; segundo recordatorio y escalamiento una vez, solo con recuentos |
+| `tests/db/catalog.test.ts` | Ajustada | Las cinco funciones nuevas que la aplicación llama; ninguna abierta a `anon`; las dos migraciones con su nota de reversión |
+| `tests/e2e/realtime-sync.spec.ts` | Nueva: **18** | Dos sesiones reales sin recargar: RT01 a RT23, la campana del comprador con su enlace (con sesión, sin sesión y sin permiso), la ayuda del vendedor y del comprador, que una venta no provoca una ráfaga y la latencia de 20 abonos |
+| `tests/unit/buyer-portal.test.ts`, `purchase-v2.test.ts` | Ajustadas | Los textos de los avisos del vendedor redactados de nuevo (V2-D-64) |
+| `tests/e2e/carrito-anonimo-movil.spec.ts` | Ajustada | Una parada de tabulación más: «Ayuda» junto al título del checkout |
+
+**Cómo se ejecutan.** Unitarias: `npx vitest run tests/unit/realtime-sync.test.ts`… Base: `npx vitest run --config
+vitest.db.config.mts tests/db/purchase-v2.test.ts -t "P03"`. Navegador: `npx playwright test
+tests/e2e/realtime-sync.spec.ts --project=escritorio`, sobre `qa:reset`. Capturas: `npx playwright test -c
+build/purchase-sales-v2/p03/tools/playwright.visual.config.ts`.
+
+**No cubierto:** el aviso en el teléfono del comprador (no existe); el escalamiento al vendedor a cargo; Realtime del
+proyecto remoto; muchas conexiones a la vez; dispositivos físicos, lector de pantalla y WhatsApp real.
 | `tests/e2e/flecha-tarea.spec.ts` y `-movil` | Nuevas (D-278) | La flecha junto al título, centrada en su primera línea, de 44 px, con nombre y globo, sin enlace de texto encima; desde la lista vuelve a «Ventas pendientes»; por dirección y con algo escrito pregunta, conserva lo escrito y sale sin guardar nada; «Mis pagos»; 390 y 320 px sin desborde |
 
 **Pendiente de prueba física:** la barra inferior compacta con el teclado de un teléfono real, «Compartir imagen y

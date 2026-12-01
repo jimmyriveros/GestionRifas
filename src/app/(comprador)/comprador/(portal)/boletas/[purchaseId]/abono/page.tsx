@@ -10,7 +10,7 @@ import { loadPayableAccounts, PayableAccounts } from '@/features/buyers/componen
 import { DeclarePaymentLink } from '@/features/buyers/components/PurchaseControls'
 import { getInstallmentReport } from '@/features/buyers/purchase-queries'
 import { getBuyerTicket } from '@/features/buyers/queries'
-import { CatalogRefreshOnFocus } from '@/features/catalog/components/CatalogRefreshOnFocus'
+import { SyncScope } from '@/features/realtime/components/SyncScope'
 import { WhatsappIcon } from '@/features/catalog/components/WhatsappIcon'
 import { shortSellerName } from '@/features/catalog/whatsapp'
 import { ticketNumbersLabel } from '@/features/tickets/components/TicketNumbers'
@@ -133,7 +133,7 @@ export default async function BuyerTicketInstallmentPage({
         </div>
       </div>
 
-      <CatalogRefreshOnFocus />
+      <SyncScope entities={['payment', 'purchase', 'ticket']} />
     </>
   )
 }

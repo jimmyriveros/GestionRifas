@@ -15,6 +15,7 @@ import {
   type PurchaseStage,
   type StatusTone,
 } from '@/lib/constants'
+import { HelpButton } from '@/features/help/components/HelpButton'
 import { cn } from '@/lib/utils'
 
 import { BUYER_COPY } from '../copy'
@@ -187,6 +188,8 @@ export function PurchaseHelp() {
           ))}
         </ol>
         <p className="text-muted-foreground">{C.help.note}</p>
+        {/* Help Engine (D-282): «Por confirmar», «Requiere atención» y lo demás. */}
+        <HelpButton screen="buyer.purchase" variant="link" label={C.help.more} />
       </div>
     </details>
   )

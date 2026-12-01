@@ -2,6 +2,7 @@ import { ArrowLeftIcon, CheckIcon } from 'lucide-react'
 import Link from 'next/link'
 import { Fragment, type ReactNode } from 'react'
 
+import { HelpButton } from '@/features/help/components/HelpButton'
 import { cn } from '@/lib/utils'
 
 import { BUYER_COPY } from '../copy'
@@ -61,7 +62,15 @@ export function CheckoutLayout({
       <CheckoutSteps step={step} accountDone={accountDone} />
 
       <div className="mb-[1.375rem]">
-        <h1 className="text-[1.5625rem] leading-[1.2] font-bold md:text-[1.75rem]">{title}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-x-3">
+          <h1 className="text-[1.5625rem] leading-[1.2] font-bold md:text-[1.75rem]">{title}</h1>
+          {/* Help Engine (D-282): en el pago, cómo pagar; antes, la reserva y la cuenta. */}
+          {step === 3 ? (
+            <HelpButton id="buyer.payment.how" />
+          ) : (
+            <HelpButton screen="buyer.checkout" topic="cómo comprar" />
+          )}
+        </div>
         {subtitle ? (
           <p className="text-muted-foreground mt-[3px] text-[0.8125rem] leading-normal">
             {subtitle}

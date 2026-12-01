@@ -1909,3 +1909,686 @@ describe('La experiencia del vendedor (BR-Y68..BR-Y78)', () => {
     expect(permiso[0]!.ok).toBe(false)
   })
 })
+
+// ===========================================================================
+// P03 — Realtime Sync, Notification Engine y recordatorios (0094, 0095)
+// ===========================================================================
+describe('P03 · Realtime Sync y Notification Engine (D-280, D-281)', () => {
+  let seller2: Client
+  let dana: Buyer
+  let eli: Buyer
+  let p03Daily = 300
+
+  /** Boletas propias de este bloque: 0301 en adelante. */
+  function numeros(cantidad: number): string[] {
+    const out: string[] = []
+    for (let i = 0; i < cantidad; i += 1) {
+      p03Daily += 1
+      out.push(String(p03Daily).padStart(4, '0'))
+    }
+    return out
+  }
+
+  const canalDe = (authId: string) => `sync:user:${authId}`
+
+  /** Las señales publicadas por lo que haga `accion`: se leen de `realtime.messages`. */
+  async function senales(accion: () => Promise<unknown>) {
+    const { rows: antes } = await db.query<{ id: string }>(
+      "select id from realtime.messages where topic like 'sync:%'",
+    )
+    const vistos = new Set(antes.map((r) => r.id))
+    await accion()
+    const { rows } = await db.query<{
+      id: string
+      topic: string
+      event: string
+      private: boolean
+      payload: Record<string, unknown>
+    }>("select id, topic, event, private, payload from realtime.messages where topic like 'sync:%'")
+    return rows.filter((r) => !vistos.has(r.id))
+  }
+
+  /** Intenta unirse a un canal privado con la sesión de `client`. */
+  async function unirse(client: Client, topic: string) {
+    await client.realtime.setAuth()
+    const recibidas: unknown[] = []
+    const channel = client.channel(topic, { config: { private: true } })
+    const status = await new Promise<string>((resolve) => {
+      const timer = setTimeout(() => resolve('TIMED_OUT'), 8_000)
+      channel
+        .on('broadcast', { event: 'sync' }, (m) => recibidas.push(m.payload))
+        .subscribe((s) => {
+          if (s === 'SUBSCRIBED' || s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') {
+            clearTimeout(timer)
+            resolve(s)
+          }
+        })
+    })
+    return { status, recibidas, channel, salir: () => client.removeChannel(channel) }
+  }
+
+  async function bandeja(buyer: Buyer) {
+    const { data, error } = await buyer.client.rpc('buyer_notification_feed', { p_limit: 50 })
+    if (error) throw new Error(error.message)
+    return data ?? []
+  }
+
+  async function avisosComprador(buyer: Buyer, entityId?: string) {
+    const { rows } = await db.query<{
+      kind: string
+      data: Record<string, unknown>
+      dedupe_key: string
+    }>(
+      `select kind, data, dedupe_key from buyer_notifications
+        where buyer_account_id = $1 and ($2::uuid is null or entity_id = $2)
+        order by created_at, kind`,
+      [buyer.accountId, entityId ?? null],
+    )
+    return rows
+  }
+
+  const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+  beforeAll(async () => {
+    seller2 = await signInAs(USERS.seller2)
+    await db.query(
+      `insert into tickets (organization_id, raffle_id, seller_id, created_by, daily_number,
+                            weekly_number, inventory_status)
+       select $1, $2, $3, $4, lpad(n::text, 4, '0'), '0001', 'available'
+         from generate_series(301, 380) n`,
+      [ctx.demoOrg.id, raffleId, ctx.ids.seller1, ctx.ids.owner],
+    )
+    dana = await crearComprador('Dana Sync P03', '+573105553101')
+    eli = await crearComprador('Eli Sync P03', '+573105553202')
+  }, 120_000)
+
+  afterAll(async () => {
+    await db.query(
+      "delete from push_outbox where notification_id in (select id from notifications where kind = 'sales.attention_escalation' and entity_id = any($1::uuid[]))",
+      [[ctx.ids.seller1, ctx.ids.seller2]],
+    )
+    await db.query(
+      "delete from notifications where kind = 'sales.attention_escalation' and entity_id = any($1::uuid[])",
+      [[ctx.ids.seller1, ctx.ids.seller2]],
+    )
+    await seller1.removeAllChannels()
+    await seller2.removeAllChannels()
+    await dana.client.removeAllChannels()
+    await eli.client.removeAllChannels()
+  })
+
+  // ---------------------------------------------------------------- Seguridad
+  it('RS-01 (RT21): cada persona se une SOLO a su canal; un identificador ajeno o manipulado se rechaza', async () => {
+    const propio = await unirse(seller1, canalDe(ctx.ids.seller1))
+    expect(propio.status).toBe('SUBSCRIBED')
+    const comprador = await unirse(dana.client, canalDe(dana.authId))
+    expect(comprador.status).toBe('SUBSCRIBED')
+
+    for (const [client, topic] of [
+      [seller2, canalDe(ctx.ids.seller1)],
+      [dana.client, canalDe(ctx.ids.seller1)],
+      [eli.client, canalDe(dana.authId)],
+      [seller1, canalDe(dana.authId)],
+      [anonClient(), canalDe(dana.authId)],
+      [seller1, 'sync:user:00000000-0000-0000-0000-000000000000'],
+      [seller1, 'sync:user:%'],
+      [seller1, `sync:org:${ctx.demoOrg.id}`],
+      [seller1, 'sync:catalog:no-existe-este-catalogo'],
+    ] as const) {
+      const intento = await unirse(client, topic)
+      expect(intento.status, topic).toBe('CHANNEL_ERROR')
+      await intento.salir()
+    }
+    await propio.salir()
+    await comprador.salir()
+  }, 120_000)
+
+  it('RS-02: la autorización vive en la base: `sync_can_listen` con cada sesión', async () => {
+    const mio = await seller1.rpc(
+      'sync_can_listen' as never,
+      { p_topic: canalDe(ctx.ids.seller1) } as never,
+    )
+    expect(mio.data).toBe(true)
+    const ajeno = await seller1.rpc(
+      'sync_can_listen' as never,
+      { p_topic: canalDe(ctx.ids.seller2) } as never,
+    )
+    expect(ajeno.data).toBe(false)
+    const anon = await anonClient().rpc(
+      'sync_can_listen' as never,
+      { p_topic: canalDe(ctx.ids.seller1) } as never,
+    )
+    // Sin sesión la función ni siquiera es ejecutable (I-020).
+    expect(anon.data).not.toBe(true)
+    // El canal de un catálogo publicado: con sesión sí; sin sesión, ni la función (I-020).
+    const catalogo = await dana.client.rpc(
+      'sync_can_listen' as never,
+      { p_topic: `sync:catalog:${SLUG}` } as never,
+    )
+    expect(catalogo.data).toBe(true)
+    const sinSesion = await anonClient().rpc(
+      'sync_can_listen' as never,
+      { p_topic: `sync:catalog:${SLUG}` } as never,
+    )
+    expect(sinSesion.data).not.toBe(true)
+  })
+
+  it('RS-03: las funciones que publican son internas, y ningún navegador puede escribir una señal', async () => {
+    const { rows } = await db.query<{ fn: string; ok: boolean }>(
+      `select p.proname fn, has_function_privilege('authenticated', p.oid, 'EXECUTE') ok
+         from pg_proc p
+        where p.pronamespace = 'public'::regnamespace
+          and (p.proname like 'sync\\_%' or p.proname in ('buyer_notify', 'process_purchase_followups',
+               'process_expired_buyer_requests', 'purchase_followup_policy'))`,
+    )
+    const abiertas = rows.filter((r) => r.ok).map((r) => r.fn)
+    expect(abiertas).toEqual(['sync_can_listen'])
+
+    // Sin política de INSERT: una señal falsa por el canal propio no llega a la otra pestaña.
+    const { rows: politicas } = await db.query<{ polname: string; polcmd: string }>(
+      "select polname, polcmd from pg_policy where polrelid = 'realtime.messages'::regclass",
+    )
+    expect(politicas).toEqual([{ polname: 'rifas_sync_listen', polcmd: 'r' }])
+
+    const otraPestana = anonClient()
+    await otraPestana.auth.signInWithPassword({ email: dana.email, password: PASSWORD })
+    const escucha = await unirse(otraPestana, canalDe(dana.authId))
+    const emisor = await unirse(dana.client, canalDe(dana.authId))
+    expect(escucha.status).toBe('SUBSCRIBED')
+    await emisor.channel.send({
+      type: 'broadcast',
+      event: 'sync',
+      payload: { id: crypto.randomUUID(), v: 1, entity: 'purchase', type: 'purchase.changed' },
+    })
+    await espera(1_500)
+    expect(escucha.recibidas).toHaveLength(0)
+    await escucha.salir()
+    await emisor.salir()
+    await otraPestana.removeAllChannels()
+  }, 60_000)
+
+  // ------------------------------------------------------------------ Señales
+  it('RS-04 (RT01): iniciar una compra publica al vendedor, al comprador y al catálogo, y a nadie más', async () => {
+    let id = ''
+    const nuevas = await senales(async () => {
+      id = await compra(dana, numeros(2))
+    })
+    const porCanal = new Map<string, string[]>()
+    for (const s of nuevas) {
+      porCanal.set(s.topic, [...(porCanal.get(s.topic) ?? []), String(s.payload.entity)])
+    }
+    expect([...porCanal.keys()].sort()).toEqual(
+      [canalDe(ctx.ids.seller1), canalDe(dana.authId), `sync:catalog:${SLUG}`].sort(),
+    )
+    expect(porCanal.get(canalDe(ctx.ids.seller1))).toEqual(
+      expect.arrayContaining(['purchase', 'notification', 'ticket']),
+    )
+    expect(porCanal.get(canalDe(dana.authId))).toContain('purchase')
+    expect(porCanal.get(`sync:catalog:${SLUG}`)).toEqual(['ticket'])
+
+    // Una señal por canal y entidad: dos boletas no publican dos veces.
+    const claves = nuevas.map((s) => `${s.topic}|${s.payload.entity}|${s.payload.entity_id}`)
+    expect(new Set(claves).size).toBe(claves.length)
+
+    // SIN DATOS: solo lo del contrato. Ni nombres, ni importes, ni teléfonos.
+    for (const s of nuevas) {
+      expect(s.event).toBe('sync')
+      expect(s.private).toBe(true)
+      expect(Object.keys(s.payload).sort()).toEqual([
+        'at',
+        'entity',
+        'entity_id',
+        'id',
+        'type',
+        'v',
+      ])
+      expect(JSON.stringify(s.payload)).not.toMatch(/Dana|120000|57310|@/)
+    }
+    await devolverPendientes(id)
+  })
+
+  it('RS-05: una transacción revertida no publica nada, y mil cambios publican una señal', async () => {
+    const revertida = await senales(async () => {
+      await db.query('begin')
+      await db.query('select sync_emit_user($1, $2, null)', [ctx.ids.seller1, 'payment'])
+      await db.query('rollback')
+    })
+    expect(revertida).toHaveLength(0)
+
+    const lote = await senales(async () => {
+      await db.query('begin')
+      await db.query(
+        `update tickets set sale_price = sale_price where raffle_id = $1 and daily_number between '0361' and '0380'`,
+        [raffleId],
+      )
+      for (let i = 0; i < 50; i += 1) {
+        await db.query('select sync_emit_user($1, $2, null)', [ctx.ids.seller1, 'ticket'])
+      }
+      await db.query('commit')
+    })
+    expect(lote.filter((s) => s.topic === canalDe(ctx.ids.seller1))).toHaveLength(1)
+  })
+
+  it('RS-06 (RT02, RT03): avisar del pago y confirmar la venta publican a los dos; el otro vendedor no recibe nada', async () => {
+    const id = await compra(dana, numeros(2))
+    const declarado = await senales(() => declarar(dana.client, id))
+    expect(declarado.map((s) => s.topic)).toEqual(
+      expect.arrayContaining([canalDe(ctx.ids.seller1), canalDe(dana.authId)]),
+    )
+    expect(
+      declarado.some(
+        (s) => s.topic === canalDe(ctx.ids.seller1) && s.payload.entity === 'notification',
+      ),
+    ).toBe(true)
+
+    const [a, b] = await lineas(id)
+    const confirmada = await senales(async () => {
+      const { error } = await atender(seller1, id, [
+        { line_id: a!, action: 'assign', amount: PRICE },
+        { line_id: b!, action: 'assign', amount: 50000 },
+      ])
+      expect(error).toBeNull()
+    })
+    const paraComprador = confirmada
+      .filter((s) => s.topic === canalDe(dana.authId))
+      .map((s) => s.payload.entity)
+    expect(paraComprador).toEqual(
+      expect.arrayContaining(['purchase', 'ticket', 'payment', 'notification']),
+    )
+    const ajenos = confirmada.filter(
+      (s) => s.topic === canalDe(ctx.ids.seller2) || s.topic === canalDe(eli.authId),
+    )
+    expect(ajenos).toHaveLength(0)
+
+    // NE-01: un solo aviso, de compra confirmada; el dinero de la venta no se repite como abono.
+    const avisos = await avisosComprador(dana, id)
+    expect(avisos.map((n) => n.kind)).toEqual(['purchase.confirmed'])
+    expect(JSON.stringify(avisos[0]!.data)).not.toMatch(/120000|170000|50000|57310/)
+    const pagos = (await avisosComprador(dana)).filter((n) => n.kind.startsWith('payment.'))
+    expect(pagos).toHaveLength(0)
+
+    // BR-Y104: lo que «Compra confirmada» lee de cada boleta, y solo su dueño.
+    const { data: estados } = await dana.client.rpc('buyer_request_line_payments', {
+      p_request_id: id,
+    })
+    expect(estados!.map((e) => [e.payment_status, Number(e.paid_amount)])).toEqual([
+      ['paid', PRICE],
+      ['partial', 50000],
+    ])
+    const { data: ajeno } = await eli.client.rpc('buyer_request_line_payments', {
+      p_request_id: id,
+    })
+    expect(ajeno).toEqual([])
+  })
+
+  it('RS-07 (RT22): a un vendedor suspendido se le avisa de su acceso, deja de poder unirse y no se le publica nada más', async () => {
+    const antes = await unirse(seller2, canalDe(ctx.ids.seller2))
+    expect(antes.status).toBe('SUBSCRIBED')
+    try {
+      const alSuspender = await senales(() =>
+        db.query(
+          'update memberships set is_active = false where profile_id = $1 and organization_id = $2',
+          [ctx.ids.seller2, ctx.demoOrg.id],
+        ),
+      )
+      expect(
+        alSuspender
+          .filter((s) => s.topic === canalDe(ctx.ids.seller2))
+          .map((s) => s.payload.entity),
+      ).toEqual(['access'])
+      await espera(800)
+      expect(antes.recibidas.length).toBeGreaterThanOrEqual(1)
+
+      // Con una conexión que ya tenía abierta: lo que pase después NO se le publica.
+      const despues = await senales(() =>
+        db.query('select sync_emit_user($1, $2, null), sync_emit_user($1, $3, null)', [
+          ctx.ids.seller2,
+          'purchase',
+          'payment',
+        ]),
+      )
+      expect(despues.filter((s) => s.topic === canalDe(ctx.ids.seller2))).toHaveLength(0)
+
+      await antes.salir()
+      const reintento = await unirse(seller2, canalDe(ctx.ids.seller2))
+      expect(reintento.status).toBe('CHANNEL_ERROR')
+      await reintento.salir()
+    } finally {
+      await db.query(
+        'update memberships set is_active = true where profile_id = $1 and organization_id = $2',
+        [ctx.ids.seller2, ctx.demoOrg.id],
+      )
+    }
+  }, 60_000)
+
+  it('RS-08: el canal de un catálogo existe mientras está publicado, y solo con sesión', async () => {
+    const sinSesion = await unirse(anonClient(), `sync:catalog:${SLUG}`)
+    expect(sinSesion.status).toBe('CHANNEL_ERROR')
+    await sinSesion.salir()
+
+    const visitante = eli.client
+    const abierto = await unirse(visitante, `sync:catalog:${SLUG}`)
+    expect(abierto.status).toBe('SUBSCRIBED')
+    await abierto.salir()
+    await db.query('update memberships set public_catalog_enabled = false where public_slug = $1', [
+      SLUG,
+    ])
+    try {
+      const cerrado = await unirse(visitante, `sync:catalog:${SLUG}`)
+      expect(cerrado.status).toBe('CHANNEL_ERROR')
+      await cerrado.salir()
+    } finally {
+      await db.query(
+        'update memberships set public_catalog_enabled = true where public_slug = $1',
+        [SLUG],
+      )
+      await visitante.removeAllChannels()
+    }
+  }, 60_000)
+
+  // -------------------------------------------------------------------- Avisos
+  it('NE-02 (RT04): una confirmación parcial no se avisa como completa; al completarse, sí', async () => {
+    const id = await compra(eli, numeros(3))
+    await declarar(eli.client, id)
+    const [a, b, c] = await lineas(id)
+    expect(
+      (await atender(seller1, id, [{ line_id: a!, action: 'assign', amount: 0 }])).error,
+    ).toBeNull()
+    expect((await avisosComprador(eli, id)).map((n) => n.kind)).toEqual([
+      'purchase.partially_confirmed',
+    ])
+    expect((await avisosComprador(eli, id))[0]!.data).toMatchObject({
+      assigned_count: 1,
+      pending_count: 2,
+    })
+
+    // Devolver una sin asignar nada: se dice, y no como confirmación.
+    expect((await atender(seller1, id, [{ line_id: b!, action: 'return' }])).error).toBeNull()
+    expect((await avisosComprador(eli, id)).map((n) => n.kind).sort()).toEqual([
+      'purchase.partially_confirmed',
+      'purchase.tickets_returned',
+    ])
+
+    expect(
+      (await atender(seller1, id, [{ line_id: c!, action: 'assign', amount: 0 }])).error,
+    ).toBeNull()
+    expect((await avisosComprador(eli, id)).map((n) => n.kind).sort()).toEqual([
+      'purchase.confirmed',
+      'purchase.partially_confirmed',
+      'purchase.tickets_returned',
+    ])
+  })
+
+  it('NE-03 (RT06, RT07): un abono avisa una vez; el que salda la boleta dice «pagada» y no las dos cosas', async () => {
+    const id = await compra(eli, numeros(1))
+    const [a] = await lineas(id)
+    expect(
+      (await atender(seller1, id, [{ line_id: a!, action: 'assign', amount: 0 }])).error,
+    ).toBeNull()
+    const { rows } = await db.query<{ id: string; ticket_id: string; client_id: string }>(
+      'select id, ticket_id, client_id from buyer_purchases where request_line_id = $1',
+      [a],
+    )
+    const purchase = rows[0]!
+    const abonar = (amount: number) =>
+      seller1.rpc('create_payment', {
+        p_client_id: purchase.client_id,
+        p_total_amount: amount,
+        p_allocations: [{ ticket_id: purchase.ticket_id, amount }],
+        p_payment_method: 'transfer',
+      })
+
+    const senalesAbono = await senales(async () => {
+      expect((await abonar(40000)).error).toBeNull()
+    })
+    expect(
+      senalesAbono.filter((s) => s.topic === canalDe(eli.authId)).map((s) => s.payload.entity),
+    ).toEqual(expect.arrayContaining(['payment', 'notification']))
+    let pagos = (await avisosComprador(eli, purchase.id)).map((n) => n.kind)
+    expect(pagos).toEqual(['payment.registered'])
+
+    expect((await abonar(PRICE - 40000)).error).toBeNull()
+    pagos = (await avisosComprador(eli, purchase.id)).map((n) => n.kind).sort()
+    expect(pagos).toEqual(['payment.registered', 'payment.ticket_paid'])
+    for (const aviso of await avisosComprador(eli, purchase.id)) {
+      expect(JSON.stringify(aviso.data)).not.toMatch(/40000|80000|120000/)
+    }
+  })
+
+  it('NE-04 (RT08): «No encuentro el pago» avisa al comprador una vez por marca', async () => {
+    const id = await compra(dana, numeros(1))
+    await declarar(dana.client, id)
+    const nuevas = await senales(async () => {
+      const { error } = await seller1.rpc('seller_flag_buyer_request', { p_request_id: id })
+      expect(error).toBeNull()
+    })
+    expect(
+      nuevas.some((s) => s.topic === canalDe(dana.authId) && s.payload.entity === 'purchase'),
+    ).toBe(true)
+    expect((await avisosComprador(dana, id)).map((n) => n.kind)).toEqual([
+      'purchase.payment_not_found',
+    ])
+    // Las boletas siguen protegidas: el aviso no libera nada.
+    const { rows } = await db.query<{ vivas: string }>(
+      `select count(*) vivas from ticket_holds h join buyer_request_lines l on l.hold_id = h.id
+        where l.request_id = $1 and h.ended_at is null`,
+      [id],
+    )
+    expect(Number(rows[0]!.vivas)).toBe(1)
+    await devolverPendientes(id)
+    // Todas devueltas por el vendedor: se dice, con su motivo.
+    const todos = await avisosComprador(dana, id)
+    expect(todos.map((n) => n.kind).sort()).toEqual([
+      'purchase.cancelled',
+      'purchase.payment_not_found',
+    ])
+    expect(todos.find((n) => n.kind === 'purchase.cancelled')!.data.reason).toBe('returned')
+  })
+
+  it('NE-05 (RT09): la compra vencida sin pago se marca una vez, avisa al comprador y publica a los dos y al catálogo', async () => {
+    const id = await compra(dana, numeros(1))
+    await vencer(id)
+    const nuevas = await senales(() => db.query('select process_expired_buyer_requests()'))
+    const canales = nuevas.map((s) => s.topic)
+    expect(canales).toEqual(
+      expect.arrayContaining([
+        canalDe(ctx.ids.seller1),
+        canalDe(dana.authId),
+        `sync:catalog:${SLUG}`,
+      ]),
+    )
+    await db.query('select process_expired_buyer_requests()')
+    expect((await avisosComprador(dana, id)).map((n) => n.kind)).toEqual(['purchase.expired'])
+
+    // Una con el pago avisado NO se marca como vencida aunque pase el reloj.
+    const avisada = await compra(dana, numeros(1))
+    await declarar(dana.client, avisada)
+    await vencerRevision(avisada)
+    await db.query('select process_expired_buyer_requests()')
+    expect((await avisosComprador(dana, avisada)).map((n) => n.kind)).not.toContain(
+      'purchase.expired',
+    )
+    await devolverPendientes(avisada)
+  })
+
+  it('NE-06: la bandeja es de su dueño: se lee, se cuenta y se marca solo lo propio', async () => {
+    const mia = await bandeja(dana)
+    expect(mia.length).toBeGreaterThan(0)
+    expect(Number(mia[0]!.unread_count)).toBe(mia.filter((n) => n.read_at === null).length)
+    const deEli = await bandeja(eli)
+    const idsEli = deEli.map((n) => n.id)
+    expect(mia.some((n) => idsEli.includes(n.id))).toBe(false)
+
+    // Marcar con identificadores AJENOS no marca nada.
+    const ajeno = await dana.client.rpc('buyer_mark_notifications_read', { p_ids: idsEli })
+    expect(ajeno.data).toBe(0)
+    expect((await bandeja(eli)).every((n) => n.read_at === null)).toBe(true)
+
+    const uno = await dana.client.rpc('buyer_mark_notifications_read', { p_ids: [mia[0]!.id] })
+    expect(uno.data).toBe(1)
+    const marcar = await senales(
+      () => dana.client.rpc('buyer_mark_notifications_read') as unknown as Promise<unknown>,
+    )
+    // Leída en otro dispositivo: la señal va a su canal.
+    expect(
+      marcar.some((s) => s.topic === canalDe(dana.authId) && s.payload.entity === 'notification'),
+    ).toBe(true)
+    const { data: sinLeer } = await dana.client.rpc('buyer_notifications_unread_count')
+    expect(sinLeer).toBe(0)
+
+    // Sin acceso directo a la tabla, ni para su dueño ni para el personal ni sin sesión.
+    for (const client of [dana.client, owner, seller1, anonClient()]) {
+      const directo = await client.from('buyer_notifications' as never).select('*')
+      expect(directo.data ?? []).toEqual([])
+    }
+    // El personal y un vendedor no tienen bandeja de comprador.
+    const personal = await owner.rpc('buyer_notification_feed', { p_limit: 5 })
+    expect(personal.error).not.toBeNull()
+  })
+
+  it('NE-07 (RT24): si el aviso falla, la venta queda guardada igual', async () => {
+    const id = await compra(eli, numeros(1))
+    const [a] = await lineas(id)
+    await db.query(`create function pg_temp.p03_falla() returns trigger language plpgsql as $f$
+      begin raise exception 'fallo provocado del aviso'; end $f$`)
+    await db.query(
+      'create trigger p03_falla before insert on buyer_notifications for each row execute function pg_temp.p03_falla()',
+    )
+    try {
+      const { error } = await atender(seller1, id, [
+        { line_id: a!, action: 'assign', amount: PRICE },
+      ])
+      expect(error).toBeNull()
+    } finally {
+      await db.query('drop trigger p03_falla on buyer_notifications')
+    }
+    const { rows } = await db.query<{ status: string; paid: string }>(
+      `select l.status, t.paid_amount::text paid from buyer_request_lines l join tickets t on t.id = l.ticket_id
+        where l.id = $1`,
+      [a],
+    )
+    expect(rows[0]).toEqual({ status: 'assigned', paid: String(PRICE) })
+    expect(await avisosComprador(eli, id)).toHaveLength(0)
+  })
+
+  it('NE-08: el abono avisado dice al vendedor de qué cliente es', async () => {
+    const id = await compra(eli, numeros(1))
+    const [a] = await lineas(id)
+    expect(
+      (await atender(seller1, id, [{ line_id: a!, action: 'assign', amount: 0 }])).error,
+    ).toBeNull()
+    const { rows } = await db.query<{ id: string; ticket_id: string }>(
+      'select id, ticket_id from buyer_purchases where request_line_id = $1',
+      [a],
+    )
+    const aviso = await eli.client.rpc('buyer_declare_installment', {
+      p_purchase_id: rows[0]!.id,
+      p_report_key: crypto.randomUUID(),
+    })
+    expect(aviso.error).toBeNull()
+    const { rows: avisos } = await db.query<{ data: Record<string, unknown> }>(
+      "select data from notifications where kind = 'buyer_purchase.payment_reported' and entity_id = $1",
+      [rows[0]!.ticket_id],
+    )
+    expect(avisos[0]!.data.client_first_name).toBe('Eli')
+  })
+
+  // ------------------------------------------------- Recordatorios y escalamiento
+  it('NE-09: la política de plazos vive en un solo sitio', async () => {
+    const { rows } = await db.query('select * from purchase_followup_policy()')
+    expect(rows[0].batch_limit).toBe(200)
+    const { rows: horas } = await db.query<{ a: number; b: number }>(
+      `select extract(epoch from second_reminder_after) / 3600 a, extract(epoch from escalation_after) / 3600 b
+         from purchase_followup_policy()`,
+    )
+    expect([Number(horas[0]!.a), Number(horas[0]!.b)]).toEqual([24, 48])
+    const { rows: jobs } = await db.query<{ jobname: string; schedule: string }>(
+      "select jobname, schedule from cron.job where jobname in ('buyer-purchases-expired', 'buyer-purchase-followups') order by 1",
+    )
+    expect(jobs).toEqual([
+      { jobname: 'buyer-purchase-followups', schedule: '*/5 * * * *' },
+      { jobname: 'buyer-purchases-expired', schedule: '* * * * *' },
+    ])
+  })
+
+  it('NE-10: segundo recordatorio una vez, escalamiento por recuentos una vez al día, y nada si se resolvió', async () => {
+    const pendiente = await compra(dana, numeros(1))
+    const resuelta = await compra(eli, numeros(1))
+    await declarar(dana.client, pendiente)
+    await declarar(eli.client, resuelta)
+    for (const id of [pendiente, resuelta]) await vencerRevision(id)
+    await db.query('select process_due_payment_reviews()')
+
+    // Todavía no pasaron 24 horas desde el vencimiento: nada.
+    await db.query('select process_purchase_followups()')
+    expect(await avisos(pendiente, 'buyer_request.review_second_reminder')).toBe(0)
+
+    // La que se resuelve antes del plazo no recibe más recordatorios.
+    await devolverPendientes(resuelta)
+    const atrasar = (horas: number) =>
+      db.query(
+        `update buyer_requests set review_due_at = now() - make_interval(hours => $2),
+                payment_declared_at = now() - make_interval(hours => $2 + 24),
+                submitted_at = now() - make_interval(hours => $2 + 25)
+          where id = any($1::uuid[])`,
+        [[pendiente, resuelta], horas],
+      )
+    await atrasar(25)
+    await db.query('select process_purchase_followups()')
+    await db.query('select process_purchase_followups()')
+    expect(await avisos(pendiente, 'buyer_request.review_second_reminder')).toBe(1)
+    expect(await avisos(resuelta, 'buyer_request.review_second_reminder')).toBe(0)
+    // El plazo y la protección no se movieron.
+    const { rows: hold } = await db.query<{ vivas: string }>(
+      `select count(*) vivas from ticket_holds h join buyer_request_lines l on l.hold_id = h.id
+        where l.request_id = $1 and h.ended_at is null`,
+      [pendiente],
+    )
+    expect(Number(hold[0]!.vivas)).toBe(1)
+
+    const escalados = async () => {
+      const { rows } = await db.query<{ recipient: string; data: Record<string, unknown> }>(
+        `select recipient_profile_id recipient, data from notifications
+          where kind = 'sales.attention_escalation' and entity_id = $1`,
+        [ctx.ids.seller1],
+      )
+      return rows
+    }
+    expect(await escalados()).toHaveLength(0)
+    await atrasar(49)
+    await db.query('select process_purchase_followups()')
+    await db.query('select process_purchase_followups()')
+    const avisosPersonal = await escalados()
+    // El vendedor 1 no tiene vendedor a cargo: lo reciben el Dueño y el Administrador, una vez.
+    expect(avisosPersonal.map((n) => n.recipient).sort()).toEqual(
+      [ctx.ids.owner, ctx.ids.admin].sort(),
+    )
+    for (const aviso of avisosPersonal) {
+      // SOLO cantidades: quién y cuántas. Ni cliente, ni referencia, ni importe.
+      expect(Object.keys(aviso.data).sort()).toEqual(['audience', 'count', 'day', 'seller_name'])
+      expect(aviso.data.audience).toBe('staff')
+      expect(Number(aviso.data.count)).toBeGreaterThanOrEqual(1)
+      expect(JSON.stringify(aviso.data)).not.toMatch(/Dana|Eli|120000|S[2-9A-Z]{6}/)
+    }
+    // El escalamiento no da permisos: el personal sigue sin leer la compra.
+    const { data: compraAjena } = await owner
+      .from('buyer_requests')
+      .select('id')
+      .eq('id', pendiente)
+    expect(compraAjena ?? []).toEqual([])
+
+    // Otra compra que cruza el plazo el mismo día no repite el aviso a las mismas personas.
+    const otra = await compra(eli, numeros(1))
+    await declarar(eli.client, otra)
+    await vencerRevision(otra)
+    await db.query(
+      `update buyer_requests set review_due_at = now() - interval '49 hours' where id = $1`,
+      [otra],
+    )
+    await db.query('select process_purchase_followups()')
+    expect(await escalados()).toHaveLength(2)
+
+    await devolverPendientes(pendiente)
+    await devolverPendientes(otra)
+  }, 60_000)
+})

@@ -58,8 +58,10 @@ export function pushMessageFor(kind: string, entityId?: string | null): PushMess
     // no es un dato de nadie, y sin el se va a la lista.
     case 'buyer_request.submitted':
       return {
-        title: 'Tienes una solicitud nueva',
-        body: 'Abre Rifas para ver el carrito y atenderlo.',
+        // D-281: para el vendedor es una compra (D-275), y todavía no pide nada:
+        // está pendiente de pago. Por eso el texto no apura.
+        title: 'Tienes una compra nueva',
+        body: 'Todavía está pendiente de pago. Abre Rifas para verla.',
         url: entityId && UUID.test(entityId) ? `/seller/carritos/${entityId}` : '/seller/carritos',
         tag: entityId ? `buyer-request-${entityId}` : 'buyer-request',
       }
@@ -74,10 +76,27 @@ export function pushMessageFor(kind: string, entityId?: string | null): PushMess
       }
     case 'buyer_request.review_overdue':
       return {
-        title: 'Tienes un pago por revisar',
-        body: 'Lleva más de un día sin resolver. Abre Rifas para confirmarlo o devolver las boletas.',
+        title: 'Tienes una compra pendiente de revisar',
+        body: 'Venció el plazo para revisar un pago. Abre Rifas para resolverla.',
         url: entityId && UUID.test(entityId) ? `/seller/carritos/${entityId}` : '/seller/carritos',
         tag: entityId ? `buyer-review-${entityId}` : 'buyer-review',
+      }
+    // D-281 (V2-P-13): el segundo recordatorio de la misma compra. Mismo `tag`
+    // que el primero: en el teléfono lo sustituye, no se apila.
+    case 'buyer_request.review_second_reminder':
+      return {
+        title: 'Sigue pendiente una compra por revisar',
+        body: 'Abre Rifas para confirmar la venta o marcar que no encuentras el pago.',
+        url: entityId && UUID.test(entityId) ? `/seller/carritos/${entityId}` : '/seller/carritos',
+        tag: entityId ? `buyer-review-${entityId}` : 'buyer-review',
+      }
+    // El escalamiento por recuentos: ni de quién ni cuántas. Eso se lee dentro.
+    case 'sales.attention_escalation':
+      return {
+        title: 'Hay compras que requieren atención',
+        body: 'Abre Rifas para ver cuáles vendedores tienen compras sin resolver.',
+        url: '/',
+        tag: 'sales-escalation',
       }
     case 'buyer_purchase.payment_reported':
       return {

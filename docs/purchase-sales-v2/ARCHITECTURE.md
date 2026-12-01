@@ -423,3 +423,201 @@ disponibilidad y precio los revalida la base (y `submitCart` el precio, antes); 
 | El menú no guarda | Elegir cambia el borrador; la base decide al confirmar |
 | El plazo de revisión no libera | El panel lo dice; nada en el cliente libera ni cambia etapas |
 | Sin migraciones | `buyer_submit_cart`, `seller_process_buyer_request` y `create_payment` intactas |
+
+## 13. P03 tal como quedó (2026-11-30, D-280, D-281, D-282): los tres motores transversales
+
+Tres capacidades compartidas. **Antes de construir una función nueva, comprueba si le corresponde usar alguna.**
+
+| Motor | Dónde vive | Migración |
+|---|---|---|
+| Rifas Realtime Sync | `src/features/realtime/`, `src/app/api/realtime/token/` | `0094` |
+| Rifas Notification Engine | `src/features/notifications/`, `src/features/push/` | `0095` |
+| Rifas Help Engine | `src/features/help/` | — |
+
+### 13.1 Auditoría: qué había y qué se hizo con ello
+
+| Tema | Lo que había | Clase | Qué se hizo |
+|---|---|---|---|
+| Supabase Realtime | Encendido en la pila local, **sin usar**: ninguna tabla publicada, ningún canal | REUSE | Se usa **Broadcast en canales privados**, publicado desde la base. No se montó un servidor WebSocket |
+| Refresco de pantallas | `CatalogRefreshOnFocus` (visibilidad, conexión, intervalo, instante conocido) en ocho pantallas | EXTEND | Pasa a ser `SyncScope`: hace lo mismo y además declara qué señales le importan a la pantalla |
+| Datos de pantalla | Server Components; sin caché de cliente | REUSE | «Invalidar» es `router.refresh()`: vuelve a pedir **solo** la ruta abierta y conserva el estado de cliente |
+| Avisos internos | `notifications` + `text.ts` + campana (`NotificationBell`, `NotificationMenu`) | EXTEND | Dos `kind` nuevos; la bandeja se vuelve una pieza compartida que recibe avisos ya redactados |
+| Avisos del comprador | No existían: `notifications` exige perfil y membresía | NEW dentro del dominio | `buyer_notifications`, con la misma forma, el mismo módulo de textos y la misma bandeja |
+| Push | `push_subscriptions`, `push_outbox`, despachador con reintentos | REUSE | Los avisos nuevos del personal y del vendedor se encolan igual. **El push del comprador no se construyó** (I-233) |
+| Recordatorios | `process_due_payment_reviews` (cron, cada 5 min), `process_due_payment_reminders` | REUSE (patrón) | Dos tareas nuevas con el mismo patrón; la existente no se tocó |
+| Ayuda | `ContextualHelpToggle` (privado en `TaskLayout`), `PurchaseHelp`, `features/tour` | EXTEND | `HelpToggle` es el mismo patrón, ahora alimentado por un registro; `features/tour` sigue igual |
+| Vencimiento de reservas | Se decide en cada lectura; ningún trabajo lo cerraba | EXTEND | Un trabajo **marca** la compra vencida para avisar y publicar. Vencer se sigue decidiendo en cada lectura |
+
+### 13.2 Realtime Sync
+
+**Elección técnica: Supabase Realtime, Broadcast, canal privado, publicado por disparadores.**
+
+| Alternativa | Por qué no |
+|---|---|
+| Postgres Changes (publicar tablas) | Envía **filas**: nombres, importes y teléfonos por el canal. Y evalúa RLS por cada cambio y cada suscriptor |
+| Broadcast desde el navegador o desde las Server Actions | El cliente sería quien dice qué cambió; y las escrituras que no pasan por una acción (cron, RPC directa) no avisarían |
+| Servidor WebSocket propio | Infraestructura nueva para lo que la plataforma ya da |
+| Sondeo | Carga constante y latencia de segundos |
+
+**Flujo.**
+
+```
+operación → RPC / transacción de siempre → COMMIT
+        └→ disparador AFTER  → sync_emit → realtime.send (misma transacción)
+                                            └→ Realtime entrega tras el COMMIT
+navegador: RealtimeSyncProvider → SyncCoordinator → router.refresh()
+                                            └→ el servidor relee con la sesión y la RLS de siempre
+```
+
+**Contrato de la señal** (`src/features/realtime/contract.ts`; evento Broadcast `sync`):
+
+| Campo | Contenido |
+|---|---|
+| `id` | UUID de la señal; sirve para descartar una repetida |
+| `v` | Versión del contrato (`1`) |
+| `type` | `{entidad}.changed` |
+| `entity` | `purchase` · `payment` · `ticket` · `notification` · `access` |
+| `entity_id` | Una pista del registro, o `null` cuando son muchos. **No autoriza nada** |
+| `at` | Cuándo la publicó la base. Informativo: el orden no decide nada |
+
+Nada más viaja. Ni nombres, ni importes, ni estados.
+
+**Canales.**
+
+| Canal | Quién lo escucha | Autorización (`sync_can_listen`, en la base) |
+|---|---|---|
+| `sync:user:{auth.uid}` | Esa persona, en sus pestañas y dispositivos | El canal lleva SU `auth.uid()` y su acceso sigue vigente (membresía y perfil activos, o cuenta de comprador) |
+| `sync:catalog:{slug}` | Quien mira un catálogo publicado | Existe un catálogo publicado con ese enlace |
+
+**Matriz de eventos** (qué tabla publica, a quién y como qué entidad):
+
+| Hecho | Disparador sobre | Vendedor | Comprador | Catálogo |
+|---|---|---|---|---|
+| Compra iniciada | `buyer_requests` (insert) | `purchase`, `notification`, `ticket` | `purchase` | `ticket` |
+| Pago declarado / reenviado | `buyer_requests`, `buyer_payment_reports` | `purchase`, `notification` | `purchase` | — |
+| Venta confirmada, parcial o sin abono | `buyer_requests`, `buyer_purchases`, `tickets`, `payments` | `purchase`, `ticket`, `payment` | `purchase`, `ticket`, `payment`, `notification` | `ticket` |
+| Abono registrado / último saldo | `payments`, `payment_allocations` | `payment` | `payment`, `notification` | — |
+| Pago no encontrado | `buyer_requests` | `purchase` | `purchase`, `notification` | — |
+| Reserva vencida sin pago | `buyer_requests` (marca del cron) | `purchase` | `purchase`, `notification` | `ticket` |
+| Plazo de revisión terminado | `buyer_requests` (marca del cron) | `purchase`, `notification` | `purchase` | — |
+| Compra cancelada | `buyer_requests`, `ticket_holds` | `purchase`, `notification`, `ticket` | `purchase` | `ticket` |
+| Devolución de una boleta | `buyer_requests`, `ticket_holds`, `tickets` | `purchase`, `ticket` | `purchase`, `notification` | `ticket` |
+| Boleta vendida, liberada, reasignada, apartada | `tickets`, `ticket_holds` | `ticket` | `ticket` (si es suya) | `ticket` |
+| Aviso nuevo o leído | `notifications`, `buyer_notifications` | `notification` | `notification` | — |
+| Vendedor suspendido, desactivado o con otro rol | `memberships` | `access` | — | — |
+
+**Qué escucha cada pantalla.**
+
+| Pantalla | Entidades |
+|---|---|
+| Armazón del vendedor (campana, contador de «Ventas pendientes») | `notification`, `access`, `purchase` |
+| Armazón del personal | `notification`, `access` |
+| Armazón del comprador (campana) | `notification`, `access` |
+| Vendedor: «Ventas pendientes» y «Confirmar venta» | `purchase`, `payment` |
+| Vendedor: «Mis boletas», «Mis clientes», panel | `ticket`, `payment` |
+| Vendedor: «Mis pagos», «Registrar abono» | `payment` |
+| Vendedor: inventario común | `ticket` |
+| Comprador: «Mis boletas», detalle de compra, detalle de boleta, abono | `purchase`, `payment`, `ticket` |
+| Comprador: «Realiza tu pago» | `purchase` |
+| Catálogo publicado | `ticket` (canal del catálogo) |
+
+**Piezas.**
+
+| Pieza | Qué hace |
+|---|---|
+| `sync_emit`, `sync_emit_user`, `sync_emit_buyer`, `sync_emit_catalog` (SQL) | Publican. Una señal por canal, entidad e id **por transacción**; nunca lanzan |
+| `sync_can_listen`, política `rifas_sync_listen` (SQL) | Autorizan la escucha. No hay política de escritura: ningún navegador publica |
+| `GET /api/realtime/token` | El token vigente de la sesión, verificada antes contra Auth. Sin parámetros |
+| `RealtimeSyncProvider` | Una conexión por portal; se une a los canales; revalida al reconectar, al volver a la pestaña, al recuperar la conexión y al volver con «Atrás»; sondeo cada 30 s **solo** con el canal caído |
+| `SyncCoordinator` (puro, probado) | Descarta repetidas, ignora lo que nadie escucha, junta ráfagas en un refresco (120 ms; mínimo 800 ms entre dos), respeta borradores |
+| `SyncScope` | La pantalla declara sus entidades; conserva `intervalMs` y `refreshAt` |
+| `SyncDraftNotice`, `useSyncHold` | Con algo escrito, nada se actualiza solo: se avisa y la persona decide |
+
+**Recuperación.** Ninguna señal trae un estado, así que perder una, recibirla dos veces o fuera de orden da lo mismo:
+como mucho se relee una vez de más. Lo que pasó sin conexión se recupera al volver, sin haber recibido la señal.
+
+**Interruptor.** `realtimeSyncEnabled()`: el mismo `RIFAS_BUYER_PORTAL` de V2; `RIFAS_REALTIME_SYNC=off` lo apaga
+solo. Apagado, o con una base sin la `0094`, la aplicación se comporta como antes de P03.
+
+**Cómo integrar un módulo nuevo.**
+
+1. ¿Sus tablas ya publican? Si no, un disparador `AFTER` que llame a `sync_emit_user` con una de las cinco
+   entidades. Una entidad nueva se añade a `SYNC_ENTITIES` y a esta sección; no se inventan canales.
+2. En la pantalla, `<SyncScope entities={[...]} />` (o un `layout.tsx` de segmento, como `seller/tickets`).
+3. Si la pantalla tiene un formulario con borrador, `<SyncDraftNotice active={sucio} entities={[...]} kind=… />`.
+4. Nunca pongas datos en la señal, ni decidas nada al recibirla, ni abras otro canal desde un componente.
+
+### 13.3 Notification Engine
+
+| Aviso | `kind` | Lo recibe | Canal | Lleva a | Deduplicación |
+|---|---|---|---|---|---|
+| Compra iniciada | `buyer_request.submitted` | Vendedor | Campana, push | La compra | Una por compra |
+| Pago reportado | `buyer_request.payment_reported` | Vendedor | Campana, push | La compra | Una por compra |
+| Comprobante reenviado | `buyer_request.payment_resent` | Vendedor | Campana | La compra | — |
+| Abono reportado | `buyer_purchase.payment_reported` | Vendedor | Campana, push | La boleta | Una declaración abierta por boleta |
+| Compra pendiente de revisar | `buyer_request.review_overdue` | Vendedor | Campana, push | La compra | Una por compra |
+| Segundo recordatorio | `buyer_request.review_second_reminder` | Vendedor | Campana, push | La compra | Una por compra |
+| Escalamiento por recuentos | `sales.attention_escalation` | Vendedor a cargo; si no hay, Dueño y Administradores | Campana, push | La ficha del vendedor | Una por vendedor, destinatario y día |
+| Compra confirmada | `purchase.confirmed` | Comprador | Bandeja | La compra | La operación |
+| Confirmación parcial | `purchase.partially_confirmed` | Comprador | Bandeja | La compra | La operación |
+| Boletas devueltas | `purchase.tickets_returned` | Comprador | Bandeja | La compra | La operación |
+| Pago no encontrado | `purchase.payment_not_found` | Comprador | Bandeja | La compra | La marca |
+| Compra vencida | `purchase.expired` | Comprador | Bandeja | La compra | Una por compra |
+| Compra cancelada | `purchase.cancelled` | Comprador | Bandeja | La compra | La operación, o una por compra |
+| Abono registrado | `payment.registered` | Comprador | Bandeja | La boleta | El pago |
+| Boleta pagada | `payment.ticket_paid` | Comprador | Bandeja | La boleta | El pago (sustituye a «abono registrado») |
+
+- Los avisos del comprador salen de **disparadores** sobre lo que ya guardó la transacción de siempre
+  (`buyer_request_operations`, `payments`, `buyer_requests`): `seller_process_buyer_request`, `create_payment` y
+  `buyer_submit_cart` no se tocaron. Los dos primeros son diferidos: se evalúan al confirmar.
+- Un aviso que falla queda como `WARNING` y no revierte nada.
+- El texto vive en `notifications/text.ts`; los rótulos de la bandeja, en `notifications/menu-copy.ts`.
+- La bandeja (`NotificationMenu`) recibe avisos **ya redactados** y su acción de marcar: la usan
+  `NotificationBell` (interna) y `BuyerNotificationBell`.
+- Un aviso nuevo con la pantalla abierta se anuncia con un aviso discreto, salvo que la persona ya esté en la
+  pantalla a la que lleva.
+
+**Un aviso nuevo:** el `kind` en la restricción (migración), su frase en `text.ts`, su destino en
+`notificationHref` o `buyerNotificationHref`, su texto de teléfono en `push/messages.ts` si va al teléfono, y una
+prueba que escriba la frase a mano.
+
+### 13.4 Recordatorios y escalamiento (V2-P-13)
+
+| Tarea | Cada | Qué hace |
+|---|---|---|
+| `process_due_payment_reviews` (existía) | 5 min | Primer recordatorio al vencer el plazo de revisión |
+| `process_purchase_followups` | 5 min | Segundo recordatorio a las 24 h del vencimiento; escalamiento por recuentos a las 48 h |
+| `process_expired_buyer_requests` | 1 min | Marca la compra vencida sin pago: avisa al comprador y publica |
+
+Los plazos viven en `purchase_followup_policy()`. Cada compra recibe **un** segundo recordatorio y entra en **un**
+escalamiento; una compra resuelta sale de las dos consultas. Nada libera boletas ni reactiva a nadie.
+
+### 13.5 Help Engine
+
+| Nivel | Pieza | Uso |
+|---|---|---|
+| 1 Integrada | `HelpInline` | La frase imprescindible, siempre visible |
+| 2 Bajo demanda | `HelpToggle` (en el sitio) · `HelpButton` (panel: Popover ≥ 768, hoja inferior en el teléfono) | «Ayuda» junto a lo que explica |
+| 3 Tip | `HelpTip` | `when` lo decide la pantalla; se descarta; uno a la vez |
+| 4 Guía | `HelpButton` con una entrada `guide` | Explicación con pasos |
+| 5 Centro | `HelpCenter` en `/seller/ayuda` y `/comprador/ayuda` | Todo lo consultable de un rol |
+
+- El **registro** es `src/features/help/registry.ts`: `id` estable, versión, rol, módulo, pantalla, componente,
+  tipo, título, contenido, pasos, prioridad, frecuencia, acción relacionada, si va al centro e idioma.
+- El descarte de un tip vive en `localStorage`, por persona y versión (`tips.ts`). No se envía a ningún sitio.
+- `TaskSection` acepta `helpId`; el patrón visual de P02.1 no cambió.
+
+**Una ayuda nueva:** una entrada en el registro y, si hace falta, una línea en la pantalla. El centro de ayuda la
+recoge solo. Ejemplos: `TaskSection helpId="seller.sale.confirm"`; `<HelpButton screen="buyer.checkout" />`;
+`<HelpTip id="seller.sale.distribute.tip" when={…} viewer={…} />`.
+
+### 13.6 Lo que estas piezas no rompen
+
+| Regla | Cómo |
+|---|---|
+| El servidor es la autoridad | Una señal no trae estado y no se puede publicar desde un navegador |
+| Sin escrituras financieras al recibir una señal | El navegador solo relee |
+| RLS intacta | La relectura usa la sesión de siempre; el canal se autoriza en la base |
+| El personal no ve carteras | El escalamiento lleva quién y cuántas; nada más |
+| Las transacciones financieras no cambian | Todo lo nuevo son disparadores `AFTER`, tablas nuevas y trabajos programados |
+| Las visuales aprobadas | Sin rediseño. «Compra confirmada» añade el estado de pago de cada boleta y el saldo (V2-D-57) |

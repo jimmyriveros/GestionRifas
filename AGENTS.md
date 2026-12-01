@@ -72,6 +72,7 @@ El mapa completo y la función de cada documento viven en `docs/HANDOFF.md` §5.
 | Pruebas | `docs/TESTING.md`; `docs/TEST_RESULTS.md` para regresiones o fallos conocidos |
 | Fase autorizada | La sección correspondiente de `docs/IMPLEMENTATION_PLAN.md` |
 | Purchase & Sales Experience V2 (fases P00–P04, D-270) | `docs/purchase-sales-v2/MASTER_PLAN.md` y, en esa carpeta, `PHASE_STATUS.md` y `HANDOFF.md`; las decisiones `V2-P-*` que bloquean la fase, en su `DECISIONS.md`. Antes de reiniciar la base local, comprobar qué datos tiene |
+| Una función que sincroniza pantallas, avisa a alguien o explica algo | Los tres motores compartidos de P03 —**Realtime Sync**, **Notification Engine**, **Help Engine**—: `docs/purchase-sales-v2/ARCHITECTURE.md` §13. Se reutilizan; no se crea una solución independiente (`CLAUDE.md` §34.6) |
 | Despliegue o producción | `docs/DEPLOYMENT.md`, `docs/OPERATIONS.md`, `docs/RUNBOOK.md` y `docs/KNOWN_ISSUES.md` |
 | Operación del negocio | `docs/OPERATIONS.md` |
 | Incidente o comportamiento raro | `docs/KNOWN_ISSUES.md`, `docs/RUNBOOK.md` y, si aplica, `docs/AUDIT_REPORT.md` |
