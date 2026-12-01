@@ -45,6 +45,27 @@ export function catalogSyncTopic(slug: string): string | null {
   return SLUG.test(slug) ? `sync:catalog:${slug}` : null
 }
 
+/** Cuántas señales se piden, como mucho, al unirse. Basta una para releer; el servidor acota a 25. */
+export const SYNC_REPLAY_LIMIT = 25
+
+/**
+ * Cómo se une el navegador a un canal (revisión de P03, D-283, RT25).
+ *
+ * `readAt` es la hora —del servidor, en milisegundos— en que se leyó la
+ * pantalla. Con ella el canal pide al unirse las señales publicadas DESDE
+ * ENTONCES (Broadcast replay de Supabase Realtime: solo canales privados y solo
+ * lo publicado con `realtime.send`, que es como publica la `0094`). Así lo
+ * confirmado entre la lectura y la unión también llega, y si no hubo nada no se
+ * relee nada. Sin `readAt` válida, el canal se une como antes.
+ */
+export function syncChannelConfig(readAt: number | null | undefined) {
+  const replay =
+    typeof readAt === 'number' && Number.isFinite(readAt) && readAt > 0
+      ? { replay: { since: Math.floor(readAt), limit: SYNC_REPLAY_LIMIT } }
+      : null
+  return { config: { private: true, ...(replay ? { broadcast: replay } : {}) } }
+}
+
 function isEntity(value: unknown): value is SyncEntity {
   return typeof value === 'string' && (SYNC_ENTITIES as readonly string[]).includes(value)
 }

@@ -15,6 +15,7 @@ import type { ReactNode } from 'react'
 import { AppShell } from '@/components/layout/AppShell'
 import type { NavItem } from '@/components/layout/nav-items'
 import { countPendingSales } from '@/features/buyer-requests/queries'
+import { syncReadAt } from '@/features/realtime/read-at'
 import { ClientCreatedProvider } from '@/features/whatsapp/components/ClientCreatedProvider'
 import { requireRole } from '@/lib/auth/guards'
 import { buyerPortalEnabled } from '@/lib/buyer-portal'
@@ -80,6 +81,8 @@ const NAV_ITEMS: NavItem[] = [
 ]
 
 export default async function SellerLayout({ children }: { children: ReactNode }) {
+  // Antes de leer nada —también el contador—: Realtime Sync pide lo publicado desde aquí (D-283).
+  const readAt = syncReadAt()
   const membership = await requireRole(['seller'])
 
   // Con el portal encendido, «Ventas pendientes» ocupa en la barra inferior el
@@ -106,6 +109,7 @@ export default async function SellerLayout({ children }: { children: ReactNode }
 
   return (
     <AppShell
+      readAt={readAt}
       orgName={membership.organizationName}
       role={membership.role}
       profileId={membership.profileId}

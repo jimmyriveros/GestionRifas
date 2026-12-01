@@ -204,7 +204,9 @@ test.describe('cuentas para recibir pagos', () => {
 
     await addNequi(page, '3001112239')
     // Al llegar al tope, el boton se apaga y dice por que.
-    await expect(page.getByText('Ya tienes 5 cuentas activas. Archiva una para agregar otra.')).toBeVisible()
+    await expect(
+      page.getByText('Ya tienes 5 cuentas activas. Archiva una para agregar otra.'),
+    ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Agregar cuenta' })).toBeDisabled()
   })
 
@@ -236,7 +238,10 @@ test.describe('cuentas para recibir pagos', () => {
 
     // La flecha de la segunda cuenta: su nombre accesible lleva el termino
     // entero, aunque a la vista solo haya un icono (D-114).
-    await page.getByRole('button', { name: /^Subir/ }).nth(1).click()
+    await page
+      .getByRole('button', { name: /^Subir/ })
+      .nth(1)
+      .click()
     await expectToast(page, 'El orden fue guardado.')
     await expect(page.getByRole('listitem').first()).toContainText('Segunda')
   })
@@ -464,7 +469,9 @@ test.describe('recordatorios de pago', () => {
       await page.getByRole('button', { name: 'Crear recordatorio' }).last().click()
     }
 
-    await expect(page.getByRole('alert')).toContainText('Ya tienes un recordatorio ese día a esa hora')
+    await expect(page.getByRole('alert')).toContainText(
+      'Ya tienes un recordatorio ese día a esa hora',
+    )
   })
 
   test('pausar NO es archivar: el pausado se reanuda de un toque', async ({ page }) => {
@@ -477,13 +484,16 @@ test.describe('recordatorios de pago', () => {
 
     await page.getByRole('button', { name: 'Pausar' }).click()
     await expectToast(page, 'El recordatorio quedó pausado.')
-    await expect(page.getByText('Pausado')).toBeVisible()
+    // `exact`: sin él, «Pausado» también es una subcadena del aviso «…quedó
+    // pausado.», y la prueba pasaba o fallaba según cuál de los dos se pintara
+    // primero (revisión de P03, D-283; fallo de la E2E completa de P03).
+    await expect(page.getByText('Pausado', { exact: true })).toBeVisible()
 
     // Sigue en la lista, con su dia y su hora: pausar no pierde nada.
     await expect(page.getByRole('button', { name: 'Reanudar' })).toBeVisible()
     await page.getByRole('button', { name: 'Reanudar' }).click()
     await expectToast(page, 'El recordatorio volvió a estar activo.')
-    await expect(page.getByText('Activo')).toBeVisible()
+    await expect(page.getByText('Activo', { exact: true })).toBeVisible()
   })
 })
 
@@ -533,7 +543,9 @@ test.describe('la vista previa del mensaje', () => {
     // La vista previa no inventa un encabezado vacio.
     await expect(page.getByText('Puedes pagar aquí:')).toHaveCount(0)
     await expect(
-      page.getByText('Todavía no tienes cuentas para recibir pagos, así que el mensaje sale sin ellas.'),
+      page.getByText(
+        'Todavía no tienes cuentas para recibir pagos, así que el mensaje sale sin ellas.',
+      ),
     ).toBeVisible()
     await expect(page.getByRole('link', { name: 'Agregar una cuenta' })).toBeVisible()
   })
@@ -663,7 +675,9 @@ test.describe('lo que hay para enviar', () => {
 
     // Primero el grupo, para que la accion sea «Abrir grupo» y no la otra.
     await page.goto('/seller/settings/whatsapp')
-    await page.getByLabel('Enlace del grupo de WhatsApp').fill('https://chat.whatsapp.com/AbCdEf123456')
+    await page
+      .getByLabel('Enlace del grupo de WhatsApp')
+      .fill('https://chat.whatsapp.com/AbCdEf123456')
     await page.getByRole('button', { name: 'Guardar cambios' }).click()
     await expectToast(page, 'Los cambios fueron guardados.')
 
@@ -744,6 +758,11 @@ test.describe('la disposicion de la pantalla', () => {
   test('crear va en el encabezado, lo pendiente antes que la lista y nada se desborda', async ({
     page,
   }) => {
+    // El menú lateral se cierra por debajo de 85rem con una animación de anchura
+    // de 200 ms: medir durante ella tomaba «Para enviar ahora» al principio y la
+    // lista al final (608 y 591 px a 1024, el fallo de la E2E completa de P03,
+    // reproducido con esas cifras). La geometría se mide sin animaciones.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await loginAs(page, ACCOUNTS.seller)
     await pendienteDeEnviar(refs)
     await page.goto('/seller/settings/reminders')

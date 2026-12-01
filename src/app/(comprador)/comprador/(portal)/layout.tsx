@@ -5,6 +5,7 @@ import { HelpProvider } from '@/features/help/components/HelpProvider'
 import { BuyerNotificationBell } from '@/features/notifications/components/BuyerNotificationBell'
 import { RealtimeSyncProvider } from '@/features/realtime/components/RealtimeSyncProvider'
 import { realtimeSyncEnabled } from '@/features/realtime/enabled'
+import { syncReadAt } from '@/features/realtime/read-at'
 import { getAuthUser } from '@/lib/auth/session'
 
 /**
@@ -17,13 +18,19 @@ import { getAuthUser } from '@/lib/auth/session'
  * cuenta (`LocalCartSync`).
  */
 export default async function BuyerPortalLayout({ children }: { children: React.ReactNode }) {
+  // Antes de leer nada: Realtime Sync pide lo publicado desde aquí (D-283).
+  const readAt = syncReadAt()
   const profile = await requireBuyer('/comprador/boletas')
   const firstName = profile.fullName.split(' ')[0] ?? profile.fullName
   // Realtime Sync (D-280): el canal privado es el de la sesión, no el de la cuenta.
   const user = realtimeSyncEnabled() ? await getAuthUser() : null
 
   return (
-    <RealtimeSyncProvider userId={user?.id ?? null} entities={['notification', 'access']}>
+    <RealtimeSyncProvider
+      userId={user?.id ?? null}
+      entities={['notification', 'access']}
+      readAt={readAt}
+    >
       <BuyerHeader
         firstName={firstName}
         hasInternalAccess={profile.hasInternalAccess}

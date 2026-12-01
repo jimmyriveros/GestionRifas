@@ -3,7 +3,29 @@
 Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general del proyecto sigue en
 `docs/HANDOFF.md`; aquí solo va lo de V2.
 
-## 1. Última sesión — P03: Realtime Sync, Notification Engine y Help Engine, 2026-11-30 (D-280, D-281, D-282)
+## 1. Última sesión — Preparación de la revisión de P03, decisiones y estabilización, 2026-12-01 (D-283)
+
+| Campo | Contenido |
+|---|---|
+| Resultado | **P02 y P02.1 `VERIFIED`** (aprobación del dueño). Arquitectura de P03 **aprobada**; P03 sigue **`READY_FOR_REVIEW`**; **P04 no autorizada**. La `0094` y la `0095` están en la **base habitual** (respaldo probado, ensayo previo, consecuencias escritas antes: `build/purchase-sales-v2/habitual-0095/LEEME.md` y `CONSECUENCIAS.md`). **V2-P-20 aprobado** sin cambios de código (V2-D-70) y con la prueba del vendedor a cargo (`NE-11`) |
+| Correcciones | `RealtimeSyncProvider` se une con **replay** desde `readAt` —la hora del servidor tomada con `syncReadAt()` al principio del layout— (RT25, V2-D-72); `SyncCoordinator` no pide nada **sin conexión** (`canRefresh`, RT12, V2-D-73). Pruebas: `configuracion-cobro:470` (`exact`) y `:744` (sin animaciones) —V2-D-74— |
+| Hallazgo | **I-234**: la clave del aviso de compra vencida no lleva la compra (un comprador recibe solo el primero) y el escalamiento del mismo día marca compras sin contarlas. Fijado en `NE-12`. Propuesta, sin aplicar |
+| Propuestas | [`PRE_PRODUCTION_PROPOSALS.md`](PRE_PRODUCTION_PROPOSALS.md): I-234, `V2-P-17`, `V2-P-18`, `V2-P-15`, `V2-P-19`, con orden y dependencias, y las preguntas al dueño (§6). **Ninguna migración nueva** |
+| Verificación | Unitarias **2.601**; `verify` ✅; base `purchase-v2` 58/58; E2E completa **1.173/1.176** (I-227, I-148, I-164, conocidos); producción **72/72** de las suites afectadas e I-227 0/32; `checkout-v22` 10/10. Detalle: `docs/TEST_RESULTS.md` |
+| Evidencias | `build/purchase-sales-v2/habitual-0095/` (respaldo, estados, ensayo, integridad) y `build/purchase-sales-v2/p03-revision/` (registros de las pruebas) |
+| Pendiente | La revisión manual del dueño; sus respuestas a las propuestas; dispositivo físico; Notion (§2.j de `NOTION_SYNC`) |
+
+**Trampas nuevas.**
+
+| Trampa | Qué hacer |
+|---|---|
+| La base habitual **ya tiene la `0095`**: sus trabajos programados corren cada minuto y cada cinco | Nada que ver una vez y desaparecer: la compra S24SK9C escala sola hacia las 18:26 del 01-12 si no se resuelve. Para probar plazos, usa QA y mueve el reloj **allí** (`HANDOFF` global §1.a) |
+| Un `RealtimeSyncProvider` sin `readAt` se une sin replay | Quien monte uno nuevo le pasa `readAt={syncReadAt()}` tomado **antes** de leer nada en su layout o página. No relees la pantalla al unirte: rompe las pruebas que cuentan consultas (I-199, I-200) |
+| `getByText('Pausado')` encuentra también «…quedó pausado.» | Para una insignia, `{ exact: true }` |
+| Medir geometría justo después de `setViewportSize` cae dentro de la animación del menú (200 ms) | `page.emulateMedia({ reducedMotion: 'reduce' })` |
+| `docker exec` contra la habitual | Solo lectura y dentro de transacciones que terminan en `ROLLBACK`; lo que escribe, en la copia aislada o en QA |
+
+## 1.0000 Sesión anterior — P03: Realtime Sync, Notification Engine y Help Engine, 2026-11-30 (D-280, D-281, D-282)
 
 | Campo | Contenido |
 |---|---|
@@ -79,8 +101,8 @@ entorno de revisión está en la base habitual con `dev:local`; cómo revisarlo,
 | Trampa | Qué hacer |
 |---|---|
 | **Hay dos pilas locales de Supabase** (D-271): la **habitual** (`Rifas`), con los datos de revisión del dueño, y la de **QA** (`RifasQA`), desechable. Mismos puertos: nunca a la vez | `npm run qa:status` dice cuál corre. Todo lo que reinicia, siembra o prueba va contra QA: `qa:start` → `qa:reset` → pruebas → `qa:stop` |
-| **La habitual está en la `0093` desde el 2026-11-29** (D-276; antes, `0091`, D-273) | Se aplicaron con autorización del dueño y un respaldo nuevo probado: `build/purchase-sales-v2/habitual-0093/`, con `LEEME.md`. **Una migración nueva tampoco llega sola**: cada una necesita su autorización y el mismo procedimiento. No se reinicia ni se siembra |
-| La `0092` y la `0093` están en QA **y en la habitual** | Desde D-276. Producción sigue en la `0084` |
+| **La habitual está en la `0095` desde el 2026-12-01** (D-283; antes, `0093` con D-276 y `0091` con D-273) | Se aplicaron con autorización del dueño y un respaldo nuevo probado: `build/purchase-sales-v2/habitual-0095/`, con `LEEME.md` y `CONSECUENCIAS.md`. **Una migración nueva tampoco llega sola**: cada una necesita su autorización y el mismo procedimiento. No se reinicia ni se siembra |
+| De la `0091` a la `0095`, en QA **y en la habitual** | La `0094` y la `0095` desde D-283. Producción sigue en la `0084` |
 | `qa:reset` y `qa:migrate` copian `supabase/migrations/` **del árbol de trabajo** | Una migración a medio escribir se aplica. La línea base de navegador y de rendimiento de P00 se tomó, sin querer, con la `0091` ya aplicada (`docs/TEST_RESULTS.md`, P01) |
 | No editar `src/` con una E2E en curso | `next dev` recarga en caliente dentro de la suite |
 | Cambios sin commit del dueño: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` | No tocarlos, no añadirlos a un commit de V2. `designs/` contiene los prototipos y **no está en Git** (V2-P-10) |
@@ -128,6 +150,12 @@ listos para llevar a la página de la especificación V2 —la sección 16, de P
 allí.
 
 ## 5. Siguiente acción exacta
+
+Esperar la revisión manual del dueño de P03 (cómo: §1.a del [`HANDOFF.md`](../HANDOFF.md) global) y sus respuestas a
+[`PRE_PRODUCTION_PROPOSALS.md`](PRE_PRODUCTION_PROPOSALS.md) §6: I-234, `V2-P-17`, `V2-P-18`, `V2-P-15` y `V2-P-19`.
+**Ninguna migración nueva sin su autorización. P04 no se empieza sin su autorización.**
+
+## 5.0 Siguiente acción (anterior, 2026-11-30)
 
 Esperar la revisión del dueño de P03 y sus respuestas: si autoriza aplicar la `0094` y la `0095` a la base habitual
 para revisarla a mano, `V2-P-17` (I-229), `V2-P-18` (I-232), `V2-P-19` (push del comprador), `V2-P-20` (plazos) y si

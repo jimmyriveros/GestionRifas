@@ -20575,3 +20575,99 @@ se borran las cookies, se recarga e ingresa; vuelve a la **misma** compra, 1 com
 (no aplicable con la configuración actual de Auth).
 
 ---
+
+
+## Preparación de la revisión de P03 — la `0094` y la `0095` en la base habitual, verificaciones y estabilización (2026-12-01, D-283)
+
+Encargo del dueño «RIFAS — P03 Preparación de revisión, decisiones y estabilización». **Sobre la base habitual solo
+se leyó, se respaldó y se migró**, autorizado por el dueño: ni `test:db`, ni E2E, ni siembras, ni reinicios. Todo lo
+demás, en la pila de QA o en una copia aislada del respaldo. Sin push ni despliegue. Evidencias (fuera de Git):
+`build/purchase-sales-v2/habitual-0095/` y `build/purchase-sales-v2/p03-revision/`.
+
+### a. Destino, respaldo y prueba de recuperación
+
+| Paso | Resultado |
+|---|---|
+| Destino (`entorno.txt`) | `qa:status`: pila **habitual**. Contenedor que publica 54322: `supabase_db_Rifas`, imagen `postgres:17.6.1.156`, volumen `supabase_db_Rifas`; `project_id = "Rifas"`, **sin `project-ref`** (ningún proyecto remoto enlazado); organizaciones «Rifas Control» y «Rifas Demo»; migración **`0093`** (93 aplicadas); pendientes solo `0094` y `0095` |
+| Estado previo (`estado-A`, 150 líneas) | Incluye lo registrado por el dueño en sus pruebas de P02, P02.1 y P03: **16 pagos vigentes por $1.770.000** (8 por $1.040.000 en D-276), 35 asignaciones, 1 pago anulado de $20.000; **25 boletas vendidas** ($3.000.000 de venta, $1.770.000 abonado, $1.230.000 de saldo): 9 pagadas, 12 abonadas, 4 sin pagar; 107 disponibles y 3 borradores; 4 rifas activas; 2 dueños, 1 administrador y 5 vendedores activos; 10 clientes; **7 cuentas de comprador, 18 compras** (31 líneas: 17 asignadas, 14 pendientes), 17 boletas del comprador vigentes; 13 usuarios de Auth; 74 avisos internos |
+| Respaldo | Volcado lógico (`pg_dump -Fc`, 2,5 MB) y roles, con la pila arriba; después, **con la pila detenida**, los volúmenes de la base (21 MB, 2.602 entradas) y de almacenamiento; llave; `SHA256SUMS` |
+| Recuperación del volumen, en un contenedor **sin red** sobre un volumen nuevo y con las tareas programadas apagadas | ✅ **Una sola diferencia** con `estado-A`: `cron.job_run_details` con 2 filas más, las ejecuciones de las 13:29:00 UTC, posteriores a `estado-A` (13:28:28) y anteriores a la parada. Ninguna tabla de negocio, de Auth ni de almacenamiento difiere |
+| Recuperación del volcado lógico, en una base aparte | ✅ **0 diferencias** fuera de `cron`; 19 errores, todos de `pg_cron` (solo vive en la base `postgres`), como en D-273 |
+| Copias de prueba | Retiradas (contenedores y volúmenes) |
+
+### b. Ensayo antes de migrar: qué harían los trabajos con las compras antiguas
+
+| Paso | Resultado |
+|---|---|
+| Predicción en la habitual, solo lectura (`prediccion-trabajos.sql`) | De 18 compras: 8 resueltas, 6 vencidas hace más de 24 h (nunca se avisan), **3 vencidas hace menos de 24 h, las tres de la misma cuenta** (aviso de vencida), **1 con el pago declarado sin resolver** (S24SK9C, marcada «No encuentro el pago» el 29-11 18:26: segundo recordatorio al activar, escalamiento el 01-12 18:26). 1 apartado protegido |
+| Ensayo sobre la copia restaurada: la `0094` y la `0095` aplicadas con `psql` como `postgres`, tareas programadas encendidas, sin red | ✅ Las dos sin error (la primera vez la `0095` falló al programar sus tareas porque la copia arrancó con `pg_cron` apagado; se rearrancó con `pg_cron` y se aplicó) |
+| Lo que hicieron los trabajos en la copia | **3 compras marcadas como vencidas → 1 aviso** en la bandeja del comprador (**I-234**, abajo); 1 segundo recordatorio a Julian Vargas; 0 escalamientos; dinero, boletas, boletas del comprador y el apartado protegido **intactos** |
+| Repetir los dos trabajos dos veces | ✅ 0 avisos nuevos, 0 envíos |
+| Escalamiento, adelantando 11 h el reloj de S24SK9C **solo en la copia** y en una transacción revertida | ✅ 2 avisos —Dueño y Administrador de «Rifas Demo»— con `seller_name`, `count`, `day` y `audience`; repetido el mismo día: 0; el apartado protegido, vigente |
+| Disparadores con los datos del dueño, en la copia y revertido: un abono de $10.000 que salda la boleta 0301 con la sesión de su vendedor | ✅ 1 aviso al comprador, `payment.ticket_paid` (no también «abono»), sin importes; 3 señales privadas —pago ×2 (vendedor y comprador) y bandeja— con solo `id`, `type`, `entity`, `entity_id`, `at`, `v`; ninguna lleva importe, nombre ni teléfono. Tras el `ROLLBACK`, la boleta sigue con $110.000 |
+| Consecuencias, escritas **antes** de migrar | `CONSECUENCIAS.md` |
+
+### c. La migración en la habitual
+
+| Paso | Resultado |
+|---|---|
+| `estado-A` → `estado-B` (justo antes) | Solo las dos tablas de `_realtime` que el servicio reescribe al arrancar y el historial de tareas |
+| `npx supabase migration up --local`, tras comprobar contenedor y pila en la misma orden | ✅ `0094_realtime_sync.sql` y `0095_notification_engine_v2.sql`, en ese orden |
+| `estado-B` → `estado-C` (justo después) | **Solo** lo previsto: migraciones 93 → 95, `cron.job` 4 → 6, la tabla nueva `buyer_notifications` (vacía) y las dos líneas de tareas nuevas. **Ninguna otra tabla cambió**; la huella de `buyer_requests` sin las columnas nuevas, igual |
+| Primera pasada de los trabajos (`observado-tras-migrar.txt`) | ✅ **Idéntica al ensayo** |
+| `buyer_requests` frente al respaldo, sin `updated_at` ni las tres marcas | ✅ Misma huella (`3ceffba9…`): solo cambiaron la hora de actualización de las 4 compras marcadas —disparador de siempre— y las marcas |
+| Esquema `public` | ✅ Idéntico (0 líneas de 35.774) al de la copia del ensayo **y** al de QA recién migrada desde cero |
+
+### d. Integridad, de solo lectura (`integridad-0093.sql` e `integridad-0095.sql`, transacciones revertidas)
+
+| Comprobación | Resultado |
+|---|---|
+| Dinero | 0 pagos cuya suma no cuadra; 0 boletas con más abonado que su precio; 0 cuyo abonado difiere de sus pagos; `v_ticket_balances` igual a las tablas |
+| Referencias | 0 boletas vendidas sin cliente, con cliente de otro vendedor o con rifa de otra organización; 0 pagos con cliente de otro vendedor; 0 boletas del comprador vigentes sin boleta asignada |
+| Vendedores, con su sesión | Los 5 leen sus boletas, clientes y pagos iguales a las tablas; «Ventas pendientes»: 1 por confirmar (S24SK9C); 0 diferencias |
+| Personal | Dueño y Administrador leen 0 clientes y 0 pagos; los bloqueos de salida, solo recuentos; suspender: Dueño sí, Administrador no |
+| Disparadores | Los 15 de P03 activos; los dos del comprador, diferidos |
+| Privilegios | 34 funciones: **ninguna** ejecutable por `anon`; las internas, tampoco por `authenticated`; abiertas a `authenticated` solo las cuatro de la bandeja del comprador y `sync_can_listen` |
+| Autorización de Realtime | Una política, `rifas_sync_listen`, solo de lectura y solo `authenticated`. **15 personas** (8 del personal y vendedores, 7 compradores), con su sesión: su canal sí; el de otra persona, el comodín, el de una organización y un catálogo inexistente, no; un catálogo publicado, sí. **0 diferencias**. Sin sesión, `sync_can_listen` ni se puede llamar |
+| Campanas | La de siempre: cada persona lee solo sus avisos (0 diferencias). La del comprador: la bandeja y el recuento iguales a la tabla en las 7 cuentas, y la tabla no se lee directamente (0 diferencias) |
+| Tareas programadas | Las seis, activas, con su orden; política `24:00:00 · 48:00:00 · 24:00:00 · 200` |
+
+### e. Pruebas de la revisión, en la pila de QA
+
+| Comando | Resultado | Errores y corrección |
+|---|---|---|
+| `vitest … tests/db/purchase-v2.test.ts` sobre `qa:reset` | ✅ **58/58**, y otra vez 58/58 sin reiniciar | Tres pruebas nuevas: **NE-11** (escalamiento al vendedor a cargo, solo a él, con recuentos y sin acceso a la compra ni a los pagos del integrante; con él inactivo, Dueño y Administrador), **RS-09** (publicar falla dentro de la transacción y la venta, su dinero y el aviso del comprador quedan guardados) y **NE-12** (fija I-234) |
+| E2E RT25 (nueva) con el código de P03 | ❌ 1/1, **como se esperaba**: tras unirse al canal la pantalla seguía en «Por confirmar» | **Defecto real**: lo confirmado entre la lectura del servidor y la unión al canal no llegaba |
+| Primera corrección: releer la pantalla en la primera unión de cada conexión | RT25 ✅ 4/4; pero RT12 ❌ 4/4 (página **en blanco**), RT20 ❌ (contaba esa lectura) y RT23 ❌ («Esta compra cambió» sin cambio) | RT12 destapó **otro defecto real**: un refresco sin conexión, que Next convierte en recarga completa (V2-D-73: `canRefresh`, se conserva). RT23 se resolvió haciendo silenciosa esa lectura. Con eso, `realtime-sync` 19/19 en desarrollo y en producción |
+| E2E completa con esa primera corrección | ❌ **10 fallos** de `busqueda-en-camino` y `busqueda-navegacion` en los primeros 159 de 1.176 (se detuvo) | Todos, la misma solicitud de más a la lista o al destino: esas pruebas vigilan las consultas redundantes (I-199, I-200) y el encargo pide su ausencia. **Se retiró la lectura** |
+| Sonda de replay contra el Realtime de QA (`p03-revision/replay-probe.mjs`) | ✅ Unido con un instante anterior a la publicación: 1 señal recibida, `replayed: true`; con uno posterior: 0 | Base de la corrección definitiva |
+| Corrección definitiva (V2-D-72): el canal se une con **replay** desde `readAt`, la hora del servidor tomada con `syncReadAt()` al principio del layout | RT25 ✅ **4/4**; `realtime-sync` + `busqueda-en-camino` + `busqueda-navegacion` + `back-navigation`: ✅ **44/45** —el fallo, `back-navigation:127` (I-227)— | RT20 vuelve a su forma original |
+| `vitest run tests/unit/realtime-sync.test.ts` | ✅ **37/37** (10 nuevas: tres de `canRefresh` y siete de `syncChannelConfig`) | — |
+| Sonda de `configuracion-cobro:744` (temporal, borrada) | Reproduce el fallo con **sus cifras**: a 1024 px, «Para enviar ahora» termina en 608 en el primer instante y la lista está en 591 a los 42 ms; la animación del menú dura 200 ms | **De la prueba** (V2-D-74): se mide sin animaciones |
+| `configuracion-cobro:470` | El fallo de P03 duró 4,6 s: la violación de modo estricto es inmediata, no a los 15 s. `getByText('Pausado')` coincide con «…quedó pausado.» | **De la prueba**: `{ exact: true }` en «Pausado» y «Activo» |
+| `configuracion-cobro` entera y las dos repetidas 6 veces | ✅ **31/31** y **12/12** en desarrollo; **31/31** en producción | — |
+| `checkout-v22` (I-231), `--repeat-each=2` | ✅ **10/10** en desarrollo; **5/5** en producción | — |
+| `back-navigation:25` y `:127` (I-227) | `next dev`: **0/8** y **1/8**; producción: **0/32** | Traza del fallo: el clic a los 935 ms, el token del canal a los 1.129 ms (después de hidratar). La lectura automática no lo causa |
+| `npm run verify` (antes del replay) | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; **135 archivos, 2.596** unitarias; `next build` | Repetido al final: abajo |
+| E2E completa (final), sobre `qa:reset`, `next dev`, con el código inmóvil | ⚠️ **1.173 de 1.176** en 1,3 h (escritorio y teléfono). Ninguno nuevo | **Conocidos y anteriores (3):** `back-navigation:25` (primera compilación en frío, I-075/I-227; repetida 1 de 3), `premios-ganados:443` (I-148, misma firma —la dirección sigue en `dateFrom=…` tras Atrás—; repetida **3 de 3**, como el «4 de 5 con el servidor caliente» que ya registraba en `735eb67`) y `ventas-por-fecha:264` (I-164: la prueba hermana sin acotar ve la copia oculta de `Suspense`; repetida 0 de 3). `pausa-publicacion:185` pasó: la `0094` y la `0095` ya están en un commit |
+| Compilación de producción con el código final (`prod-local.mjs`), sobre `qa:reset` | ✅ **72/72**: `realtime-sync`, `busqueda-en-camino`, `busqueda-navegacion`, `configuracion-cobro` y `checkout-v22`; I-227 (`back-navigation:25` y `:127`, ×16): **32/32** | — |
+| `npm run verify` (final) | ✅ `tsc`; lint 0 errores y las 2 advertencias de siempre; **135 archivos, 2.601** unitarias; `next build` | — |
+
+### f. La aplicación contra la base habitual (`npm run dev:local`)
+
+| Comprobación | Resultado |
+|---|---|
+| `/login`, `/comprador/ingresar`, `/comprador/registro` y los tres catálogos publicados (`julian-vargas-3b5r`, `revision-comprador-a`, `revision-comprador-b`) | ✅ 200; las rutas con sesión redirigen al ingreso |
+| Un ingreso, con la cuenta de la siembra `vendedor1@demo.test` (Julian Vargas) | ✅ Panel; **canal de Realtime unido** (`data-sync-state = joined`); «Ventas pendientes» con S24SK9C en «Requiere atención · Marcaste que no encuentras el pago»; la campana dice «Novedades: 15 sin leer», con el segundo recordatorio. **No se abrió la campana**, para no marcarlo como leído |
+| Estado final (`estado-E`) frente al de después de las comprobaciones (`estado-D`) | Solo cambian las tablas de sesión de Auth (ese ingreso), el historial de tareas programadas y dos internas de Realtime. **Ninguna tabla de negocio** |
+| No se hizo | Ninguna compra, venta, abono ni marca en los datos del dueño; no se ingresó con sus cuentas de comprador (sus contraseñas son suyas) |
+
+### g. Lo que no se hizo ni se probó
+
+- **Nada en un dispositivo físico** (el aviso en el teléfono del comprador no existe todavía: `V2-P-19`).
+- **La renovación real de un token de una hora** con un canal abierto: se comprobó en el código y en RT20/RT21, no esperando una hora.
+- **La revisión con la aplicación sobre la base habitual** se limitó a lo que se puede hacer sin crear compras ni pagos en los datos del dueño (§1.a del `HANDOFF`).
+- **No se corrigió I-234** ni se aplicó ninguna propuesta: necesitan autorización.
+- **`npm run test:db` completa no se repitió**: no hubo cambios de base; se ejecutó entero el archivo afectado.
+
+---

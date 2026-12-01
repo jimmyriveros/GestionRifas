@@ -309,6 +309,39 @@ La fuente de cada decisión, explicada: `PENDING_DECISIONS.md` y `SAFE_DEACTIVAT
 **Y en la sección de Notificaciones, Sincronización y Help Engine de la especificación**, sustituir «por definir» por
 un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 
+## 2.j Texto para añadir — cierre de P02 y P02.1, y estado real de P03, 01/12/2026
+
+> **Estado de las fases al 01/12/2026**
+>
+> | Fase | Estado |
+> |---|---|
+> | P00 · P01 | Verificadas |
+> | **P02 — Experiencia unificada del vendedor** | **Verificada**: el dueño la aprobó formalmente tras sus pruebas manuales |
+> | **P02.1 — Refinamiento del vendedor y Checkout V2.2** | **Verificada**: aprobada en lo funcional y en lo visual (V2.1 y V2.2) |
+> | **P03 — Motores transversales** | **Implementada y en revisión del dueño.** Su arquitectura está aprobada |
+> | P04 — QA integral | Sin autorizar |
+>
+> Verificar una fase no cierra sus problemas conocidos, sus riesgos financieros ni las pruebas en dispositivo físico.
+>
+> **Decisiones del 01/12/2026.**
+>
+> - **Plazos del seguimiento, aprobados:** con una revisión de 24 horas, el pago avisado a la hora 0 vence a la 24
+>   (primer recordatorio), el segundo recordatorio sale a la 48 y el aviso al vendedor a cargo —o al Dueño y los
+>   Administradores— a la 72. Se calcula con el plazo de cada compra.
+> - **Avisos en el teléfono del comprador:** aprobados en su funcionamiento; la forma técnica espera autorización.
+> - **Antes de producción, obligatorio:** que un abono no pueda registrarse dos veces; que una boleta con un pago
+>   avisado no se pueda devolver al catálogo como una acción cualquiera; y qué hacer con las compras de un vendedor
+>   que deba seguir suspendido. Las tres tienen propuesta y esperan la decisión del dueño.
+>
+> **P03 en la base de revisión del dueño.** Las dos migraciones de P03 se aplicaron a su base local, con un respaldo
+> probado antes. Lo que los recordatorios iban a hacer con las compras antiguas se escribió **antes** de activarlos y
+> ocurrió exactamente así: un aviso de compra vencida, un segundo recordatorio y un escalamiento. Nada se liberó y
+> ningún saldo cambió.
+>
+> **Estabilización.** La sincronización corrige dos casos: un cambio confirmado justo antes de que la pantalla se
+> conectara, y un refresco que se intentaba sin conexión. Se encontró un defecto nuevo —algunos avisos del comprador
+> y del escalamiento se pierden— con su corrección propuesta.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -324,3 +357,4 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 | 2026-11-30 | Sección 17 (P02.1 Final Refinement V2.2), texto de §2.h. La página se abrió por enlace: se confirmó el índice 17.1–17.7, pero sus apartados están plegados y no se pudieron leer desde este entorno; la fuente funcional fue el encargo del dueño y el `LEEME.md` del prototipo V2.2 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 
 | 2026-11-30 | P03 | **Sin sincronizar.** La página de la especificación V2 abrió por enlace en el navegador integrado, pero en esta sesión cargó **solo el título**, no su contenido: no se pudieron leer las secciones de Notificaciones, Sincronización y Help Engine. Como indica el encargo, se trabajó con la documentación local equivalente (`MASTER_PLAN`, `ARCHITECTURE` §2.3, §5.4 y §6, `DECISIONS`, `PENDING_DECISIONS`). El texto para llevar está en §2.i |
+| 2026-12-01 | Cierre de P02 y P02.1, estado real de P03 y decisiones del dueño, texto de §2.j | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno (memoria del proyecto: las páginas abren por enlace y no se pueden editar) |

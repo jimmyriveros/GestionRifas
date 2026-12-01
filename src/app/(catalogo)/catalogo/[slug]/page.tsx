@@ -17,6 +17,7 @@ import { CatalogStickyProvider } from '@/features/catalog/sticky'
 import { CATALOG_SEARCH_EMPTY_DESCRIPTION } from '@/features/search/hints'
 import { RealtimeSyncProvider } from '@/features/realtime/components/RealtimeSyncProvider'
 import { realtimeSyncEnabled } from '@/features/realtime/enabled'
+import { syncReadAt } from '@/features/realtime/read-at'
 import { isActiveBuyer } from '@/lib/auth/buyer-session'
 import { getAuthUser } from '@/lib/auth/session'
 import { catalogCartEnabled } from '@/lib/buyer-portal-flag'
@@ -90,6 +91,8 @@ export default async function PublicCatalogPage({
   params: Promise<{ slug: string }>
   searchParams: SearchParams
 }) {
+  // Antes de leer nada: Realtime Sync pide lo publicado desde aquí (D-283).
+  const readAt = syncReadAt()
   const [{ slug }, query] = await Promise.all([params, searchParams])
 
   const search = single(query.q)
@@ -223,7 +226,11 @@ export default async function PublicCatalogPage({
   const viewer = buyer && realtimeSyncEnabled() ? await getAuthUser() : null
 
   return (
-    <RealtimeSyncProvider userId={viewer?.id ?? null} catalogSlug={viewer ? slug : null}>
+    <RealtimeSyncProvider
+      userId={viewer?.id ?? null}
+      catalogSlug={viewer ? slug : null}
+      readAt={readAt}
+    >
       <CatalogCartProvider
         mode={buyer ? 'buyer' : 'anonymous'}
         slug={slug}

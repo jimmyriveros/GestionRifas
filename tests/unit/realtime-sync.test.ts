@@ -4,6 +4,8 @@ import {
   catalogSyncTopic,
   parseSyncEvent,
   SYNC_ENTITIES,
+  SYNC_REPLAY_LIMIT,
+  syncChannelConfig,
   userSyncTopic,
 } from '../../src/features/realtime/contract'
 import { SyncCoordinator, type SyncTimers } from '../../src/features/realtime/coordinator'
@@ -61,13 +63,16 @@ function fakeTimers() {
   return { timers, advance, pendingCount: () => pending.size }
 }
 
-function setup(options: { debounceMs?: number; minIntervalMs?: number } = {}) {
+function setup(
+  options: { debounceMs?: number; minIntervalMs?: number; online?: () => boolean } = {},
+) {
   const clock = fakeTimers()
   const refresh = vi.fn()
   const onRemoteRefresh = vi.fn()
   const coordinator = new SyncCoordinator({
     refresh,
     onRemoteRefresh,
+    canRefresh: options.online,
     debounceMs: options.debounceMs ?? 100,
     minIntervalMs: options.minIntervalMs ?? 500,
     timers: clock.timers,
@@ -125,6 +130,25 @@ describe('el contrato de una señal', () => {
   it('las entidades son las cinco del contrato', () => {
     expect([...SYNC_ENTITIES]).toEqual(['purchase', 'payment', 'ticket', 'notification', 'access'])
   })
+
+  // Revisión de P03 (D-283, RT25): al unirse, el canal pide lo publicado desde que
+  // el servidor leyó la pantalla. Sin esa hora, se une como antes.
+  it('RT25 · el canal se une pidiendo lo publicado desde la lectura de la pantalla', () => {
+    expect(syncChannelConfig(1_764_600_000_123.7)).toEqual({
+      config: {
+        private: true,
+        broadcast: { replay: { since: 1_764_600_000_123, limit: SYNC_REPLAY_LIMIT } },
+      },
+    })
+    expect(SYNC_REPLAY_LIMIT).toBeLessThanOrEqual(25)
+  })
+
+  it.each([null, undefined, 0, -5, Number.NaN, Number.POSITIVE_INFINITY])(
+    'sin una hora válida (%s) el canal se une sin replay, privado como siempre',
+    (readAt) => {
+      expect(syncChannelConfig(readAt)).toEqual({ config: { private: true } })
+    },
+  )
 })
 
 describe('el coordinador', () => {
@@ -304,5 +328,51 @@ describe('el coordinador', () => {
     for (let i = 0; i < 600; i += 1) t.coordinator.handleEvent(signal('purchase'))
     // La primera ya salió de la memoria: vuelve a pedir releer, que es inofensivo.
     expect(t.coordinator.handleEvent(first)).toBe('scheduled')
+  })
+
+  // Revisión de P03 (D-283): sin conexión, un refresco fallido recarga la página
+  // entera y cae en «Sin conexión» (RT12). Se espera a recuperarla.
+  it('sin conexión no se pide la pantalla: lo que llegó queda pendiente y se pide al volver', () => {
+    let online = true
+    const t = setup({ online: () => online })
+    t.coordinator.addScope(['purchase'])
+    t.coordinator.handleEvent(signal('purchase'))
+    online = false
+    t.advance(1_000)
+    expect(t.refresh).not.toHaveBeenCalled()
+    // La campana —sin revalidar al volver— también recupera lo que quedó esperando.
+    online = true
+    expect(t.coordinator.revalidate()).toBe('scheduled')
+    t.advance(1_000)
+    expect(t.refresh).toHaveBeenCalledTimes(1)
+    expect(t.onRemoteRefresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin conexión, revalidar al volver a la pestaña tampoco recarga', () => {
+    let online = false
+    const t = setup({ online: () => online })
+    t.coordinator.addScope(['purchase'], { revalidateOnReturn: true })
+    expect(t.coordinator.revalidate()).toBe('scheduled')
+    t.advance(5_000)
+    expect(t.refresh).not.toHaveBeenCalled()
+    online = true
+    t.coordinator.revalidate()
+    t.advance(1_000)
+    expect(t.refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin conexión, «Actualizar ahora» no saca a la persona de su borrador', () => {
+    let online = false
+    const t = setup({ online: () => online })
+    t.coordinator.addScope(['purchase'])
+    const release = t.coordinator.addHold()
+    t.coordinator.handleEvent(signal('purchase'))
+    t.coordinator.flush()
+    expect(t.refresh).not.toHaveBeenCalled()
+    expect(t.coordinator.hasPending(['purchase'])).toBe(true)
+    online = true
+    t.coordinator.flush()
+    expect(t.refresh).toHaveBeenCalledTimes(1)
+    release()
   })
 })

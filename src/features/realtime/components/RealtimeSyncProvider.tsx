@@ -8,6 +8,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -16,6 +17,7 @@ import {
 import {
   catalogSyncTopic,
   SYNC_BROADCAST_EVENT,
+  syncChannelConfig,
   userSyncTopic,
   type SyncEntity,
 } from '@/features/realtime/contract'
@@ -28,6 +30,11 @@ import { SYNC_COPY } from '@/features/realtime/copy'
  * UN proveedor por portal: abre UNA conexión, se une al canal privado de la
  * persona —y al de disponibilidad de un catálogo, si se le pasa— y entrega cada
  * señal al coordinador, que decide cuándo llamar a `router.refresh()`.
+ *
+ * LO DE ANTES DE UNIRSE (revisión de P03, D-283, RT25). `readAt` es la hora del
+ * servidor en que se leyó la pantalla: el canal pide al unirse lo publicado desde
+ * entonces (replay). Lo confirmado en ese hueco llega como cualquier señal, y si
+ * no hubo nada no se relee nada.
  *
  * NO DEPENDE DE QUE LAS SEÑALES LLEGUEN (BR-Y95). También revalida:
  *   * al volver a unirse al canal después de una caída;
@@ -73,6 +80,7 @@ export function RealtimeSyncProvider({
   userId,
   catalogSlug,
   entities,
+  readAt,
   children,
 }: {
   /** `auth.uid()` de la sesión, leído en el servidor. `null`: nadie con sesión. */
@@ -81,9 +89,19 @@ export function RealtimeSyncProvider({
   catalogSlug?: string | null
   /** Lo que escucha el armazón del portal (la campana, los contadores del menú). */
   entities?: readonly SyncEntity[]
+  /**
+   * Hora del servidor (ms) en que se leyó la pantalla: `syncReadAt()`. Al unirse,
+   * el canal pide lo publicado desde entonces. Sin ella, se une como antes.
+   */
+  readAt?: number | null
   children: ReactNode
 }) {
   const router = useRouter()
+  // La última hora recibida; la lee la conexión al abrirse, sin reconectar por ella.
+  const readAtRef = useRef(readAt ?? null)
+  useEffect(() => {
+    readAtRef.current = readAt ?? null
+  }, [readAt])
   const [announcement, setAnnouncement] = useState('')
   // Solo para diagnóstico y pruebas: nada de la interfaz depende de este estado.
   const [linkState, setLinkState] = useState<'idle' | 'joined' | 'down'>('idle')
@@ -93,6 +111,8 @@ export function RealtimeSyncProvider({
     let announceTimer: ReturnType<typeof setTimeout> | null = null
     return new SyncCoordinator({
       refresh: () => router.refresh(),
+      // Sin conexión no se pide nada: `onOnline` lo pide al volver.
+      canRefresh: () => typeof navigator === 'undefined' || navigator.onLine !== false,
       onRemoteRefresh: () => {
         setAnnouncement(SYNC_COPY.updated)
         if (announceTimer !== null) clearTimeout(announceTimer)
@@ -125,6 +145,8 @@ export function RealtimeSyncProvider({
     let sessionLost = false
     const joined = new Set<string>()
     const dropped = new Set<string>()
+    // La hora en que el servidor leyó la pantalla de ESTA conexión.
+    const channelOptions = syncChannelConfig(readAtRef.current)
     const errors = new Map<string, number>()
 
     /** El token vigente de la sesión. Sin sesión la base no autoriza ningún canal. */
@@ -191,14 +213,15 @@ export function RealtimeSyncProvider({
       }
       for (const topic of topics) {
         const channel = socket
-          .channel(topic, { config: { private: true } })
+          .channel(topic, channelOptions)
           .on('broadcast', { event: SYNC_BROADCAST_EVENT }, (message) => {
             coordinator.handleEvent(message.payload)
           })
           .subscribe((status) => {
             if (disposed) return
             if (status === 'SUBSCRIBED') {
-              // Volver a unirse tras una caída: pudo perderse cualquier señal.
+              // Volver a unirse tras una caída: pudo perderse cualquier señal. (Lo
+              // de antes de la PRIMERA unión lo trae el replay, arriba.)
               if (dropped.delete(topic)) coordinator.revalidate()
               joined.add(topic)
               errors.delete(topic)

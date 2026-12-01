@@ -528,7 +528,7 @@ Nada más viaja. Ni nombres, ni importes, ni estados.
 | `sync_emit`, `sync_emit_user`, `sync_emit_buyer`, `sync_emit_catalog` (SQL) | Publican. Una señal por canal, entidad e id **por transacción**; nunca lanzan |
 | `sync_can_listen`, política `rifas_sync_listen` (SQL) | Autorizan la escucha. No hay política de escritura: ningún navegador publica |
 | `GET /api/realtime/token` | El token vigente de la sesión, verificada antes contra Auth. Sin parámetros |
-| `RealtimeSyncProvider` | Una conexión por portal; se une a los canales; revalida al reconectar, al volver a la pestaña, al recuperar la conexión y al volver con «Atrás»; sondeo cada 30 s **solo** con el canal caído |
+| `RealtimeSyncProvider` | Una conexión por portal; se une a los canales; al unirse pide lo publicado desde que el servidor leyó la pantalla (**replay** desde `readAt`, D-283); revalida al reconectar, al volver a la pestaña, al recuperar la conexión y al volver con «Atrás»; sondeo cada 30 s **solo** con el canal caído. **Sin conexión no pide nada** (`canRefresh`): lo pendiente se pide al volver |
 | `SyncCoordinator` (puro, probado) | Descarta repetidas, ignora lo que nadie escucha, junta ráfagas en un refresco (120 ms; mínimo 800 ms entre dos), respeta borradores |
 | `SyncScope` | La pantalla declara sus entidades; conserva `intervalMs` y `refreshAt` |
 | `SyncDraftNotice`, `useSyncHold` | Con algo escrito, nada se actualiza solo: se avisa y la persona decide |
@@ -536,11 +536,21 @@ Nada más viaja. Ni nombres, ni importes, ni estados.
 **Recuperación.** Ninguna señal trae un estado, así que perder una, recibirla dos veces o fuera de orden da lo mismo:
 como mucho se relee una vez de más. Lo que pasó sin conexión se recupera al volver, sin haber recibido la señal.
 
+**Dos reglas de la revisión de P03 (D-283, V2-D-72 y V2-D-73).**
+
+| Regla | Por qué | Prueba |
+|---|---|---|
+| Al unirse, el canal pide las señales publicadas **desde que el servidor empezó a leer la pantalla**: `syncReadAt()` en el layout —antes de cualquier lectura, también la del contador— → `readAt` del proveedor → `syncChannelConfig(readAt)` (Broadcast **replay**, `limit` 25) | Lo confirmado entre la lectura del servidor y la unión no llegaba por el canal. El replay solo hace releer si **hubo** algo: releer en cada unión se probó y se descartó porque añadía consultas redundantes (10 fallos de `busqueda-*`, I-199, I-200). Hora del servidor, no del teléfono: la base pone la hora a cada señal en la misma infraestructura | E2E RT25 (falla sin la regla: la pantalla se queda en «Por confirmar»); unitarias de `syncChannelConfig`; sonda de replay contra QA |
+| **Sin conexión no se pide la pantalla** (`canRefresh` del coordinador, `navigator.onLine`): lo pendiente se guarda y `revalidate()` lo pide al volver; «Actualizar ahora» tampoco recarga | Next convierte un `router.refresh()` fallido en una recarga completa, que sin conexión deja la página en blanco o en «Sin conexión» y saca a la persona de lo que tenía abierto | E2E RT12; unitarias |
+
+**Lo que la señal no puede hacer con el dinero.** Tres capas, comprobadas: (1) `realtime.send` atrapa sus propios errores y `sync_emit` añade otra; si publicar falla **dentro** de la transacción, la operación se guarda igual (prueba de base RS-09, con un fallo provocado en `realtime.messages`). (2) Un fallo de **entrega después** del commit —Realtime caído, el canal cerrado, la señal perdida— no toca lo guardado: la pantalla se pone al día al reunirse, al volver o con el sondeo (RT12, RT13). (3) Un error **fuera** de esas protecciones dentro de un disparador (en la práctica, solo de recursos de la base) deshace la transacción **entera**: la persona ve el error y no queda nada a medias, como cualquier fallo de `create_payment`. En ningún caso una operación se confirma a medias ni se pierde en silencio.
+
 **Interruptor.** `realtimeSyncEnabled()`: el mismo `RIFAS_BUYER_PORTAL` de V2; `RIFAS_REALTIME_SYNC=off` lo apaga
 solo. Apagado, o con una base sin la `0094`, la aplicación se comporta como antes de P03.
 
 **Cómo integrar un módulo nuevo.**
 
+0. Si montas un `RealtimeSyncProvider` nuevo, pásale `readAt={syncReadAt()}` tomado al **principio** de su layout o página, antes de leer nada.
 1. ¿Sus tablas ya publican? Si no, un disparador `AFTER` que llame a `sync_emit_user` con una de las cinco
    entidades. Una entidad nueva se añade a `SYNC_ENTITIES` y a esta sección; no se inventan canales.
 2. En la pantalla, `<SyncScope entities={[...]} />` (o un `layout.tsx` de segmento, como `seller/tickets`).
@@ -589,8 +599,20 @@ prueba que escriba la frase a mano.
 | `process_purchase_followups` | 5 min | Segundo recordatorio a las 24 h del vencimiento; escalamiento por recuentos a las 48 h |
 | `process_expired_buyer_requests` | 1 min | Marca la compra vencida sin pago: avisa al comprador y publica |
 
-Los plazos viven en `purchase_followup_policy()`. Cada compra recibe **un** segundo recordatorio y entra en **un**
-escalamiento; una compra resuelta sale de las dos consultas. Nada libera boletas ni reactiva a nadie.
+Los plazos viven en `purchase_followup_policy()` y **los aprobó el dueño el 2026-12-01** (V2-P-20, D-283):
+
+| Valor | Significado |
+|---|---|
+| `second_reminder_after` = 24 h | Desde `review_due_at` —el plazo de revisión **persistido de esa compra**, no una hora fija desde la declaración— hasta el segundo recordatorio al vendedor. Con una revisión de 24 h: declaración a la hora 0, primer recordatorio a la 24, segundo a la 48 |
+| `escalation_after` = 48 h | Desde `review_due_at` hasta el escalamiento (hora 72 en el ejemplo) |
+| `expiry_lookback` = 24 h | Cuánto se mira atrás una compra vencida sin pago para avisarla. Lo más viejo no se avisa nunca: al activar la `0095` sobre datos antiguos no salen avisos históricos en masa |
+| `batch_limit` = 200 | Filas por pasada de cada tarea |
+
+Cada compra recibe **un** segundo recordatorio y entra en **un** escalamiento; una compra resuelta sale de las dos
+consultas. Nada libera boletas ni reactiva a nadie. «No encuentro el pago» da el plazo por cumplido al marcar
+(`review_due_at = least(review_due_at, now())`); reenviar el comprobante abre un plazo nuevo y vuelve a dar el
+**primer** recordatorio, no el segundo ni el escalamiento. Volver a abrir WhatsApp no cambia `review_due_at`.
+Lo que queda por decidir (I-234 b, ciclos tras un reenvío): `PRE_PRODUCTION_PROPOSALS.md` §1.
 
 ### 13.5 Help Engine
 

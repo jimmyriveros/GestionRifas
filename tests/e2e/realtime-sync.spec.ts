@@ -39,7 +39,7 @@ let price: number
 const latencias: { escenario: string; ms: number }[] = []
 
 test.beforeAll(async () => {
-  ctx = await prepararPago(25)
+  ctx = await prepararPago(26)
   await crearCuentas(ctx)
   price = await raffleTicketPrice(ctx.refs)
   fs.mkdirSync(SHOTS, { recursive: true })
@@ -676,6 +676,43 @@ test('RT10 · el plazo de revisión vencido pasa a «Requiere atención» en los
   expect(vivas).toBe(1)
   await atenderCon(id, [price])
   await cerrar(dario.context)
+})
+
+test('RT25 · lo que se confirma entre la lectura de la pantalla y la unión al canal también llega', async ({
+  browser,
+}) => {
+  // Revisión de P03 (D-283): la primera unión al canal vuelve a leer la pantalla.
+  const id = await crearSolicitud(ctx.ana.email, ctx.diarios.slice(25, 26))
+  await declarar(id)
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  // El token del canal se retiene: la pantalla queda leída y SIN canal.
+  let soltar!: () => void
+  const retenido = new Promise<void>((resolve) => {
+    soltar = resolve
+  })
+  await page.route('**/api/realtime/token', async (route) => {
+    await retenido
+    await route.continue()
+  })
+  const ruta = `/comprador/solicitudes/${id}`
+  await page.goto(ruta)
+  await ingresarComprador(page, ctx.ana.email)
+  await page.waitForURL(`**${ruta}`)
+  await expect(etapa(page)).toHaveText('Por confirmar')
+  await marcar(page)
+
+  // El vendedor confirma mientras la pantalla todavía no escucha.
+  await atenderCon(id, [price])
+  await page.waitForTimeout(1_500)
+  await expect(etapa(page)).toHaveText('Por confirmar')
+
+  // Al unirse se entera de lo que pasó antes: sin recargar y sin volver a la pestaña.
+  soltar()
+  await canalUnido(page)
+  await expect(etapa(page)).toHaveText('Compra confirmada', { timeout: 8_000 })
+  expect(await sigueSinRecargar(page)).toBe(true)
+  await cerrar(context)
 })
 
 test('una operación no provoca una ráfaga de solicitudes: la confirmación de una venta es un refresco en el comprador', async ({

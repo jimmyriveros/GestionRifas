@@ -12,6 +12,7 @@ import type { ReactNode } from 'react'
 
 import { AppShell } from '@/components/layout/AppShell'
 import type { NavItem } from '@/components/layout/nav-items'
+import { syncReadAt } from '@/features/realtime/read-at'
 import { hasCapability } from '@/lib/auth/capability-resolver'
 import { requireRole } from '@/lib/auth/guards'
 
@@ -48,6 +49,8 @@ const NAV_ITEMS: NavItem[] = [
 ]
 
 export default async function OwnerLayout({ children }: { children: ReactNode }) {
+  // Antes de leer nada: Realtime Sync pide lo publicado desde aquí (D-283).
+  const readAt = syncReadAt()
   const membership = await requireRole(['owner', 'admin'])
   const navItems = (await hasCapability(membership, 'settlements.manage'))
     ? NAV_ITEMS
@@ -55,6 +58,7 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
 
   return (
     <AppShell
+      readAt={readAt}
       orgName={membership.organizationName}
       role={membership.role}
       profileId={membership.profileId}

@@ -8,10 +8,10 @@ revisó la fase**.
 |---|---|---|---|---|
 | P00 | Auditoría y preparación | **VERIFIED** | 2026-11-29 | — |
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
-| P02 | Experiencia unificada del vendedor | **READY_FOR_REVIEW** | 2026-11-29 | — (sus pantallas son las que P02.1 refinó y el dueño aprobó; su mensaje nombra P02.1, así que este estado no se cambia sin que lo diga) |
-| P02.1 | Seller Experience Refinement + **Final Refinement V2.2** (Checkout & Seller Experience) | **VERIFIED** | 2026-11-30 | — (**aprobada por el dueño** tras sus pruebas funcionales y visuales; sus observaciones técnicas, pruebas físicas y problemas conocidos **siguen abiertos**, abajo) |
-| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** | 2026-11-30 | — (a la espera de la revisión del dueño; migraciones `0094` y `0095` solo en QA) |
-| P04 | QA integral y estabilización | NOT_STARTED | — | P03 |
+| P02 | Experiencia unificada del vendedor | **VERIFIED** | 2026-12-01 | — (**aprobación funcional formal del dueño**, D-283; sus problemas conocidos, riesgos financieros y pruebas físicas siguen abiertos) |
+| P02.1 | Seller Experience Refinement + **Final Refinement V2.2** (Checkout & Seller Experience) | **VERIFIED** | 2026-11-30 | — (**aprobada por el dueño** tras sus pruebas funcionales y visuales, y confirmado el 2026-12-01 —V2.1 y V2.2—; sus observaciones técnicas, pruebas físicas y problemas conocidos **siguen abiertos**, abajo) |
+| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** | 2026-12-01 | — (arquitectura aprobada; **a la espera de la revisión manual del dueño**; `0094` y `0095` en QA **y en la base habitual** desde el 2026-12-01, D-283) |
+| P04 | QA integral y estabilización | NOT_STARTED | — | P03; **no autorizada** |
 
 ---
 
@@ -152,7 +152,7 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 | Objetivo | La experiencia del vendedor sobre la compra del catálogo, conservando la transacción y la integridad financiera |
 | Alcance | [`MASTER_PLAN.md`](MASTER_PLAN.md) §4 P02. **Fuera:** ayuda, avisos del comprador, segundo recordatorio y escalamiento (P03); protección de reintento de los abonos (R-04, P04); producción |
 | Fecha | 2026-11-29 |
-| Estado | **`READY_FOR_REVIEW`**: implementada y probada en local; pasa a `VERIFIED` cuando el dueño la revise. Resultado propuesto: **apto con observaciones** |
+| Estado | **`VERIFIED`** (2026-12-01, D-283): el dueño aprobó formalmente P02 en lo funcional —todas sus pruebas manuales funcionaron—. Antes, `READY_FOR_REVIEW`. Sus observaciones (abajo) **siguen abiertas** |
 | Cambios realizados | «Ventas pendientes» con su contador (BR-Y68, BR-Y69); el editor de pago —todas pagadas, monto global repartido por igual, monto por boleta, estado derivado— (BR-Y71, BR-Y72); una confirmación atómica con resumen y venta sin abono (BR-Y73); el cliente resuelto solo (BR-Y74); excepciones por boleta y «No encuentro el pago» con reenvío del comprador (BR-Y70, BR-Y75); refresco al volver en las dos partes (BR-Y76); sin «Mis ventas» (BR-Y77); cuentas para abonar con el catálogo cerrado y límites en una política (BR-Y78) |
 | Archivos modificados | `supabase/migrations/0093_…`, `supabase/recovery/0093_a_0092.sql`; `src/features/buyer-requests/` (`payment-editor.ts`, `sales-copy.ts`, `SalePaymentEditor.tsx`, `ClientChooser.tsx`, consultas y acción); `src/app/(protected)/seller/carritos/` y `seller/layout.tsx`; `src/components/layout/` (`NavBadge`, las tres barras); lado del comprador para la marca de atención; avisos; tipos; pruebas |
 | Componentes reutilizados | [`ARCHITECTURE.md`](ARCHITECTURE.md) §10.1 |
@@ -329,6 +329,20 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 4. **Variables de entorno:** ninguna obligatoria. Opcional: `RIFAS_REALTIME_SYNC=off` apaga el canal de tiempo real. Sigue haciendo falta `RIFAS_BUYER_PORTAL=on` (la pone `dev:local`).
 5. **Problemas reales que permanecen:** I-233 (nueva), I-229 (1), I-232, I-228, I-231, I-230, I-227, I-224, I-219, I-220, I-223 e I-148.
 6. **Qué revisar antes de empezar P04:** [`HANDOFF.md`](HANDOFF.md) §3.
+
+### Preparación de la revisión de P03 (2026-12-01, D-283)
+
+| Campo | Registro |
+|---|---|
+| Encargo | «RIFAS — P03 Preparación de revisión, decisiones y estabilización». Arquitectura aprobada; **P04 no autorizada**; P03 sigue `READY_FOR_REVIEW` |
+| Base habitual | La `0094` y la `0095` **aplicadas**, autorizadas por el dueño: respaldo nuevo (`build/purchase-sales-v2/habitual-0095/`) restaurado en un contenedor aislado —1 diferencia, dos ejecuciones de cron posteriores al estado previo— y su volcado lógico —0 fuera de `cron`—; ensayo de las dos migraciones y de los trabajos sobre esa copia; consecuencias escritas antes de migrar; **lo ocurrido fue idéntico al ensayo**. Ninguna tabla de datos cambió al migrar; dinero, referencias, permisos, Realtime (15 personas) y campanas, sin diferencias; esquema idéntico al de una base migrada desde cero |
+| Consecuencias en sus datos | 1 aviso «Tu compra venció» (un comprador con 3 compras vencidas hace menos de 24 h: I-234), 1 segundo recordatorio a Julian Vargas (S24SK9C) y **un escalamiento al Dueño y al Administrador de «Rifas Demo» hacia las 18:26 del 01-12** si nadie la resuelve antes. Nada protegido se liberó |
+| V2-P-20 | Aprobado; la implementación ya coincidía (V2-D-70). Prueba nueva del vendedor a cargo (`NE-11`) |
+| Correcciones | Realtime: al unirse, el canal pide por **replay** lo publicado desde que el servidor leyó la pantalla (RT25), y sin conexión no se pide nada (RT12) —V2-D-72, V2-D-73—. Pruebas: `configuracion-cobro:470` y `:744` (V2-D-74) |
+| Hallazgo | **I-234**: avisos que se pierden. Propuesta sin aplicar |
+| Propuestas | [`PRE_PRODUCTION_PROPOSALS.md`](PRE_PRODUCTION_PROPOSALS.md): I-234, `V2-P-17`, `V2-P-18`, `V2-P-15`, `V2-P-19`, con dependencias y prioridades. **Nada aplicado** |
+| Pruebas | Unitarias **2.601/2.601**; `verify` ✅; base `purchase-v2` **58/58** dos veces (3 nuevas); E2E completa **1.173/1.176** —tres fallos conocidos y anteriores: I-227, I-148, I-164—; en producción, **72/72** de las suites afectadas e I-227 **0/32**; `checkout-v22` (I-231) 10/10. Una primera corrección de RT25 se retiró porque rompía 10 pruebas de consultas redundantes. Detalle: `docs/TEST_RESULTS.md`, «Preparación de la revisión de P03» |
+| Próxima acción | La revisión manual del dueño (`HANDOFF.md` §1) y sus respuestas a `PRE_PRODUCTION_PROPOSALS.md` §6. **P04 no se empieza sin su autorización** |
 
 ## P04 — QA integral y estabilización
 

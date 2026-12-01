@@ -270,6 +270,9 @@ Ninguna prueba recarga la página que observa.
 | RT22 | Revocación de acceso durante una suscripción | B RS-07 | ✅ |
 | RT23 | Cambio concurrente con un borrador del vendedor | U · E N+S | ✅ |
 | RT24 | Fallo de notificación tras una operación guardada | B NE-07 | ✅ |
+| RT25 | **Evento entre la lectura inicial y la unión al canal** (D-283) | E RT25: el token se retiene, el vendedor confirma en ese hueco; al unirse, el replay trae la señal y la pantalla pasa a «Compra confirmada» sin recargar. **Falla sin la corrección** (1/1) y pasa con ella (4/4) · U (`syncChannelConfig`) · sonda contra Realtime de QA | ✅ |
+| RT26 | **Publicar la señal falla dentro de la transacción** (D-283) | B RS-09: disparador que rechaza todo INSERT en `realtime.messages`; la venta, su pago y el aviso del comprador quedan guardados | ✅ |
+| RT27 | **Refresco sin conexión** (D-283) | E RT12 (antes de la corrección, la página quedaba en blanco 4/4) · U (tres casos de `canRefresh`) | ✅ |
 | — | Una operación no provoca una ráfaga de solicitudes | E (≤ 2 solicitudes por una venta de tres boletas) · U | ✅ |
 | — | Latencia | E, 20 muestras | `docs/TEST_RESULTS.md` |
 
@@ -288,7 +291,8 @@ Ninguna prueba recarga la página que observa.
 | Fallo de entrega | B NE-07 (el aviso). El push: suites de antes | ✅ |
 | Recuperación | E RT12, RT13 | ✅ |
 | Recordatorio adicional | B NE-10 | ✅ |
-| Escalamiento agregado | B NE-10 (Dueño y Administrador). **Sin prueba** del caso «vendedor a cargo»: se leyó en el código | ✅ / parcial |
+| Escalamiento agregado | B NE-10 (Dueño y Administrador) y **NE-11 (vendedor a cargo, D-283)**: solo él recibe, con recuentos y sin acceso a la compra ni a los pagos del integrante; inactivo, el Dueño y el Administrador | ✅ |
+| Aviso de una segunda compra vencida del mismo comprador | B NE-12 **fija el defecto I-234**: se marcan las dos, llega una | ❌ conocido |
 | Operación resuelta antes del recordatorio | B NE-10 | ✅ |
 | Recordatorio que no debe repetirse | B NE-10 | ✅ |
 
@@ -306,3 +310,22 @@ Ninguna prueba recarga la página que observa.
 | Navegación por teclado | E (Enter abre, Escape cierra). **F**: lector de pantalla | ✅ / F |
 | Mobile, tablet, desktop | R (siete anchos) | ✅ |
 | Light, Dark y Catalog | R | ✅ |
+
+### 12.4 Revisión de P03 (2026-12-01, D-283)
+
+| Verificación pedida | Cómo se cubrió | Resultado |
+|---|---|---|
+| Evento entre la lectura inicial y la suscripción | RT25 (nuevo), con replay desde la hora de lectura del servidor | ✅ tras corregir (V2-D-72) |
+| Reconexión después de perder eventos | RT13, RT14; el proveedor revalida al reunirse | ✅ |
+| Actualizaciones concurrentes y respuestas fuera de orden | RT18, RT19 (la señal no trae estado); el router de Next descarta un refresco pendiente cuando llega una navegación | ✅ |
+| Cierre de sesión y cambio de cuenta | RT20 | ✅ |
+| Renovación y revocación de tokens | La librería pide el token en cada latido; `accessToken` lo renueva 60 s antes de vencer; sin sesión → 401 y se deja el canal (RT20, RT21) | ✅ por código y E2E; renovación real de una hora no ejecutada |
+| Revocación de acceso con un canal conectado | RS-07: se deja de publicar al instante; la unión ya hecha puede durar hasta el siguiente token (I-233 3) | ✅ con su límite |
+| Aislamiento comprador / vendedor | RS-01, RS-02; en la base habitual, 15 personas con su sesión simulada, 0 diferencias | ✅ |
+| Conservación del borrador | RT23 | ✅ |
+| Revalidación del servidor antes de guardar | La huella de `seller_process_buyer_request` y su comprobación de líneas pendientes; «Esta compra cambió» antes de confirmar | ✅ (P02/P02.1) |
+| Sin suscripciones ni consultas redundantes | «ráfaga» (1 solicitud por una venta de tres boletas); un proveedor por portal; `busqueda-en-camino` y `busqueda-navegacion` (cuentan las solicitudes de la lista): el replay no añade ninguna si no hubo señales. **Una primera versión que releía en cada unión rompió 10 de esas pruebas y se descartó** | ✅ |
+| La señal no puede perder una operación válida | RS-09, NE-07 y `ARCHITECTURE` §13.2, «Lo que la señal no puede hacer con el dinero» | ✅ |
+| `configuracion-cobro:470` y `:744` | Causas reproducidas en las pruebas; 31/31 y 12/12 tras corregir, también en producción | ✅ |
+| I-227 | Desarrollo: `:25` 0/8, `:127` 1/8; producción: 0/32 | ℹ️ del modo desarrollo |
+| I-231 (las cinco) | `checkout-v22` 10/10 en desarrollo y 5/5 en producción | ✅ |

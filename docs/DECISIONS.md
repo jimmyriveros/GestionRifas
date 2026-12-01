@@ -18047,3 +18047,22 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
 | Las 18 ayudas iniciales del encargo, con los textos ya aprobados cuando existían | Dueño | — |
 
 - **Consecuencias:** BR-Y105..BR-Y108. **Sin migración.** Cómo añadir una ayuda: `purchase-sales-v2/ARCHITECTURE.md` §13.5.
+
+## D-283 — Purchase & Sales Experience V2: preparación de la revisión de P03, decisiones del dueño y estabilización (2026-12-01)
+
+- **Contexto:** encargo «RIFAS — P03 Preparación de revisión, decisiones y estabilización». El dueño consideró P03 favorable para su revisión manual, aprobó su arquitectura y **no** autorizó P04. Detalle de lo que resolvió: `purchase-sales-v2/DECISIONS.md` §0.j.
+- **Decisión:**
+
+| Qué | De quién | Por qué |
+|---|---|---|
+| **P02 y P02.1 pasan a `VERIFIED`** (aprobación funcional de P02; funcional y visual de P02.1 V2.1 y V2.2). No cierra problemas conocidos, riesgos financieros, pruebas pendientes ni requisitos de producción | Dueño | Sus pruebas manuales funcionaron |
+| La arquitectura de P03 —Realtime con señales privadas e invalidación selectiva, la infraestructura de avisos existente, el Help Engine transversal— queda **aprobada** | Dueño | — |
+| La `0094` y la `0095` **en la base local habitual**, con respaldo probado en un entorno aislado, ensayo previo sobre esa copia y las consecuencias escritas antes de activar los trabajos | Dueño (autorización) y mía (procedimiento, V2-D-71) | Revisar P03 con sus datos |
+| **V2-P-20 aprobado:** 24 h y 48 h desde el vencimiento del plazo de revisión **persistido** de cada compra. La implementación ya coincidía | Dueño (regla); mía (sin cambios, V2-D-70) | BR-Y100 y BR-Y101 dejan de estar pendientes de revisión |
+| **V2-P-19 aprobado funcionalmente**; la propuesta técnica sobre el motor push existente espera su autorización | Dueño | `purchase-sales-v2/PRE_PRODUCTION_PROPOSALS.md` §5 |
+| `V2-P-15`, `V2-P-17` y `V2-P-18`: **requisitos antes de producción**, con propuestas en una sola entrega, sin aplicar | Dueño | El mismo documento, §2 a §4 |
+| Realtime Sync: al unirse, el canal pide por **replay** lo publicado desde que el servidor leyó la pantalla (`syncReadAt()`); **sin conexión** no se pide nada hasta volver | Mía (V2-D-72, V2-D-73) | Dos defectos reales encontrados al verificar (RT25, RT12) |
+| `configuracion-cobro:470` y `:744`: **defectos de las pruebas**, corregidos | Mía (V2-D-74) | Causas reproducidas; ningún trabajo programado ni señal intervino |
+
+- **Alternativas descartadas:** marcar a mano las compras antiguas de la base habitual para que los trabajos no las avisaran (cambiaba datos del dueño sin autorización; las consecuencias eran pocas, ciertas y anunciadas); volver a leer la pantalla en la primera unión al canal de cada conexión (se implementó y se retiró: la E2E completa dio 10 fallos de las pruebas que vigilan las consultas redundantes, I-199 e I-200; el replay solo relee cuando hubo una señal); corregir I-234 editando la `0095` (ya está en un commit y en la base habitual: va en una migración nueva, que necesita autorización).
+- **Consecuencias:** sin migraciones nuevas. **I-234** abierta (avisos que se pierden; propuesta en el mismo documento, §1). BR-Y100 y BR-Y101 aprobados en sus cifras. P03 sigue en `READY_FOR_REVIEW`. Respaldo y evidencias: `build/purchase-sales-v2/habitual-0095/` y `build/purchase-sales-v2/p03-revision/`.

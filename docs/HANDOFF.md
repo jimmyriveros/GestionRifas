@@ -12,12 +12,12 @@ D-269 con la `0090`; §1.a)**. Compartir no se probó en un teléfono ni en What
 publicación.
 
 **Purchase & Sales Experience V2, 2026-11-29:** la evolución del recorrido de compra y venta se trabaja por fases
-P00–P04, con su documentación en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) (D-270). **P00 y P01 están
-`VERIFIED`; P02 —la experiencia unificada del vendedor, D-275, migración `0093`— y P02.1 —su refinamiento visual y
-los primeros patrones reutilizables, D-277, sin migración— están terminadas y a la espera de la revisión del dueño
-(§1.a). P03 no se empieza sin su autorización.** **La base local habitual tiene datos de revisión
-del dueño: no se reinicia ni se siembra. Está en la `0093` desde el 2026-11-29 (D-276), con respaldo probado en
-`build/purchase-sales-v2/habitual-0093/`; una migración nueva no se le aplica sin su autorización. Las pruebas corren
+P00–P04, con su documentación en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) (D-270). **Al 2026-12-01:
+P00, P01, P02 y P02.1 están `VERIFIED`; P03 —Realtime Sync, Notification Engine y Help Engine, migraciones `0094` y
+`0095`— está en `READY_FOR_REVIEW`, con su arquitectura aprobada (D-283); P04 no se empieza sin autorización.**
+**La base local habitual tiene datos de revisión del dueño: no se reinicia ni se siembra. Está en la `0095` desde el
+2026-12-01 (D-283), con respaldo probado en `build/purchase-sales-v2/habitual-0095/`; una migración nueva no se le
+aplica sin su autorización. Las pruebas corren
 contra la pila de QA** (`npm run qa:start`, D-271,
 `TESTING.md` §2.a).
 
@@ -240,7 +240,85 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — P03 de Purchase & Sales Experience V2: Realtime Sync, Notification Engine y Help Engine, SOLO EN LOCAL (2026-11-30, migraciones `0094` y `0095`)
+## 1.a Último relevo significativo — Preparación de la revisión de P03 de V2: la `0094` y la `0095` en la base habitual, decisiones del dueño y estabilización, SOLO EN LOCAL (2026-12-01, D-283)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo «RIFAS — P03 Preparación de revisión, decisiones y estabilización». **P02 y P02.1 `VERIFIED`**; arquitectura de P03 aprobada; **P03 sigue `READY_FOR_REVIEW`**; **P04 no autorizada**. La `0094` y la `0095` se aplicaron a la **base local habitual** con respaldo probado, ensayo previo sobre su copia y las consecuencias escritas antes de activar los trabajos; lo ocurrido fue idéntico al ensayo. **V2-P-20 aprobado** (ya coincidía). Dos defectos de Realtime corregidos, los dos fallos de `configuracion-cobro` explicados (eran de las pruebas), **I-234** nueva |
+| Archivos | `src/features/realtime/{contract,coordinator,read-at}.ts`, `RealtimeSyncProvider.tsx`; `components/layout/AppShell.tsx`; los layouts de `owner`, `seller` y del portal del comprador, y la página del catálogo (pasan `readAt`); pruebas: `tests/db/purchase-v2.test.ts` (NE-11, RS-09, NE-12), `tests/unit/realtime-sync.test.ts`, `tests/e2e/realtime-sync.spec.ts` (RT25), `tests/e2e/configuracion-cobro.spec.ts`; documentación de V2 y global; `docs/purchase-sales-v2/PRE_PRODUCTION_PROPOSALS.md` (nuevo) |
+| Reutilización | Broadcast **replay** de Supabase Realtime (ya disponible, sin infraestructura nueva); el procedimiento de respaldo de D-273 y D-276; los scripts `estado.sql` e `integridad-0093.sql` |
+| Decisiones | **D-283**; del dueño: V2 `DECISIONS` §0.j; mías: V2-D-70 a V2-D-74 |
+| Verificación | Unitarias **2.601**; `verify` ✅; base `purchase-v2` **58/58** (3 nuevas); E2E completa **1.173/1.176** —los tres fallos, conocidos y anteriores: I-227, I-148, I-164—; en producción, **72/72** de las suites afectadas e I-227 **0/32**. Detalle: `TEST_RESULTS`, «Preparación de la revisión de P03» |
+| Advertencias | Los trabajos programados de la `0095` ya corren en la habitual: **S24SK9C escala sola el 01-12 hacia las 18:26** si no se resuelve. Un `RealtimeSyncProvider` nuevo necesita `readAt={syncReadAt()}` tomado antes de leer nada |
+| Pendiente | La revisión manual del dueño; sus respuestas a `PRE_PRODUCTION_PROPOSALS.md` §6 (I-234, `V2-P-17`, `V2-P-18`, `V2-P-15`, `V2-P-19`); dispositivo físico; Notion (§2.j) |
+| Git | `feature/portal-comprador`; commit local de esta revisión. Sin push. Sin tocar `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv` ni `designs/` |
+
+**Revisión manual de P03 con tus datos (base habitual, en la `0095`).** `npm run dev:local` ya queda arriba al
+entregar; si no: `npm run qa:status` debe decir **habitual** (si dice QA, `npm run qa:stop`) y después
+`npm run dev:local`. Usa **dos navegadores o una ventana normal y otra privada**, una por persona.
+
+| Papel | Cuenta | Dónde |
+|---|---|---|
+| Vendedor | Julian Vargas, `vendedor1@demo.test` («Rifas Demo»), la contraseña local de la siembra | `http://localhost:3000/login` → «Ventas pendientes» |
+| Catálogo de Julian | `http://localhost:3000/catalogo/julian-vargas-3b5r` | Ventana del comprador |
+| Comprador | Una de tus 7 cuentas de comprador (con su contraseña) o una nueva desde el catálogo; el correo de activación llega a Mailpit, `http://127.0.0.1:54324` | `http://localhost:3000/comprador/ingresar` |
+| Dueño / Administrador | `owner@demo.test` (Camila Restrepo) y `admin@demo.test` | Reciben el escalamiento de S24SK9C hacia las 18:26 del 01-12 |
+| Otros catálogos | `revision-comprador-a` (Valentina, «Rifas Demo») y `revision-comprador-b` (Tomás, «Rifas Control») | — |
+
+Cada compra o abono que hagas queda en tu base: el procedimiento no crea ninguno por ti.
+
+| # | Qué comprobar | Cómo |
+|---|---|---|
+| 1 | Compra nueva | Comprador: abre el catálogo, elige una o dos boletas, «Continuar» → ingresa → «Continuar al pago». Vendedor, **sin tocar nada**: la compra aparece en «Ventas pendientes» › «Pendientes de pago» |
+| 2 | Pago declarado | Comprador: «Enviar comprobante por WhatsApp» (WhatsApp se abre; no hace falta enviar). Vendedor: la compra pasa a «Por confirmar» y el contador del menú sube |
+| 3 | Confirmación inmediata | Vendedor: abre la compra, escribe lo recibido (por ejemplo $120.000 en una y $50.000 en otra), «Revisar y confirmar» → «Confirmar venta». Comprador, **sin recargar**: «Compra confirmada», Pagada / Abonada, «Falta $70.000» y el saldo; su campana marca 1 |
+| 4 | «Mis boletas» | Comprador: «Volver a Mis boletas»; las boletas confirmadas, con su saldo |
+| 5 | «Ventas pendientes» | Vendedor: la compra sale de la lista y el contador baja |
+| 6 | Nuevo abono | Vendedor: «Registrar abono» sobre la boleta abonada, por ejemplo $30.000. Comprador, sin recargar: la boleta y su saldo cambian y llega **un** aviso |
+| 7 | Pago del último saldo | Vendedor: «Pagar saldo» en esa boleta → «¡Abono registrado!». Comprador: la boleta queda **Pagada** y el aviso dice «quedó pagada» (no también «abono») |
+| 8 | Pago no encontrado | Con otra compra en «Por confirmar»: vendedor → «Opciones de la compra» → «No encuentro el pago». Comprador, sin recargar: «Requiere atención», «{vendedor} no encuentra tu pago…» y «Reenviar comprobante por WhatsApp». Las boletas siguen protegidas |
+| 9 | Bandejas y contadores | Las dos campanas: abrir marca como leído en las dos pestañas de la misma cuenta; el contador de «Ventas pendientes» sigue a cada paso. **Ya verás en la campana de Julian Vargas el segundo recordatorio de S24SK9C**, y hacia las 18:26 el Dueño y el Administrador de «Rifas Demo» recibirán el escalamiento si no la resuelves |
+| 10 | Help Engine | Vendedor: «Ayuda» junto a «Boletas de la compra»; escribe dos importes a mano para ver la sugerencia y descártala con «Entendido»; menú de usuario → «Ayuda». Comprador: «Ayuda» en «Realiza tu pago»; «Mi cuenta» → «Ver toda la ayuda» |
+| 11 | Recuperación de conexiones | Comprador en una compra abierta: herramientas del navegador (F12) → Red → «Sin conexión»; el vendedor confirma; vuelve a «En línea»: la compra se pone al día **sin recargar**. También: cambia de pestaña mientras el vendedor confirma y vuelve |
+
+**Recordatorios y escalamiento en QA, sin esperar 24 o 48 horas y sin tocar tus plazos.** Todo ocurre en la pila de
+QA (`supabase_db_RifasQA`); tus datos no se tocan y vuelven al terminar.
+
+1. `npm run qa:start` (detiene tu pila habitual **sin borrarla**) y `npm run qa:reset`.
+2. `npx tsx scripts/seed-buyer-demo.ts --local` (publica el catálogo de Julian Vargas en QA) y, si no está arriba,
+   `npm run dev:local`.
+3. Vendedor: `http://localhost:3000/login` con `vendedor1@demo.test` (contraseña local de la siembra de QA). Comprador,
+   en otra ventana: `http://localhost:3000/catalogo/julian-demo`, crea una cuenta (el correo de activación llega a
+   Mailpit, `http://127.0.0.1:54324`), compra una boleta y «Enviar comprobante por WhatsApp». Anota la **referencia**
+   de la compra (por ejemplo `SAB12CD`).
+4. Mueve el reloj **de esa compra, en QA** —sustituye `SAB12CD`—:
+
+   | Para ver | Plazo de revisión vencido hace | Después, ejecuta |
+   |---|---|---|
+   | Primer recordatorio y «Requiere atención» | 1 minuto | `process_due_payment_reviews()` |
+   | Segundo recordatorio (24 h después del vencimiento) | 25 horas | `process_purchase_followups()` |
+   | Escalamiento al Dueño y al Administrador (48 h después) | 49 horas | `process_purchase_followups()` |
+
+   ```powershell
+   docker exec supabase_db_RifasQA psql -U postgres -d postgres -c "update buyer_requests set review_due_at = now() - interval '25 hours' where reference = 'SAB12CD' and payment_declared_at is not null"
+   ```
+   ```powershell
+   docker exec supabase_db_RifasQA psql -U postgres -d postgres -c "select process_due_payment_reviews(); select * from process_purchase_followups();"
+   ```
+   Cambia `'25 hours'` por `'1 minute'` o `'49 hours'` según la fila. El vendedor ve el recordatorio en su campana
+   **sin recargar**; el escalamiento lo ven `owner@demo.test` y `admin@demo.test`, solo con el nombre del vendedor y
+   cuántas compras. Repetir la segunda orden no crea avisos nuevos.
+5. Para el **vendedor a cargo** (opcional, solo QA): pon a vendedor1 en el equipo de vendedor2 antes del paso del
+   escalamiento; entonces lo recibe `vendedor2@demo.test` y no el personal.
+   ```powershell
+   docker exec supabase_db_RifasQA psql -U postgres -d postgres -c "update memberships set parent_seller_id = (select id from profiles where email = 'vendedor2@demo.test') where profile_id = (select id from profiles where email = 'vendedor1@demo.test')"
+   ```
+6. Al terminar, `npm run qa:stop`: vuelve tu pila habitual tal como estaba.
+
+`supabase_db_RifasQA` es el contenedor de QA: si QA no está arriba, las órdenes fallan y no tocan nada. **Nunca** las
+ejecutes cambiando el nombre por `supabase_db_Rifas`, que es tu base habitual.
+
+## 1.a.0 Relevo anterior — P03 de Purchase & Sales Experience V2: Realtime Sync, Notification Engine y Help Engine, SOLO EN LOCAL (2026-11-30, migraciones `0094` y `0095`)
 
 | Campo | Entrega |
 |---|---|
@@ -253,7 +331,7 @@ reales).
 | Pendiente | Revisión del dueño; aplicar la `0094` y la `0095` a la base habitual **solo con su autorización**; `V2-P-17` a `V2-P-20`; dispositivo físico; Notion |
 | Git | `feature/portal-comprador`. Commit local `fc6f16f` «feat(v2): P03…» y uno de documentación con la prueba de la pausa. Sin push. Sin tocar: `next.config.ts`, `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv`, `designs/` |
 
-**Revisión manual de P03.** Necesita las migraciones `0094` y `0095`, que **no** están en la base habitual. Dos formas:
+**Revisión manual de P03 (2026-11-30, sustituida por §1.a: la `0094` y la `0095` ya están en la base habitual).** Necesitaba las migraciones `0094` y `0095`, que entonces **no** estaban en la base habitual. Dos formas:
 
 *A. Con datos de prueba, sin tocar los tuyos (recomendada para una primera mirada).*
 

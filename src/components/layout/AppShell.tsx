@@ -30,6 +30,8 @@ type AppShellProps = {
   fullName: string
   email: string
   navItems: NavItem[]
+  /** Hora del servidor en que el layout empezó a leer (`syncReadAt()`, D-283). */
+  readAt?: number
   children: ReactNode
 }
 
@@ -40,6 +42,7 @@ export async function AppShell({
   fullName,
   email,
   navItems,
+  readAt,
   children,
 }: AppShellProps) {
   // La preferencia de la barra lateral viaja en una cookie para que el HTML del
@@ -57,6 +60,7 @@ export async function AppShell({
     <RealtimeSyncProvider
       userId={realtimeSyncEnabled() ? profileId : null}
       entities={shellEntities}
+      readAt={readAt}
     >
       <TourProvider role={role} profileId={profileId}>
         <HelpProvider viewer={profileId}>

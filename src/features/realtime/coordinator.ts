@@ -27,6 +27,13 @@ export type SyncCoordinatorOptions = {
   refresh: () => void
   /** Se llama cuando un refresco lo provocó una señal remota (para anunciarlo). */
   onRemoteRefresh?: () => void
+  /**
+   * Si ahora se puede pedir la pantalla. Sin conexión, Next convierte un
+   * `router.refresh()` fallido en una recarga completa, que cae en «Sin
+   * conexión»: lo pendiente se guarda y se pide con `revalidate()` al volver la
+   * conexión (revisión de P03, D-283; prueba RT12).
+   */
+  canRefresh?: () => boolean
   debounceMs?: number
   minIntervalMs?: number
   timers?: SyncTimers
@@ -50,6 +57,7 @@ const defaultTimers: SyncTimers = {
 export class SyncCoordinator {
   private readonly refresh: () => void
   private readonly onRemoteRefresh?: () => void
+  private readonly canRefresh: () => boolean
   private readonly debounceMs: number
   private readonly minIntervalMs: number
   private readonly timers: SyncTimers
@@ -70,6 +78,7 @@ export class SyncCoordinator {
   constructor(options: SyncCoordinatorOptions) {
     this.refresh = options.refresh
     this.onRemoteRefresh = options.onRemoteRefresh
+    this.canRefresh = options.canRefresh ?? (() => true)
     this.debounceMs = options.debounceMs ?? 120
     this.minIntervalMs = options.minIntervalMs ?? 800
     this.timers = options.timers ?? defaultTimers
@@ -121,7 +130,9 @@ export class SyncCoordinator {
    * (lo usa una pantalla que lo pide para sí misma).
    */
   revalidate(options: { force?: boolean } = {}): 'skipped' | 'held' | 'scheduled' {
-    if (!options.force && !this.hasReturnScope()) return 'skipped'
+    // Lo que quedó esperando —sin conexión— se pide aunque ninguna pantalla haya
+    // pedido revalidar al volver: era una señal que sí le importaba.
+    if (!options.force && !this.hasReturnScope() && this.pending.size === 0) return 'skipped'
     if (this.holds.size > 0) {
       this.markPending('all')
       return 'held'
@@ -134,6 +145,8 @@ export class SyncCoordinator {
   /** La persona pidió ver lo nuevo aunque tenga un borrador abierto. */
   flush(): void {
     this.clearTimer()
+    // Sin conexión, recargar sacaría a la persona de su borrador: sigue pendiente.
+    if (!this.canRefresh()) return
     this.run()
   }
 
@@ -196,6 +209,8 @@ export class SyncCoordinator {
         this.notify()
         return
       }
+      // Sin conexión: lo pendiente se conserva y lo pide `revalidate()` al volver.
+      if (!this.canRefresh()) return
       this.run()
     }, wait)
   }

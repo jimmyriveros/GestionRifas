@@ -3,7 +3,17 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-11-30, **P03 de Purchase & Sales Experience V2 — Realtime Sync, Notification Engine y Help
+- **Actualizado:** 2026-12-01, **preparación de la revisión de P03 de V2, decisiones y estabilización, SOLO EN LOCAL**
+  (encargo del dueño «RIFAS — P03 Preparación de revisión…»; **D-283**; sin migraciones nuevas; sin push ni
+  despliegue). **P02 y P02.1 pasan a `VERIFIED`** por aprobación del dueño; la arquitectura de P03 queda aprobada y
+  P03 sigue en **`READY_FOR_REVIEW`**; **P04 no autorizada**. La **`0094`** y la **`0095`** están ahora también en la
+  **base local habitual**, con respaldo probado (`build/purchase-sales-v2/habitual-0095/`). **V2-P-20 aprobado** (24 h
+  y 48 h desde el vencimiento de la revisión; ya coincidía). Dos defectos de Realtime corregidos (lo confirmado antes
+  de unirse al canal, y el refresco sin conexión), los dos fallos de `configuracion-cobro` explicados (eran de las
+  pruebas) y **I-234** nueva (avisos que se pierden). Propuestas de `V2-P-15`, `V2-P-17`, `V2-P-18` y `V2-P-19`, sin
+  aplicar: `purchase-sales-v2/PRE_PRODUCTION_PROPOSALS.md`. Detalle en `purchase-sales-v2/PHASE_STATUS.md` y
+  `TEST_RESULTS`, «Preparación de la revisión de P03».
+- **Antes:** 2026-11-30, **P03 de Purchase & Sales Experience V2 — Realtime Sync, Notification Engine y Help
   Engine, SOLO EN LOCAL** (encargo del dueño «RIFAS — P03»; **D-280, D-281, D-282**, BR-Y92..BR-Y109; migraciones
   **`0094`** y **`0095`**, solo en la pila de QA; sin push ni despliegue). **El dueño aprobó P02.1** —experiencia
   funcional y visual—, sin cerrar sus observaciones técnicas ni las pruebas físicas. P03: lo que confirma una persona se
