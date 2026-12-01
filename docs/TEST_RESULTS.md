@@ -20446,7 +20446,7 @@ base habitual sigue en la `0093` y no se tocó. Sin push ni despliegue.
 | Las 7 suites afectadas, repetidas | ✅ 105 de 106 | Quedó `back-navigation:25` (abajo) |
 | `npm run verify` (final, servidor detenido) | ✅ `tsc`; lint **0 errores** y las 2 advertencias de siempre; **135 archivos, 2.591 unitarias** (64 más); `next build` correcto | — |
 | E2E completa (final), sobre `qa:reset`, con el código inmóvil | ⚠️ **1.169 de 1.175** en 1,3 h (escritorio y teléfono) | Seis fallos. **Conocidos y ajenos a P03 (4):** `back-navigation:127` (I-227), `premios-ganados:164` y `:443` (I-148), `pausa-publicacion:185` (exige las migraciones en un commit). **Sin explicar (2):** `configuracion-cobro:470` —«Pausado» resolvió a dos elementos: la insignia y el aviso «El recordatorio quedó pausado.», que seguía en pantalla a los 15 s— y `:744` —la lista medía por encima del final de «Para enviar ahora»—. En la primera E2E completa pasaron; después, aisladas con `--repeat-each=8`, **16 de 16**, y el archivo entero tres veces, **31 de 31** cada una. **Hipótesis sin confirmar:** un aviso de recordatorio creado por el trabajo programado a mitad de la prueba, que desde P03 vuelve a pedir la pantalla. Queda en I-233 (11) |
-| `pausa-publicacion` después del commit | ⏳ Se ejecuta después del commit de la fase; su resultado está al final de esta sección | — |
+| `pausa-publicacion` después del commit | ✅ **4/4** después del commit `fc6f16f`, con el servidor reiniciado | — |
 
 ### b) Latencia de la actualización (encargo §10)
 
