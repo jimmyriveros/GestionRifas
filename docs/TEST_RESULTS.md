@@ -206,4 +206,4 @@ no del producto; cada uno, corregido y repetido aislado:
 | Pruebas de navegador | ~66 min, de ellos 43 min la completa | Medido |
 | Correcciones y repeticiones | ~25 min (trazas, cinco correcciones de pruebas, cuatro repeticiones aisladas) | Estimado |
 | Documentación | ~35 min, en paralelo con las pasadas | Estimado |
-| **Total** | **~2 h 15 min** de reloj (13:37–15:52) | Medido |
+| **Total** | **1 h 56 min** de reloj (13:37–15:33) | Medido |
