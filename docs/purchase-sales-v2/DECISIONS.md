@@ -193,6 +193,21 @@ El resultado de P03 es **favorable para continuar con su revisión manual**. **P
 | «Resolver sin venta» | La dirección visual, favorable; **ajustar** el diálogo: menos altura, sin explicaciones repetidas ni avisos cortados, solo los campos de la decisión elegida, acciones accesibles en teléfono, tableta y computador. **Hecho** (V2-D-93) |
 | Entorno | Sin resets, semillas ni pruebas destructivas sobre la base habitual; sin Supabase remoto, push, merge ni despliegue; **no iniciar P04** |
 
+## 0.n Resuelto por el dueño el 2026-12-02, por la tarde («Rifas — V2-P-15: Decisiones finales de reasignación de cartera»)
+
+| Tema | Decisión |
+|---|---|
+| Concepto | **Seguir con el traspaso** de clientes y boletas. La `0101` **no** está autorizada todavía |
+| Ganancia | **Proporcional al dinero que cobró cada vendedor, solo en boletas heredadas**. Las que nunca cambiaron de vendedor, sin cambios. Sin modificar cierres confirmados ni ajustes ficticios |
+| Rebaja | **Se conserva el precio acordado**; su costo **no** pasa al nuevo vendedor |
+| Tramos | Las heredadas **no cuentan como ventas nuevas** del que las recibe; recibir una cartera no recalcula otras boletas |
+| Clientes | Reutilizar uno existente **solo** cuando corresponde inequívocamente a la misma cuenta de comprador. Sin cuenta: nombre y teléfono **cuando sea necesario y autorizado**; nunca correo, notas ni historial financiero ajeno; la ficha original se conserva; marca de heredado; sin duplicados ni fusiones incorrectas |
+| Permisos | **Solo el Dueño** en la primera versión, como capacidad delegable después. El acceso financiero del Administrador no cambia. **Cuenta de vendedor de la organización** con los roles y portales de siempre; sin cuentas compartidas |
+| Pagadas | Conservan su atribución comercial y financiera; actualizar **solo el contacto**, sin otro motor |
+| Protegidas | Las reglas vigentes. **Primero el procedimiento excepcional mínimo** con el vendedor anterior, **después el traspaso**; nunca cobrar dos veces |
+| Portal | Conservar boletas, precio, cuenta, pagos, saldo e historial; mostrar al nuevo vendedor y sus cuentas; avisar; Realtime; ninguna instrucción vieja como vigente; sin cuentas, explicar y permitir el contacto |
+| Hecho | [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md) reescrita como contrato definitivo (V2-D-95 a V2-D-100). Pendientes, sus §9.1 a §9.4 |
+
 ## 1. Decisiones técnicas mías (`V2-D`)
 
 | Id | Decisión | Por qué | Alternativa descartada |
@@ -292,6 +307,12 @@ El resultado de P03 es **favorable para continuar con su revisión manual**. **P
 | V2-D-92 | **La base habitual se migró a la `0100` con el procedimiento de la `0096`**, ensayando sobre una copia restaurada **del respaldo de ese mismo día**, no sobre la de ayer. La foto de comparación quita las columnas nuevas (`review_cycle`, `buyer_account_id`, `owner_epoch`, `buyer_notification_id`), y los reversos se ensayan **sin retornos de carro** (`tr -d '\r'`) | La copia tiene que llevar los datos que la migración va a encontrar. En un clon de Windows los archivos de `supabase/recovery/` llegan con CRLF y el texto de las funciones guardaría ese \r: el comportamiento es el mismo, pero la comparación de esquemas dejaría de ser exacta |
 | V2-D-93 | **«Resolver sin venta», compacto**: cada decisión pide solo sus campos y **una** confirmación —la que la base exige para ese caso—; la consecuencia y el error, fuera de la zona que se desplaza, junto a los botones; «Ayuda» en la línea de la boleta. Con la devolución pendiente el diálogo se llama como la opción que lo abre y pide **solo** cómo se devolvió: ese texto es también la nota de la resolución | Lo pidió el dueño. Las dos confirmaciones de «No encontré el pago» decían lo mismo; «Qué pasó» y «Cómo devolviste el dinero» pedían dos veces lo mismo. La base no cambia: las marcas que exige se derivan de la única casilla |
 | V2-D-94 | **V2-P-15, contrato simplificado** ([`V2-P-15_SPEC.md`](V2-P-15_SPEC.md)): una capacidad nueva solo del Dueño, tres RPC por compra que reutilizan la venta y la resolución de siempre con el suspendido como vendedor y el Dueño como actor, y una línea de bitácora. Una migración pequeña cuando se apruebe; **nada implementado** | Lo encargado: reutilizar, no construir una plataforma financiera. La atribución al vendedor que recibió el dinero sale sola de usar la venta de siempre |
+| V2-D-95 | **El reparto proporcional vive en el motor de ganancias de siempre** (`recalc_seller_commission`): las heredadas salen del recuento propio; cada vendedor suma su tarifa × lo que cobró ÷ el precio de venta; pesos enteros por mayor residuo; un tipo de movimiento nuevo en el historial de ganancias; y un cambio en una heredada recalcula a todos los que la cobraron | El motor ya calcula la ganancia como estado de hoy (BR-G05), y la parte de cada uno también lo es, porque sale de los abonos vigentes. Así, una boleta no heredada se calcula literalmente igual |
+| V2-D-96 | **Una heredada no cuenta en el tramo de nadie**: ni del que la recibe ni del que la vendió | Lo pidió el dueño para el que recibe. En el que vendió, contarla subiría la tarifa de todas sus boletas por un cobro ajeno, que es lo mismo que se quería evitar |
+| V2-D-97 | **La rebaja se resta entera de quien vendió la boleta**, el día que queda pagada, y **el precio de una heredada no se edita** | Lo pidió el dueño: conservar el precio sin trasladar el costo. Congelar el precio hace que «quien dio la rebaja» sea siempre quien vendió |
+| V2-D-98 | **El contacto de las pagadas es una columna de la boleta** (vacía = su vendedor), que leen el portal, la ficha del cliente heredado en solo lectura y el registro del paz y salvo | Lo mínimo que cambia la atención sin tocar la venta, la ganancia ni el cierre. Una columna en la compra del comprador no serviría para los clientes sin cuenta |
+| V2-D-99 | **Una sola capacidad para los dos pasos**, y el abono avisado sin registrar entra en el paso 1 con sus mismas tres salidas | Los dos pasos son la salida de un vendedor. El abono avisado es dinero sin verificar, igual que un pago avisado, y la desactivación ya lo cuenta como tal |
+| V2-D-100 | **Los clientes manuales pasan con una autorización por traspaso**, que dice cuántos son; **la reutilización solo se hace por cuenta de comprador**; la cuenta de la organización es **de una persona** | El personal no ve nombres (D-198), así que no puede elegir cliente por cliente. Un nombre o un teléfono iguales no prueban que sea la misma persona. Y el dueño no quiere cuentas compartidas |
 
 ## 2. Decisiones pendientes del dueño (`V2-P`)
 

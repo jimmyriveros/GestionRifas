@@ -1,341 +1,349 @@
-# V2-P-15 — Continuidad comercial cuando un vendedor sale: traspaso de boletas
+# V2-P-15 — Salida de un vendedor: traspaso de clientes y boletas
 
-**Estado: PROPUESTA PENDIENTE DE APROBACIÓN, sin implementar.** Replanteamiento pedido por el dueño el 2026-12-02
-(«V2-P-15: Replanteamiento hacia reasignación de cartera»). Sustituye, **como propuesta principal**, al contrato
-simplificado de la resolución excepcional del Dueño (`590da69`), que se compara en §8 y queda reducido a la única
-parte que el traspaso no cubre. **La `0101` no existe ni se aplicó.** Nada de este documento está aprobado ni
-construido. Sigue siendo **gate obligatorio de producción** (`PRE_PRODUCTION_PROPOSALS.md` §0).
+**Estado: CONTRATO DEFINITIVO, sin implementar.** Recoge las decisiones del dueño del 2026-12-02 («V2-P-15: Decisiones
+finales de reasignación de cartera», [`DECISIONS.md`](DECISIONS.md) §0.n) y deja **cuatro preguntas** pendientes (§9).
+**La `0101` no existe ni se aplicó.** Sigue siendo **gate obligatorio de producción** (`PRE_PRODUCTION_PROPOSALS.md`
+§0). La auditoría que lo sostiene está en la versión anterior de este archivo (`098188d`, §1 y §2) y no se repite aquí.
 
-**Principio:** Rifas no procesa ni custodia dinero. Al salir un vendedor, pasan a otro **las boletas que todavía
-tienen algo por cobrar**, y cada peso registrado sigue a nombre de **quien de verdad lo recibió**. Nada se vende otra
-vez y ningún pago se reescribe.
-
-> **Los nombres de pantalla de este documento son de trabajo** («Pasar sus boletas a otro vendedor», «Ahora te
-> atiende…», «Recibido de otro vendedor»). El Anexo A prohíbe «reasignar», «transferir» y «mover» para **cambiar el
-> cliente** de una boleta, que es otra acción. Los términos definitivos se añaden al glosario **antes** de construir
-> (`CLAUDE.md` §35.2.3).
+> Los nombres de pantalla son de trabajo —«Pasar sus boletas a otro vendedor», «Ahora te atiende…», «Recibido de otro
+> vendedor»— y se añaden al glosario **antes** de construir (`CLAUDE.md` §35.2.3). «Reasignar», «transferir» y «mover»
+> siguen prohibidos para **cambiar el cliente** de una boleta, que es otra acción.
 
 ---
 
-## 0. Recomendación en corto
+## 0. El contrato en una página
 
-| Pregunta | Respuesta |
+| | Regla |
 |---|---|
-| ¿Se puede? | **Sí, con una migración pequeña** y sin modificar ningún pago, abono, cliente del vendedor anterior ni historial |
-| ¿Cómo? | La boleta pasa al nuevo vendedor con un **cliente en su propia cartera**: el que ya tenga con esa misma cuenta de comprador o uno nuevo marcado como heredado. La ficha del vendedor anterior **no se mueve** |
-| ¿Qué cambia en el dinero? | El **cierre de cuentas** cobra a cada vendedor **lo que él recibió**, no la boleta entera. Hoy cobra la boleta entera al vendedor que la tiene, y con un traspaso eso sería falso (§4, ejemplo 1) |
-| ¿Qué hay que decidir? | Sobre todo dos reglas: **quién gana la ganancia** de una boleta cobrada entre dos vendedores, y **quién asume la rebaja** que dio el anterior (§5 y §12) |
-| ¿Y el Dueño o el Administrador? | Con una **cuenta de vendedor de la organización**, sin cambiar el portal administrativo (§7) |
-| ¿Sustituye a la resolución excepcional? | Casi entera. Queda una pieza: las compras con un pago **ya avisado al vendedor anterior** no se pueden traspasar, porque el nuevo no puede comprobar ese dinero (§8) |
+| **Quién** | Solo el **Dueño**, con una capacidad que después se podrá delegar. El acceso financiero del Administrador no cambia |
+| **Cuándo** | Con el vendedor ya **sin acceso** (suspendido o desactivado). Nunca se le reactiva para resolver nada |
+| **Paso 1** | Las compras con dinero sin verificar —pago avisado, que requiere atención, devolución pendiente o abono avisado— se resuelven primero con el **procedimiento excepcional mínimo** (§1). Mientras no se resuelvan, siguen protegidas y **no se traspasan** |
+| **Paso 2** | Se traspasan a otro vendedor —o a la cuenta de vendedor de la organización— las boletas **abonadas** y las **vendidas sin abono**, con sus clientes (§2) |
+| **Pagadas** | Se quedan con quien las vendió: venta, ganancia y cierre intactos. **Solo cambia quién atiende al comprador** (§2.3) |
+| **Dinero ya recibido** | No se toca. Cada abono sigue a nombre de quien lo recibió |
+| **Ganancia de una boleta heredada** | **Se reparte en proporción a lo que cobró cada vendedor**, cada uno con su acuerdo (§3). Las boletas que nunca cambiaron de vendedor siguen con la regla de hoy |
+| **Rebaja** | Se conserva el precio acordado. Su costo lo sigue asumiendo **quien la dio**, nunca el que la recibe |
+| **Tramos** | Una boleta heredada **no cuenta como venta nueva** de nadie: recibir una cartera no sube de tramo |
+| **Cierre de cuentas** | Cada vendedor entrega **lo que cobró menos su parte de la ganancia**. Ningún cierre confirmado se modifica |
+| **Comprador** | Conserva su boleta, precio, cuenta, pagos, saldo e historial; ve a quién lo atiende ahora y sus cuentas, con un aviso antes de pagar |
+| **Implementación** | **Una sola migración**, sobre los motores de siempre (§6) |
 
 ---
 
-## 1. Auditoría: lo que existe hoy
+## 1. Paso 1 — Procedimiento excepcional mínimo (lo protegido)
 
-### 1.1 Una columna con seis significados
+El mismo de la versión simplificada (`590da69`), sin cambios de criterio. Solo lo usa el Dueño, solo sobre la compra
+concreta y solo si el vendedor no tiene acceso.
 
-`tickets.seller_id` decide hoy, **a la vez**, todo lo que el traspaso quiere separar:
-
-| Significado | Dónde se impone | Consecuencia para un traspaso |
+| Decisión | Qué registra | Después |
 |---|---|---|
-| Quién tiene la boleta | RLS `tickets_select`: `seller_id = current_profile_id()` | Cambiarlo es justo lo que se quiere: el nuevo vendedor la ve y el anterior deja de verla |
-| De quién es su cliente | FK compuesta **no diferible** `tickets_client_seller_fk (client_id, seller_id) → clients (id, seller_id)` | Una boleta vendida **no puede** cambiar de vendedor conservando el cliente (nota de BR-G07) |
-| Quién recibió **cada** abono | `payments_client_seller_fk` (la misma FK), y `create_payment` exige que el cliente sea de quien registra y que la boleta sea de ese cliente | `payments.seller_id` **ya guarda quién recibió cada pago**. La FK solo obliga a que el cliente sea de ese mismo vendedor |
-| Quién gana la ganancia | `recalc_seller_commission`: `n × tarifa(n)` sobre las boletas **pagadas por completo** que tiene el vendedor, menos sus rebajas (BR-G05, BR-G17) | Toda la ganancia de la boleta es de **quien la tenga cuando quede pagada**. Si cambia de vendedor, los dos se recalculan (BR-G07, rama `seller_change` de `tickets_sync_commission`) |
-| Quién debe entregar el dinero | `settlement_seller_figures`: «cobrado» = `sale_price` de las boletas **pagadas por completo** que tiene el vendedor (BR-Z02); lo abonado a las demás es cartera (BR-Z03) | **Conflicto central** (§4, ejemplo 1) |
-| A quién ve el comprador | `buyer_purchases.seller_id`, la foto de la venta: lo leen `buyer_ticket_detail`, `buyer_payable_accounts` y `buyer_declare_installment` | Sin tocarlo, el comprador seguiría viendo el nombre, el WhatsApp y las **cuentas** del vendedor anterior |
+| **Mantener pendiente** | Nada cambia; una línea de bitácora | La compra sigue protegida y **no se traspasa** |
+| **Cerrar sin venta** | Una nota y la confirmación «No queda dinero pendiente de devolver». Reutiliza la resolución de la `0099`. Ni pago ni devolución ficticios | Las boletas vuelven a estar disponibles: se traspasan como sin vender |
+| **Confirmar compra** | La venta de siempre, con el abono que se indique **a nombre del vendedor anterior**: lo recibió él | Las boletas quedan abonadas o pagadas, como cualquier otra: las abonadas se traspasan en el paso 2 y **nadie le vuelve a cobrar al comprador** lo que ya entregó |
 
-### 1.2 Mecanismos que ya existen y se pueden reutilizar
+**Un abono avisado sin registrar** es dinero sin verificar y bloquea igual. Tiene las mismas tres salidas, sin crear
+nada nuevo:
+- **Mantener pendiente.**
+- **Cerrar el aviso sin abono**, con la misma confirmación.
+- **Registrar el abono a nombre del vendedor anterior**: el registro de siempre, que ya cierra el aviso.
 
-| Mecanismo | Qué hace | Límite |
-|---|---|---|
-| `bulk_change_ticket_seller` («Cambiar vendedor» del portal administrativo) | Pasa boletas a otro vendedor activo, todo o nada, con bitácora | **Solo sin vender**: rechaza las asignadas y las anuladas |
-| `admin_recover_inventory_tickets` y `admin_assign_inventory_tickets` (D-257, solo en local) | Devuelven boletas al inventario común y las asignan a otro vendedor | Solo las **nunca vendidas** y sin abonos |
-| `reassign_ticket_client` («Cambiar cliente», BR-I13) | Pasa una boleta a otro cliente **del mismo vendedor** | Bloqueado si la boleta tiene abonos (`tickets_protect_client_change`) |
-| Cambio de equipo (BR-Z10) | Recalcula ganancias con la estructura nueva y **no mueve el dinero ya entregado** | Es el precedente: cada quien responde por lo suyo |
-| Suspensión y desactivación (0092) | Cancelan las compras **pendientes de pago**, terminan los apartados y cierran el catálogo; las protegidas siguen protegidas | No traspasan nada |
-| Motor de ganancias | Ya recalcula a los dos vendedores cuando una boleta cambia de dueño (BR-G07) | Asigna la ganancia entera al que la tiene al quedar pagada |
-| Realtime Sync | `sync_tickets` ya avisa al vendedor anterior **y** al nuevo cuando cambia el vendedor de una boleta; `buyer_purchases` avisa al comprador | Sirve tal cual |
-| Notification Engine | Un `kind`, su frase, su destino y su clave de deduplicación; el push genérico del comprador (D-288) | Hacen falta dos avisos nuevos (§3.4) |
-
-### 1.3 Guardas que el traspaso tropieza
-
-| Guarda | Qué impide hoy | Qué haría falta |
-|---|---|---|
-| `tickets_enforce_seller_role` | Que una boleta sea de alguien que no es **vendedor activo**. El Dueño y el Administrador no pueden tener boletas | Nada, si se usa una cuenta de vendedor de la organización (§7) |
-| `UNIQUE (organization_id, profile_id)` en `memberships` | Que una persona tenga dos roles en la misma organización | Nada: la cuenta de vendedor de la organización es otra persona-usuario |
-| `tickets_protect_client_change` | Cambiar el cliente de una boleta con abonos | Una excepción **solo** dentro del traspaso: los abonos se quedan como están |
-| `tickets_reset_clearance_receipt` | Conservar el paz y salvo cuando cambia el cliente | No borrarlo en un traspaso: la entrega física ya ocurrió |
-| `tickets_track_buyer_purchases` | Continuidad: al cambiar el cliente cierra la compra con `client_changed`, y el comprador lee «Ya no es tuya» | En un traspaso, **actualizar** la compra abierta (vendedor, cliente y vínculo) en lugar de cerrarla |
-| `buyer_client_links_origin` | Vínculos que no nazcan de una solicitud o de una propuesta aceptada | Un origen nuevo para el vínculo heredado |
-| RLS de `payments` y `payment_allocations` | Que el nuevo vendedor lea los abonos del anterior | **Se conserva**: el nuevo ve el total abonado de la boleta (`tickets.paid_amount`) y una suma de lo recibido antes, no la lista |
-| D-198, BR-Q05..BR-Q08 | Que el personal vea clientes o dinero | **Se conserva** (§7) |
-
-### 1.4 Premios
-
-| Pieza | Hoy | Con un traspaso |
-|---|---|---|
-| Coincidencias ya registradas | `lottery_ticket_matches` guarda el vendedor y el cliente **del momento del sorteo** | Se quedan con el vendedor anterior: su historial y su cierre no cambian |
-| Elegibilidad | Cuenta la boleta asignada **antes** de la hora oficial del sorteo (`assigned_at`) | El traspaso **no toca** `assigned_at`, `sale_date`, `sale_price` ni `base_price`: la boleta sigue jugando igual |
-| Premio pagado en el cierre | `settlement_prize_payments.ticket_seller_id` es la foto de la coincidencia; lo puede pagar el dueño (BR-Z07) | Un premio anterior al traspaso lo sigue pagando quien podía: el vendedor anterior —suspendido, en la práctica no— o el dueño |
-| Sorteos futuros | — | La coincidencia guarda al vendedor nuevo y su cliente |
+Las compras **pendientes de pago** siguen la regla vigente: la suspensión o la desactivación las cancela (0092) y el
+comprador lo lee.
 
 ---
 
-## 2. ¿Se puede separar «vendedor original» y «responsable actual» con lo que existe?
+## 2. Paso 2 — El traspaso
 
-**Sí, sin añadir una segunda columna de vendedor a la boleta.** Una columna `responsible_seller_id` obligaría a
-reescribir las seis piezas de §1.1: cada política, la ganancia, el cierre y el portal. En cambio, la información ya
-está repartida donde corresponde:
+### 2.1 Qué pasa con cada boleta
 
-| Lo que se quiere saber | Dónde queda |
+| La boleta está… | Qué pasa |
 |---|---|
-| Quién atiende hoy la boleta | `tickets.seller_id`, como siempre |
-| Quién recibió cada abono | `payments.seller_id`: **no se toca** |
-| Quién la vendió y a qué precio | `buyer_purchases` (inicio, precio, fecha), `audit_logs` y el cliente de las asignaciones de los abonos antiguos |
-| Que un cliente llegó por un traspaso | Una referencia nueva en `clients` al cliente del vendedor anterior (§9) |
-| Cada traspaso | Una línea de bitácora por lote, con origen, destino y boletas |
+| Sin vender | Pasa con «Cambiar vendedor», que ya existe |
+| Vendida sin abono | **Pasa**, con su cliente |
+| Abonada | **Pasa**, con su cliente. Los abonos recibidos se quedan a nombre del anterior |
+| Pagada | **No pasa.** Solo cambia su contacto (§2.3) |
+| Con dinero sin verificar | **No pasa** hasta resolverla en el paso 1 |
+| Anulada | Nada |
 
-**El truco que respeta las FK:** la boleta no se lleva la ficha del cliente del vendedor anterior, sino que pasa a un
-cliente **de la cartera del nuevo**. Las FK compuestas quedan intactas: la boleta queda con (cliente nuevo, vendedor
-nuevo) y los abonos antiguos con (cliente anterior, vendedor anterior). Nada se vuelve diferible y no se reescribe un
-solo pago.
+Todo o nada, en una transacción, con un identificador estable: un reintento no traspasa dos veces. Antes de confirmar,
+el Dueño ve una **vista previa con recuentos y sin nombres**, porque el personal no ve clientes (D-198):
+- cuántas boletas pasan, de cuántos clientes y cuántas tienen rebaja;
+- cuántas pagadas cambian de contacto;
+- cuántas quedan protegidas;
+- cuántos clientes no tienen cuenta de comprador;
+- y si el vendedor que las recibe tiene cuentas para recibir pagos.
 
----
+### 2.2 Clientes
 
-## 3. La propuesta: «Pasar sus boletas a otro vendedor»
-
-### 3.1 Cuándo y quién
-
-| Regla | Detalle |
+| Caso | Qué se hace |
 |---|---|
-| Solo con el vendedor **sin acceso** (suspendido o desactivado) | Así nadie registra abonos sobre las mismas boletas mientras se traspasan, y no hace falta reactivarlo |
-| Lo hace quien tenga la capacidad nueva (§7) | Desde la ficha del vendedor, en una pantalla de tarea (`TaskLayout`) |
-| Destino | Un **vendedor activo** de la organización, o la cuenta de vendedor de la organización |
-| Todo o nada, una transacción, con un identificador estable | Un reintento no traspasa dos veces (el patrón de `operationIdFor`) |
-| Antes de confirmar, una vista previa **con recuentos y sin nombres** | El personal no ve clientes (D-198): ve cuántas boletas hay en cada grupo de §3.2, cuántas tienen rebaja y cuántos clientes no tienen cuenta de comprador |
+| El cliente tiene un vínculo activo con una **cuenta de comprador**, y quien recibe ya tiene un cliente vinculado a **esa misma cuenta** | **Se reutiliza** ese cliente. Es la única coincidencia que se da por segura |
+| Tiene cuenta de comprador, y quien recibe no tiene ese vínculo | Cliente nuevo, **marcado como heredado**, con el nombre y el celular que esa persona registró en Rifas, y un vínculo activo con su cuenta |
+| Cliente manual, sin cuenta | Cliente nuevo, marcado como heredado, con **solo nombre y teléfono**, y **solo si el Dueño lo autoriza** en la vista previa: «12 clientes sin cuenta de comprador: pasarán su nombre y su teléfono, nada más». Sin esa autorización, sus boletas se quedan con el anterior |
+| Nunca | Se copia el correo, el alias, las notas o el historial financiero ajeno. Se fusionan clientes por nombre o por teléfono. Se toca la ficha del vendedor anterior |
 
-### 3.2 Qué pasa y qué se queda, por boleta
+**Duplicados.** No se fusiona nada solo. Si quien recibe ya tenía un cliente suyo con el mismo teléfono, la ficha
+heredada lo avisa —«Puede ser la misma persona que …»— y la decisión es suya.
 
-| La boleta está… | ¿Pasa? | Por qué |
-|---|---|---|
-| Sin vender (disponible, borrador, pendiente de aprobación) | **Sí**, con `bulk_change_ticket_seller`, que ya existe | No hay cliente ni dinero |
-| Vendida, **sin abonos** | **Sí** | Nadie recibió dinero: la ganancia y el cierre ya funcionan sin cambios (§4, ejemplo 2) |
-| Vendida, **con abonos** (abonada) | **Sí** | Es el caso para el que existe el traspaso. Exige el cambio del cierre (§5, K1) |
-| **Pagada** por completo | **No** | Ya no hay nada que cobrar. Moverla le quitaría al vendedor anterior la ganancia y la cuenta de una venta que cobró entera (BR-G05, BR-G07) |
-| En una compra **pendiente de pago** | Ya no existe: la suspensión o la desactivación la canceló (0092) y la boleta volvió a estar disponible: pasa como sin vender | El comprador ya recibió «… ya no recibe compras, así que esta compra se canceló» |
-| En una compra con **pago avisado**, **que requiere atención** o con **devolución pendiente** | **No** | El dinero se avisó como enviado al vendedor anterior: el nuevo no puede comprobarlo. Es la pieza residual de §8 |
-| Anulada | No | Fuera de circulación |
+### 2.3 Boletas pagadas: solo el contacto
 
-### 3.3 Qué se crea, qué se actualiza y qué no se toca nunca
+Una columna nueva en la boleta dice **quién atiende** a su comprador. Vacía significa el vendedor de la boleta, es
+decir, igual que hoy. El traspaso la llena con quien recibe en las boletas pagadas de los clientes que pasan.
 
-| | Pieza | Detalle |
-|---|---|---|
-| **Se crea** | Cliente en la cartera del nuevo vendedor | Si el nuevo ya tiene un cliente con **vínculo activo a la misma cuenta de comprador**, se usa ese: **no se duplica**. Si no, uno nuevo con la marca de heredado y solo **nombre y teléfono**. Con cuenta de comprador, los datos que esa persona registró en Rifas; sin cuenta, ver §12, n.º 6. **Nunca** el correo, el alias ni las notas |
-| | Vínculo con la cuenta de comprador | Activo, con un origen nuevo («traspaso»), solo si el cliente anterior tenía uno activo |
-| **Se actualiza** | La boleta | `seller_id` y `client_id`. Se conservan números, precio de venta, precio de la rifa, rebaja, fecha de venta, `assigned_at`, paz y salvo y estado de pago |
-| | La compra abierta del comprador (`buyer_purchases`) | Vendedor, cliente y vínculo, **en la misma fila**: el comprador no ve «Ya no es tuya» ni una boleta repetida |
-| **No se toca** | Pagos, asignaciones, anulaciones y operaciones de abono | Siguen a nombre de quien los recibió |
-| | La ficha del cliente en la cartera del vendedor anterior | Con su teléfono, correo, notas e historial |
-| | Coincidencias y premios ya registrados, entregas, devoluciones y cierres guardados | Un cierre guardado del vendedor anterior que cambie enseña «Cambió después del cierre» (BR-Z11), como hoy |
-
-### 3.4 Lo que ve cada uno
-
-| Persona | Qué recibe |
+| Cambia | No cambia |
 |---|---|
-| Comprador con cuenta | En su campana y, genérico, en su teléfono: «{nuevo vendedor} atenderá ahora tus boletas de {rifa}. Antes de tu próximo abono, revisa en Rifas dónde pagarle.». Su pantalla cambia sola. Desde ese momento, «Realizar un abono» le muestra las cuentas del **nuevo** y el aviso de abono le llega al **nuevo** |
-| Comprador sin cuenta | Nada automático: Rifas no tiene cómo escribirle. Lo contacta el nuevo vendedor |
-| Nuevo vendedor | En su campana: «Recibiste N boletas de M clientes que atendía otro vendedor.». En la boleta, el total abonado y una línea, solo con la suma: «Abonado antes de que la atendieras: $50.000». No ve la lista de abonos del anterior, sus clientes ni su cartera |
-| Vendedor anterior | Nada: no tiene acceso. Si algún día se le reactiva, sus abonos antiguos siguen en su historial, con una marca de que esa boleta ahora la atiende otro vendedor |
-| Personal | El recuento antes y el resultado después. Nunca nombres ni importes de clientes (D-198) |
+| A quién ve el comprador en el portal (nombre y WhatsApp) | La venta, el vendedor de la boleta, la ganancia, el cierre ni el historial |
+| Quién la ve, **solo lectura**, en la ficha del cliente heredado: números, rifa y «Pagada» | Lo que se ve de su dinero: solo «Pagada», sin abonos |
+| Quién puede registrar la **entrega del paz y salvo** | Nada más se escribe sobre esa boleta |
+
+**Lo físico no lo resuelve Rifas.** Los desprendibles del paz y salvo los tiene el vendedor anterior: hay que
+recuperarlos. Rifas solo registra quién lo entregó.
+
+Los premios de esas boletas siguen como están: el comprador los consulta en su portal y los paga quien podía hacerlo,
+en la práctica el Dueño (BR-Z07).
+
+### 2.4 Lo que se conserva de la boleta traspasada
+
+Se conservan los números, el precio de venta, el precio de la rifa, la rebaja, la fecha de venta, la asignación
+—con ella, los sorteos en los que participa— y el paz y salvo. El **precio de venta ya no se puede editar**: es el
+acordado con el comprador.
 
 ---
 
-## 4. Ejemplos financieros
+## 3. El dinero
 
-Rifa de **$120.000** por boleta. El vendedor anterior (**A**) y el nuevo (**B**) ganan una cifra fija de **$20.000 por
-boleta**, salvo que se diga otra cosa.
+### 3.1 La regla
 
-**Ejemplo 1 — Boleta abonada (el caso que obliga a cambiar el cierre).** A vendió la boleta y recibió un abono de
-$50.000. Se traspasa. B recibe después $70.000 y la boleta queda pagada.
+Para una **boleta heredada**, cuando queda pagada (salvo que §9.2 decida otra cosa):
 
-| | Hoy, si la boleta se pudiera mover sin más | Con la propuesta (regla K1) |
-|---|---|---|
-| Cuenta de A | No dice nada de esa boleta: **A se queda con $50.000 que ninguna cuenta le pide** | Debe entregar **$50.000**, lo que recibió |
-| Cuenta de B | Cuenta la boleta entera: debe entregar $120.000 − $20.000 = **$100.000, habiendo recibido $70.000** | Cuenta $120.000 − $50.000 recibidos por A = $70.000; menos su ganancia de $20.000: entrega **$50.000** |
-| Ganancia | B gana los $20.000 | Igual: B, que la tenía cuando quedó pagada (K2, opción recomendada) |
-| La organización recibe | $100.000, pero exigidos a la persona equivocada | $50.000 + $50.000 = **$100.000** = precio − ganancia |
+| | Cálculo |
+|---|---|
+| **Parte del dinero** de cada vendedor | Lo que cobró ese vendedor ÷ el precio de venta de la boleta. Sale de los abonos vigentes: cada uno sabe quién lo recibió |
+| **Su parte de la ganancia** | Su tarifa (§9.1) × su parte del dinero |
+| **La rebaja** | Se resta **entera** de la ganancia de quien vendió la boleta |
+| **Lo que entrega** | Lo que cobró menos su parte de la ganancia |
+| **Su jefe de equipo, si lo tiene** | Gana su diferencia de siempre (su tarifa menos la del integrante), multiplicada por la parte del dinero de ese integrante |
+| **Redondeo** | Pesos enteros. Cada parte se redondea hacia abajo, y los pesos que falten para llegar al total redondeado van a las partes con mayor fracción. La suma de las partes **es** la ganancia total, y nadie se aparta más de un peso de su proporción exacta |
 
-Con la otra opción de K2 —la ganancia para A, que vendió—, A entregaría $30.000 y se quedaría $20.000, y B entregaría
-los $70.000 sin ganar nada. Exige cambiar el motor de ganancias.
+Una boleta **que nunca cambió de vendedor** se calcula exactamente como hoy: toda la ganancia y toda la entrega son de
+quien la tiene.
 
-**Ejemplo 2 — Boleta vendida sin abonos.** B cobra los $120.000: su cuenta lo cuenta entero, gana $20.000 y entrega
-$100.000. A no tiene nada. **Esto ya funciona hoy con el motor y el cierre tal como están.**
+### 3.2 Ejemplos
 
-**Ejemplo 3 — Boleta pagada por completo a A.** **No se traspasa.** Su cuenta ya la tiene: ganó $20.000 y debe
-entregar $100.000. Nada cambia.
+Rifa de **$120.000**. Julián vendió la boleta y la traspasa a Laura. Los dos ganan **$20.000 fijos** por boleta,
+salvo que se diga otra cosa.
 
-**Ejemplo 4 — Boleta con rebaja de A.** A la vendió en $100.000 (rebaja de $20.000) y recibió $40.000. B recibe
-$60.000. Por BR-G17, la rebaja se descuenta de la ganancia de **quien tiene la boleta**: B gana $20.000 − $20.000 =
-**$0** por esa boleta y entrega $60.000; A entrega $40.000. La organización recibe $100.000: su parte no cambia, como
-exige BR-G17. **B cobró sin ganar nada por una rebaja que no dio** (K3). Si la ganancia mínima de B fuera menor que la
-rebaja —por ejemplo, un fijo de $15.000—, la diferencia saldría de sus otras boletas, porque el piso de BR-G19 se aplica
-al total.
+**1 — El ejemplo del dueño.** Julián cobra $50.000; Laura, $70.000.
 
-**Ejemplo 5 — Tramos.** B cobra por tramos: hasta 20 boletas, $20.000; desde la 21, $30.000. Tenía 20 pagadas:
-$400.000. Hereda 5 que quedan pagadas: 25 × $30.000 = $750.000. De los $350.000 más, $150.000 son por las 5 heredadas y
-**$200.000 por subir de tramo en sus propias 20**. La parte de la organización baja $10.000 en cada una de las 25 (K4).
+| | Cobró | Parte del dinero | Ganancia | Entrega |
+|---|---|---|---|---|
+| Julián | $50.000 | 41,67 % | **$8.333** | **$41.667** |
+| Laura | $70.000 | 58,33 % | **$11.667** | **$58.333** |
+| Total | $120.000 | | $20.000 | **$100.000** |
 
-**Ejemplo 6 — Segundo traspaso.** Siguiendo el ejemplo 1, B recibe $30.000 y la boleta pasa a C, que recibe los
-$40.000 que faltan. Cada uno entrega lo que recibió: A $50.000, B $30.000, y C $40.000 − $20.000 de ganancia = $20.000.
-Total: **$100.000**.
+**2 — Casi todo de uno.** Julián cobra $119.000 y Laura $1.000: Julián gana **$19.833** y entrega $99.167; Laura gana
+**$167** y entrega $833. Con la regla de hoy, Laura se llevaría los $20.000.
 
-**Ejemplo 7 — Equipos.** Si A era integrante del equipo de H, sus $50.000 los entrega a H, que es quien recibe sus
-entregas (BR-Z05, BR-Z06). Cuando esa boleta quede pagada, H ya no ganará nada por ella como jefe de equipo, porque ya
-no es de su equipo. El motor lo recalcula solo (BR-G33).
+**3 — Dos traspasos.** Julián cobra $50.000, Laura $30.000 y Pedro $40.000: ganan **$8.333**, **$5.000** y **$6.667**,
+y entregan $41.667, $25.000 y $33.333. La organización recibe $100.000.
 
----
+**4 — Con rebaja de Julián.** La vendió en $100.000 (rebaja de $20.000). Julián cobra $40.000 y Laura $60.000.
 
-## 5. Conflictos con reglas existentes, **antes** de implementar
+| | Cobró | Parte de la ganancia | Rebaja | Neto en esta boleta | Entrega |
+|---|---|---|---|---|---|
+| Julián | $40.000 | $8.000 | −$20.000 | **−$12.000** | $52.000 |
+| Laura | $60.000 | **$12.000** | — | $12.000 | $48.000 |
 
-| # | Regla | Conflicto | Recomiendo |
+La organización recibe $100.000, lo mismo que si no hubiera habido traspaso (BR-G17). **Laura no paga la rebaja de
+Julián.** Los $12.000 salen de lo que Julián gana por sus otras boletas. Si no le alcanza, su ganancia total queda en
+cero y la organización asume la diferencia: es el piso de siempre (BR-G19), porque un vendedor nunca le queda debiendo
+a la organización.
+
+**5 — Tramos.** Laura vendió 45 boletas. Su lista: hasta 50 boletas, $20.000; desde la 51, $30.000. Recibe 20
+heredadas.
+
+| | Su tramo cuenta | Su tarifa | Sus 45 boletas |
 |---|---|---|---|
-| **K1** | **BR-Z02, BR-Z03** (el cierre cuenta la boleta pagada entera a quien la tiene; lo abonado a medias es cartera) | Con un traspaso, cobra al nuevo lo que recibió el anterior (ejemplo 1) | **Cambiar el cierre** para que cuente lo que **recibió** cada vendedor: a la boleta pagada se le resta lo que recibieron otros, y a cada vendedor se le suma lo que recibió en boletas que hoy atiende otro. Para una boleta que nunca cambió de vendedor la cifra es **idéntica a la de hoy** (§9) |
-| **K1.b** | BR-Z03 (cuándo entra en la cuenta lo abonado) | ¿Lo que recibió A entra en su cuenta al traspasar o cuando la boleta quede pagada? | **Al traspasar**: A ya no va a cobrar más y ese dinero está en sus manos desde hoy |
-| **K2** | **BR-G05, BR-G07** (la ganancia es de quien tiene la boleta cuando queda pagada) | El anterior no gana nada por una boleta que vendió y empezó a cobrar | **Mantener la regla**: es lo que ya hace el motor, y la alternativa exige partir la ganancia de una boleta. **Decisión del dueño** |
-| **K3** | **BR-G17, BR-G18, BR-G19** (la rebaja la paga quien tiene la boleta) | El nuevo asume una rebaja que no dio (ejemplo 4) | Que **viaje con la boleta**, y que la vista previa diga cuántas tienen rebaja y cuánto suman. **Decisión del dueño** |
-| **K4** | **BR-G27** (el tramo cuenta todas las boletas cobradas) | Las heredadas suben de tramo al nuevo, también en sus propias boletas (ejemplo 5) | Aceptarlo y decirlo en la vista previa. Excluirlas del tramo exige cambiar el motor |
-| **K5** | Nota de **BR-G07** («mover una boleta vendida es imposible») | Deja de serlo **a un cliente nuevo**, que es lo que la nota no contemplaba | Precisar la nota cuando se apruebe |
-| **K6** | **BR-I13** y `tickets_protect_client_change` (no cambiar el cliente de una boleta con abonos) | El traspaso cambia el cliente de boletas abonadas | Una excepción **solo dentro del traspaso**. La regla existe para que no se corrija un cliente equivocado sin anular antes sus abonos, y aquí los abonos quedan intactos y a nombre del anterior |
-| **K7** | **D-198, BR-Q05..BR-Q08** (el personal no ve clientes ni dinero) y `tickets_enforce_seller_role` | «Que el Dueño o el Administrador asuman personalmente la gestión» chocaría con las dos | **No cambiar ninguna**: usar una cuenta de vendedor de la organización (§7) |
-| **K8** | **BR-C05** (cada cliente pertenece a un vendedor) | — | Se respeta: el cliente nuevo es del nuevo vendedor |
-| **K9** | **BR-Z10** (cambiar de equipo no mueve lo ya entregado) | — | Es el mismo principio: lo entregado por A sigue en su cuenta |
+| Con la regla de hoy | 65 | $30.000 | Suben a $30.000: **+$450.000** por recibir una cartera |
+| Con este contrato | 45 | $20.000 | **No cambian**. Las heredadas le pagan $20.000 × su parte del dinero |
 
----
+Si después vende 6 boletas **propias** y llega a 51, su tarifa sube a $30.000, como hoy: en todas sus boletas y en su
+parte de las heredadas. La sube su venta, no la cartera.
 
-## 6. Los catorce casos
+**6 — Equipos.** Julián es integrante del equipo de Héctor, que gana $30.000 por boleta. Laura vende sin equipo.
+Julián cobra $50.000 y Laura $70.000. Julián gana $8.333 y entrega $41.667 a Héctor. Héctor gana su diferencia por la
+parte de Julián: ($30.000 − $20.000) × 41,67 % = **$4.167**, y entrega $37.500. Laura gana $11.667 y entrega $58.333.
+La organización recibe $95.833 = $120.000 − $24.167 de ganancias.
 
-| # | Caso | Hoy | Con la propuesta |
-|---|---|---|---|
-| 1 | Vendedor sin clientes ni compras pendientes | Se suspende o desactiva. Sus boletas sin vender pasan con «Cambiar vendedor» o vuelven al inventario común | **Igual: no hace falta nada nuevo** |
-| 2 | Boletas pagadas por completo | Se quedan con él | **Se quedan con él** (§3.2). Ver §12, n.º 9, sobre el contacto que le muestra el portal |
-| 3 | Boletas abonadas | Se quedan con él, sin nadie que cobre | **Pasan.** Cada uno entrega lo que recibió (ejemplo 1) |
-| 4 | Vendidas sin abono | Se quedan con él | **Pasan**, sin ningún cambio financiero (ejemplo 2) |
-| 5 | Compra pendiente de pago | La suspensión la cancela y avisa al comprador (0092) | Igual. Las boletas quedan disponibles y pasan como sin vender; el comprador puede volver a pedirlas al nuevo |
-| 6 | Compra con pago avisado | Protegida, sin quien la resuelva (I-228) | **No pasa**: pieza residual (§8) |
-| 7 | Compra que requiere atención | Igual que la 6 | **No pasa**: pieza residual |
-| 8 | Devolución pendiente | Protegida hasta que se confirme la devolución | **No pasa**: la devolución es del anterior. Pieza residual |
-| 9 | Comprador con boletas de varios vendedores | — | Solo cambian las del vendedor que sale; las demás no se enteran |
-| 10 | A otro vendedor | — | El flujo de §3 |
-| 11 | Al Dueño o a un Administrador | Imposible: una boleta solo puede ser de un vendedor activo | A la **cuenta de vendedor de la organización** (§7) |
-| 12 | Un segundo traspaso | — | El mismo flujo, desde quien la tenga hoy. Cada uno entrega lo que recibió (ejemplo 6); el cliente nuevo apunta al anterior, y la cadena queda en la bitácora |
-| 13 | Premios ganados o sorteos pendientes | — | Lo ya registrado se queda con el anterior; lo que pueda pagar él lo paga, en la práctica, el dueño (BR-Z07). Los sorteos futuros, con el nuevo (§1.4) |
-| 14 | Nuevo vendedor sin cuentas para recibir pagos | — | La vista previa lo avisa y **no bloquea** (puede cobrar en efectivo). El comprador ve lo que ya ve hoy: que ese vendedor no tiene cuentas, y la opción de escribirle |
+### 3.3 Lo que el contrato asegura
 
----
-
-## 7. Permisos
-
-| Pieza | Propuesta |
+| Pregunta del dueño | Respuesta |
 |---|---|
-| **Una capacidad nueva**, por ejemplo `sellers.tickets.handover` (D-200: se autoriza por capacidad) | **Solo del Dueño** de inicio. Dársela al Administrador es una decisión aparte (§12, n.º 7). Mueve dinero entre cuentas, y el encargo anterior pidió no ampliar sus permisos financieros sin decidirlo |
-| Dos RPC `SECURITY DEFINER`: la vista previa y el traspaso | Comprueban la capacidad, que el vendedor de origen no tiene acceso, que el destino es un vendedor activo y que cada boleta está en un grupo que pasa (§3.2) |
-| Ningún permiso sobre tablas | La cartera sigue cerrada por RLS. La vista previa solo devuelve recuentos |
-| **Cuenta de vendedor de la organización** | Para el caso 11. Es una membresía de **vendedor** normal —otro correo, por ejemplo «Oficina»—, creada con el alta de siempre. Quien la use entra al portal del vendedor y **solo ve lo que se le traspasó**: no la cartera del anterior, que sigue siendo suya. No cambia el portal administrativo ni D-198. Su ganancia es un acuerdo como cualquier otro, y el mínimo de una cifra fija hoy es $1 (§12, n.º 8) |
+| ¿Es compatible con el motor actual? | **Sí.** El motor calcula la ganancia como el resultado del **estado de hoy**, no como una suma de eventos (BR-G05); la parte de cada uno también es estado de hoy, porque sale de los abonos vigentes. Se añade un término para las boletas heredadas y las demás quedan fuera de él. **Para una boleta que nunca cambió de vendedor, el cálculo es literalmente el de hoy** |
+| ¿Ganancias fijas y por tramos? | Las dos usan la tarifa que el motor ya calcula para cada vendedor; lo único nuevo es que una heredada no cuenta en ningún tramo |
+| ¿Ganancias de equipo? | Proporcionales, con la misma diferencia de siempre (ejemplo 6), y la heredada tampoco cuenta en el tramo del jefe |
+| ¿Más de un traspaso? | Cada uno gana y entrega por lo que cobró (ejemplo 3). La rebaja sigue siendo de quien vendió |
+| ¿Cierres ya realizados? | **Ninguno se modifica.** Un cierre guardado es una foto (BR-Z11): si después cambia la cuenta de alguien, la pantalla dice «Cambió después del cierre» con el antes y el ahora, como hoy. No hay ajustes ficticios |
+| ¿Redondeos? | §3.1: pesos enteros, la suma cuadra con el total |
+| ¿Ganancias ya reconocidas? | Una boleta abonada no tenía ganancia reconocida —se reconoce al quedar pagada (BR-G05)—, y las pagadas no se traspasan. **Nada reconocido cambia por traspasar** |
+| ¿Anular después un abono? | Como hoy: la parte de quien lo recibió baja y se recalcula sola (BR-G06) |
 
-**Por qué no un Administrador con boletas propias:** haría falta permitir boletas a quien no es vendedor
-(`tickets_enforce_seller_role`), una membresía doble o un portal administrativo con clientes y abonos. Las tres
-deshacen D-198. La cuenta de la organización consigue lo mismo sin tocar ninguna regla.
+### 3.4 Alternativas descartadas
+
+| Alternativa | Por qué no |
+|---|---|
+| Toda la ganancia para quien la tiene al quedar pagada (el motor de hoy) | La rechazaste: el ejemplo 2 |
+| Toda para quien cobró más de la mitad | Más sencilla, pero injusta cerca del 50 %: con $59.000 contra $61.000, el segundo se lleva todo |
+| Partir la ganancia solo entre «antes» y «después» del traspaso | Es lo mismo que la proporción con dos vendedores, y no sirve con tres |
 
 ---
 
-## 8. Comparación con la resolución excepcional del Dueño (`590da69`)
+## 4. El portal del comprador
 
-| | Resolución excepcional | Traspaso |
+| Después de un traspaso | Cómo |
+|---|---|
+| Conserva sus boletas, precio, cuenta, pagos, saldo e historial | La compra se actualiza **en la misma fila**: no aparece «Ya no es tuya» ni una boleta repetida. Los abonos antiguos siguen en su historial, con quien los registró |
+| Ve a su nuevo vendedor | Nombre y WhatsApp de quien atiende: el nuevo vendedor de la boleta o, en las pagadas, su contacto |
+| Ve sus cuentas vigentes | «Realiza tu pago» y «Realizar un abono» leen **siempre** las cuentas de quien atiende hoy. Un aviso de abono le llega a él |
+| Recibe un aviso | Uno por traspaso y por comprador, en la campana y, genérico, en el teléfono: «{nuevo vendedor} atenderá ahora tus boletas de {rifa}. Antes de tu próximo abono, revisa en Rifas dónde pagarle.» |
+| Su pantalla cambia sola | Realtime Sync de siempre |
+| Nada viejo se presenta como vigente | Ninguna pantalla guarda las cuentas del anterior. Una pantalla abierta se refresca sola. Un abono avisado al anterior sin resolver impide traspasar esa boleta (paso 1) |
+| El nuevo no tiene cuentas | Lo que ya existe: «No hay cuentas disponibles. Escríbele a {vendedor} para saber cómo pagarle. No transfieras a una cuenta que no te confirme.», con el botón para escribirle y **sin** «Enviar comprobante». La vista previa del Dueño lo advierte antes |
+| Sin cuenta de comprador | Rifas no tiene cómo avisarle: lo contacta el nuevo vendedor |
+
+---
+
+## 5. Permisos y cuentas
+
+| Pieza | Regla |
+|---|---|
+| **Una capacidad**, por ejemplo `sellers.handover`, **solo del Dueño** | Cubre los dos pasos. Es una capacidad (D-200): delegarla después es asignarla, sin migración |
+| El Administrador | Sin cambios: ni la capacidad, ni más acceso financiero. Ve los recuentos y escala |
+| **Cuenta de vendedor de la organización** (por ejemplo, «Oficina principal») | Una membresía de **vendedor** de siempre, creada con el alta de siempre y usada por **una sola persona** con su propio correo y su contraseña. **No es una cuenta compartida**: si el Dueño y un Administrador quieren atender, cada uno tiene la suya. Usa el portal del vendedor y solo ve lo que se le traspasó. Su ganancia es su acuerdo; hoy la cifra fija mínima es $1 |
+| El nuevo vendedor | Ve sus clientes y boletas heredados, y de cada boleta el total abonado con la suma «Abonado antes de que la atendieras: $50.000». **No** ve los abonos, los clientes ni la cartera del anterior |
+| El vendedor anterior | Sin acceso. Si se le reactivara, conserva sus clientes y su historial, con la marca de que esas boletas las atiende otro |
+
+---
+
+## 6. Implementación: una migración, los motores de siempre
+
+**Sí, cabe en una sola migración**, y conviene que sea una: un traspaso sin el cambio de la ganancia y del cierre
+dejaría cifras falsas, aunque fuera un solo día. **No cambia ningún dato al aplicarse**. Tendrá su reverso y se ensayará
+sobre una copia, como la `0097`–`0100`.
+
+| Motor | Se reutiliza | Lo que se le añade |
 |---|---|---|
-| Qué resuelve | Cada compra protegida, una por una | **La continuidad**: quién cobra lo que falta, en bloque |
-| Boletas abonadas o sin abonos de un vendedor suspendido | Nada: siguen con él | Pasan a otro |
-| Compras con pago avisado al anterior | Las tres decisiones del Dueño | **No las cubre**: el nuevo no puede comprobar un dinero que llegó a otro |
-| A nombre de quién queda el dinero | Del vendedor que lo recibió | Igual |
-| Cambio en la ganancia o el cierre | Ninguno | El cierre cuenta lo que recibió cada uno (K1) |
-| Experiencia del comprador | Recibe la confirmación o la cancelación | Ve a su nuevo vendedor y sus cuentas, con un aviso antes de pagar |
-| Migración | Pequeña: separar la venta y la resolución en interna y externa, y tres RPC | Pequeña: dos RPC, tres disparadores, el cierre, una referencia y dos avisos (§9) |
+| Venta y resolución (`seller_process_buyer_request`, `seller_resolve_without_sale`, registro de abonos) | Para el paso 1 | Una versión interna que separa a **quien recibió** (el anterior) de **quien registra** (el Dueño), y la columna del actor en la resolución |
+| «Cambiar vendedor» (`bulk_change_ticket_seller`) | Las boletas sin vender | — |
+| Motor de ganancias (`recalc_seller_commission`) | La misma función y su invariante (la suma de los movimientos es la ganancia, BR-G10) | Las heredadas fuera del recuento y de los tramos; el término proporcional, la rebaja de quien vendió y el del jefe; un tipo de movimiento nuevo; y que un cambio en una heredada recalcule a **todos** los que la cobraron |
+| Cierre de cuentas (`settlement_seller_figures`, `settlement_account_rows`) | La misma cuenta y sus fotos | En las heredadas, «cobrado» es lo que recibió cada uno; el aviso de lo abonado a boletas sin pagar cuenta solo lo propio |
+| Boleta | — | El **vendedor que la vendió** (vacío si nunca cambió) y **quien atiende** (vacío si es su vendedor); el precio congelado en las heredadas; el paz y salvo, también para quien atiende; y tres disparadores que, dentro del traspaso, conservan el paz y salvo, dejan cambiar el cliente de una boleta abonada sin tocar sus abonos y actualizan la compra del comprador |
+| Cliente y vínculo | — | La referencia «heredado de» y el origen nuevo del vínculo |
+| Portal del comprador | Sus consultas de siempre | Leer «quien atiende» en vez del vendedor de la venta |
+| Notification Engine y push del comprador | Igual que siempre | Dos avisos: al comprador (con push genérico) y a quien recibe. Se envían una vez por traspaso |
+| Realtime Sync | Las señales que ya salen de boletas y compras | — |
+| Permisos | Capacidades (D-200) | `sellers.handover` |
+| Pantallas | `TaskLayout`, el editor de pago y `ReviewDialog` para «Confirmar compra», Help Engine | La lista y las decisiones del paso 1; la vista previa y la confirmación del traspaso; la marca de heredado; las pagadas en solo lectura |
 
-**Recomiendo traspaso primero**, y de la propuesta anterior solo **lo que el traspaso no cubre**: las compras de los
-casos 6, 7 y 8, con «Mantener pendiente», «Cerrar sin venta» y «Confirmar compra» **a nombre del vendedor anterior**.
-Después de «Confirmar compra», esas boletas son abonadas o pagadas como cualquier otra, y las abonadas se traspasan.
-Son dos piezas pequeñas que se combinan; ninguna es un módulo nuevo.
-
----
-
-## 9. ¿Hace falta una migración?
-
-**Sí, una**, que sería la siguiente libre. **No se escribe ni se aplica hasta que se apruebe.** No cambia ningún dato
-al aplicarse.
-
-| Pieza | Detalle |
-|---|---|
-| Capacidad | La de §7, solo del Dueño |
-| Columna | `clients`: la referencia al cliente del que vino (el «heredado»). Nada de estados comerciales nuevos |
-| Restricciones | `buyer_client_links_origin`: el origen nuevo para el vínculo heredado |
-| Disparadores, con una marca local a la transacción que solo pone la RPC | `tickets_protect_client_change` deja pasar; `tickets_reset_clearance_receipt` conserva el paz y salvo; `tickets_track_buyer_purchases` actualiza la compra abierta en vez de cerrarla |
-| RPC | Vista previa y traspaso (todo o nada, cerrojo por boleta, identificador estable, bitácora `ticket.handover` por lote) |
-| Cierre de cuentas | `settlement_seller_figures` y `settlement_account_rows`: «cobrado» y el aviso de lo abonado (BR-Z03) pasan a contar **lo que recibió cada vendedor**. Para una boleta que nunca cambió de vendedor, lo recibido por otros es cero y la cifra es la de hoy, así que la prueba de no regresión es directa |
-| Avisos | Dos `kind`: el del comprador (con su push genérico, `buyer_push_kinds`) y el del nuevo vendedor, con su clave de deduplicación por lote |
-| Lo que **no** cambia | Pagos, asignaciones, FK, RLS de dinero, el motor de ganancias y el portal administrativo |
-
-**Sin migración ya se puede hoy:** pasar las boletas sin vender («Cambiar vendedor»), devolverlas al inventario común,
-cancelar las compras pendientes de pago (suspensión o desactivación) y crear la cuenta de vendedor de la organización.
-
-**Fuera de la base hay que adaptar:**
-- la pantalla de tarea del personal y la vista previa;
-- la línea «Abonado antes de que la atendieras» en el detalle de la boleta;
-- la marca de cliente heredado en la ficha;
-- en el historial de abonos del vendedor anterior, la boleta que ya no es suya;
-- los textos del cierre de cuentas.
+**No se crea ningún motor nuevo**: ni de cartera, ni de devoluciones, disputas, comprobantes o premios, ni un estado
+comercial nuevo.
 
 ---
 
-## 10. Qué NO se construye
-
-Ningún sistema de cartera, devoluciones, disputas, comprobantes ni premios. Ningún estado comercial nuevo. No se
-reescribe ningún pago ni se traslada ninguna obligación de un vendedor a otro: cada uno responde por lo que recibió.
-No se copian el correo, el alias ni las notas del cliente. No se crean cuentas de comprador. El Administrador no recibe
-acceso a ninguna cartera.
-
----
-
-## 11. Pruebas, cuando se apruebe
+## 7. Pruebas, cuando se autorice
 
 | Prueba | Qué demuestra |
 |---|---|
-| Sin la capacidad, o con el vendedor todavía activo: rechazado | La única puerta |
-| Pagadas, protegidas, con devolución pendiente y anuladas: no pasan, y el lote entero se rechaza si alguna cambió de grupo mientras tanto | §3.2, todo o nada |
-| Pagos, asignaciones y la ficha del cliente anterior, idénticos antes y después | Nada se reescribe |
-| Ejemplos 1 a 7, con cifras escritas a mano, en el cierre de A, de B, de C y de H | K1, K2, K3 y K4 |
-| Para boletas que nunca cambiaron de vendedor, el cierre da lo mismo que hoy, en toda la base de pruebas | No regresión del cierre |
-| El comprador: misma compra, sin «Ya no es tuya», con el vendedor y las cuentas nuevos, y un solo aviso | Continuidad |
-| El nuevo vendedor no lee los abonos ni la cartera del anterior, y la vista previa no devuelve nombres | RLS y D-198 |
-| Reintento: no traspasa dos veces | Idempotencia |
-| Coincidencia anterior al traspaso: se queda con el anterior; la siguiente, con el nuevo | Premios |
-| Flujo del personal y del vendedor en teléfono, tableta y computador | Navegador |
+| Sin la capacidad o con el vendedor activo: rechazado | La única puerta |
+| En toda la base de pruebas, la ganancia y el cierre de las boletas no heredadas **dan lo mismo antes y después** de la migración | No cambia ninguna regla existente |
+| Los ejemplos 1 a 6 de §3.2, con cifras escritas a mano, en la ganancia, los movimientos y la cuenta de cada vendedor y jefe | El reparto, la rebaja, los tramos y los equipos |
+| La suma de los movimientos es la ganancia, también con heredadas | BR-G10 |
+| Anular un abono de una heredada recalcula a todos los que la cobraron | BR-G06 |
+| Un cierre guardado queda intacto y la pantalla dice «Cambió después del cierre» | Ningún ajuste retroactivo |
+| Lo protegido no pasa; el paso 1 con sus tres salidas, incluido el abono avisado | El orden de los pasos |
+| Pagos, asignaciones y ficha del cliente anterior, idénticos | Nada se reescribe |
+| Reutilización solo con la misma cuenta de comprador; sin autorización, los clientes manuales no pasan; nunca correo ni notas | Clientes |
+| El comprador: misma compra, el nuevo vendedor, sus cuentas, un aviso; sin cuentas, la explicación sin comprobante | Portal |
+| El nuevo no lee los abonos ni la cartera del anterior; la vista previa no devuelve nombres | RLS y D-198 |
+| Reintento sin duplicar | Idempotencia |
+| El flujo del Dueño y del vendedor en teléfono, tableta y computador | Navegador |
 
 ---
 
-## 12. Lo que tienes que decidir
+## 8. Lo que ya quedó resuelto
 
-| # | Decisión | Recomiendo |
+De las once preguntas de [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 5:
+
+| # | Pregunta | Quedó así |
 |---|---|---|
-| 1 | ¿El **traspaso** pasa a ser la solución principal de V2-P-15, en lugar de la resolución compra por compra? | **Sí** |
-| 2 | **Ganancia** de una boleta cobrada entre dos (K2): para quien la tiene al quedar pagada, para quien la vendió o repartida | **Para quien la tiene al quedar pagada**: es lo que ya hace el motor |
-| 3 | **Cuándo** entra en la cuenta del anterior lo que recibió (K1.b) | **Al traspasar** |
-| 4 | **Rebaja** que dio el anterior (K3) | **Viaja con la boleta**, y la vista previa la muestra |
-| 5 | Las heredadas **cuentan para el tramo** del nuevo (K4) | **Sí**, dicho en la vista previa |
-| 6 | Clientes **sin cuenta de comprador**: ¿pasan su nombre y su teléfono? Sin teléfono no se puede crear el cliente ni cobrarle | **Solo nombre y teléfono**, con la cifra dicha antes de confirmar («12 clientes sin cuenta de comprador: pasarán su nombre y su teléfono, nada más»). La alternativa es que esas boletas se queden con el anterior |
-| 7 | Quién tiene la capacidad | **Solo el Dueño**; el Administrador, si tú lo decides después |
-| 8 | El Dueño o el Administrador atienden directamente: ¿cuenta de vendedor de la organización, y con qué ganancia? | **Sí, la cuenta**. Ganancia: un fijo de $1, el mínimo de hoy. Cero exige un cambio pequeño |
-| 9 | Boletas **pagadas** del vendedor que salió: el portal le sigue ofreciendo al comprador el WhatsApp de alguien sin acceso | **Dejarlas como están y no ofrecer ese contacto** si el vendedor no tiene acceso. Es un cambio de pantalla, sin migración |
-| 10 | Casos 6, 7 y 8: ¿la pieza residual de la propuesta anterior, solo para esas compras? | **Sí, después del traspaso** |
-| 11 | Siguen abiertas de antes: el pago a una cuenta **de la organización** y la boleta protegida que **juega un sorteo** | Las mismas recomendaciones de antes: fuera de V2-P-15, y no cambiar la regla de premios |
+| 1 | ¿El traspaso es la solución principal? | **Sí** (instrucciones del dueño) |
+| 2 | La ganancia de una boleta cobrada entre dos | **Proporcional al dinero cobrado, solo en heredadas** (§3). Queda **con qué tarifa** (§9.1) |
+| 4 | La rebaja del anterior | **El precio se conserva y el costo sigue siendo de quien la dio** (ejemplo 4) |
+| 5 | Las heredadas en el tramo | **No cuentan como ventas nuevas del que recibe**. Por la misma razón —no recalcular otras boletas por un traspaso—, tampoco en el del que vendió, cuyas boletas subirían de tramo por un cobro ajeno (V2-D-96) |
+| 6 | Clientes sin cuenta | **Nombre y teléfono cuando sea necesario y lo autorices**; nunca correo, notas ni historial; ficha original intacta; marca de heredado (§2.2) |
+| 7 | Quién traspasa | **Solo el Dueño**, delegable después |
+| 8 | Cuenta de la organización | **Sí**, individual y con los portales de siempre (§5) |
+| 9 | Pagadas | **Conservan su atribución; solo cambia el contacto** (§2.3) |
+| 10 | Compras protegidas | **Primero el procedimiento excepcional, después el traspaso** (§1) |
 
-Con esas respuestas se escribe la migración, se añaden los términos al glosario y se construye. Hasta entonces, nada.
+---
+
+## 9. Lo que sigue pendiente
+
+### 9.1 ¿Con qué tarifa se calcula la parte de cada vendedor?
+
+(Lo que queda de la pregunta 2.) Tu ejemplo usa la misma ganancia para los dos. Cuando no es la misma, hay que elegir.
+
+| | A. La de cada uno (recomendada) | B. La de quien vendió la boleta |
+|---|---|---|
+| Regla | Cada vendedor gana con **su** acuerdo, como en cualquier boleta suya | La ganancia de la boleta es la de quien la vendió, y se reparte |
+| Julián gana $20.000 y Laura $30.000; Julián cobra $50.000 y Laura $70.000 | Julián **$8.333**; Laura $30.000 × 58,33 % = **$17.500**; la organización recibe **$94.167** | Julián **$8.333**; Laura **$11.667**; la organización recibe **$100.000** |
+| Traspaso a «Oficina principal», con $1 fijo | Oficina gana **≈ $1**: lo que cobra la organización no le cuesta ganancia | Oficina ganaría **$11.667** por cobrar lo que falta |
+| Consecuencia | La organización paga más solo si el acuerdo del que recibe es más alto, y ese acuerdo lo fijó el Dueño | Un vendedor cobra con un acuerdo que no es el suyo; y una cuenta de la organización «gana» dinero de la organización |
+
+**Recomiendo A.**
+
+### 9.2 ¿Cuándo entra en las cuentas lo que cobró el vendedor anterior?
+
+(La pregunta 3.)
+
+| | A. Cuando la boleta quede pagada (recomendada) | B. Al traspasar |
+|---|---|---|
+| Regla | Una heredada entra en las cuentas **como cualquier boleta**: cuando queda pagada (BR-Z02). Ese día, cada uno recibe su parte | La parte del anterior entra el día del traspaso: lo que cobró y su parte de la ganancia, que ya no cambia porque él no cobrará más |
+| Julián cobró $50.000 y se le traspasa | Su cuenta no cambia hasta que Laura termine de cobrar. Ese día dice «entrega $41.667» | Su cuenta dice desde ya «entrega $41.667» |
+| El comprador deja de pagar y la boleta nunca se completa | Nadie gana nada por ella, y los $50.000 de Julián no entran en ninguna cuenta: **igual que hoy** con cualquier boleta a medias | Julián entrega $41.667 y gana $8.333 por una boleta que nunca se pagó: es la única boleta que daría ganancia sin quedar pagada |
+| Rebaja | Se descuenta ese mismo día | Tendría que ir en otro momento, cuando quede pagada. Son dos momentos para la misma boleta |
+| Lo que ve el Dueño | El dinero que tiene el anterior aparece cuando la boleta se paga | Lo ve enseguida y puede cerrar cuentas con él antes |
+
+**Recomiendo A**: una sola regla para todas las boletas y nada se cuenta dos veces. Escoge B si te pesa más poder
+cerrar cuentas enseguida con quien se va.
+
+### 9.3 El comprador le pagó a una cuenta de la organización, no al vendedor
+
+(Pregunta 11, primera parte.)
+
+| | A. Confirmar sin abono y traspasar a la organización (recomendada) | B. Dejarla en «Mantener pendiente» hasta tener una regla propia |
+|---|---|---|
+| Cómo | En el paso 1, «Confirmar compra» **sin abono**: la boleta queda vendida y sin pagar a nombre del anterior. En el paso 2 pasa a «Oficina principal», que registra el abono que de verdad le llegó a la organización | La compra sigue protegida |
+| Ejemplo: $120.000 llegaron al Nequi de la organización | El anterior no gana ni entrega nada; «Oficina principal» cobró $120.000, gana $1 —con la opción A de §9.1— y entrega $119.999, que confirma el Dueño | El comprador espera sin sus boletas |
+| Consecuencia | Solo piezas ya aprobadas; el dinero, a nombre de quien lo recibió; el comprador no paga dos veces | Nada se resuelve |
+
+**Recomiendo A.** Si el vendedor anterior había dado una rebaja, su costo sigue siendo suyo.
+
+### 9.4 Una boleta protegida juega un sorteo antes de resolverse
+
+(Pregunta 11, segunda parte.) Hoy participa en un sorteo la boleta **asignada antes** de la hora oficial. Una boleta
+protegida no está asignada todavía: se asigna al confirmar la compra.
+
+| | A. No cambiar la regla y avisar al Dueño (recomendada) | B. Que la boleta confirmada juegue desde el aviso de pago |
+|---|---|---|
+| Regla | La lista del paso 1 dice cuándo es el próximo sorteo de la rifa de cada compra, para resolverla antes | Al confirmar, la asignación toma la fecha del aviso de pago |
+| Ejemplo: el comprador avisó el pago el lunes, el sorteo fue el martes y la compra se confirma el miércoles | La boleta **no** juega el martes. Si ese resultado coincidía, no hay premio | La boleta sí juega el martes |
+| Consecuencia | Nadie puede confirmar con el resultado ya conocido | **Se confirmaría sabiendo el resultado**: un incentivo que la regla de hoy evita. Cambia la regla de premios |
+
+**Recomiendo A.**
+
+---
+
+Con estas cuatro respuestas se escribe la migración, se añaden los términos al glosario y se construye. Hasta
+entonces, nada.

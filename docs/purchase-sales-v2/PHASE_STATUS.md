@@ -10,7 +10,7 @@ revisó la fase**.
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
 | P02 | Experiencia unificada del vendedor | **VERIFIED** | 2026-12-01 | — (**aprobación funcional formal del dueño**, D-283; sus problemas conocidos, riesgos financieros y pruebas físicas siguen abiertos) |
 | P02.1 | Seller Experience Refinement + **Final Refinement V2.2** (Checkout & Seller Experience) | **VERIFIED** | 2026-11-30 | — (**aprobada por el dueño** tras sus pruebas funcionales y visuales, y confirmado el 2026-12-01 —V2.1 y V2.2—; sus observaciones técnicas, pruebas físicas y problemas conocidos **siguen abiertos**, abajo) |
-| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** (motores y bloques A–D del cierre **aprobados** por el dueño) | 2026-12-02 | — (`0094`–**`0100`** en QA y en la base habitual; **a la espera de la última revisión local del dueño** y de su respuesta a la **propuesta de traspaso** de V2-P-15, sin implementar) |
+| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** (motores y bloques A–D del cierre **aprobados** por el dueño) | 2026-12-02 | — (`0094`–**`0100`** en QA y en la base habitual; **a la espera de la última revisión local del dueño** y de las **cuatro respuestas** que le quedan al contrato definitivo de V2-P-15, sin implementar) |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03; **no autorizada** |
 
 ---
@@ -393,6 +393,15 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 | Resultado | V2-P-15 **replanteada como traspaso de boletas** (encargo «V2-P-15: Replanteamiento hacia reasignación de cartera»): propuesta **pendiente de aprobación, sin implementar**, en [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md). Las boletas abonadas o vendidas sin abono pasan a un cliente de la cartera del nuevo vendedor; los pagos no se tocan; el cierre cuenta lo que recibió cada uno. Conflictos con BR-Z02/BR-Z03 (cierre), BR-G05/BR-G07 (ganancia), BR-G17 (rebaja), BR-G27 (tramo) y D-198, en §5. Ninguna migración escrita ni aplicada |
 | Base de datos | Sin cambios. Solo lecturas sobre la base habitual para la auditoría |
 | Estado | Pendiente de las once respuestas de [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 5. **P04 no autorizada** |
+
+### V2-P-15: contrato definitivo (2026-12-02, por la tarde)
+
+| Campo | Registro |
+|---|---|
+| Encargo | «Rifas — V2-P-15: Decisiones finales de reasignación de cartera» |
+| Resultado | V2-P-15 cerrada como **contrato definitivo, sin implementar** ([`V2-P-15_SPEC.md`](V2-P-15_SPEC.md)), con las decisiones del dueño (§0.n de [`DECISIONS.md`](DECISIONS.md)): primero el procedimiento excepcional para lo protegido, después el traspaso de las boletas abonadas y vendidas sin abono; ganancia **proporcional al dinero cobrado** solo en heredadas, la rebaja para quien la dio y las heredadas fuera de los tramos; las pagadas solo cambian de contacto. **Una migración**, sobre los motores de siempre. Quedan **cuatro preguntas** (§9) |
+| Base de datos | Sin cambios; solo lecturas para revisar el motor de ganancias |
+| Estado | A la espera de [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 6, y de la autorización de la migración. **P04 no autorizada** |
 
 ## P04 — QA integral y estabilización
 

@@ -398,6 +398,20 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 > cuenta de vendedor de la organización, sin cambiar el portal administrativo. Las compras con un pago ya avisado al
 > vendedor anterior no se traspasan. Propuesta sin implementar; P04 no autorizada.
 
+## 2.o Texto para añadir — V2-P-15, contrato definitivo del traspaso, 02/12/2026
+
+> **18.14 V2-P-15: contrato definitivo del traspaso (02/12/2026).** El dueño confirmó el traspaso de clientes y
+> boletas de un vendedor que sale, y fijó sus reglas. Primero se resuelve con el procedimiento excepcional mínimo lo que
+> tiene dinero sin verificar; después pasan a otro vendedor —o a una cuenta de vendedor de la organización, de una sola
+> persona— las boletas abonadas y las vendidas sin abono. Las pagadas conservan su venta, su ganancia y su cierre, y
+> solo cambia quién atiende al comprador. En una boleta heredada, la ganancia se reparte en proporción a lo que cobró
+> cada vendedor: si Julián cobró $50.000 y Laura $70.000 de una ganancia de $20.000, Julián gana $8.333 y entrega
+> $41.667, y Laura gana $11.667 y entrega $58.333. La rebaja sigue siendo de quien la dio, y las heredadas no suben de
+> tramo a nadie. Las boletas que nunca cambiaron de vendedor no cambian de regla, y ningún cierre confirmado se
+> modifica. Cabe en una sola migración sobre los motores de siempre, todavía sin autorizar. Quedan cuatro preguntas:
+> con qué tarifa se calcula cada parte, cuándo entra en las cuentas lo cobrado por el anterior, el pago a una cuenta de
+> la organización y la boleta protegida que juega un sorteo.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -418,3 +432,4 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 | 2026-12-01 | Cierre de P03, texto de §2.l | **Sincronizado por el dueño** como sección 18.11 (lo confirmó el 2026-12-02) |
 | 2026-12-02 | Última revisión local de P03 y V2-P-15 simplificada, texto de §2.m (para la sección 18.12) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-02 | V2-P-15 replanteada como traspaso de boletas, texto de §2.n (para la sección 18.13) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-02 | V2-P-15, contrato definitivo del traspaso, texto de §2.o (para la sección 18.14) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

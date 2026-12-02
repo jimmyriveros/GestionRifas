@@ -508,6 +508,10 @@ Las seis preguntas de la Parte 2 **están resueltas** ([`DECISIONS.md`](DECISION
 Propuesta **pendiente de aprobación, sin implementar**. El detalle, los ejemplos financieros y los catorce casos están
 en [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md); aquí, solo las preguntas.
 
+> **Respondida el mismo día** («V2-P-15: Decisiones finales de reasignación de cartera», [`DECISIONS.md`](DECISIONS.md)
+> §0.n): quedan resueltas la 1, la 4, la 5, la 6, la 7, la 8, la 9 y la 10, y la 2 en lo principal. Siguen la 2 (con qué
+> tarifa), la 3 y las dos de la 11: **Parte 6**.
+
 | # | Pregunta | Dónde | Recomiendo |
 |---|---|---|---|
 | 1 | ¿El traspaso pasa a ser la solución principal de V2-P-15? | §0, §8 | Sí |
@@ -521,3 +525,14 @@ en [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md); aquí, solo las preguntas.
 | 9 | Boletas pagadas de quien salió: el contacto que muestra el portal | §6, caso 2 | Se quedan con él y el portal no ofrece su WhatsApp |
 | 10 | Compras con pago avisado al anterior (casos 6, 7 y 8) | §8 | La pieza residual de la propuesta anterior, después del traspaso |
 | 11 | Pago a una cuenta de la organización; boleta protegida en un sorteo | §12, n.º 11 | Como en la Parte 4 |
+
+# Parte 6 — V2-P-15: las cuatro que siguen (2026-12-02, por la tarde)
+
+Cada una, con sus alternativas, consecuencias y ejemplos, en [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md) §9.
+
+| # | Pregunta | Recomiendo |
+|---|---|---|
+| 1 | ¿Con qué tarifa se calcula la parte de cada vendedor en una boleta heredada? (§9.1) | La de cada uno |
+| 2 | ¿Cuándo entra en las cuentas lo que cobró el vendedor anterior? (§9.2) | Cuando la boleta quede pagada, como cualquier otra |
+| 3 | El comprador pagó a una cuenta de la organización (§9.3) | Confirmar la compra sin abono y traspasarla a la cuenta de vendedor de la organización, que registra el abono |
+| 4 | Una boleta protegida juega un sorteo antes de resolverse (§9.4) | No cambiar la regla de premios; avisar al Dueño del próximo sorteo |
