@@ -10,7 +10,7 @@ revisó la fase**.
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
 | P02 | Experiencia unificada del vendedor | **VERIFIED** | 2026-12-01 | — (**aprobación funcional formal del dueño**, D-283; sus problemas conocidos, riesgos financieros y pruebas físicas siguen abiertos) |
 | P02.1 | Seller Experience Refinement + **Final Refinement V2.2** (Checkout & Seller Experience) | **VERIFIED** | 2026-11-30 | — (**aprobada por el dueño** tras sus pruebas funcionales y visuales, y confirmado el 2026-12-01 —V2.1 y V2.2—; sus observaciones técnicas, pruebas físicas y problemas conocidos **siguen abiertos**, abajo) |
-| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** (motores **aprobados manualmente** por el dueño; cierre en QA) | 2026-12-01 | — (arquitectura aprobada; **a la espera de la revisión manual del dueño**; `0094`, `0095` y **`0096`** —I-234, D-284— en QA y en la base habitual) |
+| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** (motores y bloques A–D del cierre **aprobados** por el dueño) | 2026-12-02 | — (`0094`–**`0100`** en QA y en la base habitual; **a la espera de la última revisión local del dueño** y de su respuesta al contrato simplificado de V2-P-15, sin implementar) |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03; **no autorizada** |
 
 ---
@@ -370,6 +370,20 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 | Migraciones | `0097_review_cycles.sql` (ciclos), `0098_payment_operations.sql` (V2-P-17), `0099_resolve_without_sale.sql` (V2-P-18) y `0100_buyer_push.sql` (V2-P-19), con sus reversos en `supabase/recovery/`. **Solo en QA**: la base habitual sigue en la `0096` |
 | Pruebas | `test:db` **73 archivos, 1.845 + 1 omitida** sobre `qa:reset`; unitarias **136 archivos, 2.617**; `verify` ✅ (lint 0 errores y las 2 advertencias de siempre; `next build`); E2E completa **1.165 ✅ / 7 ❌ / 6 sin correr** (1 h 18 min); los 7, explicados: 2 conocidos (I-227 solo en desarrollo, **33/33** sobre compilación de producción; I-148, pasa aislada), 2 pruebas que devolvían por el camino ahora cerrado (adaptadas), 1 limpieza que dejaba una operación de abono (corregida: cascada al vendedor) y su consecuencia, y la pausa (exige las migraciones en un commit); repetidos los archivos afectados sobre QA limpio, **29/29**; ensayo sobre una copia de la base habitual: las cuatro migraciones sin cambiar ningún dato ni escribir avisos, y los reversos devuelven el esquema de la `0096` |
 | Estado | `READY_FOR_REVIEW`: los motores, aprobados; el cierre, a la espera de **una** autorización para la base habitual y de la última revisión local. **P04 no autorizada** |
+
+### Última revisión local de P03 (2026-12-02, D-290)
+
+| Campo | Registro |
+|---|---|
+| Encargo | «Rifas — P03: Última revisión local y simplificación de V2-P-15» |
+| Aprobación | El dueño **aprobó** los resultados de los bloques A–D y el escalamiento desde el tercer ciclo (BR-Y111, `0097`) |
+| Base habitual | **`0097`–`0100` aplicadas** con respaldo nuevo, restauración comprobada y ensayo sobre una copia de ese respaldo ([`DECISIONS.md`](DECISIONS.md) V2-D-92; `build/purchase-sales-v2/habitual-0100/LEEME.md`) |
+| «Resolver sin venta» | Compacto: solo los campos de la decisión, una confirmación, la consecuencia junto a los botones (V2-D-93) |
+| V2-P-15 | **Contrato simplificado, sin implementar** ([`V2-P-15_SPEC.md`](V2-P-15_SPEC.md), V2-D-94): una capacidad solo del Dueño, tres decisiones con la venta y la resolución de siempre, una migración pequeña cuando se apruebe |
+| Migraciones | Ninguna nueva. Última: `0100`; siguiente libre: `0101` |
+| Pruebas | Base habitual: respaldo restaurado **igual** salvo 3 filas del registro de pg_cron; la `0097`–`0100` sobre la copia y sobre la habitual sin cambiar **ningún** dato (dinero, boletas, compras, marcas de I-234), Realtime 15 personas y campanas sin diferencias, trabajos **0** avisos, **181/181** funciones de la aplicación presentes, esquema de la habitual **idéntico** al ensayado, reversos sin error y —sin retornos de carro— el esquema de la `0096` salvo el orden de un `GRANT`; tras aplicar, **17** ejecuciones de pg_cron sin fallos y los recuentos de avisos sin cambio. `cierre-p03` en QA **2/2**, con la consecuencia y los botones dentro de la pantalla en 375×667, 768×1024 y 1280×720; `verify` ✅ (lint 0 errores y las 2 advertencias de siempre; unitarias **136 archivos, 2.617**; `next build`). `test:db` y la E2E completa, **sin repetir**: no cambió nada de la base ni de los flujos, solo el diálogo |
+| Push | **Ningún aviso real enviado a un teléfono**: faltan claves VAPID, el secreto del despachador y sus secretos en el vault, HTTPS para un teléfono en la red y un dispositivo compatible |
+| Estado | `READY_FOR_REVIEW`: a la espera de la **última revisión local** del dueño (las siete rutas de [`HANDOFF.md`](HANDOFF.md) §5) y de su respuesta a V2-P-15. **P04 no autorizada** |
 
 ## P04 — QA integral y estabilización
 

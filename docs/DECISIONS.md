@@ -18116,3 +18116,9 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
 - **Contexto:** encargo «RIFAS — P03 Final Closure».
 - **Decisión:** se registra la aprobación manual de P03 y de I-234; las decisiones 1 a 6 del dueño (`purchase-sales-v2/DECISIONS.md` §0.l); D-285 a D-288 se implementan y prueban **solo en QA**; V2-P-15 queda en `purchase-sales-v2/V2-P-15_SPEC.md`, **sin implementar** (V2-D-91).
 - **Consecuencias:** la base habitual sigue en la `0096` hasta una sola autorización del dueño para `0097`–`0100`. **P04 no autorizada.** Producción sigue en la `0084`.
+
+## D-290 — Purchase & Sales Experience V2: `0097`–`0100` en la base habitual, «Resolver sin venta» compacto y V2-P-15 simplificada (2026-12-02)
+
+- **Contexto:** encargo «Rifas — P03: Última revisión local y simplificación de V2-P-15». El dueño aprobó los bloques A–D del cierre y el escalamiento desde el tercer ciclo (BR-Y111).
+- **Decisión:** se aplican `0097`–`0100` a la base habitual con respaldo nuevo, restauración comprobada y ensayo sobre una copia de ese respaldo (V2-D-92); el diálogo «Resolver sin venta» pide solo los campos de cada decisión y deja la consecuencia junto a los botones (V2-D-93); V2-P-15 se reescribe como un contrato mínimo, **sin implementar** (V2-D-94, `purchase-sales-v2/V2-P-15_SPEC.md`).
+- **Consecuencias:** la base habitual queda en la `0100` sin ningún dato cambiado. I-228 sigue abierto hasta aprobar e implementar V2-P-15; I-229, I-232 e I-233 siguen abiertos hasta la revisión del dueño con sus datos. **P04 no autorizada.** Producción sigue en la `0084`.

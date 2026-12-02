@@ -182,6 +182,17 @@ El resultado de P03 es **favorable para continuar con su revisión manual**. **P
 | Base de datos | Las migraciones nuevas, **solo en QA**: no aplicarlas a la base habitual; agrupar los resultados para **una sola** autorización local |
 | Entorno | Sin Supabase remoto, push, merge ni despliegue; preservar sus archivos y datos de revisión; **no iniciar P04** |
 
+## 0.m Aprobado y encargado por el dueño el 2026-12-02 («Rifas — P03: Última revisión local y simplificación de V2-P-15»)
+
+| Tema | Lo que el dueño resolvió |
+|---|---|
+| **Bloques A–D del cierre** | **Aprobados** los resultados informados |
+| Base habitual | **Autoriza** aplicar `0097`–`0100` con el procedimiento seguro (respaldo nuevo, restauración comprobada, ensayo sobre una copia, conservación de datos, trabajos, Realtime y campanas) y dejar `npm run dev:local` arriba. **Hecho el 2026-12-02** (V2-D-92) |
+| Escalamiento desde el tercer ciclo | **Aprobado** tal como está en la `0097` (BR-Y111): se conservan los plazos de los ciclos anteriores, reabrir WhatsApp o reintentar no crea ciclos, sin avisos duplicados, sin borrar escalamientos y sin recordatorios tras resolver la compra |
+| **V2-P-15** | **Simplificar drásticamente**: sin disputas, motor de devoluciones, gestor de comprobantes, verificación bancaria, expediente, módulos ni estados nuevos. Escenarios A y B con lo que ya existe (0092); el Administrador gestiona según sus permisos y escala; la resolución excepcional, solo del Dueño y solo sobre la compra concreta, con tres salidas —**Mantener pendiente**, **Cerrar sin venta** y **Confirmar compra**— y el dinero siempre a nombre de quien lo recibió. **No implementar** permisos financieros ni atribución hasta revisar el contrato. **Hecho: [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md) reescrita, sin implementar** (V2-D-94) |
+| «Resolver sin venta» | La dirección visual, favorable; **ajustar** el diálogo: menos altura, sin explicaciones repetidas ni avisos cortados, solo los campos de la decisión elegida, acciones accesibles en teléfono, tableta y computador. **Hecho** (V2-D-93) |
+| Entorno | Sin resets, semillas ni pruebas destructivas sobre la base habitual; sin Supabase remoto, push, merge ni despliegue; **no iniciar P04** |
+
 ## 1. Decisiones técnicas mías (`V2-D`)
 
 | Id | Decisión | Por qué | Alternativa descartada |
@@ -278,6 +289,9 @@ El resultado de P03 es **favorable para continuar con su revisión manual**. **P
 | V2-D-89 | Al **cerrar sesión** y al **entrar** a un portal, el navegador libera o comprueba su suscripción; si falla, la base sigue protegiendo | El encargo pide no depender del borrado al salir |
 | V2-D-90 | Al teléfono del comprador van **solo** los seis acontecimientos del encargo; «devueltas al catálogo» y «devolución pendiente», solo a la campana | Lo pedido, y ninguno lleva valores |
 | V2-D-91 | **V2-P-15 queda en especificación** ([`V2-P-15_SPEC.md`](V2-P-15_SPEC.md)), sin migración ni permisos nuevos | Lo exige el encargo hasta aprobar el contrato |
+| V2-D-92 | **La base habitual se migró a la `0100` con el procedimiento de la `0096`**, ensayando sobre una copia restaurada **del respaldo de ese mismo día**, no sobre la de ayer. La foto de comparación quita las columnas nuevas (`review_cycle`, `buyer_account_id`, `owner_epoch`, `buyer_notification_id`), y los reversos se ensayan **sin retornos de carro** (`tr -d '\r'`) | La copia tiene que llevar los datos que la migración va a encontrar. En un clon de Windows los archivos de `supabase/recovery/` llegan con CRLF y el texto de las funciones guardaría ese \r: el comportamiento es el mismo, pero la comparación de esquemas dejaría de ser exacta |
+| V2-D-93 | **«Resolver sin venta», compacto**: cada decisión pide solo sus campos y **una** confirmación —la que la base exige para ese caso—; la consecuencia y el error, fuera de la zona que se desplaza, junto a los botones; «Ayuda» en la línea de la boleta. Con la devolución pendiente el diálogo se llama como la opción que lo abre y pide **solo** cómo se devolvió: ese texto es también la nota de la resolución | Lo pidió el dueño. Las dos confirmaciones de «No encontré el pago» decían lo mismo; «Qué pasó» y «Cómo devolviste el dinero» pedían dos veces lo mismo. La base no cambia: las marcas que exige se derivan de la única casilla |
+| V2-D-94 | **V2-P-15, contrato simplificado** ([`V2-P-15_SPEC.md`](V2-P-15_SPEC.md)): una capacidad nueva solo del Dueño, tres RPC por compra que reutilizan la venta y la resolución de siempre con el suspendido como vendedor y el Dueño como actor, y una línea de bitácora. Una migración pequeña cuando se apruebe; **nada implementado** | Lo encargado: reutilizar, no construir una plataforma financiera. La atribución al vendedor que recibió el dinero sale sola de usar la venta de siempre |
 
 ## 2. Decisiones pendientes del dueño (`V2-P`)
 

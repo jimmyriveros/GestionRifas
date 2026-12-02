@@ -274,47 +274,50 @@ export const RESOLVE_COPY = {
     refundHint: 'Registra cómo le devolviste el dinero. Después la boleta vuelve al catálogo.',
   },
   title: 'Resolver sin venta',
+  /** Con la devolución pendiente, el diálogo se llama como la opción que lo abre. */
+  refundTitle: 'Confirmar que devolviste el dinero',
   subtitle: (label: string) => `Boleta ${label}`,
   question: '¿Qué pasó con el dinero de esta boleta?',
+  /**
+   * Cada pista dice CUÁNDO elegirla; lo que pasa después lo dice la consecuencia,
+   * junto a los botones. Así ninguna frase se repite en el diálogo.
+   */
   kinds: {
     payment_not_found: {
       title: 'No encontré el pago',
-      hint: 'Revisaste tus cuentas y el dinero no llegó.',
+      hint: 'El dinero no llegó a tus cuentas.',
     },
     receipt_incorrect: {
       title: 'El comprobante no es válido',
-      hint: 'El comprobante no corresponde a un pago que haya llegado a tus cuentas.',
+      hint: 'No corresponde a un pago que te haya llegado.',
     },
     agreed_cancellation: {
       title: 'Acordamos cancelarla',
-      hint: 'Tu cliente y tú acordaron no seguir, y no recibiste dinero.',
+      hint: 'Tu cliente y tú acordaron no seguir con la compra.',
     },
     refund_pending: {
       title: 'Recibí dinero y lo voy a devolver',
-      hint: 'La boleta sigue protegida para tu cliente hasta que confirmes la devolución.',
-    },
-    refund_done: {
-      title: 'Ya devolví el dinero',
-      hint: 'Registra cómo se lo devolviste.',
+      hint: 'Se lo devuelves tú, por fuera de Rifas.',
     },
   },
-  needsFlag:
-    'Para «No encontré el pago» o «El comprobante no es válido», primero toca «No encuentro el pago» en esta compra.',
+  needsFlag: '¿El dinero no llegó? Primero toca «No encuentro el pago» en la compra.',
   reason: 'Motivo',
-  result: 'Qué pasó',
   reasonHint: 'Queda guardado en el historial de la compra. Tu cliente no lo ve.',
-  reviewed: 'Revisé mis cuentas',
-  noMoneyFound: 'No encontré dinero de esta compra',
-  noMoneyAgreed: 'No recibí dinero por esta boleta',
-  receivedMoney: 'Revisé mis cuentas y recibí dinero que voy a devolver',
+  /** UNA confirmación por decisión: la que la base exige para ese caso (0099). */
+  confirmation: {
+    notFound: 'Revisé mis cuentas y no encontré dinero de esta compra',
+    agreed: 'No recibí dinero por esta boleta',
+    refundPending: 'Revisé mis cuentas y el dinero sí llegó',
+  },
   evidence: 'Cómo devolviste el dinero',
-  evidenceHint: 'El medio y la referencia. Ejemplo: Nequi, referencia M123456.',
+  evidenceHint:
+    'El medio y la referencia, por ejemplo: Nequi, M123456. Queda en el historial de la compra; tu cliente no lo ve.',
   consequence: {
     release:
-      'La boleta volverá al catálogo y otra persona podrá comprarla. No se registra ningún pago.',
+      'La boleta vuelve al catálogo y otra persona podrá comprarla. No se registra ningún pago.',
     refundPending:
-      'La boleta sigue protegida para tu cliente. No se registra ningún pago ni cambia ningún saldo: el dinero se lo devuelves tú, por fuera de Rifas.',
-    refundDone: 'Al confirmar, la boleta volverá al catálogo y otra persona podrá comprarla.',
+      'La boleta sigue protegida hasta que confirmes la devolución. No se registra ningún pago ni cambia ningún saldo.',
+    refundDone: 'La boleta vuelve al catálogo y otra persona podrá comprarla.',
   },
   confirm: {
     release: 'Devolver al catálogo',

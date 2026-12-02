@@ -240,7 +240,19 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — Cierre de P03: ciclos, abono idempotente, resolver sin venta y push del comprador, SOLO EN QA (2026-12-01, por la noche, D-285..D-289, migraciones `0097`..`0100`)
+## 1.a Último relevo significativo — Última revisión local de P03: `0097`–`0100` en la base habitual, «Resolver sin venta» compacto y V2-P-15 simplificada, SOLO EN LOCAL (2026-12-02, D-290)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | El dueño aprobó los bloques A–D del cierre y el escalamiento desde el tercer ciclo (BR-Y111). **`0097`–`0100` aplicadas a la base habitual** con `supabase migration up`, tras respaldo nuevo, restauración comprobada y ensayo sobre una copia de ese mismo respaldo: ningún dato cambió —dinero, boletas, compras, marcas, Realtime y campanas, idénticos—; los trabajos no escriben avisos; las 181 funciones que llama la aplicación existen; el esquema es **idéntico** al ensayado. El diálogo «Resolver sin venta», compacto (V2-D-93). V2-P-15, contrato mínimo **sin implementar** (`purchase-sales-v2/V2-P-15_SPEC.md`) |
+| Archivos | `src/features/buyer-requests/components/ResolveWithoutSaleDialog.tsx`, `RESOLVE_COPY` de `sales-copy.ts`, `tests/e2e/cierre-p03.spec.ts`; la especificación y los documentos de V2. Ninguna migración nueva |
+| Decisiones | D-290; del dueño, `purchase-sales-v2/DECISIONS.md` §0.m; mías, V2-D-92 a V2-D-94 |
+| Verificación | Ver `TEST_RESULTS.md` (2026-12-02) y `build/purchase-sales-v2/habitual-0100/LEEME.md` |
+| Pendiente del dueño | La última revisión local (las siete rutas de `purchase-sales-v2/HANDOFF.md` §5); el contrato de V2-P-15; las pruebas físicas de push (faltan claves VAPID y un dispositivo compatible) |
+| Advertencias | Para volver atrás: `build/purchase-sales-v2/habitual-0100/` (el respaldo de la `0096`) o los reversos, sin retornos de carro (V2-D-92) |
+| Git | `feature/portal-comprador`, commit local. Sin push, merge ni despliegue |
+
+## 1.a.000 Relevo anterior — Cierre de P03: ciclos, abono idempotente, resolver sin venta y push del comprador, SOLO EN QA (2026-12-01, por la noche, D-285..D-289, migraciones `0097`..`0100`)
 
 | Campo | Entrega |
 |---|---|

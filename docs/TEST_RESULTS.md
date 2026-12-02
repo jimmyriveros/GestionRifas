@@ -20765,3 +20765,35 @@ base habitual; después, con respaldo nuevo, en la base habitual. Sin push ni de
 **Lo que no se probó:** el push en dispositivos físicos (Android, iPhone instalado, pantalla bloqueada, cambio de cuenta
 en el mismo teléfono); la entrega real a un servicio de push (sin claves en local, el despachador no envía); V2-P-15 (sin
 implementar). Producción sigue en la `0084`; la base habitual, en la `0096`.
+
+---
+
+## Última revisión local de P03: `0097`–`0100` en la base habitual, «Resolver sin venta» compacto y V2-P-15 simplificada — 2026-12-02 (D-290)
+
+| Comando o comprobación | Resultado | Notas |
+|---|---|---|
+| Respaldo de la base habitual en la `0096` (volúmenes, `pg_dump -Fc`, roles, llave, sumas) | ✅ | `build/purchase-sales-v2/habitual-0100/`; el volcado lista 2.832 entradas |
+| Restauración en un volumen aparte, sin red ni trabajos (`estado-R` contra `estado-A`) | ✅ | Solo **3 filas de `cron.job_run_details`**, del minuto entre la foto y la parada |
+| `0097`–`0100` sobre la copia restaurada | ✅ | Ningún dato cambia; nacen vacías `payment_operations` y `buyer_line_resolutions`; las 19 compras en el ciclo 1 |
+| Integridad sobre la copia (`integridad-0093`, `-0095`, `-0100`, marcas de I-234) | ✅ | Dinero, referencias, RLS, privilegios, disparadores; Realtime 15 personas y campanas, **0** diferencias; las marcas, sin cambio |
+| Los tres trabajos en una transacción deshecha | ✅ | **0** vencidas, recordatorios, escalamientos, avisos y envíos push |
+| Funciones que llama la aplicación (`.rpc('…')` de `src/`) | ✅ **181/181** | En la copia y en la habitual |
+| Reversos `0100` → `0096` y reaplicación, sobre la copia | ✅ | Con CRLF, el texto de las funciones guarda \r; sin retornos de carro, el esquema de la `0096` salvo el orden de un `GRANT` (V2-D-92). Reaplicadas, esquema idéntico |
+| `npx supabase migration up --local` sobre la habitual | ✅ | `estado-B` contra `estado-C`: lo mismo que en la copia; esquema **idéntico** al ensayado; integridad y trabajos, iguales |
+| pg_cron tras aplicar (`estado-D`) | ✅ | **17** ejecuciones sin fallos; 82 avisos internos, 2 del comprador y 0 envíos push, como antes |
+| `npx playwright test tests/e2e/cierre-p03.spec.ts` (QA, tras `qa:reset`) | ✅ **2/2** | La consecuencia y los botones, enteros dentro de la pantalla en 375×667, 768×1024 y 1280×720; capturas en `build/purchase-sales-v2/p03-cierre/capturas-e2e/` |
+| `npm run verify` | ✅ | `tsc`; lint 0 errores y las 2 advertencias de siempre; unitarias **136 archivos, 2.617**; `next build` |
+| `test:db` y E2E completa | **Sin repetir** | Ninguna migración nueva ni cambio de flujo: solo el diálogo y sus textos. Siguen valiendo las del cierre (2026-12-01) |
+
+**Errores encontrados en el camino:**
+
+- La primera corrida de `cierre-p03` no llegó a empezar: el servidor que arranca Playwright superó sus 180 s compilando
+  `/login`. Al levantarlo aparte, la compilación **se colgó dos veces** (15 min sin usar CPU): la caché de Turbopack
+  (`.next/dev`, 4,7 GB) había quedado dañada al cortar Playwright aquel primer servidor. Borrada la caché —se
+  regenera—, `/login` compiló en 5 s.
+- Los reversos ejecutados tal como están en el disco dejan \r en el texto de las funciones (los archivos de
+  `supabase/recovery/` llegan con CRLF en este clon): sin consecuencias de comportamiento, pero la comparación de esquemas
+  deja de ser exacta. Se ensayan con `tr -d '\r'` (V2-D-92).
+
+**Lo que no se probó:** el push en un teléfono real (sin claves VAPID en local, sin el secreto del despachador ni sus
+secretos en el vault, y sin dispositivo); las siete rutas de la revisión manual con los datos del dueño, que son suyas.

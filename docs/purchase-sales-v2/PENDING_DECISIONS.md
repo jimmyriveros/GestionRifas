@@ -485,3 +485,20 @@ Las seis preguntas de la Parte 2 **están resueltas** ([`DECISIONS.md`](DECISION
 | 1 | ¿Autorizas aplicar **de una vez** las `0097`, `0098`, `0099` y `0100` a tu base habitual, con respaldo nuevo, ensayo sobre una copia y restauración comprobada, como en la `0096`? | `HANDOFF.md` §1 y el informe del cierre | Sí |
 | 2 | V2-P-15: ¿apruebas el contrato de [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md), con sus cinco preguntas (§9)? | Esa especificación | Sí, con las respuestas recomendadas |
 | 3 | El tope de ciclos: ¿escala desde el **tercer** ciclo (el segundo reenvío) o lo prefieres en otro número? | `purchase_review_cycle_policy` (D-285) | El tercero |
+
+## Respuestas del dueño (2026-12-02, «P03: Última revisión local y simplificación de V2-P-15»)
+
+| # | Respuesta | Estado |
+|---|---|---|
+| 1 | Autorizó aplicar las cuatro a la base habitual con el procedimiento seguro | **Hecho** el 2026-12-02: respaldo nuevo, restauración comprobada, ensayo sobre una copia y aplicación, sin cambio de datos ([`HANDOFF.md`](HANDOFF.md) §1) |
+| 2 | No aprobó el contrato del 2026-12-01: pidió **simplificarlo drásticamente** —sin disputas, devoluciones, comprobantes, verificación bancaria ni expediente— | **Reescrito**: [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md), sin implementar. Sus cinco preguntas: dos retiradas, una resuelta y dos que siguen (§9 de la especificación) |
+| 3 | Aprobó escalar desde el **tercer** ciclo legítimo, tal como está | **Hecho** (`0097`, BR-Y111): los plazos de los ciclos anteriores se conservan; reabrir WhatsApp o reintentar no crea ciclos |
+
+# Parte 4 — Lo que queda por decidir (2026-12-02)
+
+| # | Pregunta | Dónde | Recomiendo |
+|---|---|---|---|
+| 1 | V2-P-15 simplificada: ¿apruebas el contrato —capacidad solo del Dueño, «Mantener pendiente», «Cerrar sin venta», «Confirmar compra» y una migración pequeña (`0101`)—? | [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md) §10, n.º 1 | Sí |
+| 2 | El comprador pagó a una cuenta **de la organización**, no del vendedor | §10, n.º 2 | Fuera de V2-P-15: esa compra sigue pendiente hasta tener una regla propia |
+| 3 | Una boleta protegida juega un sorteo antes de resolverse | §10, n.º 3 | No cambiar la regla de premios; la lista del Dueño avisa cuando el sorteo esté cerca |
+| 4 | Empezar P04 | [`MASTER_PLAN.md`](MASTER_PLAN.md) | Después de tu última revisión local |

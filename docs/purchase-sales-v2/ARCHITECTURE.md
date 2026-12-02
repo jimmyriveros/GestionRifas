@@ -655,7 +655,7 @@ Lo que queda por decidir (I-234 b, ciclos tras un reenvío): `PRE_PRODUCTION_PRO
 recoge solo. Ejemplos: `TaskSection helpId="seller.sale.confirm"`; `<HelpButton screen="buyer.checkout" />`;
 `<HelpTip id="seller.sale.distribute.tip" when={…} viewer={…} />`.
 
-### 13.7 Lo que añadió el cierre de P03 (2026-12-01, D-285..D-288; solo en QA)
+### 13.7 Lo que añadió el cierre de P03 (2026-12-01, D-285..D-288; desde el 2026-12-02 también en la base habitual, D-290)
 
 Cuatro capacidades nuevas, construidas sobre las de siempre. **Antes de construir algo parecido, reutilízalas.**
 
@@ -670,6 +670,16 @@ Cuatro capacidades nuevas, construidas sobre las de siempre. **Antes de construi
 **Ciclos de revisión (0097).** `buyer_requests.review_cycle` sube con cada reenvío legítimo; el segundo recordatorio es
 uno por compra y ciclo (`data.cycle`, como el primero desde la 0096); desde el ciclo de `purchase_review_cycle_policy()`
 el escalamiento sale sin esperar las 48 h y cuenta esa compra en el recuento.
+
+**El diálogo «Resolver sin venta», compacto (2026-12-02, V2-D-93).** Tres zonas: la cabecera (título, boleta y
+«Ayuda»), la decisión y sus campos —lo único que se desplaza— y, fijas junto a los botones, la consecuencia y el error.
+Cada decisión pide solo sus campos y **una** casilla; las marcas que exige la base (`p_accounts_reviewed`,
+`p_no_money`) se derivan de ella. Un diálogo financiero nuevo con decisiones parecidas sigue el mismo patrón.
+
+**Compras protegidas de un vendedor suspendido (V2-P-15, sin implementar).** Cuando se apruebe, **no** es un módulo
+ni una pieza nueva: la venta (`seller_process_buyer_request`) y la resolución (`seller_resolve_without_sale`) de
+siempre, separadas en una interna que recibe al vendedor de la compra y al actor, con una capacidad solo del Dueño.
+Contrato: [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md).
 
 ### 13.6 Lo que estas piezas no rompen
 

@@ -3,7 +3,23 @@
 Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general del proyecto sigue en
 `docs/HANDOFF.md`; aquí solo va lo de V2.
 
-## 1. Última sesión — Cierre de P03: ciclos, V2-P-17, V2-P-18, V2-P-19 y V2-P-15, 2026-12-01 por la noche (D-285..D-289)
+## 1. Última sesión — Última revisión local de P03: `0097`–`0100` en la base habitual, «Resolver sin venta» compacto y V2-P-15 simplificada, 2026-12-02 (D-290)
+
+| Campo | Contenido |
+|---|---|
+| Resultado | El dueño aprobó los bloques A–D y el escalamiento desde el tercer ciclo. **La base habitual está en la `0100`**, sin ningún dato cambiado (respaldo, restauración y ensayo: `build/purchase-sales-v2/habitual-0100/LEEME.md`). El diálogo «Resolver sin venta» pide solo lo de cada decisión (V2-D-93). V2-P-15, reescrita como contrato mínimo **sin implementar** ([`V2-P-15_SPEC.md`](V2-P-15_SPEC.md), V2-D-94). P03 sigue `READY_FOR_REVIEW`; P04 no autorizada |
+| Piezas reutilizadas | `ResolveWithoutSaleDialog` (el mismo, compacto), `Notice`, `HelpButton`; la venta y la resolución de siempre como base de V2-P-15 |
+| Evidencias | `build/purchase-sales-v2/habitual-0100/` (respaldo, ensayo, reversos, integridad) y las capturas de `build/purchase-sales-v2/p03-cierre/capturas-e2e/` en tres tamaños |
+
+**Trampas nuevas.**
+
+| Trampa | Qué hacer |
+|---|---|
+| Los archivos de `supabase/recovery/` llegan con CRLF en este clon | Ejecuta un reverso con `tr -d '\r' < archivo \| psql …`: el comportamiento es el mismo, pero sin eso el texto de las funciones lleva \r y la comparación de esquemas no es exacta (V2-D-92) |
+| La primera compilación de `next dev` tras arrancar Docker pasa de los 180 s de Playwright | Levanta antes `dev:local` y espera a que `/login` responda; después lanza Playwright (reutiliza el servidor) |
+| «Qué pasó» ya no existe en «Confirmar que devolviste el dinero» | La nota de la resolución es el texto de «Cómo devolviste el dinero» |
+
+## 1.0000000 Sesión anterior — Cierre de P03: ciclos, V2-P-17, V2-P-18, V2-P-19 y V2-P-15, 2026-12-01 por la noche (D-285..D-289)
 
 | Campo | Contenido |
 |---|---|
@@ -184,7 +200,44 @@ listos para llevar a la página de la especificación V2 —la sección 16, de P
 [`NOTION_SYNC.md`](NOTION_SYNC.md). Quien tenga acceso de escritura los copia, comprueba el resultado y anota la fecha
 allí.
 
-## 5. Siguiente acción exacta (2026-12-01, por la noche)
+## 5. Siguiente acción exacta (2026-12-02)
+
+1. **Última revisión local del dueño**, con sus datos, en la base habitual ya en la `0100` (`npm run dev:local`):
+
+| # | Qué probar | Dónde | Qué debe pasar |
+|---|---|---|---|
+| 1 | **Un abono y el reintento de la misma operación** | Vendedor → un cliente con saldo → «Registrar abono» → «Revisar y confirmar» → «Registrar abono» y, **enseguida, F5**. Después, vuelve a abrir el abono de ese cliente, escribe exactamente lo mismo y confirma | En «Mis pagos» hay **un solo** abono: si el primero ya se había guardado, el reintento devuelve ese mismo y no registra otro |
+| 2 | **El aviso de duplicado** | Registra un abono y, antes de 10 minutos, otro con el mismo valor, cliente y boleta | «¿Es un nuevo abono?», con el anterior y su hora; «Volver a editar» no guarda nada; «Ver abono anterior» lleva a la ficha del cliente |
+| 3 | **Un segundo abono legítimo del mismo valor** | En esa misma pregunta, «Registrar otro abono» | Se registra el segundo; la boleta suma los dos y su saldo baja |
+| 4 | **Una compra resuelta sin venta** | Comprador: comprar y «Enviar comprobante por WhatsApp». Vendedor: «Ventas pendientes» → la compra → «Opciones de la boleta» | No aparece «Devolver al catálogo»; «Resolver sin venta» → «Acordamos cancelarla» pide **solo** el motivo y «No recibí dinero por esta boleta»; la consecuencia se ve junto a los botones; la boleta vuelve al catálogo y el comprador lee su compra cancelada |
+| 5 | **La boleta protegida mientras hay dinero por devolver** | Otra compra con el pago avisado → «Resolver sin venta» → «Recibí dinero y lo voy a devolver» | Pide el motivo y «Revisé mis cuentas y el dinero sí llegó»; la boleta queda con «Devolución de dinero pendiente», **no** vuelve al catálogo, no hay ningún pago nuevo y el comprador lo lee en su compra y en su campana |
+| 6 | **La liberación tras la resolución externa** | El menú de esa boleta → «Confirmar que devolviste el dinero» | El diálogo se llama así y pide **solo** «Cómo devolviste el dinero»; al confirmar, la boleta vuelve al catálogo y el comprador lee que se le devolvió |
+| 7 | **Avisos y sincronización** | Comprador y vendedor en dos ventanas a la vez durante 4–6 | Cada cambio aparece en la otra pantalla **sin recargar**, y la campana de cada uno suma su aviso una sola vez |
+
+**Los diálogos, en tres tamaños**: en 4–6, prueba el teléfono, la tableta y el computador (en el navegador, las
+herramientas de desarrollo → modo dispositivo). La consecuencia y los dos botones tienen que verse siempre enteros.
+
+**Avisos en el teléfono (push): no se pueden probar con esta configuración.** Rifas no envía nada a un teléfono sin:
+
+| Falta | Dónde |
+|---|---|
+| Las claves VAPID (`NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`; `VAPID_SUBJECT` opcional) | `.env.local` (hoy no están: la sección «Avisos en este dispositivo» del comprador no aparece) |
+| El secreto del despachador (`PUSH_DISPATCH_SECRET`) y, en el vault de la base, `push_dispatch_url` y `push_dispatch_secret` | `.env.local` y la base habitual (`.env.example` dice cómo) |
+| Un contexto seguro | El computador, en `http://localhost:3000`; un teléfono en la red local, solo por **HTTPS** (`build/https-iphone/`) |
+| Un dispositivo compatible | Android con Chrome; iPhone con iOS 16.4 o posterior y Rifas **instalada** en la pantalla de inicio |
+
+Hasta entonces, lo comprobado son la cola, la propiedad de cada suscripción y la entrega con un envío simulado, en las
+pruebas automáticas (`tests/db/push-*.test.ts`, `tests/unit/push-*.test.ts`): **ningún aviso real ha llegado a un
+teléfono.**
+
+**El reloj de los ciclos (escalar desde el tercero) se prueba solo en QA**, con el procedimiento de mover plazos del
+relevo de D-283: en tu base habitual no se mueven fechas.
+
+2. **Su respuesta al contrato simplificado de V2-P-15** ([`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 4). Con su
+   aprobación, se implementa con la migración pequeña de la especificación (§6), primero en QA.
+3. **P04 no se empieza sin su autorización.**
+
+## 5.000 Siguiente acción (anterior, 2026-12-01, por la noche)
 
 1. **Esperar UNA autorización del dueño** para aplicar `0097`..`0100` a la base habitual ([`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 3, n.º 1).
 2. Con ella, como en la `0096`: respaldo nuevo de la habitual (volumen, volcado lógico, sumas), restauración comprobada en

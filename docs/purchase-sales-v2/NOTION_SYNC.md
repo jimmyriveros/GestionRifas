@@ -369,6 +369,22 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 > esperan una sola autorización. Pruebas: `test:db` **73 archivos, 1.845 + 1 omitida** sobre `qa:reset`; unitarias **136 archivos, 2.617**; `verify` ✅ (lint 0 errores y las 2 advertencias de siempre; `next build`); E2E completa **1.165 ✅ / 7 ❌ / 6 sin correr** (1 h 18 min); los 7, explicados: 2 conocidos (I-227 solo en desarrollo, **33/33** sobre compilación de producción; I-148, pasa aislada), 2 pruebas que devolvían por el camino ahora cerrado (adaptadas), 1 limpieza que dejaba una operación de abono (corregida: cascada al vendedor) y su consecuencia, y la pausa (exige las migraciones en un commit); repetidos los archivos afectados sobre QA limpio, **29/29**; ensayo sobre una copia de la base habitual: las cuatro migraciones sin cambiar ningún dato ni escribir avisos, y los reversos devuelven el esquema de la `0096`. Pendiente: push en dispositivos físicos, el contrato de V2-P-15,
 > la estabilización (P04, no autorizada). Fuente: reporte del cierre de P03, sin push, merge ni despliegue.
 
+## 2.m Texto para añadir — última revisión local de P03 y V2-P-15 simplificada, 02/12/2026
+
+> **18.12 Última revisión local de P03 y V2-P-15 simplificada (02/12/2026).** El dueño aprobó los resultados de los
+> bloques A–D del cierre y el escalamiento desde el tercer ciclo legítimo de revisión. Con su autorización, las
+> migraciones 0097, 0098, 0099 y 0100 se aplicaron a su base local habitual, después de un respaldo nuevo, una
+> restauración comprobada y un ensayo sobre una copia de ese respaldo: ningún dato cambió (dinero, boletas, compras,
+> Realtime y campanas, idénticos) y los trabajos programados no escribieron avisos. El diálogo «Resolver sin venta» se
+> compactó: cada decisión pide solo sus campos y una confirmación, y la consecuencia queda junto a los botones en
+> teléfono, tableta y computador. V2-P-15 se reescribió como un contrato mínimo, sin implementar: sin disputas,
+> devoluciones, comprobantes ni expedientes; los escenarios A y B usan la suspensión que ya existe; la resolución
+> excepcional, solo del Dueño y solo sobre una compra concreta, con tres salidas —Mantener pendiente, Cerrar sin venta
+> y Confirmar compra— y el dinero siempre a nombre del vendedor que lo recibió. Quedan por decidir: el contrato, el
+> dinero que llegue a una cuenta de la organización y una boleta protegida que juega un sorteo. Ningún aviso push real
+> se ha enviado a un teléfono (faltan claves y un dispositivo compatible). P04 no autorizada; sin push, merge ni
+> despliegue.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -386,3 +402,5 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 | 2026-11-30 | P03 | **Sin sincronizar.** La página de la especificación V2 abrió por enlace en el navegador integrado, pero en esta sesión cargó **solo el título**, no su contenido: no se pudieron leer las secciones de Notificaciones, Sincronización y Help Engine. Como indica el encargo, se trabajó con la documentación local equivalente (`MASTER_PLAN`, `ARCHITECTURE` §2.3, §5.4 y §6, `DECISIONS`, `PENDING_DECISIONS`). El texto para llevar está en §2.i |
 | 2026-12-01 | Cierre de P02 y P02.1, estado real de P03 y decisiones del dueño, texto de §2.j | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno (memoria del proyecto: las páginas abren por enlace y no se pueden editar) |
 | 2026-12-01 | Corrección de I-234 y decisiones pendientes, texto de §2.k | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-01 | Cierre de P03, texto de §2.l | **Sincronizado por el dueño** como sección 18.11 (lo confirmó el 2026-12-02) |
+| 2026-12-02 | Última revisión local de P03 y V2-P-15 simplificada, texto de §2.m (para la sección 18.12) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
