@@ -296,6 +296,9 @@ test.describe('Paz y salvo — portal del vendedor', () => {
     await page.goto(`/seller/tickets/${ticket.id}`)
     await page.getByRole('switch', { name: 'Entrega del paz y salvo' }).click()
     await expect(page.getByText('Paz y salvo entregado')).toBeVisible()
+    // La fecha solo aparece cuando el servidor confirmó el guardado (D-170): sin esperarla, el cambio de cliente
+    // podía adelantarse al guardado con la compilación optimizada (`qa:e2e`, D-291).
+    await expect(page.getByText(/^Entregado el /)).toBeVisible()
 
     await page.getByRole('button', { name: 'Cambiar cliente' }).click()
     const dialogo = page.getByRole('dialog')
@@ -317,6 +320,11 @@ test.describe('Paz y salvo — portal del vendedor', () => {
     await page.goto(`/seller/tickets/${ticket.id}`)
     await page.getByRole('switch', { name: 'Entrega del paz y salvo' }).click()
     await expect(page.getByText('Paz y salvo entregado')).toBeVisible()
+    // El interruptor responde al instante y el guardado va detrás (D-170): antes de cambiar de persona, que esté
+    // guardado. Con la compilación optimizada (`qa:e2e`, D-291) el cambio de sesión llegaba a cortarlo.
+    await expect
+      .poll(async () => (await clearanceRow(ticket.id)).clearance_receipt_delivered_at)
+      .not.toBeNull()
 
     // `vendedor2` escribe la URL de una boleta de `vendedor1`: RLS no la
     // devuelve, asi que la pantalla es un 404 (BR-U07).
@@ -376,6 +384,8 @@ test.describe('Paz y salvo — portal administrativo', () => {
     await page.goto(`/seller/tickets/${manual.id}`)
     await page.getByRole('switch', { name: 'Entrega del paz y salvo' }).click()
     await expect(page.getByText('Paz y salvo entregado')).toBeVisible()
+    // Guardado de verdad antes de cambiar de persona (D-170, D-291): la fecha la escribe el servidor.
+    await expect(page.getByText(/^Entregado el /)).toBeVisible()
 
     await page.context().clearCookies()
     await loginAs(page, ACCOUNTS.owner)

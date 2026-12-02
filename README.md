@@ -151,6 +151,11 @@ npm run test:db       # 378 pruebas contra la base de datos local (crea 5.000 bo
 npm run test:e2e      # 213 pruebas end-to-end (Playwright, requiere base local RECIÉN sembrada)
 npm run format:check  # prettier --check
 npm run verify        # typecheck + lint + test + build
+npm run verify:fast   # tipos, lint de lo cambiado y unitarias relacionadas (D-291)
+npm run qa:affected   # qué pruebas puede romper el cambio; `-- --run` las ejecuta (D-291)
+npm run qa:e2e        # navegador contra una compilación optimizada LOCAL, en la pila de QA (D-291)
+npm run test:e2e:smoke  # el conjunto esencial de navegador, por qa:e2e (D-291)
+npm run qa:start      # arranca la pila de QA (detiene la habitual sin borrarla); qa:stop la devuelve (D-271)
 npm run seed          # datos de desarrollo en el proyecto de .env.local
 npm run seed:local    # datos de desarrollo en la instancia local
 npm run db:reset      # reaplica todas las migraciones desde cero (local)

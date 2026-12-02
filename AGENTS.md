@@ -26,30 +26,37 @@ documentación discrepan, investiga, registra y reporta la inconsistencia. No la
 
 ## 2. Lectura obligatoria antes de programar
 
+**Primero clasifica la tarea** con las cuatro modalidades de `CLAUDE.md` §37 (D-291) —**AUDIT**, **FAST**,
+**STANDARD** o **CRITICAL**—, di en una línea por qué y su presupuesto de tiempo, y súbela si aparece más riesgo. La
+modalidad decide qué se lee, qué se prueba y cuánto debería tardar; la matriz es la misma para los dos agentes.
+
 Lee en este orden:
 
 1. `AGENTS.md`.
 2. Ejecuta `git status --short --branch` y protege cualquier cambio existente.
-3. `docs/HANDOFF.md` — relevo operativo, arranque y trampas actuales.
+3. `docs/HANDOFF.md` §0–§1.a — estado actual, relevo vigente y el anterior; lo demás, por sección.
 4. `docs/PHASE_STATUS.md` — estado del producto y de las fases.
-5. `docs/MASTER_SPEC.md` — alcance funcional consolidado.
-6. `docs/ARCHITECTURE.md` — estructura y patrones técnicos.
-7. `docs/BUSINESS_RULES.md` — reglas `BR-*`.
-8. `docs/DECISIONS.md` — decisiones `D-*` que no deben reinterpretarse por preferencia.
-9. Los archivos reales de código, migraciones y pruebas relacionados con la tarea.
-10. Los documentos específicos indicados en §3.
+5. Según la modalidad (`CLAUDE.md` §37.3): en STANDARD y CRITICAL, las `BR-*` y `D-*` del módulo en
+   `docs/BUSINESS_RULES.md` y `docs/DECISIONS.md`, su sección de `docs/ARCHITECTURE.md` y, si hace falta,
+   `docs/MASTER_SPEC.md` o `docs/ORIGINAL_SPEC.md`.
+6. Los archivos reales de código, migraciones y pruebas relacionados con la tarea.
+7. Los documentos específicos indicados en §3.
 
-El núcleo es de consulta obligatoria; en los documentos acumulativos extensos lee el encabezado,
-el estado vigente y las entradas `BR-*`/`D-*` relacionadas, no cada snapshot histórico sin relación.
+Los documentos extensos se consultan por identificador, no de corrido: `grep -n "^## D-" docs/DECISIONS.md` es el
+índice de decisiones. El historial (relevos, registro de fases y ejecuciones de pruebas anteriores al 2026-12-02)
+vive en `docs/history/` y no se lee salvo para una pregunta concreta.
 
 No asumas que la documentación refleja perfectamente el código. Contrástala con la implementación y
 con Git antes de escribir.
 
-Para una implementación, verifica primero el entorno local:
+El entorno se comprueba según la modalidad (`CLAUDE.md` §37.2):
 
 ```bash
-npm run qa:start    # la pila local de QA; detiene la habitual sin borrarla (D-271)
-npm run qa:reset    # reinicia y siembra la de QA; `db:reset` y `seed:local` se niegan contra la habitual
+npm run verify:fast    # FAST y STANDARD: tipos, lint de lo cambiado y unitarias relacionadas
+npm run qa:affected    # qué pruebas puede romper el cambio; `-- --run` las ejecuta
+# CRITICAL, además, al empezar:
+npm run qa:start       # la pila local de QA; detiene la habitual sin borrarla (D-271)
+npm run qa:reset       # reinicia y siembra la de QA; se niega contra la habitual
 npm run test:db
 npm run verify
 ```
@@ -65,8 +72,9 @@ El mapa completo y la función de cada documento viven en `docs/HANDOFF.md` §5.
 
 | Tipo de cambio | Lectura adicional obligatoria |
 |---|---|
-| UI, responsive o componentes | `docs/UX_COPY_GUIDELINES.md` y `docs/ARCHITECTURE.md` §8 |
-| Texto visible, error o confirmación | `docs/UX_COPY_GUIDELINES.md` completa y `src/lib/constants.ts` |
+| UI, responsive o componentes | `docs/UX_COPY_GUIDELINES.md` §1–§14 y Anexo A, y `docs/ARCHITECTURE.md` §8 |
+| Texto visible, error o confirmación | `docs/UX_COPY_GUIDELINES.md` (§1–§14, Anexo A y la regla del módulo) y `src/lib/constants.ts` |
+| Migración | Además, `CLAUDE.md` §38: el procedimiento cambia según la base (QA, habitual local o producción) |
 | Base de datos, consulta, índice o migración | `docs/DATA_MODEL.md`, migraciones y tipos generados |
 | Auth, autorización, RLS, RPC, Server Action o Route Handler | `docs/SECURITY.md` y pruebas de aislamiento |
 | Pruebas | `docs/TESTING.md`; `docs/TEST_RESULTS.md` para regresiones o fallos conocidos |
@@ -175,18 +183,23 @@ explícita, pruebas proporcionales, actualización documental selectiva y un com
 
 ## 8. Pruebas y cierre
 
-La verificación es proporcional al riesgo. Como base para cambios funcionales:
+La verificación es proporcional al riesgo y la fija la matriz de `CLAUDE.md` §37.2:
 
 ```bash
-npm run verify
-npm run test:db
+npm run verify:fast                 # mientras se trabaja
+npm run qa:affected -- --run        # al terminar: unitarias, base y navegador afectados (amplía solo)
+npm run verify                      # STANDARD y CRITICAL
+npm run test:db                     # CRITICAL, y al cerrar una fase
+npm run qa:e2e                      # la E2E completa: al cerrar una fase, antes de producción o si qa:affected la pide
 ```
 
-Ejecuta `npm run test:e2e` cuando cambien recorridos, UI, autenticación, autorización o integraciones
-entre capas. Restaura primero el seed local; `test:db` deja 5.000 boletas de volumen.
+Las pruebas de navegador corren con `npm run qa:e2e` —compilación optimizada **local**, base de QA recién sembrada,
+servidor propio que se detiene al final—; `npm run test:e2e` (servidor de desarrollo) queda para depurar. No se
+relanza una suite completa sin evidencia nueva (§37.5).
 
-Registra comandos, resultados, errores encontrados y correcciones en `docs/TEST_RESULTS.md` cuando el
-trabajo sea significativo. No ocultes fallos ni los llames intermitentes sin investigar.
+Registra comandos, resultados, errores encontrados, correcciones **y los tiempos de §37.6** en
+`docs/TEST_RESULTS.md` cuando el trabajo sea significativo. No ocultes fallos ni los llames intermitentes sin
+investigar.
 
 ### Higiene documental
 
@@ -215,11 +228,12 @@ Al cerrar una fase, el reporte final contiene exactamente estas secciones:
 3. `## Archivos principales modificados`
 4. `## Cambios de base de datos`
 5. `## Pruebas y verificaciones ejecutadas`
-6. `## Verificación manual requerida`
-7. `## Decisiones y suposiciones`
-8. `## Problemas conocidos`
-9. `## Estado del repositorio`
-10. `## Próxima fase`
+6. `## Tiempos` (modalidad, presupuesto y la tabla de `CLAUDE.md` §37.6)
+7. `## Verificación manual requerida`
+8. `## Decisiones y suposiciones`
+9. `## Problemas conocidos`
+10. `## Estado del repositorio`
+11. `## Próxima fase`
 
 La última línea debe ser exactamente:
 

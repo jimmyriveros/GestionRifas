@@ -192,7 +192,13 @@ test('al abrir —con la base y el código comprobados— cada quien sigue donde
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await expectMaintenance(page)
 
-  const commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+  // El commit del código SERVIDO. Con `npm run qa:e2e` es la foto del árbol de trabajo
+  // (`scripts/qa/working-tree.ts`, D-291): un commit real, con sus migraciones, cuya compilación
+  // es la que escucha en el puerto. Así se comprueba la misma pareja base–código sin exigir un
+  // commit previo. Con el servidor de desarrollo de siempre, `HEAD`, como hasta ahora.
+  const commit =
+    process.env.RIFAS_SERVED_COMMIT ??
+    execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
   const { rows } = await db.query(
     `select max(version) as v from supabase_migrations.schema_migrations`,
   )

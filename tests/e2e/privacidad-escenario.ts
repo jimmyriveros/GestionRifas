@@ -1,4 +1,4 @@
-import { expect, type Page, type Response } from '@playwright/test'
+import { expect, type Page, type Request } from '@playwright/test'
 
 import {
   createAssignedTicket,
@@ -208,26 +208,34 @@ export function registrarRespuestas(page: Page): {
   const cuerpos: string[] = []
   const pendientes: Promise<unknown>[] = []
 
-  const alRecibir = (response: Response) => {
-    if (!ORIGENES.some((origen) => response.url().startsWith(origen))) return
-    if (!TIPOS_DE_TEXTO.test(response.headers()['content-type'] ?? '')) return
+  // Se lee cada respuesta cuando TERMINA de llegar (`requestfinished`), no cuando llegan sus cabeceras. Con la
+  // compilación optimizada (`npm run qa:e2e`, D-291) Next precarga los enlaces visibles y cancela muchas de esas
+  // precargas: el cuerpo de una respuesta cancelada no llega nunca, y esperarlo colgaba la prueba. Las precargas
+  // que sí terminan se revisan como cualquier otra respuesta; con `next dev`, que no precarga, es lo de siempre.
+  const alTerminar = (request: Request) => {
+    if (!ORIGENES.some((origen) => request.url().startsWith(origen))) return
     pendientes.push(
-      response.text().then(
-        (cuerpo) => cuerpos.push(cuerpo),
-        // Una redireccion no tiene cuerpo que leer.
-        () => undefined,
-      ),
+      request
+        .response()
+        .then(async (response) => {
+          if (!response || !TIPOS_DE_TEXTO.test(response.headers()['content-type'] ?? '')) return
+          cuerpos.push(await response.text())
+        })
+        .catch(
+          // Una redireccion no tiene cuerpo que leer.
+          () => undefined,
+        ),
     )
   }
 
-  page.on('response', alRecibir)
+  page.on('requestfinished', alTerminar)
   return {
     texto: async () => {
       await Promise.all(pendientes)
       return cuerpos.join('\n')
     },
     detener: () => {
-      page.off('response', alRecibir)
+      page.off('requestfinished', alTerminar)
     },
   }
 }

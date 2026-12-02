@@ -116,7 +116,17 @@ test.describe('D-253: ingresar con un `next` manipulado', () => {
  * enlace de la plantilla POR DEFECTO —`/auth/v1/verify`, el que tienen los correos que salieron
  * antes del cambio—, y Auth lo devuelve con el código. Se lee la redirección sin seguirla.
  */
+/**
+ * Auth envía como mucho un correo de recuperación por cuenta y por segundo (`max_frequency = "1s"` en
+ * `supabase/config.toml`), y al pasarse responde igual que siempre: no se puede distinguir en pantalla. Con la
+ * compilación optimizada (`qa:e2e`, D-291) las dos pruebas que lo piden se siguen en menos de un segundo.
+ */
+let lastRecoveryAt = 0
+
 async function recoveryCode(page: Page): Promise<string> {
+  const wait = lastRecoveryAt + 1_500 - Date.now()
+  if (wait > 0) await page.waitForTimeout(wait)
+  lastRecoveryAt = Date.now()
   const before = await mailIds()
   await page.goto('/forgot-password')
   await page.getByLabel('Correo electrónico').fill(email)

@@ -23,20 +23,22 @@ Cuando recibas el prompt de una fase:
 
 1. Lee completamente este archivo.
 2. Revisa `git status --short --branch` y protege cualquier cambio existente.
-3. Consulta el núcleo documental y los documentos específicos en el orden de §34.1.
-4. Inspecciona el código, las migraciones y las pruebas reales antes de modificarlo.
-5. Ejecuta únicamente la fase solicitada.
-6. No construyas funcionalidades pertenecientes a fases posteriores.
-7. No reemplaces funcionalidades ya completadas sin una razón técnica válida.
-8. Conserva compatibilidad con las fases anteriores.
-9. Documenta cualquier decisión necesaria.
-10. Ejecuta las pruebas y verificaciones de la fase.
-11. Corrige los errores encontrados.
-12. Actualiza la documentación.
-13. Actualiza `docs/PHASE_STATUS.md`.
-14. Crea un commit local de Git al finalizar, cuando el repositorio tenga Git configurado.
-15. No hagas push remoto salvo que el usuario lo solicite expresamente.
-16. Detente completamente después de entregar el reporte de finalización.
+3. **Clasifica la tarea (§37)**: di en una o dos frases su modalidad —AUDIT, FAST, STANDARD o CRITICAL—, por qué, y
+   su presupuesto de tiempo. No le preguntes al usuario cuál es: decídela tú y súbela si aparece más riesgo.
+4. Consulta la documentación que pide esa modalidad, en el orden de §34.1.
+5. Inspecciona el código, las migraciones y las pruebas reales antes de modificarlo.
+6. Ejecuta únicamente la fase solicitada.
+7. No construyas funcionalidades pertenecientes a fases posteriores.
+8. No reemplaces funcionalidades ya completadas sin una razón técnica válida.
+9. Conserva compatibilidad con las fases anteriores.
+10. Documenta cualquier decisión necesaria.
+11. Ejecuta las pruebas y verificaciones que pide su modalidad (§37.2), y mide sus tiempos (§37.6).
+12. Corrige los errores encontrados.
+13. Actualiza solo la documentación afectada (§34.2).
+14. Actualiza `docs/PHASE_STATUS.md` cuando cambie el estado del producto o de una fase.
+15. Crea un commit local de Git al finalizar, cuando el repositorio tenga Git configurado.
+16. No hagas push remoto salvo que el usuario lo solicite expresamente.
+17. Detente completamente después de entregar el reporte de finalización.
 
 No debes continuar automáticamente con la siguiente fase.
 
@@ -94,6 +96,10 @@ Para cada comando, indica:
 * Errores encontrados.
 * Correcciones realizadas.
 
+## Tiempos
+
+Modalidad y presupuesto, y la tabla de §37.6 con los tiempos reales. Si se pasó del presupuesto, por qué.
+
 ## Verificación manual requerida
 
 Explica qué debe revisar manualmente el usuario.
@@ -127,818 +133,46 @@ La última línea del reporte debe decir exactamente:
 
 ---
 
-# 4. OBJETIVO DEL PRODUCTO
-
-La aplicación debe permitir administrar:
-
-* Organizaciones.
-* Rifas.
-* Dueños.
-* Administradores.
-* Vendedores.
-* Clientes.
-* Boletas.
-* Números diarios.
-* Números semanales.
-* Asignaciones.
-* Ventas.
-* Abonos.
-* Pagos completos.
-* Saldos.
-* Historiales.
-* Reportes.
-* Auditoría.
-
-Debe existir una sola página de autenticación.
-
-Después del login:
-
-* Owner y Admin ingresan al portal administrativo.
-* Seller ingresa al portal de vendedor.
-
-> **Ampliado el 2026-10-26 (D-263, BR-Y01, solo en local y apagado por omisión).** Las cuentas de **comprador**, que no
-> son internas, tienen su propia entrada (`/comprador/ingresar`) y su portal. El personal y los vendedores siguen
-> entrando solo por `/login`.
-
----
-
-# 5. STACK DEL PROYECTO
-
-Utiliza versiones estables y mutuamente compatibles de:
-
-* Next.js con App Router.
-* TypeScript con modo estricto.
-* React.
-* Supabase.
-* PostgreSQL.
-* Supabase Auth.
-* Supabase Row Level Security.
-* Tailwind CSS.
-* shadcn/ui.
-* React Hook Form.
-* Zod.
-* TanStack Table.
-* Una librería estable para fechas.
-* Vitest o una herramienta equivalente para pruebas unitarias.
-* Playwright para pruebas end-to-end.
-
-La aplicación debe poder desplegarse en:
-
-* Vercel.
-* Supabase.
-
-No utilices versiones experimentales o prerelease sin una razón documentada.
-
----
-
-# 6. CONFIGURACIÓN REGIONAL
-
-La aplicación debe utilizar:
-
-* Idioma de interfaz: español.
-* Zona horaria: `America/Bogota`.
-* Moneda: COP.
-* Formato monetario colombiano.
-* Precio predeterminado de boleta: `$120.000 COP`.
-* Valor interno predeterminado: `120000`.
-
-> **Corregido el 2026-08-15 (D-098, BR-P01).** Este documento decía `$100.000` desde el principio y
-> esa cifra **nunca fue la correcta**. No fue una subida de precio: se corrigió el dato, incluidas las
-> boletas ya vendidas, sin tocar un solo peso de los pagos registrados. Si vas a escribir una cifra de
-> precio, léela de `raffles.ticket_price`; la única constante de la aplicación es
-> `DEFAULT_TICKET_PRICE` y solo rellena el formulario de una rifa nueva.
-
-Guarda los valores monetarios como enteros en pesos colombianos.
-
-No utilices números de punto flotante para dinero.
-
-Ejemplo de presentación:
-
-* `$0`
-* `$25.000`
-* `$120.000`
-
----
-
-# 7. MODELO MULTIORGANIZACIÓN
-
-Debe existir una tabla `organizations`.
-
-Todas las entidades de negocio deben estar asociadas directa o indirectamente a una organización.
-
-Ningún usuario puede acceder a registros de una organización diferente.
-
-Aunque inicialmente exista una sola empresa, la arquitectura debe soportar múltiples organizaciones.
-
----
-
-# 8. ROLES
-
-## Owner
-
-Puede:
-
-* Administrar toda la organización.
-* Crear administradores.
-* Crear vendedores.
-* Crear rifas.
-* Crear boletas.
-* Asignar boletas.
-* Aprobar boletas.
-* Consultar todos los clientes.
-* Consultar todos los pagos.
-* Anular pagos.
-* Consultar reportes.
-* Configurar la organización.
-
-## Admin
-
-Puede realizar las operaciones administrativas del Owner, excepto:
-
-* Eliminar al Owner.
-* Desactivar al Owner.
-* Convertirse a sí mismo en Owner.
-* Cambiar la propiedad de la organización.
-* Modificar funciones exclusivas del Owner.
-
-## Seller
-
-Puede acceder únicamente a:
-
-* Sus propias boletas.
-* Sus propios clientes.
-* Sus propias ventas.
-* Sus propios pagos.
-* Sus propios indicadores.
-
-Un vendedor nunca puede acceder a la información de otro vendedor mediante:
-
-* La interfaz.
-* Modificación de URL.
-* Manipulación de IDs.
-* Requests directos.
-* API.
-* Cliente Supabase.
-
-Esta regla debe protegerse con RLS y validaciones del servidor.
-
----
-
-# 9. USUARIOS Y AUTENTICACIÓN
-
-Los usuarios deben autenticarse mediante email y contraseña.
-
-Cada usuario debe tener:
-
-* Nombre.
-* Alias opcional.
-* Teléfono.
-* Email.
-* Rol.
-* Organización.
-* Estado activo o inactivo.
-* Fecha de creación.
-
-Owner y Admin pueden crear vendedores y administradores.
-
-Debe existir un proceso seguro de:
-
-* Invitación.
-* Contraseña temporal.
-* Recuperación de contraseña.
-* Cambio de contraseña.
-
-Un usuario inactivo no puede ingresar ni usar sesiones anteriores para continuar operando.
-
-Después del login:
-
-* Owner y Admin: `/owner/dashboard`
-* Seller: `/seller/dashboard`
-
----
-
-# 10. RIFAS
-
-Debe existir la entidad `raffles`.
-
-Campos mínimos:
-
-* `id`
-* `organization_id`
-* `name`
-* `description`
-* `ticket_price`
-* `currency`
-* `start_date`
-* `end_date`
-* `status`
-* `allow_seller_ticket_creation`
-* `created_by`
-* `created_at`
-* `updated_at`
-
-Estados:
-
-* `draft`
-* `active`
-* `closed`
-* `cancelled`
-
-Reglas:
-
-* Una organización puede tener varias rifas.
-* Las boletas pertenecen a una rifa específica.
-* Los reportes deben poder filtrarse por rifa.
-* Una rifa nueva utiliza como valor predeterminado `$120.000 COP`.
-* Owner o Admin puede definir un precio diferente para una futura rifa.
-* El precio de boletas vendidas anteriormente no debe cambiar si se modifica el precio de la rifa.
-
----
-
-# 11. VENDEDORES
-
-Owner y Admin pueden crear vendedores con:
-
-* Nombre.
-* Alias.
-* Teléfono.
-* Email.
-* Estado activo o inactivo.
-
-Owner y Admin pueden:
-
-* Consultar su información.
-* Editar su información.
-* Ver sus clientes.
-* Ver sus boletas.
-* Ver sus pagos.
-* Ver sus saldos.
-* Ver sus indicadores.
-* Asignarles boletas.
-
----
-
-# 12. CLIENTES
-
-Cada cliente pertenece a:
-
-* Una organización.
-* Un vendedor.
-
-Campos mínimos:
-
-* `id`
-* `organization_id`
-* `seller_id`
-* `name`
-* `alias`
-* `phone`
-* `email`
-* `notes`
-* `created_at`
-* `updated_at`
-* `archived_at`
-
-Reglas:
-
-* Nombre obligatorio.
-* Teléfono obligatorio.
-* Alias opcional.
-* Email opcional.
-* Un vendedor puede reutilizar el cliente al vender nuevas boletas.
-* Un cliente puede tener múltiples boletas.
-* Un cliente no se comparte automáticamente entre vendedores.
-* Los clientes con movimientos históricos deben archivarse en lugar de eliminarse físicamente.
-
-Búsquedas:
-
-* Nombre.
-* Alias.
-* Teléfono.
-* Email.
-
-El perfil de cliente debe mostrar:
-
-* Información general.
-* Boletas compradas.
-* Fecha de compra de cada boleta.
-* Precio de cada boleta.
-* Total comprado.
-* Total pagado.
-* Saldo pendiente.
-* Estado de pago.
-* Historial de abonos y pagos.
-
----
-
-# 13. BOLETAS
-
-> **Ampliado el 2026-10-20 (D-261, BR-N19..BR-N25, solo en local).** Desde la `0084`, **cada rifa define al crearse**
-> si sus boletas llevan **uno o dos** números, cómo se llama cada uno y sus cifras **exactas** (2, 3 o 4), y eso no
-> cambia después. Con un número, ese número es la identidad de la boleta en la rifa; con dos, la combinación. Las rifas
-> que ya existían quedan con «Diario» y «Semanal» de cuatro cifras. Lo que sigue describe esa rifa de siempre y se
-> conserva como historia: el «de 1 a 4 dígitos» de abajo es BR-N02, que BR-N21 sustituye.
-
-Cada boleta debe tener dos números:
-
-* Número de premio diario.
-* Número de premio semanal.
-
-Campos mínimos de `tickets`:
-
-* `id`
-* `organization_id`
-* `raffle_id`
-* `seller_id`
-* `client_id`
-* `internal_code`
-* `daily_number`
-* `weekly_number`
-* `sale_price`
-* `inventory_status`
-* `assigned_at`
-* `sale_date`
-* `created_by`
-* `approved_by`
-* `approved_at`
-* `created_at`
-* `updated_at`
-* `cancelled_at`
-
-## Reglas de numeración
-
-Los campos `daily_number` y `weekly_number`:
-
-* Se guardan como texto.
-* Conservan ceros iniciales.
-* Aceptan únicamente números.
-* Deben tener entre 1 y 4 dígitos.
-* Utilizan validación equivalente a `^\d{1,4}$`.
-
-Ejemplos válidos:
-
-* `1`
-* `25`
-* `007`
-* `0000`
-* `9999`
-
-Ejemplos inválidos:
-
-* Campo vacío para una boleta disponible.
-* `12345`
-* `12A4`
-* `-123`
-* `12.5`
-
-## Unicidad
-
-La combinación completa de:
-
-* `daily_number`
-* `weekly_number`
-
-debe ser única dentro de toda la rifa.
-
-La combinación no puede repetirse entre vendedores.
-
-Debe existir una restricción de base de datos equivalente a:
-
-```sql
-UNIQUE (
-  organization_id,
-  raffle_id,
-  daily_number,
-  weekly_number
-)
-```
-
-Una combinación puede repetirse en una rifa diferente.
-
-Los números individuales sí pueden aparecer en combinaciones distintas.
-
-Permitido:
-
-* Diario `1234`, semanal `5678`.
-* Diario `1234`, semanal `9999`.
-* Diario `0001`, semanal `5678`.
-
-No permitido dentro de la misma rifa:
-
-* Dos boletas con diario `1234` y semanal `5678`.
-
-Para este MVP, una combinación anulada tampoco puede reutilizarse dentro de la misma rifa.
-
-## Estados de inventario
-
-* `draft`
-* `pending_approval`
-* `available`
-* `assigned`
-* `cancelled`
-
-Reglas:
-
-* `draft`: faltan datos o la boleta aún no está lista.
-* `pending_approval`: creada por un vendedor y esperando aprobación.
-* `available`: completa, aprobada y sin cliente.
-* `assigned`: asignada a un cliente.
-* `cancelled`: anulada y no utilizable.
-
-No se puede asignar una boleta:
-
-* Incompleta.
-* Pendiente de aprobación.
-* Anulada.
-* De otra rifa.
-* De otro vendedor sin autorización administrativa.
-
----
-
-# 14. PRECIO DE VENTA
-
-El precio predeterminado de una boleta es:
-
-`120000 COP`
-
-Cuando una boleta se asigna o vende a un cliente:
-
-* Copia el precio actual de la rifa a `sale_price`.
-* Utiliza `sale_price` para calcular pagos y saldos.
-* No modifiques `sale_price` si posteriormente cambia el precio de la rifa.
-
-Una boleta vendida a un precio determinado mantiene ese precio histórico.
-
-**La única excepción es corregir un precio que nunca fue correcto** (BR-P07, D-098): eso se hace por
-migración versionada y auditada, arrastra el `sale_price` de esa rifa y **no toca ningún pago
-registrado**. Una boleta con `$100.000` abonados sobre un precio corregido de `$120.000` queda
-**Abonada** con `$20.000` pendientes; la diferencia jamás se rellena con dinero inventado.
-
----
-
-# 15. CREACIÓN MASIVA DE BOLETAS
-
-> **Desde D-261** cada registro lleva los números **que tenga su rifa** —uno o dos, con sus cifras exactas—.
-
-Owner y Admin pueden:
-
-1. Seleccionar una rifa.
-2. Seleccionar un vendedor.
-3. Indicar una cantidad entre 1 y 1.000.
-4. Generar esa cantidad de registros.
-5. Completar el número diario y semanal.
-6. Guardar parcialmente como borrador.
-7. Completar los registros posteriormente.
-
-La interfaz debe soportar hasta 1.000 registros mediante:
-
-* Paginación.
-* Virtualización.
-* Edición eficiente.
-* Guardado por lotes.
-* Validación por fila.
-* Indicadores de progreso.
-
-No renderices 1.000 formularios completos e independientes de manera ineficiente.
-
-Debes validar:
-
-* Duplicados dentro del formulario.
-* Duplicados existentes en la base de datos.
-* Duplicados asignados a otros vendedores.
-* Caracteres inválidos.
-* Más de cuatro dígitos.
-
-La validación debe ocurrir en:
-
-* Cliente.
-* Servidor.
-* Base de datos.
-
-Los errores deben mostrarse por fila.
-
----
-
-# 16. CREACIÓN DE BOLETAS POR VENDEDORES
-
-Cada rifa tiene la propiedad:
-
-`allow_seller_ticket_creation`
-
-Cuando está activada:
-
-* El vendedor puede crear boletas.
-* Puede indicar una cantidad.
-* Puede ingresar los dos números.
-* Las boletas quedan en `pending_approval`.
-* Owner o Admin debe aprobarlas.
-* Después de la aprobación quedan `available`.
-
-Cuando está desactivada:
-
-* El vendedor solo puede utilizar las boletas asignadas por Owner o Admin.
-
-Si el vendedor no tiene boletas y la opción está activada, debe mostrarse una acción clara para crear boletas.
-
----
-
-# 17. ASIGNACIÓN DE BOLETAS A CLIENTES
-
-Una boleta puede tener un solo cliente activo.
-
-Un cliente puede tener varias boletas.
-
-Al asignar una boleta:
-
-* La boleta debe estar disponible.
-* Debe pertenecer al vendedor autenticado o existir autorización administrativa.
-* Se registra `client_id`.
-* Se registra `assigned_at`.
-* Se registra `sale_date`.
-* Se copia el precio de la rifa a `sale_price`.
-* El estado cambia a `assigned`.
-
-El vendedor debe poder:
-
-* Seleccionar un cliente existente.
-* Buscar un cliente.
-* Crear un cliente durante la asignación.
-
-Una boleta con pagos activos no puede cambiar de cliente.
-
-Para cambiar el cliente deben anularse o corregirse primero los movimientos mediante un administrador.
-
----
-
-# 18. PAGOS Y ABONOS
-
-En esta fase del producto no existe pasarela de pagos.
-
-Los vendedores registran manualmente los pagos recibidos.
-
-Debe existir:
-
-## Tabla `payments`
-
-Campos mínimos:
-
-* `id`
-* `organization_id`
-* `seller_id`
-* `client_id`
-* `total_amount`
-* `payment_date`
-* `payment_method`
-* `notes`
-* `created_by`
-* `created_at`
-* `voided_at`
-* `voided_by`
-* `void_reason`
-
-## Tabla `payment_allocations`
-
-Campos mínimos:
-
-* `id`
-* `payment_id`
-* `ticket_id`
-* `amount`
-* `created_at`
-
-Un pago puede distribuirse entre una o varias boletas.
-
-La suma de `payment_allocations.amount` debe coincidir exactamente con `payments.total_amount`.
-
-La creación de un pago y sus asignaciones debe ser atómica.
-
-Si una parte falla, no debe guardarse ninguna.
-
-No utilices únicamente operaciones secuenciales desde el navegador.
-
-Implementa una transacción segura mediante PostgreSQL, RPC o una operación equivalente del servidor.
-
----
-
-# 19. ESTADOS DE PAGO
-
-El vendedor no selecciona manualmente el estado.
-
-El sistema lo calcula usando asignaciones de pagos no anulados.
-
-Para cada boleta:
-
-* `paid_amount`: total abonado.
-* `pending_amount`: `sale_price - paid_amount`.
-
-Estados:
-
-## Sin pagar
-
-`paid_amount = 0`
-
-## Abonada
-
-`paid_amount > 0` y `paid_amount < sale_price`
-
-## Pagada
-
-`paid_amount = sale_price`
-
-Para una boleta de `$120.000`:
-
-* `$0`: Sin pagar.
-* `$1` a `$119.999`: Abonada.
-* `$120.000`: Pagada.
-* Más de `$120.000`: bloquear operación.
-
-El límite es siempre `sale_price`, nunca una cifra escrita en el código.
-
-No se permiten sobrepagos.
-
-No se permiten pagos negativos o iguales a cero.
-
-No se permiten pagos para boletas sin cliente.
-
----
-
-# 20. HISTORIAL Y ANULACIONES
-
-Cada abono debe permanecer en el historial.
-
-Debe mostrar:
-
-* Fecha.
-* Valor.
-* Cliente.
-* Boleta.
-* Vendedor que lo registró.
-* Método.
-* Notas.
-* Estado activo o anulado.
-
-Los pagos no se eliminan físicamente.
-
-Owner o Admin puede anular un pago indicando:
-
-* Motivo obligatorio.
-* Usuario que anuló.
-* Fecha de anulación.
-
-Después de anular un pago:
-
-* Sus asignaciones dejan de contar.
-* Los saldos se recalculan.
-* Los estados de pago se recalculan.
-* La acción queda auditada.
-
-El vendedor no puede anular pagos directamente.
-
----
-
-# 21. PORTAL OWNER Y ADMIN
-
-Rutas mínimas:
-
-* `/owner/dashboard`
-* `/owner/raffles`
-* `/owner/users`
-* `/owner/sellers`
-* `/owner/tickets`
-* `/owner/payments`
-* `/owner/reports`
-
-Funciones:
-
-* Dashboard general.
-* Gestión de rifas.
-* Gestión de administradores.
-* Gestión de vendedores.
-* Creación masiva de boletas.
-* Asignación de boletas.
-* Aprobación de boletas.
-* Consulta global de clientes.
-* Consulta global de pagos.
-* Anulación de pagos.
-* Reportes.
-* Filtros por rifa, vendedor, cliente, estado y fecha.
-
----
-
-# 22. PORTAL SELLER
-
-Rutas mínimas:
-
-* `/seller/dashboard`
-* `/seller/tickets`
-* `/seller/clients`
-* `/seller/payments`
-
-Funciones:
-
-* Consultar sus boletas.
-* Buscar por número diario o semanal, con coincidencia parcial; no por código interno (BR-N11).
-* Filtrar por estado.
-* Filtrar por cliente.
-* Crear clientes.
-* Editar clientes.
-* Archivar clientes.
-* Asignar boletas.
-* Registrar abonos.
-* Registrar pagos.
-* Consultar historiales.
-* Consultar saldos.
-* Crear boletas cuando esté permitido.
-
----
-
-# 23. DASHBOARDS
-
-## Dashboard administrativo
-
-Debe mostrar:
-
-* Rifa activa.
-* Vendedores activos.
-* Total de boletas.
-* Boletas disponibles.
-* Boletas asignadas.
-* Boletas pendientes de aprobación.
-* Boletas sin pagar.
-* Boletas abonadas.
-* Boletas pagadas.
-* Total vendido.
-* Total recaudado.
-* Saldo pendiente.
-* Pagos recientes.
-* Resumen por vendedor.
-
-## Dashboard vendedor
-
-Debe mostrar únicamente sus datos:
-
-* Rifa activa.
-* Total de boletas.
-* Boletas disponibles.
-* Boletas vendidas.
-* Boletas sin pagar.
-* Boletas abonadas.
-* Boletas pagadas.
-* Total vendido.
-* Total recaudado.
-* Saldo pendiente.
-* Clientes recientes.
-* Pagos recientes.
-
----
-
-# 24. REPORTES
-
-Reportes mínimos:
-
-* Ventas por vendedor.
-* Recaudo por vendedor.
-* Saldo pendiente por vendedor.
-* Boletas por estado.
-* Clientes con saldo pendiente.
-* Pagos por rango de fechas.
-* Boletas por rifa.
-
-Permite exportar a CSV las tablas principales.
-
-No expongas datos de otros vendedores en reportes del portal Seller.
-
----
-
-# 25. AUDITORÍA
-
-Debe existir `audit_logs`.
-
-Registra como mínimo:
-
-* Creación de usuarios.
-* Activación y desactivación.
-* Creación y edición de rifas.
-* Creación y edición de boletas.
-* Cambio de números.
-* Asignación de vendedor.
-* Asignación de cliente.
-* Aprobación de boletas.
-* Anulación de boletas.
-* Creación de pagos.
-* Anulación de pagos.
-
-Campos sugeridos:
-
-* `organization_id`
-* `user_id`
-* `action`
-* `entity_type`
-* `entity_id`
-* `old_values`
-* `new_values`
-* `created_at`
-* IP cuando sea posible
+# 4–25. ESPECIFICACIÓN FUNCIONAL ORIGINAL
+
+Las secciones 4 a 25 viven, sin un cambio, en [`docs/ORIGINAL_SPEC.md`](docs/ORIGINAL_SPEC.md) (D-291). Se
+conservan los números para que toda referencia «`CLAUDE.md` §N» siga llevando al mismo texto. Se leen cuando la
+tarea toca su materia (§37.3); lo vigente que las amplía está en `BUSINESS_RULES` y `DECISIONS`.
+
+* §4 Objetivo del producto
+* §5 Stack del proyecto
+* §6 Configuración regional
+* §7 Modelo multiorganización
+* §8 Roles
+* §9 Usuarios y autenticación
+* §10 Rifas
+* §11 Vendedores
+* §12 Clientes
+* §13 Boletas
+* §14 Precio de venta
+* §15 Creación masiva de boletas
+* §16 Creación de boletas por vendedores
+* §17 Asignación de boletas a clientes
+* §18 Pagos y abonos
+* §19 Estados de pago
+* §20 Historial y anulaciones
+* §21 Portal owner y admin
+* §22 Portal seller
+* §23 Dashboards
+* §24 Reportes
+* §25 Auditoría
+
+**Invariantes que no se negocian, en cualquier modalidad:**
+
+* Dinero en **enteros de pesos COP**, nunca en coma flotante; zona horaria `America/Bogota`; interfaz en español.
+* Toda entidad de negocio pertenece a una **organización**, y nadie ve datos de otra.
+* Un **vendedor** solo accede a lo suyo, y eso lo protegen **RLS y el servidor**, nunca solo la interfaz.
+* El precio de una boleta vendida (`sale_price`) es **histórico**; el límite de un pago es siempre `sale_price`,
+  nunca una cifra escrita en el código. **No hay sobrepagos**, ni pagos de cero o negativos.
+* Un pago y sus asignaciones se guardan **juntos o no se guardan** (transacción en la base).
+* Los pagos y las personas **no se borran**: se anulan, se archivan o se desactivan, con auditoría.
+* Las etiquetas de estado viven en `src/lib/constants.ts` y no se improvisan (§27).
+* Una sola página de ingreso para el personal y los vendedores; el comprador tiene la suya (D-263).
 
 ---
 
@@ -1171,26 +405,31 @@ Lee, en este orden:
 1. `CLAUDE.md` (este archivo).
 2. `git status --short --branch` — cualquier cambio sin commit puede pertenecer al usuario u otro
    agente; no se descarta ni se sobrescribe.
-3. `docs/HANDOFF.md` — relevo operativo, arranque y trampas actuales.
-4. `docs/PHASE_STATUS.md` — estado del producto y de las fases.
-5. Núcleo normativo: `docs/MASTER_SPEC.md`, `docs/ARCHITECTURE.md`,
-   `docs/BUSINESS_RULES.md` y `docs/DECISIONS.md`.
+3. `docs/HANDOFF.md` §0–§1.a — estado actual, el relevo vigente y el anterior. El resto de `HANDOFF`
+   (arranque, mapa de documentos, piezas compartidas, trampas) se consulta por sección cuando hace falta.
+4. `docs/PHASE_STATUS.md` — estado del producto y de las fases (su cuerpo ya es corto).
+5. Lo que pide la modalidad (§37.3): para STANDARD y CRITICAL, las entradas `BR-*` y `D-*` del módulo intervenido
+   en `docs/BUSINESS_RULES.md` y `docs/DECISIONS.md`, y la sección de `docs/ARCHITECTURE.md` o
+   `docs/ORIGINAL_SPEC.md` que toque su materia; para FAST, solo lo que el cambio toca.
 6. Código, migraciones, pruebas y commits relacionados con la tarea.
 7. Documentos especializados según `docs/HANDOFF.md` §5.
 
-El núcleo es de consulta obligatoria; en los archivos acumulativos extensos se leen el encabezado,
-el estado actual y las entradas `BR-*`/`D-*` relacionadas, no cada snapshot histórico sin relación.
+Los documentos extensos **no se leen de corrido**: se buscan por identificador. `grep -n "^## D-" docs/DECISIONS.md`
+es el índice de las decisiones; `grep -n "D-123" docs/*.md` encuentra todo lo que dice de una. El historial que ya
+no es estado vigente vive en `docs/history/` (relevos, registro de fases y ejecuciones de pruebas anteriores al
+2026-12-02, D-291): se consulta solo cuando una pregunta concreta lo necesita.
 
-Antes de escribir código, verifica que el entorno está sano:
+El entorno se comprueba **según la modalidad** (§37.2), no con la batería completa en cada sesión:
 
-* `npm run qa:start` — arranca la **pila local de QA** y detiene la habitual sin borrarla (D-271)
-* `npm run qa:reset` — reinicia y siembra la de QA
-* `npm run test:db`
-* `npm run verify`
-* `npm run qa:stop` al terminar — vuelve a la pila habitual
+* `npm run qa:status` — qué pila local corre. Las pruebas de base y de navegador exigen la de QA
+  (`npm run qa:start`, que detiene la habitual sin borrarla, D-271); `npm run qa:stop` al terminar.
+* `npm run verify:fast` — tipos, lint de lo cambiado y unitarias relacionadas: es la comprobación de arranque de
+  FAST y STANDARD.
+* `npm run qa:reset`, `npm run test:db` y `npm run verify` completos: al empezar una tarea CRITICAL, o cuando
+  `verify:fast` falla por algo que no es de la tarea.
 
 **La base local habitual tiene los datos con los que el dueño revisa a mano: no se reinicia ni se siembra.**
-`db:reset`, `seed:local`, `test:db` y `test:e2e` se niegan a correr contra ella (`docs/TESTING.md` §2.a).
+`db:reset`, `seed:local`, `test:db`, `test:e2e` y `qa:e2e` se niegan a correr contra ella (`docs/TESTING.md` §2.a).
 
 Si alguno falla, arréglalo antes de continuar: la documentación puede estar desactualizada, pero las
 pruebas no mienten.
@@ -1205,10 +444,15 @@ Actualiza de forma selectiva:
 | `HANDOFF.md` | terminó trabajo significativo o cambió el contexto operativo |
 | `DECISIONS.md` | hubo una decisión no evidente que afectará trabajo futuro |
 | `KNOWN_ISSUES.md` | se verificó, cambió o resolvió un problema o riesgo real |
-| `TEST_RESULTS.md` | se ejecutaron verificaciones significativas o apareció un error |
+| `TEST_RESULTS.md` | se ejecutaron verificaciones significativas o apareció un error; con sus tiempos (§37.6) |
 | Documentos técnicos | cambió exactamente su materia: modelo, seguridad, arquitectura, uso, etc. |
 
-Después: `npm run verify` y `npm run test:db` en verde, commit local y etiqueta `fase-N`.
+Una tarea FAST actualiza como mucho uno o dos documentos; una AUDIT, ninguno salvo que el entregable sea un documento.
+`HANDOFF` §1.a se **sustituye** por el relevo nuevo y el anterior baja a `docs/history/HANDOFF_RELEVOS.md`: aquí
+quedan solo el vigente y uno más.
+
+Al cerrar una **fase**: `npm run verify`, `npm run test:db` y la E2E completa (`npm run qa:e2e`) en verde, commit
+local y etiqueta `fase-N` (§37.4).
 
 Para mantenimiento posterior al plan, no se inventa una fase ni una etiqueta: autorización
 explícita, pruebas proporcionales, documentación afectada, `HANDOFF` si el trabajo fue significativo y
@@ -1281,10 +525,19 @@ el canal, abrir la cartera de un vendedor al personal ni obligar a leer una ayud
 
 # 35. UX WRITING Y REDACCIÓN DE TEXTOS
 
-La guía permanente de redacción es `docs/UX_COPY_GUIDELINES.md` y se importa aquí, de modo que está
-cargada en toda sesión:
+La guía permanente de redacción es `docs/UX_COPY_GUIDELINES.md`. **Desde D-291 no se importa en cada sesión**
+(eran unos 280 KB en cada turno): **se lee antes de crear, cambiar o revisar cualquier texto visible** —§1 a §14 y
+el glosario del Anexo A siempre; la regla del módulo y los Anexos B y C, por búsqueda—. Sigue siendo obligatoria y
+sigue mandando en materia de redacción (§35.2.6); lo que cambia es cuándo se carga.
 
-@docs/UX_COPY_GUIDELINES.md
+Lo esencial, para no equivocarse antes de abrirla:
+
+* Se le habla al usuario de **tú**, con palabras comunes, frases cortas y la acción primero.
+* **Un término, un nombre**: cliente (no comprador, salvo «cuenta de comprador»), boleta, rifa, vendedor, dueño,
+  abono; se **anula**, se **archiva** o se **desactiva**, y solo se **elimina** una boleta cargada por error.
+* Un error dice qué pasó, cómo seguir y qué se conserva; una confirmación dice la consecuencia; un botón dice la
+  acción real. Nunca se dice «enviado», «pagado» ni «guardado» si no ocurrió.
+* Las etiquetas de estado viven en `src/lib/constants.ts`; cada texto vive donde dice el Anexo B.
 
 ## 35.1 Cuándo aplica
 
@@ -1357,6 +610,119 @@ extiéndela si hace falta; crea una nueva solo si las dos opciones anteriores no
 Al cerrar trabajo significativo, `HANDOFF` deja resultado, archivos, patrones reutilizados,
 decisiones, pruebas y errores, pendientes, advertencias y estado Git. `PHASE_STATUS` registra estado
 del producto; no es la memoria operativa del último agente.
+
+---
+
+# 37. MODALIDADES DE TRABAJO (D-291)
+
+El objetivo es **eliminar trabajo innecesario, no controles necesarios**. Cada tarea tiene una modalidad, y la
+modalidad decide qué se lee, qué se prueba y cuánto debería tardar.
+
+## 37.1 Cómo se clasifica
+
+| Modalidad | Cuándo |
+|---|---|
+| **AUDIT** | Investigación, consulta, auditoría, contrato técnico o propuesta. Solo lectura: no cambia código, datos ni configuración. El entregable puede ser un documento nuevo |
+| **FAST** | Textos, estilos, ajustes visuales y documentación. Sin lógica de negocio, datos, permisos ni migraciones |
+| **STANDARD** | Una función acotada o un cambio de lógica de riesgo moderado, sin migración y sin tocar dinero ni permisos |
+| **CRITICAL** | Pagos, abonos, ganancias, cierre de cuentas, inventario y boletas, seguridad, permisos, RLS, autenticación, migraciones, integridad o protección de datos, y todo lo que vaya a producción |
+
+* **La clasificas tú al empezar, sin preguntar**, en una línea: «Modalidad: STANDARD — cambia el filtro de
+  reportes sin tocar dinero ni permisos. Presupuesto: 60 min.» El usuario puede subirla.
+* `npm run qa:affected` sugiere un nivel mínimo a partir de los archivos cambiados. **Nunca baja el tuyo.**
+* **Se sube, nunca se baja**, en cuanto aparece una migración, una función o política de la base, dinero,
+  permisos, un archivo compartido («Alcance AMPLIADO» en `qa:affected`) o un fallo que no se entiende. Se dice en
+  una línea. Ante la duda entre dos, la más alta.
+
+## 37.2 Matriz de validación
+
+| | AUDIT | FAST | STANDARD | CRITICAL |
+|---|---|---|---|---|
+| **Al empezar** | `git status` | `git status` | `git status`, `qa:status`, `verify:fast` | `qa:start`, `qa:reset`, `test:db` y `verify` completos |
+| **Revisiones** | Ninguna de código | Guía de textos §14 si hay texto; revisar el propio diff | Además: §36.2 (reutilizar antes de crear) | Además: RLS, privilegios y guardas; migración con su reverso; integridad; la prueba nueva **falla sin el arreglo** |
+| **Pruebas obligatorias** | Ninguna suite; solo mediciones de lectura | `verify:fast` y `qa:affected -- --run` | `verify:fast` al trabajar; al terminar `qa:affected -- --run` y `verify` | `test:db` completa, `verify` y `qa:affected -- --run` |
+| **Navegador** | No | Las pantallas que toca (las elige `qa:affected`, también las que citan el texto viejo); una captura si cambió algo visible | Las afectadas, en escritorio y teléfono | Las afectadas y el conjunto esencial (`test:e2e:smoke`) |
+| **Para el cierre de fase** | — | `test:db` y E2E completas | E2E completa | E2E completa (antes, si `qa:affected` pide la suite completa) |
+| **Documentación** | Ninguna, salvo el entregable | Uno o dos documentos | Los de su materia; `HANDOFF` si fue significativo | Además `DECISIONS`, `BUSINESS_RULES` si cambia una regla, y `TEST_RESULTS` |
+| **Presupuesto** | 20–40 min | 20–40 min | 45–90 min | 1,5–3 h; con regresión completa, +45–80 min |
+
+## 37.3 Qué documentación se carga
+
+| Modalidad | Se lee |
+|---|---|
+| AUDIT | Lo que pide la pregunta, buscando por identificador |
+| FAST | El archivo que cambia, su prueba y, si hay texto visible, la guía de textos (§35) |
+| STANDARD | Además, las `BR-*` y `D-*` del módulo, su sección de `ARCHITECTURE` y `HANDOFF` §6.b (piezas compartidas) |
+| CRITICAL | Además, `SECURITY`, `DATA_MODEL` de las tablas tocadas, `TESTING` §4 (casos de base) y §38 |
+
+Purchase & Sales Experience V2 sigue §34.5, y los tres motores, §34.6.
+
+## 37.4 La regresión completa: cuándo sí
+
+* Al cerrar cada fase, y antes de cualquier publicación a producción (además de lo que pida `DEPLOYMENT`).
+* Cuando `qa:affected` decide «SUITE COMPLETA»: dependencias, configuración, autenticación, proxy, esqueleto de la
+  aplicación, service worker, o un cambio que alcanza la mitad de los archivos E2E.
+* Cuando el riesgo técnico lo justifica, diciendo por qué.
+
+**Nunca en cada entrega intermedia por costumbre.** Siempre con `npm run qa:e2e`: compilación optimizada local, base
+de QA recién sembrada, una sola pasada. `npm run test:e2e` (servidor de desarrollo) queda para depurar una prueba.
+
+## 37.5 Cómo se ejecuta
+
+| Orden | Qué hace |
+|---|---|
+| `npm run verify:fast` | Tipos, lint de lo cambiado y unitarias relacionadas (~1 min). No compila ni toca la base |
+| `npm run qa:affected` | Dice qué pruebas puede romper el cambio, el nivel mínimo y si se amplía el alcance. Con `-- --run`, las ejecuta |
+| `npm run qa:e2e` | Navegador contra una compilación optimizada **local**: comprueba la pila de QA, reinicia y siembra, compila (o reutiliza si el código no cambió), revisa que la compilación sea local, arranca su servidor y lo detiene al final. `-- <archivos>`, `-- --smoke`, `-- --no-reset`; lo que va tras un segundo `--` es de Playwright |
+| `npm run test:e2e:smoke` | El conjunto esencial (`scripts/qa/test-map.ts`): ingreso y roles, aislamiento, dinero, compra y venta |
+
+* Una pasada de más de 30 min se lanza en segundo plano con `timeout: 7200000`: el límite por defecto la corta.
+* Un fallo se repite **una vez, aislado** (`npm run qa:e2e -- <archivo> -- --repeat-each=3`) antes de investigarlo.
+  No se relanza una suite completa sin evidencia nueva; **dos intentos sin evidencia nueva → diagnóstico**, no un
+  tercero.
+* Las pruebas de base y de navegador corren **en serie**: comparten la base de QA. Sin paralelismo hasta que cada
+  proceso tenga la suya.
+* Si `qa:affected` marca un archivo «sin prueba identificada», se añade la dependencia a `scripts/qa/test-map.ts`
+  o una prueba que lo cubra; mientras tanto, el alcance ya se amplió solo.
+
+## 37.6 Medición de tiempos
+
+Cada entrega anota, en su reporte y en `TEST_RESULTS.md`:
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación | | |
+| Implementación | | |
+| Compilación | | |
+| Pruebas unitarias | | |
+| Pruebas de base de datos | | |
+| Pruebas de navegador | | |
+| Correcciones y repeticiones | | |
+| Documentación | | |
+| **Total** | | |
+
+* **Medido** sale de un reloj: `date` al empezar cada etapa, las tablas que imprimen `verify:fast` y `qa:affected`,
+  y `build/qa-runs/<fecha>/tiempos.json` de `qa:e2e`. Lo demás se marca **estimado**.
+* Si la tarea pasa de su presupuesto en más de un 50 %, se detiene la repetición y se entrega un diagnóstico: qué
+  consumió el tiempo, con qué evidencia y qué se propone. No se entra en ciclos sin evidencia nueva.
+
+---
+
+# 38. MIGRACIONES POR DESTINO (D-291)
+
+| Paso | Base de QA (desechable) | Base habitual local (revisión del dueño) | Producción |
+|---|---|---|---|
+| Autorización | La tarea | **Explícita del dueño** para esa migración | Explícita del dueño, con su sesión (`DEPLOYMENT`) |
+| Respaldo | No hace falta: se vuelve a sembrar | **Siempre**, nuevo, y comprobado que se puede leer (`pg_restore --list` y sumas) | **Siempre**, el procedimiento de `RUNBOOK` §5 |
+| Aplicar | `qa:migrate` o `qa:reset` | `npx supabase migration up --local` | El de `DEPLOYMENT` §2.2, con pausa si es incompatible (D-239) |
+| Integridad | `test:db` completa | Los scripts de integridad del módulo, antes y después; trabajos programados sin errores; la aplicación abre | Puertas y `verify:remote` de `DEPLOYMENT` |
+| Reverso | Se escribe y se ensaya aquí (CRITICAL) | Ya ensayado en QA | Ensayado antes, sobre una copia |
+| **Ensayo completo** sobre una copia restaurada (restauración comprobada, integridad, reverso y reaplicación) | — | **Solo** si la migración toca dinero, ganancias, pagos, boletas o permisos | Siempre |
+
+Una migración que solo añade índices, funciones de lectura, tablas vacías o textos no repite en la base habitual el
+ensayo de reverso que ya pasó en QA: basta con el respaldo verificado y la integridad. **Las garantías de restauración,
+integridad y reversibilidad no se reducen para cumplir un tiempo**: si hay duda de si la migración toca dinero o
+permisos, se hace el ensayo completo.
 
 El bloque siguiente pertenece a Next.js. Next actualiza `AGENTS.md` y omite este archivo cuando ambos
 existen; después de actualizar Next se copia aquí **solo** el bloque delimitado por

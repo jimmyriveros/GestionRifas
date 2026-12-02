@@ -13,6 +13,7 @@
  */
 import { spawn } from 'node:child_process'
 
+import { localAppEnv } from './local-app-env'
 import { resolveTarget } from './supabase-target'
 
 const target = resolveTarget()
@@ -22,18 +23,8 @@ if (!target.isLocal) {
   process.exit(1)
 }
 
-const env = {
-  ...process.env,
-  NEXT_PUBLIC_SUPABASE_URL: target.url,
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: target.anonKey,
-  SUPABASE_SERVICE_ROLE_KEY: target.serviceRoleKey,
-  SEED_DEFAULT_PASSWORD: target.seedPassword,
-  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
-  // El portal del comprador (D-263) solo se enciende contra la base local. La
-  // base tiene su propia bandera, que enciende `npm run seed:local`.
-  RIFAS_BUYER_PORTAL: 'on',
-  TZ: 'UTC',
-}
+// El mismo entorno que la compilación optimizada de `npm run qa:e2e` (D-291).
+const env = localAppEnv()
 
 console.log(`next dev contra ${target.label}`)
 

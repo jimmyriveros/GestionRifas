@@ -114,8 +114,9 @@ que las separa es el `project_id`: contenedores y volumen distintos.
 | `npm run qa:stop` | Detiene la de QA y vuelve a arrancar la habitual |
 | `npm run db:reset` | Reinicia la pila que corre **si es la de QA**; contra la habitual se niega |
 
-**El recorrido de una sesión de pruebas:** `qa:start` → `qa:reset` → `npm run test:db` → `qa:reset` (la suite de
-base deja datos de volumen) → `npm run test:e2e` → `qa:stop`.
+**El recorrido de una sesión de pruebas:** `qa:start` → `qa:reset` → `npm run test:db` → `npm run qa:e2e` (que
+reinicia y siembra solo, porque la suite de base deja datos de volumen) → `qa:stop`. Cuánto de ese recorrido toca en
+cada tarea lo decide su modalidad (§2.b).
 
 **Las protecciones** (`scripts/local-stack-guard.ts`): `db:reset`, `seed:local`, `seed-buyer-demo`, `test:db`
 (`tests/db/global-setup.ts`) y `test:e2e` (`tests/e2e/global-setup.ts`) miran qué contenedor publica el puerto de
@@ -129,7 +130,65 @@ la del propio trabajo. Nada de esto acepta un destino remoto: las pruebas y `qa-
 | `npm run dev:local` sirve contra **la pila que esté corriendo** | Con QA arriba, la aplicación local enseña los datos de QA; con la habitual, los de revisión |
 | Una migración nueva no llega sola a la habitual | Para revisar a mano algo nuevo con los datos de revisión: `qa:stop` y `npx supabase migration up` (no reinicia ni borra). Es decisión del dueño |
 | Antes de la primera vez, respaldo de la habitual | `pg_dump -Fc` de `public` y `auth` con recuentos por tabla, y su recuperación comprobada en QA (0 diferencias). Hecho el 2026-11-29: `build/purchase-sales-v2/respaldo-base-habitual/` |
-| Primera compilación de `next dev` tras arrancar Docker | Puede tardar minutos: arrancar el servidor y esperar a que responda **antes** de `test:e2e`, o Playwright agota sus 180 s |
+| Primera compilación de `next dev` tras arrancar Docker | Puede tardar minutos: arrancar el servidor y esperar a que responda **antes** de `test:e2e`, o Playwright agota sus 180 s. `npm run qa:e2e` no tiene este problema: compila una vez y sirve la compilación |
+
+### 2.b Las pruebas según la modalidad (D-291, `CLAUDE.md` §37)
+
+Cada tarea corre **lo que su cambio puede romper**, y las regresiones completas se reservan para el cierre de fase,
+antes de producción, o cuando el cambio alcanza algo compartido. La matriz completa está en `CLAUDE.md` §37.2.
+
+| Orden | Qué hace | Tiempo medido (2026-12-02, disco mecánico) |
+|---|---|---|
+| `npm run verify:fast` | `tsc` entero (incremental), ESLint de los archivos cambiados y las unitarias relacionadas; todas si cambió algo compartido | 59 s con todas las unitarias |
+| `npm run qa:affected` | El plan: nivel mínimo sugerido, ampliación, pruebas de cada capa. `-- --run` las ejecuta; `-- --base main`, frente a una rama; `-- --files a,b`, para simular | ~2 s el plan |
+| `npm run qa:e2e` | Navegador contra la compilación optimizada **local** (ver abajo). Sin archivos, la suite completa | Ver `TEST_RESULTS`, «Optimización del desarrollo y QA» |
+| `npm run test:e2e:smoke` | El conjunto esencial (`SMOKE_SPECS` en `scripts/qa/test-map.ts`) por `qa:e2e` | Ídem |
+
+**Cómo elige `qa:affected`** (`scripts/qa/selection.ts`; suma fuentes y nunca resta):
+
+1. **Importaciones** (`scripts/qa/import-graph.ts`): toda prueba que importe, aunque sea de lejos, lo que cambió.
+   `import type` no cuenta.
+2. **Pantallas**: las rutas de `src/app` alcanzadas por el cambio → las pruebas de navegador que visitan esas
+   direcciones; siempre con su pareja de escritorio o de teléfono.
+3. **Funciones de la base**: los `.rpc('…')` del código cambiado → las pruebas de base que las nombran.
+4. **Texto quitado**: las pruebas que todavía citan un texto que el cambio quitó o reescribió.
+5. **El mapa** (`scripts/qa/test-map.ts`): lo que no pasa por un `import` —plantillas de correo, SQL de
+   mantenimiento y recuperación, el service worker—, y las pruebas que leen el código del disco.
+6. **Ampliación**: dependencias, configuración, autenticación, sesión, esqueleto de un portal, tipos de la base,
+   siembra o guardas → todas las unitarias, todas las de base y el conjunto esencial; las cinco primeras, además,
+   la **E2E completa**. Una migración → todas las de base. Código que ninguna prueba alcanza → se marca «sin prueba
+   identificada» y amplía. Un cambio que alcanza la mitad de los archivos E2E → la suite completa.
+
+**Cómo protege `qa:e2e`** (`scripts/qa-e2e.ts`, `scripts/qa/e2e-guard.ts`), y en este orden:
+
+| Paso | Qué comprueba o hace |
+|---|---|
+| Identidad | La pila que escucha es la de QA, el contenedor de la habitual no corre, el puerto 3000 está libre y no hay otra pasada. **Sin excepciones**: aquí no vale `RIFAS_ALLOW_HABITUAL_DB` |
+| Base | `qa-stack.ts reset`, que vuelve a exigir la de QA |
+| Compilación | Foto del código servido (`working-tree.ts`); `next build` con el entorno de `dev:local`; se reutiliza si la huella no cambió. Las variables que apuntan fuera del computador no llegan a ningún proceso hijo |
+| Revisión | Ningún fragmento nombra el proyecto de `.env.local` ni otro proyecto alojado de Supabase, y alguno lleva `127.0.0.1:54321`. Si no, no se sirve |
+| Servidor | `next start` propio en `localhost:3000`, con espera acotada, y comprobación de que sirve **esa** compilación |
+| Playwright | Sin servidor propio (`RIFAS_E2E_EXTERNAL_SERVER=1`) y con tope total |
+| Al final | Detiene **solo** lo que arrancó y suelta su candado, también si se detuvo a medias. Deja en `build/qa-runs/<fecha>/` los registros, el informe y `tiempos.json` |
+
+**La prueba de la pausa ya no exige un segundo commit** (`pausa-publicacion.spec.ts`). Comparaba la base con
+`HEAD`, así que tras cada migración había que confirmar, reiniciar el servidor y repetirla. Con `qa:e2e`, el commit
+servido es la **foto del árbol de trabajo** —un commit real, sin rama, con sus migraciones— y su compilación es la
+que escucha: la prueba comprueba la misma pareja base–código, y sigue fallando si no son pareja. Con el servidor de
+desarrollo de siempre, sigue usando `HEAD`. La foto lleva la fecha y la identidad de `HEAD`, así que **el mismo código
+da siempre el mismo commit** y la compilación se reutiliza.
+
+**Lo que cambia al probar contra la compilación optimizada** (visto en el piloto de D-291):
+
+| Diferencia con `next dev` | Qué se hizo |
+|---|---|
+| El service worker se registra (en desarrollo la aplicación lo desregistra) | Playwright lo **bloquea** cuando corre con `qa:e2e` (`serviceWorkers: 'block'` en `playwright.config.ts`): así las dos formas prueban lo mismo. El service worker tiene sus unitarias (`service-worker-push.test.ts`) |
+| Next **precarga** los enlaces visibles y cancela muchas precargas | `registrarRespuestas` (`privacidad-escenario.ts`) lee cada respuesta cuando **termina** de llegar: esperar el cuerpo de una precarga cancelada colgaba la prueba. Las precargas completas se revisan también, que es más de lo que veía `next dev` |
+| Las páginas llegan antes de hidratar | Una prueba que compara dos pantallas espera a la pantalla ya hidratada (`privacidad-admin.spec.ts`) |
+| Todo va más rápido, y las pruebas que encadenan acciones sin esperar a su guardado se adelantan | Esperar la señal que da el servidor: «Entregado el …» en el paz y salvo antes de cambiar de sesión o de cliente (`paz-y-salvo.spec.ts`); 1,5 s entre dos correos de recuperación de la misma cuenta, porque Auth envía uno por segundo (`destino-tras-ingresar.spec.ts`) |
+
+**Regla para pruebas nuevas:** una prueba no encadena una acción con la siguiente mirando solo la respuesta
+optimista de la pantalla; espera la señal que confirma el servidor. Con `next dev` la lentitud lo tapaba.
 
 ### 2.0 `format:check` no está en `verify` ni en el CI, y la mayoría de lo que reporta es ruido
 
@@ -2096,9 +2155,13 @@ npm run test          # vitest run (unitarias)
 npm run test:db       # vitest run tests/db (requiere Supabase local)
 npm run test:e2e      # playwright test
 npm run verify        # typecheck + lint + test + build
+npm run verify:fast   # tipos, lint de lo cambiado y unitarias relacionadas (D-291)
+npm run qa:affected   # las pruebas que el cambio puede romper; `-- --run` las ejecuta (D-291)
+npm run qa:e2e        # navegador contra la compilación optimizada local (D-291)
+npm run test:e2e:smoke  # el conjunto esencial, por qa:e2e (D-291)
 ```
 
-`npm run verify` es la puerta de calidad que debe pasar al cierre de cada fase.
+`npm run verify` es la puerta de calidad que debe pasar al cierre de cada fase, con `test:db` y `qa:e2e` completos.
 
 ---
 

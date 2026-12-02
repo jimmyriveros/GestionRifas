@@ -33,6 +33,11 @@ export default defineConfig({
     timezoneId: 'America/Bogota',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // Con la compilación optimizada de `qa:e2e` (D-291) el service worker se registra; con `next dev`, la
+    // aplicación lo desregistra. Se bloquea para que las dos formas prueben lo mismo: con él activo, el
+    // navegador sirve peticiones sin pasar por la red y Playwright no puede leer sus cuerpos (lo vio el
+    // primer piloto en `privacidad-admin`). El service worker tiene sus propias unitarias.
+    serviceWorkers: process.env.RIFAS_E2E_EXTERNAL_SERVER === '1' ? 'block' : 'allow',
   },
 
   projects: [
@@ -47,12 +52,17 @@ export default defineConfig({
     { name: 'movil', use: { ...devices['Pixel 7'] }, testMatch: /(responsive|movil)\.spec\.ts/ },
   ],
 
-  webServer: {
-    command: 'npm run dev:local',
-    url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-    stdout: 'ignore',
-    stderr: 'pipe',
-  },
+  // `npm run qa:e2e` (D-291) arranca su propia compilación optimizada local y la vigila: con
+  // RIFAS_E2E_EXTERNAL_SERVER=1 Playwright no levanta otro servidor ni reutiliza uno ajeno.
+  webServer:
+    process.env.RIFAS_E2E_EXTERNAL_SERVER === '1'
+      ? undefined
+      : {
+          command: 'npm run dev:local',
+          url: BASE_URL,
+          reuseExistingServer: !process.env.CI,
+          timeout: 180_000,
+          stdout: 'ignore',
+          stderr: 'pipe',
+        },
 })

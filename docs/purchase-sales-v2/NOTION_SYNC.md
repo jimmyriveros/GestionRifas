@@ -412,6 +412,17 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 > con qué tarifa se calcula cada parte, cuándo entra en las cuentas lo cobrado por el anterior, el pago a una cuenta de
 > la organización y la boleta protegida que juega un sorteo.
 
+### 2.p Metodología de desarrollo y QA (D-291), para la página raíz «Rifas» o donde el dueño prefiera
+
+> **2/12/2026 — Metodología permanente de desarrollo y QA (D-291).** Cada tarea se clasifica sola en **AUDIT**,
+> **FAST**, **STANDARD** o **CRITICAL**, con su presupuesto de tiempo y sus pruebas, y sube de nivel si aparece más
+> riesgo. Se prueba lo que el cambio puede romper (`qa:affected`); la regresión completa queda para el cierre de
+> cada fase, antes de producción o cuando el cambio toca algo compartido. Las pruebas de navegador corren contra una
+> compilación optimizada **local** (`qa:e2e`), sin tocar la base de revisión del dueño ni nada remoto. Las
+> migraciones tienen pasos distintos para la base de pruebas, la de revisión y producción, sin rebajar las
+> garantías de restauración e integridad. Cada entrega registra sus tiempos. Recomendación pendiente: mover el
+> proyecto al disco rápido (I-235).
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -433,3 +444,4 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 | 2026-12-02 | Última revisión local de P03 y V2-P-15 simplificada, texto de §2.m (para la sección 18.12) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-02 | V2-P-15 replanteada como traspaso de boletas, texto de §2.n (para la sección 18.13) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-02 | V2-P-15, contrato definitivo del traspaso, texto de §2.o (para la sección 18.14) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-02 | Metodología de desarrollo y QA (D-291), texto de §2.p | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

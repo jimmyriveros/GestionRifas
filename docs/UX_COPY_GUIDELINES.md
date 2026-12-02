@@ -1,8 +1,8 @@
 # Guía de UX Writing y lenguaje de la aplicación
 
-**Fuente única de verdad para todo texto visible por un usuario.** Claude Code la importa desde
-`CLAUDE.md` §35 y Codex la recibe como lectura obligatoria desde `AGENTS.md`; ambos deben releerla
-antes de escribir o cambiar textos.
+**Fuente única de verdad para todo texto visible por un usuario.** Claude Code (`CLAUDE.md` §35) y Codex
+(`AGENTS.md` §3) la leen **antes de escribir, cambiar o revisar un texto visible**: §1 a §14 y el Anexo A siempre,
+y la regla del módulo por búsqueda. Desde D-291 ya no se carga en cada sesión, pero sigue siendo obligatoria.
 
 Las secciones 1 a 14 son la guía normativa. Los **anexos** del final son la aplicación concreta de
 esa guía a este proyecto: glosario, dónde vive cada texto y las contradicciones ya detectadas.

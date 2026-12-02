@@ -103,6 +103,9 @@ for (const { rol, email } of PERSONAL) {
         const red = registrarRespuestas(page)
         await page.goto(`/owner/tickets?q=${encodeURIComponent(termino)}`)
         await expect(page.getByText('Ninguna boleta coincide con los filtros')).toBeVisible()
+        // Se compara la pantalla YA hidratada: con la compilación optimizada (`qa:e2e`, D-291) el HTML llega antes
+        // de que los filtros pinten su valor, y una de las dos lecturas podía tomarse sin «Todas las rifas».
+        await expect(page.locator('main')).toContainText('Todas las rifas')
         const pantalla = await page.locator('main').innerText()
         const recibido = (await red.texto()) + (await page.content())
         red.detener()
