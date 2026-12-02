@@ -10,7 +10,7 @@ revisó la fase**.
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
 | P02 | Experiencia unificada del vendedor | **VERIFIED** | 2026-12-01 | — (**aprobación funcional formal del dueño**, D-283; sus problemas conocidos, riesgos financieros y pruebas físicas siguen abiertos) |
 | P02.1 | Seller Experience Refinement + **Final Refinement V2.2** (Checkout & Seller Experience) | **VERIFIED** | 2026-11-30 | — (**aprobada por el dueño** tras sus pruebas funcionales y visuales, y confirmado el 2026-12-01 —V2.1 y V2.2—; sus observaciones técnicas, pruebas físicas y problemas conocidos **siguen abiertos**, abajo) |
-| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** (motores y bloques A–D del cierre **aprobados** por el dueño) | 2026-12-02 | — (`0094`–**`0100`** en QA y en la base habitual; **a la espera de la última revisión local del dueño** y de su respuesta al contrato simplificado de V2-P-15, sin implementar) |
+| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** (motores y bloques A–D del cierre **aprobados** por el dueño) | 2026-12-02 | — (`0094`–**`0100`** en QA y en la base habitual; **a la espera de la última revisión local del dueño** y de su respuesta a la **propuesta de traspaso** de V2-P-15, sin implementar) |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03; **no autorizada** |
 
 ---
@@ -384,6 +384,15 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 | Pruebas | Base habitual: respaldo restaurado **igual** salvo 3 filas del registro de pg_cron; la `0097`–`0100` sobre la copia y sobre la habitual sin cambiar **ningún** dato (dinero, boletas, compras, marcas de I-234), Realtime 15 personas y campanas sin diferencias, trabajos **0** avisos, **181/181** funciones de la aplicación presentes, esquema de la habitual **idéntico** al ensayado, reversos sin error y —sin retornos de carro— el esquema de la `0096` salvo el orden de un `GRANT`; tras aplicar, **17** ejecuciones de pg_cron sin fallos y los recuentos de avisos sin cambio. `cierre-p03` en QA **2/2**, con la consecuencia y los botones dentro de la pantalla en 375×667, 768×1024 y 1280×720; `verify` ✅ (lint 0 errores y las 2 advertencias de siempre; unitarias **136 archivos, 2.617**; `next build`). `test:db` y la E2E completa, **sin repetir**: no cambió nada de la base ni de los flujos, solo el diálogo |
 | Push | **Ningún aviso real enviado a un teléfono**: faltan claves VAPID, el secreto del despachador y sus secretos en el vault, HTTPS para un teléfono en la red y un dispositivo compatible |
 | Estado | `READY_FOR_REVIEW`: a la espera de la **última revisión local** del dueño (las siete rutas de [`HANDOFF.md`](HANDOFF.md) §5) y de su respuesta a V2-P-15. **P04 no autorizada** |
+
+### V2-P-15 replanteada (2026-12-02, por la tarde)
+
+| Campo | Registro |
+|---|---|
+| Encargo | «V2-P-15: Replanteamiento hacia reasignación de cartera» |
+| Resultado | V2-P-15 **replanteada como traspaso de boletas** (encargo «V2-P-15: Replanteamiento hacia reasignación de cartera»): propuesta **pendiente de aprobación, sin implementar**, en [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md). Las boletas abonadas o vendidas sin abono pasan a un cliente de la cartera del nuevo vendedor; los pagos no se tocan; el cierre cuenta lo que recibió cada uno. Conflictos con BR-Z02/BR-Z03 (cierre), BR-G05/BR-G07 (ganancia), BR-G17 (rebaja), BR-G27 (tramo) y D-198, en §5. Ninguna migración escrita ni aplicada |
+| Base de datos | Sin cambios. Solo lecturas sobre la base habitual para la auditoría |
+| Estado | Pendiente de las once respuestas de [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 5. **P04 no autorizada** |
 
 ## P04 — QA integral y estabilización
 

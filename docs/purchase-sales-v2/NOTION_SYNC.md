@@ -385,6 +385,19 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 > se ha enviado a un teléfono (faltan claves y un dispositivo compatible). P04 no autorizada; sin push, merge ni
 > despliegue.
 
+## 2.n Texto para añadir — V2-P-15 replanteada como traspaso de boletas, 02/12/2026
+
+> **18.13 V2-P-15 replanteada: traspaso de boletas (02/12/2026).** En lugar de que el Dueño resuelva una por una las
+> compras de un vendedor suspendido, se propone pasar a otro vendedor las boletas que todavía tienen algo por cobrar:
+> las abonadas y las vendidas sin abono. Cada boleta pasa a un cliente de la cartera del nuevo vendedor —el que ya
+> tenga con esa misma cuenta de comprador, o uno nuevo con solo nombre y teléfono—, y ningún pago se reescribe: cada
+> abono sigue a nombre de quien lo recibió. Las boletas pagadas se quedan con quien las vendió. El comprador conserva
+> su boleta y ve a su nuevo vendedor y sus cuentas, con un aviso antes de pagar. Para que cada vendedor entregue
+> exactamente lo que recibió, el cierre de cuentas tiene que cambiar. Quedan por decidir quién gana la ganancia de una
+> boleta cobrada entre dos y quién asume la rebaja que dio el anterior. El Dueño o el Administrador atenderían con una
+> cuenta de vendedor de la organización, sin cambiar el portal administrativo. Las compras con un pago ya avisado al
+> vendedor anterior no se traspasan. Propuesta sin implementar; P04 no autorizada.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -404,3 +417,4 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 | 2026-12-01 | Corrección de I-234 y decisiones pendientes, texto de §2.k | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-01 | Cierre de P03, texto de §2.l | **Sincronizado por el dueño** como sección 18.11 (lo confirmó el 2026-12-02) |
 | 2026-12-02 | Última revisión local de P03 y V2-P-15 simplificada, texto de §2.m (para la sección 18.12) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-02 | V2-P-15 replanteada como traspaso de boletas, texto de §2.n (para la sección 18.13) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

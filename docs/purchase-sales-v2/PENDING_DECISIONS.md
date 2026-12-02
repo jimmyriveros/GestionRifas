@@ -498,7 +498,26 @@ Las seis preguntas de la Parte 2 **están resueltas** ([`DECISIONS.md`](DECISION
 
 | # | Pregunta | Dónde | Recomiendo |
 |---|---|---|---|
-| 1 | V2-P-15 simplificada: ¿apruebas el contrato —capacidad solo del Dueño, «Mantener pendiente», «Cerrar sin venta», «Confirmar compra» y una migración pequeña (`0101`)—? | [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md) §10, n.º 1 | Sí |
+| 1 | ~~V2-P-15 simplificada: ¿apruebas el contrato —capacidad solo del Dueño, «Mantener pendiente», «Cerrar sin venta», «Confirmar compra» y una migración pequeña (`0101`)—?~~ **Sustituida el mismo día por la propuesta de traspaso (Parte 5)**: de este contrato queda solo la pieza de los casos 6, 7 y 8 | [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md) §8 | — |
 | 2 | El comprador pagó a una cuenta **de la organización**, no del vendedor | §10, n.º 2 | Fuera de V2-P-15: esa compra sigue pendiente hasta tener una regla propia |
 | 3 | Una boleta protegida juega un sorteo antes de resolverse | §10, n.º 3 | No cambiar la regla de premios; la lista del Dueño avisa cuando el sorteo esté cerca |
 | 4 | Empezar P04 | [`MASTER_PLAN.md`](MASTER_PLAN.md) | Después de tu última revisión local |
+
+# Parte 5 — V2-P-15 replanteada: traspaso de boletas (2026-12-02, por la tarde)
+
+Propuesta **pendiente de aprobación, sin implementar**. El detalle, los ejemplos financieros y los catorce casos están
+en [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md); aquí, solo las preguntas.
+
+| # | Pregunta | Dónde | Recomiendo |
+|---|---|---|---|
+| 1 | ¿El traspaso pasa a ser la solución principal de V2-P-15? | §0, §8 | Sí |
+| 2 | La ganancia de una boleta cobrada entre dos vendedores | §5, K2 | Para quien la tiene cuando queda pagada (el motor de hoy) |
+| 3 | Cuándo entra en la cuenta del vendedor anterior lo que recibió | §5, K1.b | Al traspasar |
+| 4 | La rebaja que dio el vendedor anterior | §5, K3 | Viaja con la boleta y se muestra antes de confirmar |
+| 5 | Las heredadas cuentan para el tramo del nuevo | §5, K4 | Sí, dicho antes de confirmar |
+| 6 | Clientes sin cuenta de comprador: ¿pasan su nombre y su teléfono? | §3.3, §12 | Solo esos dos datos, con la cifra dicha antes de confirmar |
+| 7 | Quién puede traspasar | §7 | Solo el Dueño |
+| 8 | El Dueño o el Administrador atienden directamente | §7 | Con una cuenta de vendedor de la organización, ganancia fija de $1 |
+| 9 | Boletas pagadas de quien salió: el contacto que muestra el portal | §6, caso 2 | Se quedan con él y el portal no ofrece su WhatsApp |
+| 10 | Compras con pago avisado al anterior (casos 6, 7 y 8) | §8 | La pieza residual de la propuesta anterior, después del traspaso |
+| 11 | Pago a una cuenta de la organización; boleta protegida en un sorteo | §12, n.º 11 | Como en la Parte 4 |
