@@ -206,7 +206,7 @@ Una sola pasada de cada suite sobre QA recién reiniciada (`build/purchase-sales
 
 ### e. Tiempos (`CLAUDE.md` §37.6)
 
-Desde el encargo (08:54, medido por los registros) hasta el commit (≈ 11:50). Las etapas de trabajo se estiman por las marcas de hora de los registros de `build/purchase-sales-v2/p04/`; las pruebas, por sus propios relojes.
+Desde el encargo (08:54, medido por los registros) hasta el commit (11:34, medido). Las etapas de trabajo se estiman por las marcas de hora de los registros de `build/purchase-sales-v2/p04/`; las pruebas, por sus propios relojes.
 
 | Etapa | Tiempo | Medido o estimado |
 |---|---|---|
@@ -217,8 +217,8 @@ Desde el encargo (08:54, medido por los registros) hasta el commit (≈ 11:50). 
 | Pruebas de base de datos | 822 s de las dos completas (412 + 410), 151 s de las enfocadas (129 + 22), las de cada arreglo (segundos cada una) y 116 s de reinicios | Medido |
 | Pruebas de navegador | 46 min 23 s (completa), 4 min 23 s (afectados), 1 min 42 s (teclado) y 41,7 s (`traspaso`, al trabajar) | Medido |
 | Correcciones y repeticiones | ≈ 10 min de diagnóstico y arreglo de las pruebas (durante y después de la E2E) y 15 min de la verificación posterior (11:16–11:31) | Estimado / medido |
-| Documentación | ≈ 40 min en paralelo con la E2E completa y ≈ 15 min al cierre | Estimado |
-| **Total** | **≈ 2 h 56 min** de reloj | Medido el inicio; el fin, al commit |
+| Documentación | ≈ 40 min en paralelo con la E2E completa y ≈ 5 min al cierre | Estimado |
+| **Total** | **2 h 41 min** de reloj | Medido (08:54 → 11:34) |
 
 Presupuesto CRITICAL con regresión completa: 2 h 15 min – 4 h 20 min. **Dentro.** La E2E completa fue la etapa más larga (45 min 11 s de pruebas).
 
