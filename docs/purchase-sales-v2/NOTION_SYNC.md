@@ -13,6 +13,7 @@ texto deja de ser la referencia.
 | §14 de esa misma página, «Decisiones pendientes y trazabilidad» | Una línea que remita a la sección 16: el «mapeo de estados» y el «inicio formal de compra» ya tienen propuesta; lo demás sigue pendiente |
 | La misma página, a continuación de la sección 18 | **«19. P02.1 implementada — 29/11/2026»**, con el texto de §2.g |
 | La misma página, a continuación de la sección 16 | **«17. P01 implementada — 29/11/2026»**, con el texto de §2.b |
+| «Rifas — Sistema de diseño y referencias visuales por portal» (<https://app.notion.com/p/4276251dfeb7813aa7f8e1166c068816>), a continuación de «UX Evolution — propuesta de inicio U00 y roadmap (03/12/2026)» | **Rifas UX Evolution**: un apartado nuevo, **«U00 — Auditoría UX terminada (03/12/2026)»**, con el texto de §2.t. No se borra nada de lo anterior |
 
 ## 2. Texto para la sección 16
 
@@ -457,6 +458,32 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 > real. Además se revisaron todas las formas en que un vendedor sin acceso podría intentar escribir algo: ninguna
 > funciona. No se cambió nada del sistema.
 
+## 2.t Texto para Rifas UX Evolution — U00, auditoría de experiencia de usuario, 03/12/2026
+
+Destino: la página «Rifas — Sistema de diseño y referencias visuales por portal», después de «UX Evolution — propuesta
+de inicio U00 y roadmap (03/12/2026)». El documento completo es `docs/ux-evolution/U00_AUDIT.md`.
+
+> **U00 — Auditoría UX terminada (03/12/2026).** Solo lectura: no cambió código, reglas, datos ni la base de revisión.
+> Se revisaron en el código las 76 rutas de los cinco portales y, en la base de pruebas con datos de demostración,
+> se hizo con el dedo una venta completa de un vendedor en el teléfono; hay 32 capturas de referencia (16 pantallas a
+> 390 y 1440 px).
+>
+> **Lo que funciona.** Las pantallas que rehízo Purchase & Sales V2 (registrar abono, confirmar una venta del
+> catálogo, la compra del comprador) resuelven una tarea por pantalla, con revisión y un éxito verdadero.
+>
+> **Lo que más pesa.** En producción el portal del comprador está apagado, así que toda venta se registra a mano, y la
+> venta manual es lo que menos cambió. Para vender dos boletas a una clienta nueva, registrar su primer abono y
+> compartírselas, el vendedor abre 4 pantallas y 3 ventanas, da unos 23 toques y escribe 6 datos; compartir está casi
+> al final de la ficha del cliente. Hay además información repetida en el detalle de la boleta, la ficha del cliente,
+> el panel del vendedor y el detalle de la rifa; dos sistemas de ayuda; y «Anular» como acción destacada para el Dueño
+> y el Administrador.
+>
+> **Recomendación.** Evolucionar primero (1) la venta manual completa, (2) encontrar y atender una boleta o un cliente,
+> y (3) el panel del vendedor como punto de partida. El primer recorrido a diseñar es la venta manual, reutilizando las
+> piezas de V2. Antes, el dueño decide si el primer abono se guarda en la misma operación que la venta (una función
+> nueva en la base) o en dos pasos con un resultado honesto. Hay seis decisiones más en el documento (U-D2 a U-D7). La
+> frecuencia de uso es estimada: medirla en producción, solo leyendo, requiere autorización.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -482,3 +509,4 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 | 2026-12-02 | V2-P-15 implementada solo en QA, texto de §2.q (para la sección 18.15) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-03 | P04, correcciones finales en QA, texto de §2.r (para la sección 18.16) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-03 | Conciliación de pendientes de P04, texto de §2.s (para la sección 18.16.1) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-03 | Rifas UX Evolution, U00, texto de §2.t (para la página del sistema de diseño). La página se leyó completa por enlace; de ella salió el alcance de U00 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
