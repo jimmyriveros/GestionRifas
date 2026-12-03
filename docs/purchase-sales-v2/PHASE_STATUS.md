@@ -431,5 +431,23 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 2. **Pruebas y resultados:** `docs/TEST_RESULTS.md`, «P04», con los errores encontrados —I-241, hallado por la E2E; la carrera de lectura en TR-E04; la causa de I-238— y cómo se corrigieron.
 3. **Migraciones:** `0102` (guarda `require_seller_access` en cinco funciones de escritura del vendedor y `profiles_guard_api_columns`), `0103` (`collected_before_handover` en `v_seller_summary` y `v_raffle_summary`, `ticket_paid_before_handover`, `team_sales_summary` y `inherited_ticket_shares`), `0104` (`seller_handover_tickets`: qué pagada queda por pasar). Anteriores de V2: `0091`–`0101`.
 4. **Variables de entorno:** ninguna nueva. Siguen `RIFAS_BUYER_PORTAL=on` (la pone `dev:local`) y, para el push real, lo que falta en local: claves VAPID, `PUSH_DISPATCH_SECRET` y los dos secretos del vault.
-5. **Problemas reales que permanecen:** I-228, I-229 (1), I-232 e I-233 (1) —cierran con la revisión del dueño y, el push, con un teléfono real—, I-240 (1)–(3), I-235, I-236, I-237, I-231, I-230, I-227, I-224, I-219, I-220, I-223 e I-148.
+5. **Problemas reales que permanecen:** ninguno de I-228, I-229, I-232, I-233, I-239, I-240 e I-241 es un defecto sin resolver; lo que les falta está en «Conciliación», abajo. Siguen abiertas, sin cambios: I-235, I-236, I-237, I-231, I-230, I-227, I-224, I-219, I-220, I-223 e I-148.
 6. **Qué revisar antes de seguir:** [`HANDOFF.md`](HANDOFF.md) §1, §3 y §5.
+
+### Conciliación de pendientes (2026-12-03, por la tarde)
+
+El reporte de P04 repitió las descripciones antiguas de `KNOWN_ISSUES` para I-228, I-229, I-232 e I-233. Se contrastaron
+con el código, las funciones vigentes de la base de QA (en la `0104`) y las pruebas: **eran documentación
+desactualizada, no regresiones**. Sin migraciones ni cambios de código. Pruebas enfocadas: 9 archivos de base de datos, **275/275** sobre QA recién reiniciada.
+
+| Problema | Implementado y probado en QA | En la base habitual (`0100`) | Revisión manual del dueño | Dispositivo físico | Defecto real sin resolver |
+|---|---|---|---|---|---|
+| I-229 (1): el abono con clave de reintento | Sí: `0098`, `register_payment`; `create_payment` cerrada a la API (PI-01..PI-12, TR-E04) | **Sí** | Pendiente (rutas 1 a 3) | (6): teclado numérico, WhatsApp real, lector de pantalla | Ninguno. (3), (4), (5) y (7) son límites conocidos |
+| I-232: devolver una boleta con el pago avisado | Sí: `0099`, `seller_resolve_without_sale` y el disparador `buyer_request_lines_guard_declared_return` (RV-01..RV-10) | **Sí** | Pendiente (rutas 4 a 6) | — | Ninguno |
+| I-233 (1): el push del comprador | Sí: `0100`, `push_delivery_check`, `owner_epoch` y `buyer_push_kinds()` (P-, O-, D-, PU-01..PU-06) | **Sí** | Pendiente | **Pendiente: ninguna entrega real** (faltan VAPID, el secreto del despachador, el vault, HTTPS y el teléfono) | Ninguno conocido. (3)–(7), (9) y (10) son límites conocidos |
+| I-228: compras protegidas de un vendedor sin acceso | Sí: `0101` con la `0102`–`0104` (HO-20, HO-40, HO-41, SA-06, E2E `traspaso`) | **No** | Pendiente | — | Ninguno. La cuenta de la organización, sin salida por decisión (I-240 (1)) |
+| I-239: escrituras de un vendedor sin acceso | Sí: `0102` y las guardas anteriores; auditoría de todos los caminos y sonda de 15 (SA-01..SA-07) | **No** | Pendiente | — | Ninguno |
+| I-241: una pagada atendida volvía a pasar | Sí: `0104` (HO-54, HO-55, TR-E02) | **No** | Pendiente | — | Ninguno |
+| I-240 (1)–(3): lo que V2-P-15 deja fuera | (1) decisión del dueño; (2) el aviso, encolado y probado en la base (HO-56); (3) fuera de Rifas | — | — | (2): el aviso del traspaso en un teléfono | Ninguno: son límites decididos |
+
+P04 sigue en **`READY_FOR_REVIEW`**. La base habitual no se tocó; la revisión manual, sin preparar, como pidió el dueño.

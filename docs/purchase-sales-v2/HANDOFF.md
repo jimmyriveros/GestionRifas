@@ -252,8 +252,13 @@ allí.
    para ella todavía, y nada de P04 se da por verificado ni autoriza producción hasta que él lo confirme.
 2. Para revisar con sus datos hace falta su autorización para aplicar la `0101`–`0104` a la base habitual (§3,
    punto 3). Sin ella, lo de V2-P-15 y P04 solo existe en QA.
-3. Lo que sigue abierto antes de producción: I-228, I-229 (1), I-232 e I-233 (1) cierran con su revisión; el push,
-   además, con un teléfono real (§5.0000, «Avisos en el teléfono»). **UX Evolution no se empieza** sin su autorización.
+3. Lo que sigue antes de producción (conciliación del 2026-12-03, [`PHASE_STATUS.md`](PHASE_STATUS.md), «Conciliación»):
+   I-228, I-229 (1), I-232 e I-233 (1) **ya están implementados y probados en QA** —la `0098`–`0100`, también en la base
+   habitual—; les falta la revisión del dueño y, al push del comprador, una entrega real en un teléfono (§5.0000, «Avisos
+   en el teléfono»). Ninguno es un defecto sin resolver. **UX Evolution no se empieza** sin su autorización.
+4. **Trampa:** la primera frase de una fila de `KNOWN_ISSUES` puede ser historia. Desde la conciliación, las filas
+   de I-228, I-229, I-232 e I-233 empiezan por «Estado vigente»; antes de repetir un pendiente, contrástalo con las
+   migraciones y las pruebas.
 
 ## 5.0000 Siguiente acción (anterior, 2026-12-02)
 

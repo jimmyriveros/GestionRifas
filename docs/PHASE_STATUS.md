@@ -3,7 +3,12 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-03: **P04 de Purchase & Sales V2 — correcciones finales, seguridad y estabilización, SOLO EN
+- **Actualizado:** 2026-12-03, por la tarde: **conciliación de pendientes de P04**, sin migraciones ni código. I-228,
+  I-229, I-232 e I-233 tenían descripciones **desactualizadas**: la `0098` (abono con clave de reintento), la `0099`
+  (resolver sin venta), la `0100` (push del comprador) y la `0101` (traspaso) ya estaban hechas. I-239: ningún camino
+  de escritura de un vendedor sin acceso quedó desprotegido. Pruebas enfocadas: 9 archivos de base de datos, **275/275** sobre QA recién reiniciada. P04 sigue en
+  **`READY_FOR_REVIEW`**. Detalle: `purchase-sales-v2/PHASE_STATUS.md`, «Conciliación».
+- **Antes:** 2026-12-03: **P04 de Purchase & Sales V2 — correcciones finales, seguridad y estabilización, SOLO EN
   QA** (encargo «RIFAS — P04 Correcciones finales, seguridad y estabilización»; **D-293**; migraciones **`0102`**,
   **`0103`** y **`0104`**, con sus reversos ensayados en QA; **no aplicadas a la base habitual**, que sigue en la `0100`;
   sin push, merge ni despliegue). Sin funciones ni reglas nuevas: un vendedor sin acceso ya no escribe con la sesión que

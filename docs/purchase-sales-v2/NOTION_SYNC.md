@@ -447,6 +447,16 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 > las cuentas de…». Una prueba automática nueva recorre el traspaso completo con cuatro personas a la vez. Todavía no
 > está en la base de revisión ni en producción, y el aviso en el teléfono no se ha probado en un teléfono real.
 
+## 2.s Texto para añadir — P04, conciliación de pendientes, 03/12/2026
+
+> **18.16.1 Conciliación de pendientes (03/12/2026).** Cuatro asuntos que el informe de P04 dio como abiertos ya
+> estaban resueltos: el abono que no se registra dos veces aunque se toque dos veces o se pierda la respuesta, la
+> boleta con el pago avisado que no vuelve al catálogo sin una resolución, los avisos en el teléfono del comprador y
+> la salida de un vendedor sin acceso. Los tres primeros están también en la base de revisión; el cuarto, solo en la
+> base de pruebas. A todos les falta la revisión del dueño, y a los avisos del comprador, probarlos en un teléfono
+> real. Además se revisaron todas las formas en que un vendedor sin acceso podría intentar escribir algo: ninguna
+> funciona. No se cambió nada del sistema.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -471,3 +481,4 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 | 2026-12-02 | Metodología de desarrollo y QA (D-291), texto de §2.p | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-02 | V2-P-15 implementada solo en QA, texto de §2.q (para la sección 18.15) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-03 | P04, correcciones finales en QA, texto de §2.r (para la sección 18.16) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-03 | Conciliación de pendientes de P04, texto de §2.s (para la sección 18.16.1) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

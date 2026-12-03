@@ -138,6 +138,73 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## P04 de V2: conciliación de pendientes (I-228, I-229, I-232, I-233) y auditoría ampliada de I-239 — 2026-12-03, por la tarde
+
+Modalidad **CRITICAL** (seguridad y permisos), con validación **enfocada** por encargo: sin la auditoría general ni las
+suites completas de P04. Sobre la **pila de QA** (en la `0104`); la base habitual, sin tocar. Registros en
+`build/purchase-sales-v2/p04/conciliacion/`.
+
+### a. Lo que se contrastó
+
+| Problema | Código y base de QA | Conclusión |
+|---|---|---|
+| I-229 (1) | `register_payment` con permiso para `authenticated`; `create_payment` **sin** él; ninguna llamada a `create_payment` en `src/` | Documentación desactualizada |
+| I-232 | El disparador `buyer_request_lines_guard_declared_return` activo; `seller_resolve_without_sale` expuesta | Documentación desactualizada |
+| I-233 (1) | `push_delivery_check`, `release_push_endpoint` y `buyer_push_kinds` presentes | Documentación desactualizada; la entrega real sigue sin comprobar |
+| I-228 | `seller_handover_resolve` y `seller_handover_apply`, solo con la capacidad `sellers.handover` | Implementada en QA; no está en la base habitual |
+| I-239 | Las 36 funciones sin guarda identificada en P04, una por una; las 15 políticas de escritura directa; el almacenamiento; las acciones del servidor con la clave de servicio | Todas exigen el acceso activo. Sin cambios |
+| `acting_seller()` | La variable la fijan solo las tres llamadas de `seller_handover_resolve` y se borra después de cada una; `set_config`, `acting_seller` y `acting_seller_role` sin permiso para `authenticated` | Sin salida de su alcance |
+
+### b. Sonda como vendedor suspendido (QA, deshecha al final)
+
+Membresía inactiva, perfil activo, con su token: `has_org_role` falso y `current_org_ids` vacío.
+
+| Camino | Resultado |
+|---|---|
+| Insertar un cliente o un pago | ❌ RLS (42501) |
+| Cambiar un cliente o una boleta | 0 filas |
+| Cuentas y recordatorios (`require_seller_org`, `create_seller_payment_account`) | ❌ «Solo un vendedor puede administrar sus cuentas…» |
+| `seller_process_buyer_request`, `seller_resolve_without_sale` | ❌ «La solicitud no existe o no es tuya.» |
+| `seller_flag_buyer_request` | `not_found`, nada escrito (comprobado en la base) |
+| `take_ticket_hold`, `set_ticket_clearance_delivery` | ❌ «La boleta no existe o no tienes acceso a ella.» |
+| `set_seller_whatsapp_settings`, `upsert_push_subscription` | ❌ sin acceso |
+| `register_payment` | ❌ «Ya no tienes acceso como vendedor…» (`0102`) |
+| Fijar `rifas.acting_seller` y llamar a `acting_seller()` | ❌ sin permiso para la función |
+
+### c. Pruebas enfocadas
+
+| Paso | Resultado | Tiempo |
+|---|---|---|
+| `qa:reset` | ✅ | 49 s |
+| `test:db` de 9 archivos: `payment-operations` (I-229), `purchase-v2` (RV-01..RV-10 de I-232, PU-01..PU-06 de I-233, SD de la desactivación segura), `push-subscriptions`, `push-outbox` y `push-dispatch` (I-233), `seller-handover` (I-228, HO-20, HO-41), `seller-suspended-writes` (I-239, SA-01..SA-07), `payment-accounts-reminders` (M-12, cuentas y recordatorios con la cuenta desactivada) y `team-member-lifecycle` (el equipo) | ✅ **275/275** | 113 s |
+
+Sin `verify`, E2E ni `catalog`: no cambió código, migraciones ni pantallas.
+
+### d. Errores encontrados
+
+| Error | De qué | Corrección |
+|---|---|---|
+| El reporte de P04 dio como abiertos I-229 (1), I-232 e I-233 (1) con sus frases de antes de la `0098`–`0100` | Documentación: las filas de `KNOWN_ISSUES` empezaban por su historia | Cada fila empieza ahora por su estado vigente |
+| La primera sonda llamó a `acting_seller_role` como `authenticated` y se cortó | De la sonda (la función no está expuesta, que es lo correcto) | Se quitó esa columna |
+
+### e. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación (filas, migraciones, funciones vigentes de QA, las 36 funciones, políticas, acciones del servidor y la sonda) | ≈ 5 min | Estimado (14:15:40–14:21) |
+| Implementación | 0 | Sin cambios de código |
+| Compilación | 0 | No hizo falta |
+| Pruebas unitarias | 0 | No hizo falta |
+| Pruebas de base de datos | 49 s de reinicio + 113 s | Medido |
+| Pruebas de navegador | 0 | No hizo falta |
+| Correcciones y repeticiones | ≈ 1 min (la sonda, dos veces) | Estimado |
+| Documentación | ≈ 7 min | Estimado |
+| **Total** | **≈ 15 min** de reloj | Medido el inicio; el fin, al commit |
+
+Presupuesto anunciado: 60–90 min (CRITICAL con validación enfocada). **Dentro.**
+
+---
+
 ## P04 de V2: correcciones finales, seguridad y estabilización (D-293, `0102`–`0104`, solo en QA) — 2026-12-03
 
 Modalidad **CRITICAL** (migraciones, dinero, permisos y RLS). Presupuesto: 1,5–3 h + 45–80 min de regresión. Todo sobre
