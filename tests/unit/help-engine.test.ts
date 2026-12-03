@@ -139,6 +139,8 @@ describe('la ayuda de una pantalla', () => {
       'seller.installment',
       'buyer.purchase',
       'buyer.checkout',
+      'seller.client',
+      'staff.handover',
     ] as const) {
       const role = screen.split('.')[0]
       expect(
@@ -153,7 +155,7 @@ describe('el centro de ayuda', () => {
   it('agrupa por módulo las ayudas de un rol, sin las del otro', () => {
     const seller = helpCenterGroups('seller')
     const buyer = helpCenterGroups('buyer')
-    expect(seller.map((group) => group.module)).toEqual(['Ventas pendientes', 'Abonos'])
+    expect(seller.map((group) => group.module)).toEqual(['Ventas pendientes', 'Abonos', 'Clientes'])
     expect(buyer.map((group) => group.module)).toEqual(['Tu compra', 'Tu cuenta', 'Tus boletas'])
     expect(seller.flatMap((g) => g.entries).every((entry) => entry.role === 'seller')).toBe(true)
     expect(buyer.flatMap((g) => g.entries).every((entry) => entry.role === 'buyer')).toBe(true)

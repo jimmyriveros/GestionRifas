@@ -681,6 +681,25 @@ ni una pieza nueva: la venta (`seller_process_buyer_request`) y la resolución (
 siempre, separadas en una interna que recibe al vendedor de la compra y al actor, con una capacidad solo del Dueño.
 Contrato: [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md).
 
+### 13.8 V2-P-15: salida de un vendedor (2026-12-02, por la noche, D-292; **solo en QA**)
+
+Un módulo pequeño, `src/features/sellers/handover/`, sobre los motores de siempre. El detalle, en
+[`V2-P-15_SPEC.md`](V2-P-15_SPEC.md) §10.
+
+| Capa | Pieza | Qué reutiliza |
+|---|---|---|
+| Entrada | `HandoverEntryCard` en la ficha del vendedor sin acceso | La ficha de siempre; solo recuentos |
+| Tarea | `/owner/sellers/[sellerId]/traspaso` con `HandoverTask` | `TaskLayout`, `TaskHeader`, `TaskSection`, `TaskBackButton`, `TransactionSummary`, `ReviewDialog`, `TaskSuccess`, `Notice`, `SyncScope` |
+| Paso 1 | `HandoverResolveDialog` → `seller_handover_resolve` | La venta (`seller_process_buyer_request`), «Resolver sin venta» y `register_payment`, con `acting_seller()` (V2-D-101); `HelpButton` |
+| Paso 2 | `seller_handover_apply` | «Cambiar vendedor» para las sin vender; `recalc_seller_commission` y el cierre de cuentas para el dinero |
+| Quien recibe | `InheritedClientNotice`, `InheritedTicketNote`, `ContactTicketsSection`; notas en `CollectionStateCard` y `TicketPaymentsCard` | Las listas de boletas del cliente, `MoneySummary`, `ClearanceReceiptField` |
+| Avisos | `seller.handover_received`, `purchase.seller_changed` | Notification Engine (`notifications/text.ts`, `push/messages.ts`, `buyer_push_kinds()`) |
+| Ayuda | `staff.handover.protected`, `staff.handover.transfer`, `seller.client.inherited` | Help Engine |
+| Textos | `HANDOVER_COPY` e `INHERITED_COPY` en `copy.ts` | Guía de textos, Anexo A |
+
+Lo que no hace: ninguna tabla de avisos, contabilidad, devoluciones ni transferencias nueva; ningún estado financiero
+decidido en el navegador; ningún acceso del personal a la cartera del vendedor.
+
 ### 13.6 Lo que estas piezas no rompen
 
 | Regla | Cómo |

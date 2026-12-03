@@ -43,6 +43,10 @@ import type { AppRole } from '@/lib/constants'
  *   * `members.suspend`         — la suspensión inmediata de una persona por
  *     seguridad (D-274, BR-Y61). SOLO el Dueño por defecto: el dueño la pidió
  *     para sí, respetando la jerarquía de permisos.
+ *   * `sellers.handover`        — pasar los clientes y las boletas de un vendedor
+ *     sin acceso a otro vendedor, y resolver antes sus compras protegidas a su
+ *     nombre (V2-P-15, D-292, BR-TP01). SOLO el Dueño por defecto: delegarla
+ *     después es asignarla, sin migración.
  */
 export const APP_CAPABILITIES = [
   'raffles.prizes.manage',
@@ -51,6 +55,7 @@ export const APP_CAPABILITIES = [
   'raffles.holds.manage',
   'raffles.promo.manage',
   'members.suspend',
+  'sellers.handover',
 ] as const
 
 export type AppCapability = (typeof APP_CAPABILITIES)[number]

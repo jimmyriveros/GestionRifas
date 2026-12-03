@@ -128,15 +128,18 @@ export function HelpButton({
           ))}
         </ul>
       )}
-      <p>
-        <Link
-          href={HELP_CENTER_PATH[first.role]}
-          onClick={() => setOpen(false)}
-          className={LINK_CLASS}
-        >
-          {HELP_COPY.center.link}
-        </Link>
-      </p>
+      {/* El personal no tiene centro de ayuda: sus ayudas se leen aquí (D-292). */}
+      {first.role === 'staff' ? null : (
+        <p>
+          <Link
+            href={HELP_CENTER_PATH[first.role]}
+            onClick={() => setOpen(false)}
+            className={LINK_CLASS}
+          >
+            {HELP_COPY.center.link}
+          </Link>
+        </p>
+      )}
     </div>
   )
 

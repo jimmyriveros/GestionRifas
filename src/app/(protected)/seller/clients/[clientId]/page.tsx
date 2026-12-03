@@ -17,6 +17,13 @@ import { paymentNewHref } from '@/features/payments/return-to'
 import { ClientPrizeSummary } from '@/features/prize-awards/components/ClientPrizeSummary'
 import { ClientPromoPosterSection } from '@/features/promo-posters/components/ClientPromoPosterSection'
 import { readClientPrizeTotals } from '@/features/prize-awards/queries'
+import { ContactTicketsSection } from '@/features/sellers/handover/components/ContactTicketsSection'
+import { InheritedClientNotice } from '@/features/sellers/handover/components/InheritedClientNotice'
+import {
+  findSamePhoneClient,
+  listContactTickets,
+  readInheritedTickets,
+} from '@/features/sellers/handover/queries'
 import { ClientTicketsList } from '@/features/tickets/components/ClientTicketsList'
 import { listTickets } from '@/features/tickets/queries'
 import { requireRole } from '@/lib/auth/guards'
@@ -63,16 +70,27 @@ export default async function SellerClientDetailPage({
 
   // En la MISMA espera: las boletas, los abonos y el resumen de premios son
   // lecturas independientes (D-208).
-  const [{ rows: tickets }, payments, prizes, membership] = await Promise.all([
-    listTickets({ clientId, pageSize: 100 }),
-    listClientPayments(clientId, {
-      page: Number.isNaN(requestedPage) ? 1 : requestedPage,
-      sort: paymentsSort,
-    }),
-    readClientPrizeTotals(clientId),
-    // Memoizada: el layout ya la leyó. Da el filtro «vendedor» del enlace al portal (D-269).
-    requireRole(['seller']),
-  ])
+  const [{ rows: tickets }, payments, prizes, membership, inherited, contact, samePhone] =
+    await Promise.all([
+      listTickets({ clientId, pageSize: 100 }),
+      listClientPayments(clientId, {
+        page: Number.isNaN(requestedPage) ? 1 : requestedPage,
+        sort: paymentsSort,
+      }),
+      readClientPrizeTotals(clientId),
+      // Memoizada: el layout ya la leyó. Da el filtro «vendedor» del enlace al portal (D-269).
+      requireRole(['seller']),
+      // V2-P-15: lo que recibió de otro vendedor —lo abonado antes, en una suma—
+      // y las pagadas ajenas que solo atiende. Un cliente heredado avisa si ya
+      // tenía otro con el mismo teléfono (BR-TP14, BR-TP12).
+      readInheritedTickets(clientId),
+      listContactTickets(clientId),
+      client.handoverId ? findSamePhoneClient(clientId, client.phone) : null,
+    ])
+  const inheritedPaid = Object.fromEntries(
+    [...inherited].map(([ticketId, row]) => [ticketId, row.paidBefore]),
+  )
+  const showInherited = client.handoverId !== null || inherited.size > 0 || contact.length > 0
 
   const archived = client.archivedAt !== null
   // El mismo criterio de siempre: solo se ofrece cobrar lo que de verdad falta,
@@ -133,6 +151,8 @@ export default async function SellerClientDetailPage({
         </Notice>
       ) : null}
 
+      {showInherited ? <InheritedClientNotice samePhone={samePhone} /> : null}
+
       <ClientInfoCard
         phone={client.phone}
         email={client.email}
@@ -169,10 +189,13 @@ export default async function SellerClientDetailPage({
           <ClientTicketsList
             tickets={tickets}
             basePath="/seller/tickets"
+            inherited={inheritedPaid}
             className={SECTION_TABLE_CLASSES}
           />
         )}
       </TableSection>
+
+      {contact.length > 0 ? <ContactTicketsSection tickets={contact} /> : null}
 
       {/* D-268: la imagen con sus boletas de cada rifa. Solo con el portal del
           comprador encendido, porque la imagen remite a el. */}

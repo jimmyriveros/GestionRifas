@@ -24,7 +24,8 @@ type ReceiverAccount = {
  *
  *   saldo > 0   «Falta recibir de Carlos» y el boton para confirmar lo recibido;
  *   saldo < 0   «Falta devolver a Marta»: la devolucion la confirma ella;
- *   saldo = 0   cerrada, por cerrar (con su boton) o con un premio por registrar.
+ *   saldo = 0   cerrada, por cerrar (con su boton), con un premio por registrar o
+ *               pendiente por boletas que ahora atiende otro vendedor (BR-TP08).
  *
  * `audience` decide el POSESIVO, nada mas (D-182): el vendedor a cargo lee «Ya
  * recibiste» y «Debes devolver», porque ese dinero es suyo; el personal lee
@@ -96,7 +97,11 @@ export function ReceiverHero({
           ? [hero.toCloseHint, hero.closedNote]
           : account.status === 'missing_info'
             ? [hero.missingInfo(account.awardsUnpaid)]
-            : [hero.noActivity]
+            : // Pendiente con saldo en $0: solo pasa con abonos de boletas que
+              // ahora atiende otro vendedor y aún no están pagadas (BR-TP08).
+              account.status === 'pending'
+              ? [hero.handedPending]
+              : [hero.noActivity]
 
   return (
     <SettlementHeroCard

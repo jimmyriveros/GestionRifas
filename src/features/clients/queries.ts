@@ -176,7 +176,12 @@ export async function listClients(
   }
 }
 
-export type ClientDetail = ClientListItem & { notes: string | null; createdAt: string }
+export type ClientDetail = ClientListItem & {
+  notes: string | null
+  createdAt: string
+  /** El traspaso que lo creó (V2-P-15): un cliente que atendía otro vendedor. */
+  handoverId: string | null
+}
 
 export async function getClientDetail(clientId: string): Promise<ClientDetail | null> {
   const supabase = await createClient()
@@ -184,7 +189,11 @@ export async function getClientDetail(clientId: string): Promise<ClientDetail | 
   const [{ data: balances, error: balancesError }, { data: client, error: clientError }] =
     await Promise.all([
       supabase.from('v_client_balances').select('*').eq('client_id', clientId).maybeSingle(),
-      supabase.from('clients').select('notes, created_at').eq('id', clientId).maybeSingle(),
+      supabase
+        .from('clients')
+        .select('notes, created_at, handover_id')
+        .eq('id', clientId)
+        .maybeSingle(),
     ])
 
   if (balancesError) throw balancesError
@@ -208,6 +217,7 @@ export async function getClientDetail(clientId: string): Promise<ClientDetail | 
     pendingAmount: balances.pending_amount ?? 0,
     notes: client.notes,
     createdAt: client.created_at,
+    handoverId: client.handover_id,
   }
 }
 

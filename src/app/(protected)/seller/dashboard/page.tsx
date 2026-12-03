@@ -22,6 +22,8 @@ import {
   getPartialTicketTotals,
 } from '@/features/dashboard/seller-queries'
 import { SellerCatalogCard } from '@/features/catalog/components/SellerCatalogCard'
+import { INHERITED_COPY } from '@/features/sellers/handover/copy'
+import { readInheritedTickets } from '@/features/sellers/handover/queries'
 import { catalogPublicUrl, getCatalogSettings, isCatalogLive } from '@/features/catalog/queries'
 import { LotteryResultsSection } from '@/features/lottery/components/LotteryResultsSection'
 import { firstTicketRate } from '@/features/commissions/agreement'
@@ -90,7 +92,7 @@ export default async function SellerDashboardPage({
   const rangeKey = parseDashboardRange(single(params.range))
   const range = resolveDashboardRange(rangeKey, todayBogota())
 
-  const [dashboard, comisiones, agreement, partialTotals, activity, catalog] =
+  const [dashboard, comisiones, agreement, partialTotals, activity, catalog, inherited] =
     await Promise.all([
       getSellerDashboard(),
       getCommissionContext(),
@@ -104,7 +106,12 @@ export default async function SellerDashboardPage({
       // Su enlace publico (BR-K12). Entra en la MISMA espera que las demas: es
       // una fila por indice unico y no justifica una ida y vuelta aparte.
       getCatalogSettings(membership.profileId),
+      // V2-P-15: lo abonado a sus boletas recibidas antes de que las atendiera.
+      readInheritedTickets(),
     ])
+
+  let inheritedPaidBefore = 0
+  for (const { paidBefore } of inherited.values()) inheritedPaidBefore += paidBefore
 
   const { totals, availableByRaffle } = dashboard
 
@@ -263,6 +270,11 @@ export default async function SellerDashboardPage({
             paid: totals.ticketsPaid,
           }}
           breakdown={breakdown}
+          collectedNote={
+            inheritedPaidBefore > 0
+              ? INHERITED_COPY.collectedIncludes(inheritedPaidBefore)
+              : undefined
+          }
         />
 
         {/* NIVEL 2 — que tengo y cuanto me deja. Las dos hablan del negocio del

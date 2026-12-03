@@ -13,6 +13,7 @@ import {
 import { InventoryStatusBadge, PaymentStatusBadge } from '@/components/data/StatusBadge'
 import { TICKET_INVENTORY_STATUS_LABELS, type TicketPaymentStatus } from '@/lib/constants'
 import { formatCOP } from '@/lib/money'
+import { InheritedTicketNote } from '@/features/sellers/handover/components/InheritedTicketNote'
 import { cn } from '@/lib/utils'
 
 import { ticketFinancials } from '../financials'
@@ -46,9 +47,14 @@ type ClientTicketCardListProps = {
   tickets: TicketListItem[]
   /** `/seller/tickets`: desde D-198 solo el vendedor ve la ficha de un cliente. */
   basePath: string
+  /**
+   * Las boletas que el vendedor recibió de otro (V2-P-15): id → lo abonado
+   * antes de que las atendiera. Un objeto y no un `Map`: cruza al navegador.
+   */
+  inherited?: Readonly<Record<string, number>>
 }
 
-export function ClientTicketCardList({ tickets, basePath }: ClientTicketCardListProps) {
+export function ClientTicketCardList({ tickets, basePath, inherited }: ClientTicketCardListProps) {
   const router = useRouter()
 
   function handleClick(event: MouseEvent<HTMLLIElement>, ticket: TicketListItem) {
@@ -92,6 +98,9 @@ export function ClientTicketCardList({ tickets, basePath }: ClientTicketCardList
                     <p className="text-muted-foreground truncate text-xs">
                       {ticketNumbersLegend(ticket)}
                     </p>
+                  ) : null}
+                  {inherited?.[ticket.id] !== undefined ? (
+                    <InheritedTicketNote paidBefore={inherited[ticket.id] ?? 0} />
                   ) : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">

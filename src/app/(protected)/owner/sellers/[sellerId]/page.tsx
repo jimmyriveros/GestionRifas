@@ -15,6 +15,8 @@ import { getCommissionTemplate, getSellerAgreement } from '@/features/commission
 import { SellerPrizeSummary } from '@/features/prize-awards/components/SellerPrizeSummary'
 import { readAdminSellerPrizeTotals } from '@/features/prize-awards/queries'
 import { listRaffleOptions } from '@/features/raffles/queries'
+import { HandoverEntryCard } from '@/features/sellers/handover/components/HandoverEntryCard'
+import { readHandoverOverview } from '@/features/sellers/handover/queries'
 import { getSellerWithInventory } from '@/features/sellers/queries'
 import { readAdminTicketInventory } from '@/features/tickets/admin-queries'
 import { listOrgMembers, readPendingAfterExit } from '@/features/users/queries'
@@ -41,6 +43,9 @@ import { formatDateEs } from '@/lib/dates'
  * a quien tiene la capacidad `sellers.earnings.manage`. Lo que se recalcula al
  * cambiarla se explica con RECUENTOS de boletas cobradas, los mismos que el
  * personal ya ve en el inventario: ni un importe de su cartera.
+ *
+ * Desde V2-P-15 (D-292), con el vendedor SIN ACCESO y la capacidad
+ * `sellers.handover`, ofrece pasar sus boletas a otro vendedor, con recuentos.
  */
 export default async function SellerDetailPage({
   params,
@@ -58,23 +63,37 @@ export default async function SellerDetailPage({
   // (D-237). En la MISMA espera: son lecturas independientes. El inventario por
   // rifa ya lo leyo `getSellerWithInventory` y esta memorizado por peticion:
   // pedirlo aqui no cuesta otra consulta.
-  const [orgSellers, catalog, raffles, prizes, agreement, template, inventory, canManage] =
-    await Promise.all([
-      listOrgMembers(['seller']),
-      getCatalogSettings(sellerId),
-      listRaffleOptions(),
-      readAdminSellerPrizeTotals(sellerId),
-      getSellerAgreement(membership.organizationId, sellerId),
-      getCommissionTemplate(membership.organizationId),
-      readAdminTicketInventory(null),
-      hasCapability(membership, 'sellers.earnings.manage'),
-    ])
+  const [
+    orgSellers,
+    catalog,
+    raffles,
+    prizes,
+    agreement,
+    template,
+    inventory,
+    canManage,
+    canHandover,
+  ] = await Promise.all([
+    listOrgMembers(['seller']),
+    getCatalogSettings(sellerId),
+    listRaffleOptions(),
+    readAdminSellerPrizeTotals(sellerId),
+    getSellerAgreement(membership.organizationId, sellerId),
+    getCommissionTemplate(membership.organizationId),
+    readAdminTicketInventory(null),
+    hasCapability(membership, 'sellers.earnings.manage'),
+    hasCapability(membership, 'sellers.handover'),
+  ])
 
   // Inactivo y con operaciones protegidas: es una suspensión con pendientes, y
   // el personal lee CUÁNTAS son, nunca de quién ni por cuánto (BR-Y60, BR-Y62).
-  const pendingAfterExit = seller.isActive
-    ? 0
-    : await readPendingAfterExit(membership.organizationId, sellerId)
+  const [pendingAfterExit, handover] = seller.isActive
+    ? [0, null]
+    : await Promise.all([
+        readPendingAfterExit(membership.organizationId, sellerId),
+        // V2-P-15: solo quien puede pasar sus boletas lee los recuentos (D-292).
+        canHandover ? readHandoverOverview(membership.organizationId, sellerId) : null,
+      ])
 
   const team = orgSellers.filter((member) => member.parentSellerId === sellerId)
   const parent = seller.parentSellerId
@@ -120,6 +139,8 @@ export default async function SellerDetailPage({
           {DEACTIVATION_COPY.pendingExplained}
         </Notice>
       ) : null}
+
+      {handover?.seller.withoutAccess ? <HandoverEntryCard overview={handover} /> : null}
 
       <Card>
         <CardHeader>

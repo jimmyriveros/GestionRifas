@@ -34,6 +34,7 @@ export type NotificationKind =
   | 'buyer_purchase.payment_reported'
   | 'buyer_request.review_second_reminder'
   | 'sales.attention_escalation'
+  | 'seller.handover_received'
 
 /** Los avisos de la bandeja de una cuenta de comprador (0095, BR-Y98). */
 export type BuyerNotificationKind =
@@ -46,6 +47,7 @@ export type BuyerNotificationKind =
   | 'payment.registered'
   | 'payment.ticket_paid'
   | 'purchase.refund_pending'
+  | 'purchase.seller_changed'
 
 type NotificationData = Record<string, unknown>
 
@@ -420,6 +422,8 @@ export function notificationHref(
     return `/seller/carritos/${entityId}`
   }
   if (kind === 'buyer_purchase.payment_reported' && entityId) return `/seller/tickets/${entityId}`
+  // V2-P-15: los clientes recibidos aparecen en su cartera, como los suyos.
+  if (kind === 'seller.handover_received') return '/seller/clients'
   return null
 }
 
@@ -488,6 +492,17 @@ export function notificationMessage(kind: string, data: NotificationData): strin
 
     case 'sales.attention_escalation':
       return salesEscalationMessage(data)
+
+    // V2-P-15 (D-292): el Dueño le pasó las boletas de un vendedor que se retiró.
+    case 'seller.handover_received': {
+      const from = text(data, 'from_name') ?? 'otro vendedor'
+      const tickets = count(data, 'tickets')
+      const clients = count(data, 'clients')
+      const boletasTxt = tickets === 1 ? '1 boleta' : `${tickets} boletas`
+      return clients > 0
+        ? `Ahora atiendes a ${clients === 1 ? '1 cliente' : `${clients} clientes`} de ${from}, con ${boletasTxt}.`
+        : `Ahora tienes ${boletasTxt} que eran de ${from}.`
+    }
 
     default:
       // Un aviso de un tipo que esta version no conoce: se muestra algo
@@ -588,6 +603,21 @@ export function buyerNotificationMessage(kind: string, data: NotificationData): 
       return n > 1
         ? `${quien} registró un abono a ${n} de tus boletas.`
         : `${quien} registró un abono a tu boleta${ticket ? ` ${ticket}` : ''}.`
+    }
+
+    // V2-P-15 (D-292): otro vendedor lo atiende. Su nombre y la rifa; las cuentas
+    // se leen dentro, en «Realiza tu pago», siempre las de quien atiende hoy.
+    case 'purchase.seller_changed': {
+      const raffles = Array.isArray(data.raffles)
+        ? data.raffles.filter((r): r is string => typeof r === 'string' && r !== '')
+        : []
+      const rifa =
+        raffles.length === 0
+          ? ''
+          : raffles.length === 1
+            ? ` de ${raffles[0]}`
+            : ` de ${raffles.slice(0, -1).join(', ')} y ${raffles[raffles.length - 1]}`
+      return `${seller ?? 'Otro vendedor'} atenderá ahora tus boletas${rifa}. Antes de tu próximo abono, revisa en Rifas dónde pagarle.`
     }
 
     case 'payment.ticket_paid': {

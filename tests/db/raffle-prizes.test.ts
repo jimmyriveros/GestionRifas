@@ -379,8 +379,14 @@ describe('J1 — quién puede configurar premios (BR-J10, D-200)', () => {
     // El Administrador tiene todas MENOS la de los apartados, que es solo del
     // Dueño (D-257, BR-I27).
     // Y la de la boleta promocional (D-268, BR-Y33), también solo del Dueño.
-    // Y la de suspender a una persona (D-274, BR-Y61).
-    const SOLO_DUENO = new Set(['raffles.holds.manage', 'raffles.promo.manage', 'members.suspend'])
+    // Y la de suspender a una persona (D-274, BR-Y61), y la de pasar sus boletas
+    // a otro vendedor (D-292, BR-TP01).
+    const SOLO_DUENO = new Set([
+      'raffles.holds.manage',
+      'raffles.promo.manage',
+      'members.suspend',
+      'sellers.handover',
+    ])
     const personas = [
       { rol: 'owner', id: ctx.ids.owner, espera: () => true },
       { rol: 'admin', id: ctx.ids.admin, espera: (c: string) => !SOLO_DUENO.has(c) },

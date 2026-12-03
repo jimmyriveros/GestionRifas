@@ -303,3 +303,68 @@ describe('avisos en el teléfono (pantalla bloqueada)', () => {
     expect(`${message.title} ${message.body}`).not.toMatch(/\d/)
   })
 })
+
+describe('la salida de un vendedor (V2-P-15, D-292)', () => {
+  it('quien recibe lee de quién y cuántos, y llega a su cartera', () => {
+    expect(
+      notificationMessage('seller.handover_received', {
+        from_name: 'Julián Pérez',
+        tickets: 12,
+        clients: 5,
+      }),
+    ).toBe('Ahora atiendes a 5 clientes de Julián Pérez, con 12 boletas.')
+    expect(
+      notificationMessage('seller.handover_received', {
+        from_name: 'Julián Pérez',
+        tickets: 1,
+        clients: 1,
+      }),
+    ).toBe('Ahora atiendes a 1 cliente de Julián Pérez, con 1 boleta.')
+    expect(
+      notificationMessage('seller.handover_received', {
+        from_name: 'Julián',
+        tickets: 3,
+        clients: 0,
+      }),
+    ).toBe('Ahora tienes 3 boletas que eran de Julián.')
+    expect(notificationHref('seller.handover_received', ID)).toBe('/seller/clients')
+    expect(isLiveStaffNotification('seller.handover_received')).toBe(false)
+  })
+
+  it('el comprador lee quién lo atiende ahora, de qué rifa, y que revise dónde pagarle', () => {
+    expect(
+      buyerNotificationMessage('purchase.seller_changed', {
+        seller_name: 'Laura Gómez',
+        seller_alias: null,
+        tickets: 2,
+        raffles: ['Rifa Navidad 2026'],
+      }),
+    ).toBe(
+      'Laura atenderá ahora tus boletas de Rifa Navidad 2026. Antes de tu próximo abono, revisa en Rifas dónde pagarle.',
+    )
+    const dos = buyerNotificationMessage('purchase.seller_changed', {
+      seller_name: 'Laura Gómez',
+      seller_alias: 'Oficina principal',
+      tickets: 3,
+      raffles: ['Rifa A', 'Rifa B', 'Rifa C'],
+    })
+    expect(dos).toBe(
+      'Oficina principal atenderá ahora tus boletas de Rifa A, Rifa B y Rifa C. Antes de tu próximo abono, revisa en Rifas dónde pagarle.',
+    )
+    expect(dos).not.toMatch(/\$|\d{3}[ .]\d{3}|Nequi|Bancolombia/)
+    // Sin cuentas ni importes; y sin la rifa, la frase sigue completa.
+    expect(buyerNotificationMessage('purchase.seller_changed', { seller_name: 'Laura' })).toBe(
+      'Laura atenderá ahora tus boletas. Antes de tu próximo abono, revisa en Rifas dónde pagarle.',
+    )
+    expect(buyerNotificationHref('tickets', ID)).toBe('/comprador/boletas')
+  })
+
+  it('en el teléfono del comprador es genérico: ni el vendedor ni sus cuentas', () => {
+    const message = pushMessageFor('purchase.seller_changed', ID, 'tickets')
+    expect(message).toMatchObject({
+      title: 'Hay novedades en tus boletas',
+      body: 'Abre Rifas para ver quién te atiende ahora y dónde pagarle.',
+      url: '/comprador/boletas',
+    })
+  })
+})

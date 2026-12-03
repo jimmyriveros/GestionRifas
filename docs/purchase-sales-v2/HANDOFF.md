@@ -3,7 +3,25 @@
 Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general del proyecto sigue en
 `docs/HANDOFF.md`; aquí solo va lo de V2.
 
-## 1. Última sesión — Última revisión local de P03: `0097`–`0100` en la base habitual, «Resolver sin venta» compacto y V2-P-15 simplificada, 2026-12-02 (D-290)
+## 1. Última sesión — V2-P-15 implementada: traspaso de clientes y boletas, SOLO EN QA, 2026-12-02 por la noche (D-292, `0101`)
+
+| Campo | Contenido |
+|---|---|
+| Resultado | El dueño respondió las cuatro preguntas (§0.o de [`DECISIONS.md`](DECISIONS.md)) y el contrato quedó construido **solo en QA**: [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md) §10. **La base habitual sigue en la `0100`** |
+| Recorrido | Dueño: ficha del vendedor sin acceso → «Pasar sus boletas a otro vendedor». Quien recibe: campana, panel, «Mis clientes», la ficha y la boleta. Comprador: su portal |
+| Piezas reutilizadas | `TaskLayout`, `TransactionSummary`, `ReviewDialog`, `TaskSuccess`, `SyncScope`, `HelpButton`, el Notification Engine; la venta, «Resolver sin venta» y `register_payment` con `acting_seller()` (V2-D-101) |
+| Evidencias | `build/purchase-sales-v2/v2p15/` (reverso ensayado en `ensayo/`, capturas en `capturas/`, registros de pruebas) |
+| Pendiente | La revisión del dueño y la autorización de la `0101` en la base habitual; **I-228**, **I-239**, **I-240**. **P04 no autorizada** |
+
+**Trampas nuevas.**
+
+| Trampa | Qué hacer |
+|---|---|
+| El traspaso exige un vendedor **sin acceso** | Suspéndelo antes desde su ficha; con acceso, la ficha no ofrece el traspaso y la pantalla lo explica |
+| La vista previa cuenta, pero no dice quiénes (D-198) | Para comprobar clientes concretos, lee la base de QA; la pantalla no los enseña a propósito |
+| `alloc_ticket_client_fk` ya no existe desde la `0101` | Sus dos disparadores (V2-D-102) hacen la misma comprobación: si un script o una prueba la nombra, busca los disparadores |
+
+## 1.00000000 Sesión anterior — Última revisión local de P03: `0097`–`0100` en la base habitual, «Resolver sin venta» compacto y V2-P-15 simplificada, 2026-12-02 (D-290)
 
 | Campo | Contenido |
 |---|---|

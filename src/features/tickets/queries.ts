@@ -432,6 +432,11 @@ export type TicketDetail = TicketListItem & {
    */
   clientPhone: string | null
   /**
+   * El vendedor que la VENDIÓ, si otro la atiende ahora (V2-P-15): una boleta
+   * heredada. Su precio ya no se cambia (BR-TP06).
+   */
+  originalSellerId: string | null
+  /**
    * La boleta tiene ALGUNA fila en `payment_allocations`, aunque el pago este
    * anulado o el importe se haya corregido a $0 (BR-I13, D-168).
    *
@@ -504,7 +509,7 @@ export async function getTicketDetail(ticketId: string): Promise<TicketDetail | 
       // `TICKET_SELECT`: se pide aparte para no cargar el telefono en cada fila
       // del listado, igual que `raffle_full` hace con la rifa.
       `${TICKET_DETAIL_SELECT}, base_price, approved_at, cancelled_at, cancel_reason, assigned_at,
-       sold_from_hold,
+       sold_from_hold, original_seller_id,
        raffle_full:raffles!tickets_raffle_org_fk ( status, ticket_price ),
        client_contact:clients!tickets_client_org_fk ( phone )`,
     )
@@ -521,6 +526,7 @@ export async function getTicketDetail(ticketId: string): Promise<TicketDetail | 
     cancel_reason: string | null
     assigned_at: string | null
     sold_from_hold: boolean
+    original_seller_id: string | null
     raffle_full: { status: string; ticket_price: number } | null
     client_contact: { phone: string } | null
   }
@@ -565,7 +571,11 @@ export async function getTicketDetail(ticketId: string): Promise<TicketDetail | 
     basePrice: row.base_price,
     minSalePrice: Number(limits.data?.[0]?.min_sale_price ?? rafflePrice),
     clientPhone: row.client_contact?.phone ?? null,
-    hasPaymentHistory: (allocations.count ?? 0) > 0,
+    originalSellerId: row.original_seller_id,
+    // Una heredada con lo abonado al anterior: esos abonos no los ve quien la
+    // atiende (RLS), pero existen, y la base no deja cambiar su cliente (V2-P-15).
+    hasPaymentHistory:
+      (allocations.count ?? 0) > 0 || (row.original_seller_id !== null && row.paid_amount > 0),
     hasLotteryMatch: (matches.count ?? 0) > 0,
     soldFromHold: row.sold_from_hold,
   }

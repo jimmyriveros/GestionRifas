@@ -1,6 +1,6 @@
 # MODELO DE DATOS
 
-- **Versión:** 2.46 · **Estado:** implementado · **Actualizado:** 2026-11-29 (**§4.34 nueva**: la experiencia del vendedor, `0093`, D-275. Antes, ese día: **§4.33 nueva**: la desactivación segura de vendedores, `0092`, D-274. Antes, ese día: **§4.32 nueva**: la compra del comprador —etapa, pago declarado, cancelación y abonos—, D-272, migración `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.31 nueva**: `seller_client_portal_status`, si un cliente propio tiene cuenta de comprador vinculada —D-269, migración `0090`, **solo en local**—). Antes, ese mismo día, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
+- **Versión:** 2.47 · **Estado:** implementado · **Actualizado:** 2026-12-02 (**§4.37 nueva**: salida de un vendedor, `0101`, D-292, **solo en QA**). Antes, 2026-11-29 (**§4.34 nueva**: la experiencia del vendedor, `0093`, D-275. Antes, ese día: **§4.33 nueva**: la desactivación segura de vendedores, `0092`, D-274. Antes, ese día: **§4.32 nueva**: la compra del comprador —etapa, pago declarado, cancelación y abonos—, D-272, migración `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.31 nueva**: `seller_client_portal_status`, si un cliente propio tiene cuenta de comprador vinculada —D-269, migración `0090`, **solo en local**—). Antes, ese mismo día, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
   las cuentas del vendedor de una solicitud del comprador, D-267, migración `0088`, **solo en local**). Antes, 2026-11-05 (§4.29: un correo, una cuenta de
   comprador, con las restricciones que ya existían, y el grupo `pending` de `buyer_requests_list`, D-265, migración
   `0087`, **solo en local**). Antes, 2026-10-26 (**§4.29 nueva**: el portal del
@@ -1916,6 +1916,26 @@ Reverso: `supabase/recovery/0096_a_0095.sql`, antes que los de la `0095` y la `0
 | `buyer_line_resolutions` | Resolución sin venta de una boleta: tipo, motivo, confirmaciones, evidencia, a qué devolución pendiente cierra, cuándo se usó y cuándo se cerró. Una devolución pendiente abierta por boleta. Llaves `restrict` |
 | `push_subscriptions` | `profile_id` admite nulo; `buyer_account_id` (en cascada) y `owner_epoch`; al menos un dueño |
 | `push_outbox` | `notification_id` admite nulo; `buyer_notification_id` (único, en cascada); exactamente una fuente |
+
+### 4.37 Salida de un vendedor: traspaso de clientes y boletas (`0101`, BR-TP01..BR-TP16, D-292; **solo en QA**)
+
+Contrato y recorrido: `purchase-sales-v2/V2-P-15_SPEC.md` §10. Aditiva: aplicarla no cambia ningún dato.
+
+| Objeto | Qué guarda o hace |
+|---|---|
+| `seller_handovers` | Un traspaso: organización, quien sale, quien recibe, grupos, si se autorizaron los clientes sin cuenta, recuentos, quién lo hizo y su identificador de operación (único: un reintento no repite nada). RLS forzada, sin privilegios para `authenticated` |
+| `seller_handover_items` | Cada boleta traspasada, una vez por traspaso: de qué cliente a qué cliente, su compra si la tiene y de qué tipo —sin vender, vendida o solo contacto—. Solo lo escribe `seller_handover_apply`; misma RLS |
+| `tickets.original_seller_id` | Quién vendió una boleta traspasada; vacío en las demás. Todas las fórmulas nuevas filtran por él |
+| `tickets.contact_seller_id` | Quién atiende una pagada que no cambió de vendedor; vacío = su vendedor |
+| `clients.handover_id` | El traspaso que creó ese cliente, para marcarlo como heredado. Un cliente reutilizado no lo lleva, y fuera de un traspaso no se escribe |
+| `buyer_client_links.origin` | Admite `handover` |
+| `commission_movement` | Valor `inherited_share`: la parte de cada vendedor en una heredada pagada |
+| `notifications.kind`, `buyer_notifications.kind` | `seller.handover_received` y `purchase.seller_changed` |
+| Disparadores en `payment_allocations` y `tickets` | `payment_allocations_match_ticket_client` y `tickets_keep_allocation_client` sustituyen a `alloc_ticket_client_fk`: el cliente de la asignación es el de la boleta, salvo el cambio que registró un traspaso. `tickets_guard_handover_columns` y `clients_guard_handover_column` impiden escribir las columnas nuevas fuera del traspaso |
+| Funciones | `seller_handover_overview`, `seller_handover_protected`, `seller_handover_resolve`, `seller_handover_apply`, `seller_inherited_tickets`, `seller_contact_tickets`, `seller_handover_without_access`, `acting_seller`, `acting_seller_role` |
+
+**Revertir:** `supabase/recovery/0101_a_0100.sql`, ensayado en QA; se detiene sin cambiar nada si un traspaso pasó
+una boleta con abonos. El valor `inherited_share` del enum se queda.
 
 ## 5. Índices
 

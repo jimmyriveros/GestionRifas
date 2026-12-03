@@ -1012,6 +1012,7 @@ export type Database = {
           created_at: string
           email: string | null
           id: string
+          handover_id: string | null
           name: string
           notes: string | null
           organization_id: string
@@ -1026,6 +1027,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           id?: string
+          handover_id?: string | null
           name: string
           notes?: string | null
           organization_id: string
@@ -1040,6 +1042,7 @@ export type Database = {
           created_at?: string
           email?: string | null
           id?: string
+          handover_id?: string | null
           name?: string
           notes?: string | null
           organization_id?: string
@@ -3209,6 +3212,8 @@ export type Database = {
       seller_commissions: {
         Row: {
           earned: number
+          inherited_earned: number
+          inherited_tickets: number
           organization_id: string
           raffle_id: string
           rate: number
@@ -3222,6 +3227,8 @@ export type Database = {
         }
         Insert: {
           earned?: number
+          inherited_earned?: number
+          inherited_tickets?: number
           organization_id: string
           raffle_id: string
           rate?: number
@@ -3235,6 +3242,8 @@ export type Database = {
         }
         Update: {
           earned?: number
+          inherited_earned?: number
+          inherited_tickets?: number
           organization_id?: string
           raffle_id?: string
           rate?: number
@@ -3988,6 +3997,8 @@ export type Database = {
           inventory_status: Database["public"]["Enums"]["ticket_inventory_status"]
           number_group_count: number
           organization_id: string
+          original_seller_id: string | null
+          contact_seller_id: string | null
           paid_amount: number
           payment_status:
             | Database["public"]["Enums"]["ticket_payment_status"]
@@ -4019,6 +4030,8 @@ export type Database = {
           inventory_status?: Database["public"]["Enums"]["ticket_inventory_status"]
           number_group_count?: number
           organization_id: string
+          original_seller_id?: string | null
+          contact_seller_id?: string | null
           paid_amount?: number
           payment_status?:
             | Database["public"]["Enums"]["ticket_payment_status"]
@@ -4050,6 +4063,8 @@ export type Database = {
           inventory_status?: Database["public"]["Enums"]["ticket_inventory_status"]
           number_group_count?: number
           organization_id?: string
+          original_seller_id?: string | null
+          contact_seller_id?: string | null
           paid_amount?: number
           payment_status?:
             | Database["public"]["Enums"]["ticket_payment_status"]
@@ -6983,6 +6998,80 @@ export type Database = {
       seller_client_portal_status: {
         Args: { p_client_id: string }
         Returns: string | null
+      }
+      seller_contact_tickets: {
+        Args: { p_client_id?: string }
+        Returns: {
+          clearance_receipt_assumed_delivered: boolean
+          clearance_receipt_delivered_at: string
+          client_id: string
+          daily_number: string
+          number_group_count: number
+          raffle_id: string
+          raffle_name: string
+          ticket_id: string
+          weekly_number: string
+        }[]
+      }
+      seller_handover_apply: {
+        Args: {
+          p_groups: string[]
+          p_manual_authorized?: boolean
+          p_operation_id: string
+          p_organization_id: string
+          p_seller_id: string
+          p_to_seller_id: string
+        }
+        Returns: Json
+      }
+      seller_handover_overview: {
+        Args: {
+          p_groups?: string[]
+          p_manual_authorized?: boolean
+          p_organization_id: string
+          p_seller_id: string
+          p_to_seller_id?: string
+        }
+        Returns: Json
+      }
+      seller_handover_protected: {
+        Args: { p_organization_id: string; p_seller_id: string }
+        Returns: {
+          declared_at: string
+          item_id: string
+          kind: string
+          numbers: string
+          raffle_name: string
+          reference: string
+          refund_pending: boolean
+          stage: string
+          ticket_count: number
+          ticket_total: number
+        }[]
+      }
+      seller_handover_resolve: {
+        Args: {
+          p_amount?: number
+          p_decision: string
+          p_item_id: string
+          p_kind: string
+          p_no_money_confirmed?: boolean
+          p_note?: string
+          p_operation_id: string
+          p_organization_id: string
+          p_payment_date?: string
+          p_payment_method?: Database["public"]["Enums"]["payment_method"]
+          p_seller_id: string
+        }
+        Returns: Json
+      }
+      seller_inherited_tickets: {
+        Args: { p_client_id?: string }
+        Returns: {
+          client_id: string
+          paid_before: number
+          ticket_id: string
+        }[]
       }
       seller_prize_award_totals: {
         Args: {

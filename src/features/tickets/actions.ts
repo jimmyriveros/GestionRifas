@@ -315,6 +315,8 @@ function revalidateTicketClient(
  */
 function revalidateTicketClearance(ticketId: string) {
   revalidatePath('/seller/tickets')
+  // V2-P-15: quien atiende una pagada ajena la entrega desde la ficha del cliente.
+  revalidatePath('/seller/clients/[clientId]', 'page')
   revalidatePath('/seller/tickets/[ticketId]', 'page')
   revalidatePath(`/seller/tickets/${ticketId}`)
   revalidatePath('/owner/tickets')

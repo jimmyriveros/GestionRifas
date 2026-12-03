@@ -138,6 +138,81 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## V2-P-15: salida de un vendedor, traspaso de clientes y boletas (D-292, `0101`, solo en QA) — 2026-12-02, más tarde
+
+Modalidad **CRITICAL** (migración, dinero, permisos y RLS). Presupuesto: 1,5–3 h + 45–80 min de regresión. Todo sobre
+la **pila de QA**; la base habitual, sin tocar y sin la `0101`. Registros en `build/purchase-sales-v2/v2p15/`.
+
+### a. Pruebas
+
+| Paso | Resultado | Tiempo |
+|---|---|---|
+| Referencia al empezar: `verify` | ✅ 2.642 unitarias en 138 archivos | 54 s de unitarias |
+| Referencia al empezar: `test:db` (`0100`) | ⚠️ **1.843 ✅, 2 ❌ (I-238, anterior), 1 omitida** | 392 s |
+| Enfocadas al trabajar: 11 archivos de base relacionados con el cambio | ✅ **373/373** | 131 s |
+| `tests/db/seller-handover.test.ts` | ✅ **17/17** (HO-01..HO-41), dentro de la completa | — |
+| `tests/unit/seller-handover.test.ts` | ✅ **8/8** | — |
+| `qa:reset` + `test:db` completa con la `0101` | ✅ **1.862 ✅, 0 ❌, 1 omitida** (74 archivos). **I-238 no se repitió** | 400 s |
+| `verify` final | ✅ tipos; lint 0 errores y 2 advertencias (las de siempre); **2.654/2.654** en 139 archivos; compilación | 3 min 18 s (unitarias 33 s, compilación 82 s) |
+| `qa:affected` | CRITICAL, alcance AMPLIADO (configuración, autenticación, tipos de la base): unitarias, base y E2E **todas**. Se cubrió con las tres pasadas de arriba y de abajo, sin repetir `test:db` | ~1 min |
+| Formato (`prettier --check --end-of-line auto`, 41 archivos) | 4 avisos, **los mismos que en `HEAD`** (`database.types.ts` es generado): ninguno nuevo | — |
+| `orden-movil.spec.ts` aislado, `--repeat-each=3`, sin cambios | ⚠️ 110 ✅, 1 ❌: falla la **primera** ejecución de :389 tras arrancar el servidor y pasan las otras dos | 4 min 15 s |
+| Ídem, con la prueba corregida | ✅ **111/111**, también la primera | 4 min 6 s |
+| E2E completa (`qa:e2e`) | ⚠️ **1.177 ✅, 1 ❌**, 0 intermitentes, 0 omitidas. El fallo, `orden-movil` :389 (teléfono), **de la prueba**: ver c | 46 min 39 s (con base y servidor, 48 min 8 s) |
+
+### b. El reverso de la `0101`, ensayado en QA (`ensayo/`)
+
+| Comprobación | Resultado |
+|---|---|
+| Esquema tras el reverso frente al de la `0100` | **Igual**, salvo el valor `inherited_share` del enum, que se queda a propósito |
+| Datos antes, tras el reverso y tras reaplicar | **Iguales** (57 líneas de sumas y recuentos) |
+| Esquema reaplicado frente al de la `0101` | **Igual** |
+| El freno: un traspaso que pasó una boleta con abonos | El reverso **se detiene sin cambiar nada**: esquema y datos idénticos antes y después |
+| Ganancias recalculadas por el reverso | Las mismas cifras |
+
+### c. Errores encontrados y corregidos durante la entrega
+
+| Error | Corrección |
+|---|---|
+| Textos con género («lo recibió él», «suspéndelo», «Lo atendía») | Frases neutras |
+| Concordancia con 1 («1 boleta pagadas», «hasta que las resuelvas») | `plural()` y formas condicionales |
+| El diálogo del paso 1 mostraba los textos del abono mientras se cerraba | Conserva el último elemento hasta cerrar |
+| El aviso «sin cuentas» salía dos veces en el resumen | Uno solo |
+| «Ya cobraste» incluía dinero recibido por otro vendedor | Nota con la suma (V2-D-104); la cifra no cambia |
+| «Abonos de esta boleta» no coincidía con el abonado de una heredada | Nota «… se abonaron antes de que la atendieras» |
+| El resumen y la revisión decían que pasaban boletas de clientes sin cuenta sin autorizarlos | `manual_by_group` en la base y cuentas por grupo (V2-D-105) |
+| `BR-T` chocaba con «Reportes» | Prefijo `BR-TP` (V2-D-108) |
+| `orden-movil` :389 (E2E, teléfono): tras elegir con el teclado, la URL no cambiaba. **De la prueba, no del producto**: la captura muestra el menú cerrado con la opción de siempre; la flecha llegó antes de que Radix pusiera el foco en la opción elegida. Ningún archivo cambiado alcanza el control de orden ni las consultas de «Mis boletas» | La prueba espera la opción con el foco y que la flecha lo mueva antes de pulsar Enter. Aislada: 111/111 |
+
+### d. Navegador (a mano, en QA)
+
+Dueño (entrada, paso 1 con «Mantener pendiente» y «Confirmar compra», grupos, autorización, revisión y resultado),
+quien recibe (campana, panel, ficha del cliente, boleta, paz y salvo) y comprador (vendedor nuevo, aviso, sin cuentas),
+en teléfono, tableta y computador: 16 capturas en `capturas/`. Tras aplicar: dinero sin cambios, la pagada con su
+vendedor y el contacto nuevo, 13 boletas pasadas y marcadas, avisos creados.
+
+### e. Tiempos (`CLAUDE.md` §37.6)
+
+Desde `qa:start` (18:29, medido) hasta el commit (≈21:30). Las etapas de trabajo se estiman por las marcas de hora de
+los archivos y los registros; las pruebas, medidas por sus propios relojes.
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación (con la pila de QA y la referencia corriendo) | 12 min | Estimado (18:29–18:41) |
+| Implementación: migración, reverso, pantallas, textos y pruebas nuevas | 60 min | Estimado (18:41–19:42, sin las pruebas) |
+| Compilación | 1 min 52 s (`verify` 82 s; `qa:e2e` 30 s; las aisladas la reutilizaron) | Medido |
+| Pruebas unitarias | 2 min 33 s (referencia 54 s, `verify:fast` 66 s, final 33 s) | Medido |
+| Pruebas de base de datos | 15 min 23 s (referencia 392 s, enfocadas 131 s, completa 400 s) + reinicios | Medido |
+| Pruebas de navegador | 48 min 8 s (E2E completa) + 21 min a mano con capturas | Medido / estimado |
+| Correcciones y repeticiones | 15 min de textos, notas y `manual_by_group` (estimado) + 8 min 21 s de la prueba de orden (dos pasadas aisladas, medidas) + 10 min de diagnóstico (estimado) | Mixto |
+| Documentación | 50 min, en paralelo con la E2E | Estimado |
+| **Total** | **≈ 3 h** de reloj | Medido (inicio y fin) |
+
+Presupuesto CRITICAL con regresión completa: 2 h 15 min – 4 h 20 min. **Dentro.** La E2E completa fue la etapa más
+larga (46 min 39 s de pruebas, 1.178 en una sola fila).
+
+---
+
 ## Optimización del desarrollo y QA: modalidades, `qa:affected` y `qa:e2e` (D-291) — 2026-12-02
 
 Modalidad **CRITICAL** (scripts que reinician bases y detienen procesos: protección de datos). Sin migraciones,

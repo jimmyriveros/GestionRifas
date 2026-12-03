@@ -1,12 +1,13 @@
 # V2-P-15 — Salida de un vendedor: traspaso de clientes y boletas
 
-**Estado: CONTRATO DEFINITIVO, sin implementar.** Recoge las decisiones del dueño del 2026-12-02 («V2-P-15: Decisiones
-finales de reasignación de cartera», [`DECISIONS.md`](DECISIONS.md) §0.n) y deja **cuatro preguntas** pendientes (§9).
-**La `0101` no existe ni se aplicó.** Sigue siendo **gate obligatorio de producción** (`PRE_PRODUCTION_PROPOSALS.md`
-§0). La auditoría que lo sostiene está en la versión anterior de este archivo (`098188d`, §1 y §2) y no se repite aquí.
+**Estado: IMPLEMENTADO SOLO EN QA** (2026-12-02, por la noche, **D-292**; migración `0101` y su reverso
+`supabase/recovery/0101_a_0100.sql`). Las cuatro preguntas de §9 están respondidas ([`DECISIONS.md`](DECISIONS.md)
+§0.o) y lo construido está en §10. **La `0101` no está en la base habitual** ni en producción. Sigue siendo **gate
+obligatorio de producción** (`PRE_PRODUCTION_PROPOSALS.md` §0). Reglas: BR-TP01..BR-TP16 (`BUSINESS_RULES` §12.l). La
+auditoría que lo sostiene está en la versión `098188d` de este archivo (§1 y §2) y no se repite aquí.
 
-> Los nombres de pantalla son de trabajo —«Pasar sus boletas a otro vendedor», «Ahora te atiende…», «Recibido de otro
-> vendedor»— y se añaden al glosario **antes** de construir (`CLAUDE.md` §35.2.3). «Reasignar», «transferir» y «mover»
+> Los nombres de pantalla definitivos están en el glosario (`UX_COPY_GUIDELINES`, Anexo A) y en §10.2: «Pasar sus
+> boletas a otro vendedor», «Viene de otro vendedor», «Recibida de otro vendedor». «Reasignar», «transferir» y «mover»
 > siguen prohibidos para **cambiar el cliente** de una boleta, que es otra acción.
 
 ---
@@ -288,7 +289,16 @@ De las once preguntas de [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 5
 
 ---
 
-## 9. Lo que sigue pendiente
+## 9. Las cuatro preguntas, respondidas (2026-12-02, por la noche)
+
+| # | Respuesta del dueño | Cómo quedó |
+|---|---|---|
+| 9.1 | **A**, la tarifa de cada uno | BR-TP05; HO-01 y HO-03 |
+| 9.2 | **A**, cuando la boleta queda pagada | BR-TP05 y BR-TP08 |
+| 9.3 | **Ninguna excepción**: ni confirmar sin abono para trasladar después, ni ganancia artificial de $1, ni motores nuevos | Esa compra sigue protegida en el paso 1 («Mantener pendiente»): I-240 |
+| 9.4 | **A**, sin cambiar la regla de premios; informar con lo de siempre | El paso 1 dice la fecha del próximo sorteo y el escalamiento sigue (V2-D-106) |
+
+> Abajo, las alternativas tal como se presentaron. **La recomendación de §9.3 no se aprobó.**
 
 ### 9.1 ¿Con qué tarifa se calcula la parte de cada vendedor?
 
@@ -345,5 +355,58 @@ protegida no está asignada todavía: se asigna al confirmar la compra.
 
 ---
 
-Con estas cuatro respuestas se escribe la migración, se añaden los términos al glosario y se construye. Hasta
-entonces, nada.
+---
+
+## 10. Implementación — SOLO EN QA (2026-12-02, por la noche, D-292)
+
+Encargo «RIFAS — V2-P-15: Implementación definitiva de reasignación de cartera». **La `0101` no está en la base
+habitual ni en producción.** Reglas: BR-TP01..BR-TP16 (`BUSINESS_RULES` §12.l). Decisiones mías: V2-D-101 a V2-D-108
+([`DECISIONS.md`](DECISIONS.md) §1).
+
+### 10.1 Qué se construyó
+
+| Pieza | Qué es |
+|---|---|
+| Migración | `supabase/migrations/0101_seller_handover.sql`, aditiva: no cambia ningún dato al aplicarse |
+| Reverso | `supabase/recovery/0101_a_0100.sql`. Borra los dos avisos nuevos y el registro de los traspasos, recalcula con la regla de antes la ganancia de las rifas con boletas traspasadas y **se detiene sin cambiar nada** si un traspaso pasó una boleta con abonos. El valor `inherited_share` del enum se queda |
+| Capacidad | `sellers.handover`, solo del Dueño por omisión (D-200) |
+| Datos | `seller_handovers` y `seller_handover_items` (registro idempotente); `tickets.original_seller_id` (quién la vendió) y `tickets.contact_seller_id` (quién atiende una pagada); `clients.handover_id`; origen `handover` en `buyer_client_links`; movimiento `inherited_share` |
+| Funciones | `seller_handover_overview` (solo recuentos, con `manual_by_group`), `seller_handover_protected` (lo protegido, con el próximo sorteo), `seller_handover_resolve` (paso 1, con `acting_seller()`), `seller_handover_apply` (paso 2), `seller_inherited_tickets` y `seller_contact_tickets` (lo que ve quien recibe) |
+| Motores tocados | Ganancias (`recalc_seller_commission`: el reparto solo en heredadas), cierre de cuentas (cobrado por cada uno y el bloqueo de BR-TP08), portal del comprador (vendedor y cuentas de hoy), `create_payment` (BR-A04, V2-D-103) |
+| Integridad | `alloc_ticket_client_fk` se sustituye por dos disparadores con una sola excepción, el cambio de cliente que registró un traspaso (V2-D-102) |
+| Avisos | `seller.handover_received` (campana de quien recibe) y `purchase.seller_changed` (campana del comprador y, genérico, su teléfono), con clave de deduplicación por traspaso |
+| Ayudas | `staff.handover.protected`, `staff.handover.transfer` y `seller.client.inherited` |
+
+### 10.2 Recorrido
+
+| Quién | Dónde | Qué ve y qué hace |
+|---|---|---|
+| Dueño | Ficha del vendedor **sin acceso** → «Pasar sus boletas a otro vendedor» (`/owner/sellers/[sellerId]/traspaso`) | **Paso 1**, cada compra o abono protegido: «Mantener pendiente», «Cerrar sin venta» o «Confirmar compra»; para un abono avisado, «Cerrar el aviso sin abono» o «Registrar el abono». Si se acerca un sorteo, la fecha. **Paso 2**: quién recibe, qué grupos pasan, la autorización de los clientes sin cuenta con cuántos son, la revisión de las consecuencias y el resultado. Solo recuentos |
+| Dueño, con un vendedor que todavía tiene acceso | La ficha y la pantalla | La ficha no ofrece pasar sus boletas; la pantalla explica que primero hay que suspender o desactivar su acceso |
+| Quien recibe | Campana, panel, «Mis clientes», la ficha del cliente y la boleta | «Viene de otro vendedor»; precio acordado sin editar; abonado y saldo; «Abonado antes de que la atendieras»; la nota bajo «Ya cobraste»; las pagadas que atiende, sin dinero, con el paz y salvo |
+| Comprador | Su portal | La misma compra con su nuevo vendedor y las cuentas de este; un aviso; sin cuentas, el mensaje de siempre. Nunca las cuentas del anterior |
+
+### 10.3 Piezas reutilizadas
+
+`TaskLayout`, `TaskHeader`, `TaskSection`, `TaskBackButton`, `TransactionSummary`, `ReviewDialog`, `TaskSuccess`,
+`Notice`, `SyncScope` (Realtime Sync), `HelpButton` (Help Engine), el Notification Engine, `MoneySummary` y
+`CollectionStateCard` del panel, `TicketPaymentsCard`, `ClearanceReceiptField`, las listas de boletas del cliente
+(`ClientTicketsList`, `ClientTicketCardList`, `ClientTicketsTable`) y las funciones de venta, «Resolver sin venta» y
+abono de siempre. `TicketCard` no se usó: es la tarjeta del inventario, y las boletas heredadas se ven en las listas
+del cliente, que ya existían.
+
+### 10.4 Pruebas
+
+| Prueba | Qué demuestra |
+|---|---|
+| `tests/db/seller-handover.test.ts`, 17 casos | HO-01..HO-07: el dinero (tarifa de cada uno, rebaja, tres vendedores, tramos, equipos, anulación, cierres guardados). HO-10 y HO-11: la `0100` y la `0101` dan **las mismas filas** de ganancia y de cierre sin heredadas. HO-20 y HO-21: permisos, otra organización, vendedor activo, dos sesiones, doble clic y reintento. HO-30..HO-33: solo recuentos, clientes, abonos intactos, comprador. HO-40 y HO-41: el paso 1 |
+| `tests/unit/seller-handover.test.ts`, 8 casos | La lectura de la vista previa y las cuentas por grupo |
+| Reverso en QA | Esquema tras el reverso **igual** al de la `0100` salvo el valor del enum; datos iguales antes, tras el reverso y tras reaplicar; esquema reaplicado igual al de la `0101`; el freno no cambia nada (`build/purchase-sales-v2/v2p15/ensayo/`) |
+| Navegador, en QA | Dueño, quien recibe y comprador, en teléfono, tableta y computador (`build/purchase-sales-v2/v2p15/capturas/`) |
+| Regresión | `test:db` **1.862 ✅ + 1 omitida** (74/74; I-238 no se repitió), unitarias **2.654/2.654**, `verify` en verde y E2E completa **1.177/1.178 en 46 min 39 s**: el fallo, de la prueba (`orden-movil` :389, el foco de Radix), corregido y repetido aislado **111/111** |
+
+### 10.5 Lo que queda fuera
+
+En `KNOWN_ISSUES`: **I-228** (cierra cuando la `0101` esté en la base habitual y el dueño la revise), **I-239** (BR-A04
+sin medir en las demás funciones del vendedor) e **I-240** (los residuos de esta entrega: el pago a una cuenta de la
+organización sigue protegido, el push sin probar en un teléfono y los textos que no cambian).

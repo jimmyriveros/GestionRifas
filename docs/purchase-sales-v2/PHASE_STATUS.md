@@ -10,7 +10,7 @@ revisó la fase**.
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
 | P02 | Experiencia unificada del vendedor | **VERIFIED** | 2026-12-01 | — (**aprobación funcional formal del dueño**, D-283; sus problemas conocidos, riesgos financieros y pruebas físicas siguen abiertos) |
 | P02.1 | Seller Experience Refinement + **Final Refinement V2.2** (Checkout & Seller Experience) | **VERIFIED** | 2026-11-30 | — (**aprobada por el dueño** tras sus pruebas funcionales y visuales, y confirmado el 2026-12-01 —V2.1 y V2.2—; sus observaciones técnicas, pruebas físicas y problemas conocidos **siguen abiertos**, abajo) |
-| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** (motores y bloques A–D del cierre **aprobados** por el dueño) | 2026-12-02 | — (`0094`–**`0100`** en QA y en la base habitual; **a la espera de la última revisión local del dueño** y de las **cuatro respuestas** que le quedan al contrato definitivo de V2-P-15, sin implementar) |
+| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** (motores y bloques A–D del cierre **aprobados** por el dueño) | 2026-12-02 | — (`0094`–**`0100`** en QA y en la base habitual; **a la espera de la última revisión local del dueño** y de autorizar la **`0101`** de V2-P-15, **implementada solo en QA**, D-292) |
 | P04 | QA integral y estabilización | NOT_STARTED | — | P03; **no autorizada** |
 
 ---
@@ -402,6 +402,16 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 | Resultado | V2-P-15 cerrada como **contrato definitivo, sin implementar** ([`V2-P-15_SPEC.md`](V2-P-15_SPEC.md)), con las decisiones del dueño (§0.n de [`DECISIONS.md`](DECISIONS.md)): primero el procedimiento excepcional para lo protegido, después el traspaso de las boletas abonadas y vendidas sin abono; ganancia **proporcional al dinero cobrado** solo en heredadas, la rebaja para quien la dio y las heredadas fuera de los tramos; las pagadas solo cambian de contacto. **Una migración**, sobre los motores de siempre. Quedan **cuatro preguntas** (§9) |
 | Base de datos | Sin cambios; solo lecturas para revisar el motor de ganancias |
 | Estado | A la espera de [`PENDING_DECISIONS.md`](PENDING_DECISIONS.md), Parte 6, y de la autorización de la migración. **P04 no autorizada** |
+
+### V2-P-15: implementada, solo en QA (2026-12-02, por la noche)
+
+| Campo | Registro |
+|---|---|
+| Encargo | «RIFAS — V2-P-15: Implementación definitiva de reasignación de cartera» |
+| Resultado | Las cuatro respuestas del dueño (§0.o de [`DECISIONS.md`](DECISIONS.md)) y el contrato **construido solo en QA**: [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md) §10. D-292, BR-TP01..BR-TP16, V2-D-101 a V2-D-108 |
+| Base de datos | Migración **`0101`**, en QA, con su reverso ensayado. **No aplicada a la base habitual**, como pidió el dueño |
+| Pruebas | `test:db` **1.862 ✅ + 1 omitida** (74/74; I-238 no se repitió), unitarias **2.654/2.654**, `verify` en verde y E2E completa **1.177/1.178 en 46 min 39 s**: el fallo, de la prueba (`orden-movil` :389, el foco de Radix), corregido y repetido aislado **111/111** |
+| Estado | La última implementación funcional del cierre de P03. P03 sigue en **`READY_FOR_REVIEW`**, ahora a la espera de la revisión del dueño y de autorizar la `0101` en la base habitual. **P04 no autorizada** |
 
 ## P04 — QA integral y estabilización
 

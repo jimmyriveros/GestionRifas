@@ -208,6 +208,18 @@ El resultado de P03 es **favorable para continuar con su revisión manual**. **P
 | Portal | Conservar boletas, precio, cuenta, pagos, saldo e historial; mostrar al nuevo vendedor y sus cuentas; avisar; Realtime; ninguna instrucción vieja como vigente; sin cuentas, explicar y permitir el contacto |
 | Hecho | [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md) reescrita como contrato definitivo (V2-D-95 a V2-D-100). Pendientes, sus §9.1 a §9.4 |
 
+## 0.o Resuelto por el dueño el 2026-12-02, por la noche («RIFAS — V2-P-15: Implementación definitiva de reasignación de cartera»)
+
+| Tema | Decisión |
+|---|---|
+| Tarifa (§9.1) | **A**: cada vendedor gana en proporción a lo que cobró, **con su tarifa**. Se conservan equipos, rebaja, tope y redondeo; no se tocan cierres confirmados ni boletas que nunca cambiaron de vendedor |
+| Cuándo (§9.2) | **A**: la ganancia se reconoce cuando la boleta queda **pagada**; el dinero recibido antes sigue a nombre de quien lo recibió |
+| Pago a la organización (§9.3) | **Sin excepción financiera.** Ni confirmar sin abono para trasladar después lo que recibió otra persona, ni una ganancia artificial de $1, ni motores nuevos de contabilidad, devoluciones o transferencias. «Oficina principal» es una cuenta de vendedor común |
+| Sorteo (§9.4) | **A**: las reglas de premios no cambian —sin confirmaciones retroactivas, fechas alteradas, resultados modificados ni premios fuera de las reglas—; se informa a quien resuelve con las capacidades de siempre |
+| Experiencia | Desde la ficha del vendedor: recuentos, quién recibe, grupos permitidos, autorización explícita del nombre y el teléfono de los clientes sin cuenta con cuántos son, revisión de consecuencias, confirmar y resultado. Con las piezas de siempre; sin módulo administrativo nuevo ni información financiera privada innecesaria para el Dueño; en teléfono, tableta y computador |
+| Restricciones | La `0101` **no** se aplica todavía a la base habitual; sin push, merge ni despliegue; sin tocar Supabase remoto; P04 sin iniciar. Es la última implementación funcional del cierre de P03 |
+| Hecho | Implementada **solo en QA** (D-292, V2-D-101 a V2-D-108): [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md) §10 |
+
 ## 1. Decisiones técnicas mías (`V2-D`)
 
 | Id | Decisión | Por qué | Alternativa descartada |
@@ -313,6 +325,14 @@ El resultado de P03 es **favorable para continuar con su revisión manual**. **P
 | V2-D-98 | **El contacto de las pagadas es una columna de la boleta** (vacía = su vendedor), que leen el portal, la ficha del cliente heredado en solo lectura y el registro del paz y salvo | Lo mínimo que cambia la atención sin tocar la venta, la ganancia ni el cierre. Una columna en la compra del comprador no serviría para los clientes sin cuenta |
 | V2-D-99 | **Una sola capacidad para los dos pasos**, y el abono avisado sin registrar entra en el paso 1 con sus mismas tres salidas | Los dos pasos son la salida de un vendedor. El abono avisado es dinero sin verificar, igual que un pago avisado, y la desactivación ya lo cuenta como tal |
 | V2-D-100 | **Los clientes manuales pasan con una autorización por traspaso**, que dice cuántos son; **la reutilización solo se hace por cuenta de comprador**; la cuenta de la organización es **de una persona** | El personal no ve nombres (D-198), así que no puede elegir cliente por cliente. Un nombre o un teléfono iguales no prueban que sea la misma persona. Y el dueño no quiere cuentas compartidas |
+| V2-D-101 | **El paso 1 reutiliza la venta, «Resolver sin venta» y el abono de siempre, con el Dueño actuando como el vendedor** (`acting_seller()`): `seller_handover_resolve` fija `rifas.acting_seller` solo dentro de su transacción, y vale únicamente con la capacidad `sellers.handover` y un vendedor sin acceso. El dinero queda a nombre del vendedor (`payments.seller_id`) y el Dueño, como autor (`created_by`) | Una sola lógica de venta y de abono; ningún camino nuevo que se pueda desviar. Fuera de esa transacción la variable no existe | Copias de las tres funciones para el Dueño |
+| V2-D-102 | **`alloc_ticket_client_fk` se sustituye por dos disparadores** que exigen lo mismo, con una sola excepción: el cambio de cliente que registró un traspaso (`clients.handover_id` y su línea en `seller_handover_items`) | Sin ella, una abonada no pasa a la cartera de quien recibe sin reescribir sus abonos, y reescribirlos es lo que el contrato prohíbe | Reescribir los abonos al cliente nuevo; dejar las abonadas con quien sale |
+| V2-D-103 | **BR-A04 se corrige en `create_payment`** (y llega a `register_payment`, que lo llama): exige membresía y perfil activos con `acting_seller_role()`, también con una sesión abierta antes de la suspensión | Encontrado al construir el paso 1: la función solo comprobaba que el cliente fuera del vendedor; la base no exigía que siguiera activo. Las demás funciones de escritura del vendedor no se midieron (I-239) | Dejarlo para otra entrega: el traspaso supone que quien salió ya no cobra |
+| V2-D-104 | **Quien recibe ve la suma abonada antes como una nota**, en «Abonos de esta boleta» y bajo «Ya cobraste» del panel; la cifra de «Ya cobraste» **no cambia** de definición | Sin la nota, el abonado de la boleta no coincidía con la lista de abonos y el panel contaba como suyo dinero de otro. La nota da la suma, nunca los abonos uno por uno (BR-TP12) | Cambiar la cifra del panel, que también leen los reportes |
+| V2-D-105 | **La vista previa cuenta, por grupo, las boletas de clientes sin cuenta** (`manual_by_group`), y el resumen y la revisión restan las que se quedan sin autorización | Sin ese dato, la pantalla decía que pasaban boletas que la base deja con quien sale. Solo recuentos (D-198) | Calcularlo en el navegador con los recuentos totales |
+| V2-D-106 | **El aviso del sorteo es una línea en el paso 1** con la fecha del próximo sorteo de las compras protegidas; el escalamiento de siempre (`process_purchase_followups`) sigue avisando de las que nadie resuelve | El dueño pidió informar con las capacidades existentes, sin confirmaciones retroactivas ni cambio de la regla de premios | Un aviso nuevo por sorteo cercano |
+| V2-D-107 | **Sin autorización, todas las boletas de un cliente sin cuenta se quedan con quien sale**, también las pagadas, que solo cambiarían de contacto | La autorización es de los datos del cliente; sin ella, quien recibe no puede atenderlo ni entregarle el paz y salvo | Pasar solo las pagadas, sin nombre ni teléfono |
+| V2-D-108 | **Las reglas del traspaso usan el prefijo `BR-TP`** | Las 26 letras ya tienen dueño y `BR-T` es «Reportes» | `BR-T` (chocaba con BR-T01..BR-T07 de Reportes) |
 
 ## 2. Decisiones pendientes del dueño (`V2-P`)
 

@@ -91,6 +91,14 @@ export function pushMessageFor(
         url: buyerUrl,
         tag: buyerTag,
       }
+    // V2-P-15 (D-292): otro vendedor lo atiende. Sin su nombre ni sus cuentas.
+    case 'purchase.seller_changed':
+      return {
+        title: 'Hay novedades en tus boletas',
+        body: 'Abre Rifas para ver quién te atiende ahora y dónde pagarle.',
+        url: buyerUrl,
+        tag: buyerTag,
+      }
     case 'purchase.expired':
     case 'purchase.cancelled':
       return {

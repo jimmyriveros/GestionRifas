@@ -25,6 +25,11 @@ type CollectionStateCardProps = {
   inventory: { available: number; sold: number }
   counts: { unpaid: number; partial: number; paid: number }
   breakdown: CollectionBreakdown
+  /**
+   * V2-P-15: si tiene boletas recibidas de otro vendedor con abonos anteriores,
+   * «Ya cobraste» los incluye —es lo abonado a SUS boletas— y esta nota lo dice.
+   */
+  collectedNote?: string
   className?: string
 }
 
@@ -69,6 +74,7 @@ export function CollectionStateCard({
   inventory,
   counts,
   breakdown,
+  collectedNote,
   className,
 }: CollectionStateCardProps) {
   const { totalSold, collected, pending } = breakdown
@@ -135,6 +141,7 @@ export function CollectionStateCard({
               collected={collected}
               pending={pending}
               progress={progress}
+              note={collectedNote}
             />
 
             <CollectionBreakdownSection
@@ -184,11 +191,13 @@ function MoneySummary({
   collected,
   pending,
   progress,
+  note,
 }: {
   totalSold: number
   collected: number
   pending: number
   progress: number
+  note?: string
 }) {
   return (
     <section className="space-y-4" {...tourTarget('financial-summary')}>
@@ -207,6 +216,11 @@ function MoneySummary({
         label="Avance del cobro"
         valueText={`${formatCOP(collected)} de ${formatCOP(totalSold)}`}
       />
+      {note ? (
+        <p className="text-muted-foreground text-body-small" data-collected-note>
+          {note}
+        </p>
+      ) : null}
     </section>
   )
 }

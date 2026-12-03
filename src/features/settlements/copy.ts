@@ -234,6 +234,9 @@ export const SETTLEMENT_COPY = {
         ? 'Falta registrar quién pagó un premio para poder cerrarla.'
         : `Falta registrar quién pagó ${unpaid} premios para poder cerrarla.`,
     noActivity: 'Todavía no hay boletas pagadas en esta cuenta.',
+    // BR-TP08 (D-292): abonó boletas que ahora atiende otro vendedor y no están pagadas.
+    handedPending:
+      'Recibió abonos de boletas que ahora atiende otro vendedor. La cuenta se podrá cerrar cuando esas boletas queden pagadas.',
 
     // El propio vendedor
     toOwner: 'Para entregar al dueño',
@@ -248,6 +251,8 @@ export const SETTLEMENT_COPY = {
     yourClosed: 'Tu cuenta está cerrada.',
     yourMissingInfo: 'Falta registrar quién pagó un premio de tu cuenta.',
     yourNoActivity: 'Todavía no tienes boletas pagadas en esta rifa.',
+    yourHandedPending:
+      'Recibiste abonos de boletas que ahora atiende otro vendedor. Tu cuenta se podrá cerrar cuando esas boletas queden pagadas.',
   },
 
   changed: {

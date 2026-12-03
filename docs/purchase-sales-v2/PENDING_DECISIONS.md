@@ -530,6 +530,12 @@ en [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md); aquí, solo las preguntas.
 
 Cada una, con sus alternativas, consecuencias y ejemplos, en [`V2-P-15_SPEC.md`](V2-P-15_SPEC.md) §9.
 
+> **Respondida el 2026-12-02, por la noche** («RIFAS — V2-P-15: Implementación definitiva de reasignación de cartera»,
+> [`DECISIONS.md`](DECISIONS.md) §0.o): 1 **A** (la de cada uno); 2 **A** (cuando la boleta queda pagada); 3 **sin
+> excepción**: no se confirma sin abono para trasladar después, ni hay ganancia artificial de $1, y esa compra sigue
+> protegida (I-240); 4 **A**, con la fecha del próximo sorteo en el paso 1. **Implementada solo en QA** (D-292). Queda
+> por decidir cuándo aplicar la `0101` a la base habitual.
+
 | # | Pregunta | Recomiendo |
 |---|---|---|
 | 1 | ¿Con qué tarifa se calcula la parte de cada vendedor en una boleta heredada? (§9.1) | La de cada uno |

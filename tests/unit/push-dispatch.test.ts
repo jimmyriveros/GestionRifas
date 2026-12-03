@@ -235,6 +235,7 @@ describe('los avisos del comprador en el teléfono (V2-P-19, D-288)', () => {
     'purchase.payment_not_found',
     'purchase.expired',
     'purchase.cancelled',
+    'purchase.seller_changed',
   ]
 
   it.each(KINDS)(

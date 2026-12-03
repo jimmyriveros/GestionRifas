@@ -58,12 +58,19 @@ export function TicketPaymentsCard({
   ticketId,
   salePrice,
   paidAmount,
+  earlierNote,
   className,
 }: {
   payments: PaymentListItem[]
   ticketId: string
   salePrice: number | null
   paidAmount: number
+  /**
+   * V2-P-15: una boleta recibida de otro vendedor trae abonos que quien la
+   * atiende ahora no ve uno por uno (RLS). Sin esta nota, «Todavía no tiene
+   * abonos» contradiría lo abonado que se ve arriba.
+   */
+  earlierNote?: string
   /** Colocacion en la rejilla de quien la usa; la tarjeta no la decide. */
   className?: string
 }) {
@@ -82,8 +89,15 @@ export function TicketPaymentsCard({
         </CardTitle>
       </CardHeader>
       <CardContent className="@container">
+        {earlierNote ? (
+          <p className="text-muted-foreground mb-3 text-sm" data-earlier-payments>
+            {earlierNote}
+          </p>
+        ) : null}
         {applied.length === 0 ? (
-          <p className="text-muted-foreground text-sm">Todavía no tiene abonos registrados.</p>
+          earlierNote ? null : (
+            <p className="text-muted-foreground text-sm">Todavía no tiene abonos registrados.</p>
+          )
         ) : (
           <>
             {/* Rotulos visuales de las columnas. Van marcados como decorativos

@@ -28,7 +28,12 @@ import { INSTALLMENT_COPY } from '@/features/payments/installment-copy'
  * se toma de allí, no se escribe otra vez.
  */
 
-export type HelpRole = 'buyer' | 'seller'
+/**
+ * `staff` (V2-P-15, D-292): las ayudas del Dueño y del Administrador. No tienen
+ * centro de ayuda propio —se leen en su pantalla—, así que van con
+ * `inCenter: false` y `HelpButton` no ofrece el enlace al centro.
+ */
+export type HelpRole = 'buyer' | 'seller' | 'staff'
 
 export type HelpKind = 'inline' | 'contextual' | 'tip' | 'guide'
 
@@ -41,6 +46,8 @@ export type HelpScreen =
   | 'buyer.payment'
   | 'buyer.purchase'
   | 'buyer.ticket'
+  | 'seller.client'
+  | 'staff.handover'
 
 export type HelpEntry = {
   /** Estable: es la clave del descarte y de las pruebas. No se reutiliza. */
@@ -75,6 +82,8 @@ const SELLER_MODULE_PAYMENTS = 'Abonos'
 const BUYER_MODULE_PURCHASE = 'Tu compra'
 const BUYER_MODULE_ACCOUNT = 'Tu cuenta'
 const BUYER_MODULE_TICKETS = 'Tus boletas'
+const SELLER_MODULE_CLIENTS = 'Clientes'
+const STAFF_MODULE_SELLERS = 'Vendedores'
 
 const purchaseHelp = BUYER_COPY.purchase.help
 
@@ -485,6 +494,66 @@ export const HELP_ENTRIES = [
     inCenter: true,
     locale: 'es',
   },
+  // V2-P-15 (D-292): la salida de un vendedor. Las del personal se leen en su
+  // pantalla; la del vendedor que recibe, también en su centro de ayuda.
+  {
+    id: 'staff.handover.protected',
+    version: 1,
+    role: 'staff',
+    module: STAFF_MODULE_SELLERS,
+    screen: 'staff.handover',
+    component: 'Compras por resolver',
+    kind: 'contextual',
+    title: 'Cómo resolver las compras protegidas',
+    body: [
+      'Son compras en las que el cliente avisó de un pago que nadie ha verificado. No pasan a otro vendedor hasta que decidas qué pasó con ese dinero.',
+      'Si el vendedor recibió dinero, confirma la compra con lo que de verdad recibió: el abono queda a su nombre, porque fue quien lo recibió. Nadie le vuelve a cobrar al cliente lo que ya entregó.',
+      'Si no hubo venta ni queda dinero por devolver, ciérrala sin venta. Si todavía no lo sabes, mantenla pendiente: sigue protegida.',
+    ],
+    priority: 100,
+    frequency: 'on_demand',
+    inCenter: false,
+    locale: 'es',
+  },
+  {
+    id: 'staff.handover.transfer',
+    version: 1,
+    role: 'staff',
+    module: STAFF_MODULE_SELLERS,
+    screen: 'staff.handover',
+    component: 'Qué boletas pasan',
+    kind: 'contextual',
+    title: 'Qué pasa con las boletas y el dinero',
+    body: [
+      'Las vendidas sin abono y las abonadas pasan con su cliente, su precio y sus números. Lo que ya se abonó sigue a nombre de quien lo recibió.',
+      'Las pagadas no cambian de vendedor ni de ganancia: solo cambia quién atiende al cliente y entrega el paz y salvo.',
+      'Cuando una boleta que pasó queda pagada, cada vendedor gana en proporción a lo que cobró, con su propio acuerdo. Una boleta que pasa no sube de tramo a nadie, y la rebaja la sigue asumiendo quien la dio.',
+      'Los clientes con cuenta de comprador ven a su nuevo vendedor y sus cuentas, y reciben un aviso. Los que no tienen cuenta solo pasan si lo autorizas, con su nombre y su teléfono.',
+    ],
+    priority: 90,
+    frequency: 'on_demand',
+    inCenter: false,
+    locale: 'es',
+  },
+  {
+    id: 'seller.client.inherited',
+    version: 1,
+    role: 'seller',
+    module: SELLER_MODULE_CLIENTS,
+    screen: 'seller.client',
+    kind: 'contextual',
+    title: 'Clientes que recibes de otro vendedor',
+    body: [
+      'Cuando un vendedor se retira, el Dueño puede pasarte sus clientes y sus boletas. Las atiendes como las tuyas: registras sus abonos y entregas el paz y salvo.',
+      'De cada boleta ves el precio acordado, lo abonado antes de que la atendieras y lo que falta. Los abonos del vendedor anterior no se muestran uno por uno.',
+      'El precio ya no se puede cambiar: lo acordó quien la vendió. Cuando la boleta quede pagada, ganas en proporción a lo que tú cobraste.',
+      'Si un cliente que recibes tiene el mismo teléfono que uno tuyo, Rifas te lo avisa. No se unen solos: decide tú.',
+    ],
+    priority: 80,
+    frequency: 'on_demand',
+    inCenter: true,
+    locale: 'es',
+  },
 ] as const satisfies readonly HelpEntry[]
 
 export type HelpId = (typeof HELP_ENTRIES)[number]['id']
@@ -526,7 +595,7 @@ export function helpCenterGroups(role: HelpRole): HelpCenterGroup[] {
 }
 
 /** La dirección del centro de ayuda de cada rol. */
-export const HELP_CENTER_PATH: Record<HelpRole, string> = {
+export const HELP_CENTER_PATH: Record<Exclude<HelpRole, 'staff'>, string> = {
   seller: '/seller/ayuda',
   buyer: '/comprador/ayuda',
 }

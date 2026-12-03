@@ -7,6 +7,7 @@ import { DataTable } from '@/components/data/DataTable'
 import { PaymentProgressBar } from '@/components/data/PaymentProgressBar'
 import { RowChevron } from '@/components/data/RowChevron'
 import { InventoryStatusBadge, PaymentStatusBadge } from '@/components/data/StatusBadge'
+import { InheritedTicketNote } from '@/features/sellers/handover/components/InheritedTicketNote'
 import { formatCOP } from '@/lib/money'
 
 import { ticketFinancials } from '../financials'
@@ -18,6 +19,11 @@ type ClientTicketsTableProps = {
   tickets: TicketListItem[]
   /** `/seller/tickets`: desde D-198 solo el vendedor ve la ficha de un cliente. */
   basePath: string
+  /**
+   * Las boletas que el vendedor recibió de otro (V2-P-15): id → lo abonado
+   * antes de que las atendiera. Un objeto y no un `Map`: cruza al navegador.
+   */
+  inherited?: Readonly<Record<string, number>>
   className?: string
 }
 
@@ -43,7 +49,12 @@ type ClientTicketsTableProps = {
  * boletas» y en el detalle: la boleta 0717 / 4992 enseña el mismo abonado, el
  * mismo saldo y el mismo porcentaje en las tres pantallas.
  */
-export function ClientTicketsTable({ tickets, basePath, className }: ClientTicketsTableProps) {
+export function ClientTicketsTable({
+  tickets,
+  basePath,
+  inherited,
+  className,
+}: ClientTicketsTableProps) {
   const columns = useMemo<ColumnDef<TicketListItem>[]>(() => {
     return [
       {
@@ -52,6 +63,9 @@ export function ClientTicketsTable({ tickets, basePath, className }: ClientTicke
         cell: ({ row }) => (
           <TicketNumbersCell ticket={row.original} href={`${basePath}/${row.original.id}`}>
             <InventoryStatusBadge status={row.original.inventoryStatus} />
+            {inherited?.[row.original.id] !== undefined ? (
+              <InheritedTicketNote paidBefore={inherited[row.original.id] ?? 0} />
+            ) : null}
           </TicketNumbersCell>
         ),
       },
@@ -110,7 +124,7 @@ export function ClientTicketsTable({ tickets, basePath, className }: ClientTicke
         cell: () => <RowChevron />,
       },
     ]
-  }, [basePath])
+  }, [basePath, inherited])
 
   return (
     <DataTable

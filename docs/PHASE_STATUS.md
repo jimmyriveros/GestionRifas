@@ -3,7 +3,17 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-02, por la noche: **metodología permanente de desarrollo y QA (D-291)**, mantenimiento sin fase ni
+- **Actualizado:** 2026-12-02, más tarde: **V2-P-15 implementada, SOLO EN QA** — salida de un vendedor: traspaso de
+  clientes y boletas (encargo «RIFAS — V2-P-15: Implementación definitiva de reasignación de cartera»; **D-292**,
+  BR-TP01..BR-TP16, migración **`0101`** y su reverso, ensayado en QA; **no aplicada a la base habitual**; sin push,
+  merge ni despliegue). El dueño respondió las cuatro preguntas: la tarifa de cada uno, al quedar pagada, sin excepción
+  para pagos a la organización y sin cambiar la regla de premios. Desde la ficha de un vendedor sin acceso, el Dueño
+  resuelve lo protegido —el dinero, a nombre de quien lo recibió— y pasa sus boletas a otro vendedor; quien recibe ve lo
+  heredado con la suma abonada antes; el comprador, a su nuevo vendedor y sus cuentas. Corregido BR-A04 en
+  `create_payment`. Pruebas: `test:db` **1.862 ✅ + 1 omitida** (74/74; I-238 no se repitió), unitarias **2.654/2.654**, `verify` en verde y E2E completa **1.177/1.178 en 46 min 39 s**: el fallo, de la prueba (`orden-movil` :389, el foco de Radix), corregido y repetido aislado **111/111**. **I-228** implementada en QA; nuevas **I-239** e **I-240**. Esta fue la última
+  implementación funcional del cierre de P03; **P04 sin autorizar**. Detalle: `purchase-sales-v2/V2-P-15_SPEC.md` §10
+  y `TEST_RESULTS`, «V2-P-15».
+- **Antes, ese mismo día, por la noche:** **metodología permanente de desarrollo y QA (D-291)**, mantenimiento sin fase ni
   etiqueta; sin migraciones, push ni despliegue; ninguna función comercial cambia. Cuatro modalidades (AUDIT, FAST, STANDARD,
   CRITICAL) con matriz de validación, presupuesto y medición de tiempos (`CLAUDE.md` §37); `verify:fast`, `qa:affected`,
   `qa:e2e` (compilación optimizada **local**, con guardas) y `test:e2e:smoke`; la prueba de la pausa ya no exige un segundo

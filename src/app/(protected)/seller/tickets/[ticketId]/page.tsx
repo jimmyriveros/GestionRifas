@@ -28,6 +28,9 @@ import {
   TicketNumbersCard,
 } from '@/features/tickets/components/TicketDetailParts'
 import { TicketPaymentSummary } from '@/features/tickets/components/TicketPaymentSummary'
+import { InheritedTicketNote } from '@/features/sellers/handover/components/InheritedTicketNote'
+import { INHERITED_COPY } from '@/features/sellers/handover/copy'
+import { readInheritedTickets } from '@/features/sellers/handover/queries'
 import { TicketSalePrice } from '@/features/tickets/components/TicketSalePrice'
 import { getTicketDetail } from '@/features/tickets/queries'
 import { canReassignClient } from '@/features/tickets/reassign-client'
@@ -101,10 +104,17 @@ export default async function SellerTicketDetailPage({
   const reason = blockedReason(ticket.inventoryStatus, ticket.raffleStatus)
   const canAssign =
     ticket.inventoryStatus === 'available' && reason === null && reservation === null
+  // V2-P-15: una boleta heredada conserva el precio que acordó quien la vendió (BR-TP06).
+  const inherited = ticket.originalSellerId !== null && ticket.inventoryStatus === 'assigned'
+  const paidBefore =
+    inherited && ticket.clientId
+      ? ((await readInheritedTickets(ticket.clientId)).get(ticket.id)?.paidBefore ?? 0)
+      : 0
   const canEditSalePrice =
     ticket.inventoryStatus === 'assigned' &&
     ticket.salePrice !== null &&
-    ticket.raffleStatus === 'active'
+    ticket.raffleStatus === 'active' &&
+    !inherited
   const canEditNumbers =
     ticket.inventoryStatus === 'draft' || ticket.inventoryStatus === 'pending_approval'
   // El mismo criterio de siempre: solo se ofrece cobrar lo que de verdad falta.
@@ -268,15 +278,25 @@ export default async function SellerTicketDetailPage({
                       Sin vender (precio vigente {formatCOP(ticket.raffleTicketPrice)})
                     </p>
                   ) : (
-                    <TicketSalePrice
-                      ticketId={ticket.id}
-                      salePrice={ticket.salePrice}
-                      basePrice={ticket.basePrice}
-                      minSalePrice={ticket.minSalePrice}
-                      paidAmount={ticket.paidAmount}
-                      canEdit={canEditSalePrice}
-                      size="lg"
-                    />
+                    <>
+                      <TicketSalePrice
+                        ticketId={ticket.id}
+                        salePrice={ticket.salePrice}
+                        basePrice={ticket.basePrice}
+                        minSalePrice={ticket.minSalePrice}
+                        paidAmount={ticket.paidAmount}
+                        canEdit={canEditSalePrice}
+                        size="lg"
+                      />
+                      {inherited ? (
+                        <div className="mt-1.5 space-y-0.5">
+                          <InheritedTicketNote paidBefore={paidBefore} />
+                          <p className="text-muted-foreground text-xs">
+                            {INHERITED_COPY.priceLocked}
+                          </p>
+                        </div>
+                      ) : null}
+                    </>
                   )}
                 </SaleRow>
 
@@ -344,6 +364,7 @@ export default async function SellerTicketDetailPage({
               ticketId={ticket.id}
               salePrice={ticket.salePrice}
               paidAmount={ticket.paidAmount}
+              earlierNote={paidBefore > 0 ? INHERITED_COPY.earlierPayments(paidBefore) : undefined}
             />
           ) : null}
 

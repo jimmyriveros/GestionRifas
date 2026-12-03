@@ -423,6 +423,18 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 > garantías de restauración e integridad. Cada entrega registra sus tiempos. Recomendación pendiente: mover el
 > proyecto al disco rápido (I-235).
 
+## 2.q Texto para añadir — V2-P-15 implementada solo en QA, 02/12/2026, por la noche
+
+> **18.15 V2-P-15: el traspaso, construido (02/12/2026).** El dueño respondió las cuatro preguntas: cada vendedor gana
+> con su propia tarifa por lo que cobró; eso se cuenta cuando la boleta queda pagada; no hay excepción para un pago
+> hecho a una cuenta de la organización; y la regla de premios no cambia. Ya funciona en la base de pruebas. Desde la
+> ficha de un vendedor que ya no tiene acceso, el Dueño ve cuántas boletas y clientes tiene; primero resuelve sus
+> compras con el pago avisado —mantenerlas, cerrarlas sin venta o confirmarlas con lo que de verdad recibió el
+> vendedor, a su nombre— y después elige quién las recibe, qué grupos pasan y si autoriza el nombre y el teléfono de
+> los clientes sin cuenta. Antes de confirmar, revisa las consecuencias. Quien recibe ve sus clientes y boletas nuevos
+> con el precio acordado, lo abonado como una suma y el saldo, nunca los abonos de otro. El comprador conserva su
+> compra y ve a su nuevo vendedor y sus cuentas, con un aviso. Todavía no está en la base de revisión ni en producción.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -445,3 +457,4 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 | 2026-12-02 | V2-P-15 replanteada como traspaso de boletas, texto de §2.n (para la sección 18.13) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-02 | V2-P-15, contrato definitivo del traspaso, texto de §2.o (para la sección 18.14) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-02 | Metodología de desarrollo y QA (D-291), texto de §2.p | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-02 | V2-P-15 implementada solo en QA, texto de §2.q (para la sección 18.15) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

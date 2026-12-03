@@ -277,7 +277,9 @@ function OwnHero({
         ? hero.yourMissingInfo
         : account.status === 'no_activity'
           ? hero.yourNoActivity
-          : '',
+          : account.status === 'pending' && account.balance === 0
+            ? hero.yourHandedPending
+            : '',
   ]
 
   return (

@@ -25,6 +25,11 @@ type ClientTicketsListProps = {
   tickets: TicketListItem[]
   /** `/seller/tickets`: desde D-198 solo el vendedor ve la ficha de un cliente. */
   basePath: string
+  /**
+   * Las boletas que el vendedor recibió de otro (V2-P-15): id → lo abonado
+   * antes de que las atendiera. Un objeto y no un `Map`: cruza al navegador.
+   */
+  inherited?: Readonly<Record<string, number>>
   /** Se pasa a la tabla; la aplana cuando ya va dentro de una tarjeta. */
   className?: string
 }

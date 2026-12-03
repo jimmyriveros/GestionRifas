@@ -454,6 +454,16 @@ describe('funciones privilegiadas', () => {
       'upsert_buyer_push_subscription',
       'delete_buyer_push_subscription',
       'release_push_endpoint',
+      // V2-P-15 (D-292, 0101): el traspaso. Las cuatro del Dueño exigen la
+      // capacidad `sellers.handover` en SU organización y un vendedor sin acceso;
+      // las dos del que recibe leen solo sus boletas heredadas o de contacto.
+      // `acting_seller`, los cálculos y las guardas NO están aquí (I-078).
+      'seller_handover_overview',
+      'seller_handover_protected',
+      'seller_handover_resolve',
+      'seller_handover_apply',
+      'seller_inherited_tickets',
+      'seller_contact_tickets',
       'extend_ticket_hold',
       'raffle_hold_settings_for',
       'return_ticket_hold',

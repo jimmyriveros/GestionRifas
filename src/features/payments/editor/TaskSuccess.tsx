@@ -39,9 +39,10 @@ export function TaskSuccess({
   lead: string
   note?: string | null
   metrics: readonly { label: string; value: string; emphasis?: boolean }[]
-  listTitle: string
+  /** Sin título no hay lista: un resultado de RECUENTOS, como el traspaso (D-292). */
+  listTitle?: string
   /** `null` mientras la página recargada no ha llegado. */
-  rows: readonly TicketResultRowData[] | null
+  rows?: readonly TicketResultRowData[] | null
   warning?: string | null
   primary?: ReactNode
   secondary?: ReactNode
@@ -89,22 +90,24 @@ export function TaskSuccess({
         ))}
       </dl>
 
-      <div>
-        <h2 className="text-lg font-bold">{listTitle}</h2>
-        {rows ? (
-          <ul>
-            {rows.map((row) => (
-              <TicketResultRow key={row.id} row={row} />
-            ))}
-          </ul>
-        ) : (
-          <div className="space-y-2 py-2" aria-busy>
-            <span className="sr-only">{EDITOR_COPY.success.loading}</span>
-            <Skeleton className="h-14 w-full" />
-            <Skeleton className="h-14 w-full" />
-          </div>
-        )}
-      </div>
+      {listTitle ? (
+        <div>
+          <h2 className="text-lg font-bold">{listTitle}</h2>
+          {rows ? (
+            <ul>
+              {rows.map((row) => (
+                <TicketResultRow key={row.id} row={row} />
+              ))}
+            </ul>
+          ) : (
+            <div className="space-y-2 py-2" aria-busy>
+              <span className="sr-only">{EDITOR_COPY.success.loading}</span>
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
+          )}
+        </div>
+      ) : null}
 
       {warning ? (
         <Notice tone="warning" icon={<AlertTriangleIcon />}>

@@ -1,6 +1,6 @@
 # SEGURIDAD
 
-- **Versión:** 2.51 · **Estado:** implementado · **Actualizado:** 2026-11-29 (**§4.35 nueva**: la experiencia del vendedor, `0093`, D-275. Antes, ese día: **§4.34 nueva**: la desactivación segura de vendedores, `0092`, D-274. Antes, ese día: **§4.33 nueva**: declarar, cancelar y abonar desde el portal del comprador, D-272, `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.32 nueva**: compartir la boleta promocional —el enlace al portal no concede acceso, el ingreso conserva la consulta y `seller_client_portal_status` solo para el vendedor del cliente—, D-269, `0090`, **solo en local**). Antes, ese mismo día, más tarde (**§4.31 y §5.3.b nuevas**: la boleta promocional —capacidad `raffles.promo.manage`, tres tablas solo por funciones, imágenes re-codificadas, afiche real solo del vendedor del cliente y dos rutas con caché privada—, D-268, `0089`, **solo en local**). Antes, ese mismo día (§4.30: «Cómo pagar» lee las cuentas
+- **Versión:** 2.52 · **Estado:** implementado · **Actualizado:** 2026-12-02 (**§4.38 nueva**: salida de un vendedor, `0101`, D-292, **solo en QA**). Antes, 2026-11-29 (**§4.35 nueva**: la experiencia del vendedor, `0093`, D-275. Antes, ese día: **§4.34 nueva**: la desactivación segura de vendedores, `0092`, D-274. Antes, ese día: **§4.33 nueva**: declarar, cancelar y abonar desde el portal del comprador, D-272, `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.32 nueva**: compartir la boleta promocional —el enlace al portal no concede acceso, el ingreso conserva la consulta y `seller_client_portal_status` solo para el vendedor del cliente—, D-269, `0090`, **solo en local**). Antes, ese mismo día, más tarde (**§4.31 y §5.3.b nuevas**: la boleta promocional —capacidad `raffles.promo.manage`, tres tablas solo por funciones, imágenes re-codificadas, afiche real solo del vendedor del cliente y dos rutas con caché privada—, D-268, `0089`, **solo en local**). Antes, ese mismo día (§4.30: «Cómo pagar» lee las cuentas
   del vendedor por la solicitud del comprador, sin abrir la tabla y sin la etiqueta privada, D-267, `0088`, **solo en
   local**). Antes, 2026-11-05 (§4.30: el correo de otra persona y un
   correo, una cuenta de comprador, D-265, **solo en local**). Antes, 2026-10-26 (**§4.30 nueva**: el **portal del
@@ -1747,7 +1747,7 @@ pasa por funciones que la autorizan dentro; las tablas no tienen ni una polític
 | Cambiar el rol para sacar a alguien de vendedor | La guarda también lo impide con dinero por verificar, y la suspensión no sirve para cambiar el rol |
 | Reactivar por error | No hay reactivación automática ni temporal: es el `UPDATE` de siempre, del personal, y queda en `audit_memberships` |
 
-**Sin resolver:** las compras de un vendedor que sigue suspendido (I-228, `V2-P-15`).
+**Sin resolver:** las compras de un vendedor que sigue suspendido (I-228, `V2-P-15`). **Desde el 2026-12-02, solo en QA (D-292):** el traspaso, §4.38.
 
 ### 4.35 La experiencia del vendedor (`0093`; BR-Y68..BR-Y78; D-275; **solo en local**)
 
@@ -1811,6 +1811,23 @@ sería, en todo caso, una señal sin datos.
 
 **Sin comprobar:** la versión de Realtime del proyecto remoto y su política de límites de conexiones; el
 comportamiento con muchas conexiones simultáneas; dispositivos físicos. V2 no está en producción (I-219).
+
+### 4.38 Salida de un vendedor: traspaso de clientes y boletas (`0101`; BR-TP01..BR-TP16; D-292; **solo en QA**)
+
+| Riesgo | Control | Prueba |
+|---|---|---|
+| Traspasar sin permiso, desde otra organización o un vendedor activo | Todas las funciones exigen `sellers.handover` (solo el Dueño por omisión, D-200) en la organización del vendedor, y `seller_handover_without_access` (membresía o perfil inactivos). Al vendedor nunca se le reactiva | HO-20, HO-41 |
+| El Administrador gana acceso financiero | No tiene la capacidad; nada de su acceso cambia. Delegarla es asignarla, como cualquier capacidad | HO-20 |
+| Usar el «actuar como el vendedor» fuera del paso 1 | `acting_seller()` lee `rifas.acting_seller`, que solo fija `seller_handover_resolve` dentro de su transacción, y vuelve a exigir la capacidad y el vendedor sin acceso; si no, error. Sin la variable, es `auth.uid()`. `acting_seller()` y `acting_seller_role()` no son ejecutables por `authenticated` | HO-40, HO-41 |
+| Registrar dinero a nombre del Dueño que recibió el vendedor | En el paso 1 el abono queda con `payments.seller_id` = el vendedor y `created_by` = el Dueño | HO-40 |
+| Un vendedor sin acceso sigue cobrando con una sesión anterior (BR-A04) | `create_payment` —y `register_payment`, que lo llama— exige `acting_seller_role()`: membresía y perfil activos. Las demás funciones de escritura del vendedor, sin medir (**I-239**) | HO-40 |
+| Dos traspasos a la vez, doble clic o reintento | Candado por vendedor e identificador estable por operación (`seller_handovers`); el reintento responde el mismo resultado sin repetir nada | HO-21 |
+| El personal ve la cartera de quien sale (D-198) | La vista previa y el resultado son recuentos. De una compra protegida, solo su referencia, rifa, números y valor, como al suspender | HO-30 |
+| Copiar datos privados del cliente | Un cliente sin cuenta pasa **solo** con autorización en ese traspaso y solo con nombre y teléfono; nunca correo, notas ni historial. Se reutiliza un cliente de quien recibe **solo** por la misma cuenta de comprador | HO-31 |
+| Quien recibe ve los abonos de otro | `seller_inherited_tickets` devuelve la **suma** abonada antes, nunca los abonos, quién los recibió ni la cartera del anterior. Las pagadas que atiende (`seller_contact_tickets`), sin dinero | HO-32 |
+| El comprador ve las cuentas del vendedor anterior | El portal lee el vendedor de la boleta hoy y **sus** cuentas | HO-33 |
+| Reescribir abonos o cierres | Los pagos no cambian de fila; un cierre guardado no se toca; las boletas que nunca cambiaron de vendedor se calculan igual que en la `0100` | HO-07, HO-10, HO-11, HO-32 |
+| Cambiar el cliente de una boleta abonada por otra vía | Los dos disparadores que sustituyen a `alloc_ticket_client_fk` solo admiten el cambio que registró un traspaso | HO-31, HO-32 |
 
 ## 5. Protección de Server Actions y Route Handlers
 
