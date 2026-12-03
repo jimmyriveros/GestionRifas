@@ -198,8 +198,8 @@ Sin `verify`, E2E ni `catalog`: no cambió código, migraciones ni pantallas.
 | Pruebas de base de datos | 49 s de reinicio + 113 s | Medido |
 | Pruebas de navegador | 0 | No hizo falta |
 | Correcciones y repeticiones | ≈ 1 min (la sonda, dos veces) | Estimado |
-| Documentación | ≈ 7 min | Estimado |
-| **Total** | **≈ 15 min** de reloj | Medido el inicio; el fin, al commit |
+| Documentación | ≈ 3 min, casi todo en paralelo con las pruebas | Estimado |
+| **Total** | **9 min 5 s** de reloj | Medido (14:15:40 → 14:24:45, commit `fe517aa`) |
 
 Presupuesto anunciado: 60–90 min (CRITICAL con validación enfocada). **Dentro.**
 
