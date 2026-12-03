@@ -26,9 +26,13 @@ type CollectionStateCardProps = {
   counts: { unpaid: number; partial: number; paid: number }
   breakdown: CollectionBreakdown
   /**
-   * V2-P-15: si tiene boletas recibidas de otro vendedor con abonos anteriores,
-   * «Ya cobraste» los incluye —es lo abonado a SUS boletas— y esta nota lo dice.
+   * Lo que recibio el propio vendedor, cuando no es todo lo abonado a sus
+   * boletas: tiene boletas que le pasaron con abonos anteriores (I-240, D-293).
+   * «Ya cobraste» es SU dinero (D-171), asi que dice esta cifra; la barra y el
+   * reparto por estado de pago siguen hablando de las boletas. La nota dice
+   * cuanto recibio el otro vendedor, que es la diferencia.
    */
+  ownCollected?: number
   collectedNote?: string
   className?: string
 }
@@ -59,6 +63,10 @@ type CollectionStateCardProps = {
  * La primera se escribe entera bajo las dos columnas porque es la que se
  * entendia mal; las otras dos se deducen leyendo el resumen de arriba.
  *
+ * Con boletas que le pasaron de otro vendedor (I-240, D-293), «ya cobraste» es
+ * solo lo que recibio el vendedor y las dos ultimas suman ademas lo que recibio
+ * el anterior: la nota bajo la barra dice esa cifra.
+ *
  * CUANDO EL REPARTO NO SE PUEDE DEMOSTRAR (D-172), `breakdown.detail` llega
  * vacio y la seccion se queda con lo que sigue siendo cierto: los cuatro
  * totales, los recuentos de cada estado y sus enlaces. **No se escribe la
@@ -74,6 +82,7 @@ export function CollectionStateCard({
   inventory,
   counts,
   breakdown,
+  ownCollected,
   collectedNote,
   className,
 }: CollectionStateCardProps) {
@@ -139,6 +148,7 @@ export function CollectionStateCard({
             <MoneySummary
               totalSold={totalSold}
               collected={collected}
+              ownCollected={ownCollected}
               pending={pending}
               progress={progress}
               note={collectedNote}
@@ -189,12 +199,14 @@ export function CollectionStateCard({
 function MoneySummary({
   totalSold,
   collected,
+  ownCollected,
   pending,
   progress,
   note,
 }: {
   totalSold: number
   collected: number
+  ownCollected?: number
   pending: number
   progress: number
   note?: string
@@ -206,7 +218,7 @@ function MoneySummary({
           encogerlos; dos hasta que la tarjeta da para las cuatro en fila. */}
       <dl className="grid gap-3 @min-[280px]/estado:grid-cols-2 @min-[640px]/estado:grid-cols-4">
         <Figure label="Total vendido" value={formatCOP(totalSold)} />
-        <Figure label="Ya cobraste" value={formatCOP(collected)} tone="paid" />
+        <Figure label="Ya cobraste" value={formatCOP(ownCollected ?? collected)} tone="paid" />
         <Figure label="Falta cobrar" value={formatCOP(pending)} tone="pending" />
         <Figure label="Avance del cobro" value={`${progress}%`} />
       </dl>
@@ -214,7 +226,11 @@ function MoneySummary({
       <LinearProgress
         value={progress}
         label="Avance del cobro"
-        valueText={`${formatCOP(collected)} de ${formatCOP(totalSold)}`}
+        valueText={
+          ownCollected === undefined
+            ? `${formatCOP(collected)} de ${formatCOP(totalSold)}`
+            : `${formatCOP(collected)} abonados de ${formatCOP(totalSold)}`
+        }
       />
       {note ? (
         <p className="text-muted-foreground text-body-small" data-collected-note>

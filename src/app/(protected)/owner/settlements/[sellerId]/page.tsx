@@ -26,6 +26,7 @@ import {
 import { VoidRecordButton } from '@/features/settlements/components/VoidRecordButton'
 import { SETTLEMENT_COPY, firstName } from '@/features/settlements/copy'
 import {
+  readInheritedShares,
   readStaffSettlementAccount,
   readStaffSettlementPrizes,
   readStaffSettlementTransfers,
@@ -34,6 +35,8 @@ import {
 } from '@/features/settlements/queries'
 import { parseSettlementRaffle } from '@/features/settlements/schemas'
 import {
+  accountHanded,
+  collectedRow,
   prizeAmount,
   prizeDrawLine,
   prizeLabel,
@@ -42,6 +45,7 @@ import {
   prizesSummary,
   staffCanVoidPrize,
   staffPrizePayers,
+  type AccountHanded,
 } from '@/features/settlements/view'
 import { hasCapability } from '@/lib/auth/capability-resolver'
 import { requireStaff } from '@/lib/auth/guards'
@@ -91,16 +95,18 @@ export default async function OwnerSettlementDetailPage({
   )
   if (!raffle) return notFound
 
-  const [accountResult, prizesResult, transfersResult] = await Promise.all([
+  const [accountResult, prizesResult, transfersResult, sharesResult] = await Promise.all([
     readStaffSettlementAccount(raffle.id, sellerId),
     readStaffSettlementPrizes(raffle.id, sellerId),
     readStaffSettlementTransfers(raffle.id, sellerId),
+    readInheritedShares(raffle.id),
   ])
 
   if (
     accountResult.kind === 'error' ||
     prizesResult.kind === 'error' ||
-    transfersResult.kind === 'error'
+    transfersResult.kind === 'error' ||
+    sharesResult.kind === 'error'
   ) {
     return (
       <div className="space-y-6">
@@ -157,7 +163,12 @@ export default async function OwnerSettlementDetailPage({
           <ReceiverHero raffleId={raffle.id} account={account} audience="staff" />
         </div>
         <div className="lg:col-start-1 lg:row-start-1">
-          <Calculation account={account} first={first} team={team} />
+          <Calculation
+            account={account}
+            first={first}
+            team={team}
+            handed={accountHanded(account.sellerId, team, sharesResult.value)}
+          />
         </div>
       </div>
 
@@ -232,17 +243,21 @@ function Calculation({
   account,
   first,
   team,
+  handed,
 }: {
   account: StaffSettlementAccount
   first: string
   team: boolean
+  /** Su parte en boletas que pasaron de un vendedor a otro (I-240). */
+  handed: AccountHanded
 }) {
   const calc = SETTLEMENT_COPY.calc
+  const collected = collectedRow(account.ticketsPaid, handed, true)
   const earnings = account.holderEarned + account.holderTeamEarned + account.membersEarned
   return (
     <SettlementCard title={calc.staffTitle}>
       <BalanceList>
-        <BalanceRow label={calc.collected} amount={account.collected} />
+        <BalanceRow label={collected.label} amount={account.collected} hint={collected.hint} />
         <BalanceRow
           label={calc.earningsOf(first, team)}
           amount={earnings}

@@ -138,6 +138,92 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## P04 de V2: correcciones finales, seguridad y estabilización (D-293, `0102`–`0104`, solo en QA) — 2026-12-03
+
+Modalidad **CRITICAL** (migraciones, dinero, permisos y RLS). Presupuesto: 1,5–3 h + 45–80 min de regresión. Todo sobre
+la **pila de QA**; la base habitual, sin tocar (sigue en la `0100`). Registros en `build/purchase-sales-v2/p04/`.
+
+### a. Al trabajar: cada arreglo con su prueba, antes y después
+
+| Arreglo | Sin el arreglo | Con él | Tras el reverso | Reaplicado |
+|---|---|---|---|---|
+| I-239 (`0102`): `seller-suspended-writes` | ❌ 4 de 6 (SA-01, SA-02, SA-04, SA-05) | ✅ 7/7 (con SA-07) | ❌ las mismas 4 | ✅ 6/6 (SA-07 se añadió después) |
+| I-240 (`0103`): `seller-handover` HO-50..HO-53 | ❌ 4 | ✅ 21/21 | ❌ las mismas 4 | ✅ 21/21 |
+| I-241 (`0104`): HO-54 y HO-55 | ❌ 2 | ✅ 23/23 | ❌ las mismas 2; definición idéntica a la de la `0103` (`cmp`) y permisos `postgres=X` | ✅ 30/30 (con `seller-suspended-writes`) |
+| I-238: F6-04 de `reports-phase6` justo después de `payment-operations` | ❌ 2 de 31 | ✅ 11/11 y 31/31 | — | — |
+| Push (HO-56): el aviso del traspaso en la cola, sin datos | — | ✅ `seller-handover` 24/24 | — | — |
+
+| Paso | Resultado | Tiempo |
+|---|---|---|
+| Enfocadas tras la `0102` (15 archivos) | ✅ **457/457** | 129 s |
+| Enfocadas tras la `0103` (10 archivos) | ✅ **211/211** | 22 s |
+| Bisección de I-238 (20 archivos, uno por uno, contando los pagos de `vendedor2`) | Solo `payment-operations` deja uno | ~4 min |
+| E2E `traspaso` (`test:e2e`, servidor de desarrollo) | ✅ **6/6** | 41,7 s |
+| `verify:fast` antes de la regresión | ✅ tipos; lint 0 errores y 2 advertencias (las de siempre); **2.658/2.658** | 71 s |
+
+### b. La regresión única
+
+Una sola pasada de cada suite sobre QA recién reiniciada (`build/purchase-sales-v2/p04/regresion/`); después, solo lo que tocaron las correcciones de las pruebas (`regresion-2/`). La E2E completa **no se relanzó**: los 7 fallos tenían causa identificada y se repitieron los archivos afectados (`CLAUDE.md` §37.5).
+
+| Paso | Resultado | Tiempo |
+|---|---|---|
+| `qa:reset` | ✅ | 64 s |
+| `test:db` completa | 1.873 ✅, **3 ❌** (`catalog`: I-078 y DB-15; `payments`: D-013), 1 omitida | 412 s |
+| `verify` | ✅ tipos; lint 0 errores y 2 advertencias; 2.658/2.658 en 139 archivos; compilación | 210 s |
+| `qa:e2e` (suite completa, una pasada) | 1.169 ✅, **7 ❌**, 8 sin correr (ver c.) | 46 min 23 s (reinicio 49 s, compilación 16 s, pruebas 45 min 11 s) |
+| **Tras corregir las pruebas** | | |
+| `verify:fast` (con el formato de Prettier aplicado) | ✅ tipos; lint 0 errores y 2 advertencias; 2.658/2.658 | 73 s |
+| `qa:reset` | ✅ | 52 s |
+| `test:db` completa | ✅ **1.876**, 1 omitida, 75 archivos | 410 s |
+| `qa:e2e` de los 8 archivos afectados: `traspaso`, `ventas-pendientes`, `ventas-por-fecha`, `compartir-afiche-movil`, `compra-v2-movil`, `flecha-tarea-movil`, `orden-personal-movil` y `ventas-pendientes-movil` | ✅ **61/61** | 4 min 23 s (reinicio 47 s, compilación 43 s, pruebas 2 min 48 s) |
+| `qa:e2e -- --no-reset orden-personal-movil -- --repeat-each=3` | ✅ **51/51** | 1 min 42 s (compilación reutilizada) |
+
+### c. Errores encontrados y corregidos
+
+| Error | De qué | Corrección |
+|---|---|---|
+| **I-241**: una segunda pestaña del Dueño volvía a pasar las pagadas y avisaba otra vez a los compradores; la ficha nunca decía «No le quedan boletas por pasar» | **Producto** (de la `0101`), lo encontró la E2E nueva | `0104` |
+| TR-E04 leía la base antes de que terminara la acción del paz y salvo | Prueba | `expect.poll` de 10 s y comprobar que no salió un aviso de error |
+| «Revisar» del traspaso: hay dos botones (el del teléfono, oculto en el computador), y al explorar a mano un clic justo al cerrar el desplegable se perdió | Prueba, al prepararla | TR-E02 pulsa el visible |
+| TR-E06 suponía que un vendedor en `/owner/*` volvía a su panel; va a `/denied` | Prueba | La aserción, según `requireStaff` |
+| TR-E01 llamaba a `update_ticket_sale_price` sin `p_expected_sale_price` | Prueba | El parámetro |
+| **I-238**: PI-10 de `payment-operations` dejaba un abono de `vendedor2`; anularlo no bastaba porque `report_payment_totals` cuenta los anulados | Prueba (anterior a D-291) | Lo borra al terminar, en una transacción |
+| Regresión: I-078 de `catalog`, `ticket_paid_before_handover` e `inherited_ticket_shares` fuera de la lista de funciones que la aplicación llama | Prueba (omisión de P04: las enfocadas no incluían `catalog`) | En la lista, con su razón |
+| Regresión: DB-15 de `catalog`, la `0102`–`0104` sin «Nota de reversion» | Comentario de las migraciones (omisión de P04) | La nota, con lo que hace cada reverso; no cambia el esquema |
+| Regresión: D-013 de `payments` tomaba un pago anulado de la organización de `seller-handover` (`d013-orden.txt`) | Prueba (orden de los archivos; anterior, desde V2-P-15) | Elige uno de la organización del seed |
+| Regresión, E2E: `ventas-pendientes` :525 falló **al limpiar** (`seller_handover_items_purchase_id_fkey`): `limpiarPago` borra todas las cuentas de `@comprador-pago-e2e.test`, también las de `traspaso-escenario`, cuyas compras no se pueden borrar. La limpieza cortada dejó cuentas de `vendedor2`, y por eso fallaron `compartir-afiche-movil`, `compra-v2-movil`, `flecha-tarea-movil` y `ventas-pendientes-movil` y 8 pruebas no corrieron | Prueba (P04: la E2E nueva compartía el dominio) | Los compradores del traspaso llevan su propio dominio (`crearComprador`, tercer parámetro) |
+| Regresión, E2E: `ventas-por-fecha` :163 encontró dos tarjetas «Boletas vendidas», una en `main` y la copia oculta del `Suspense` | Prueba (anterior: I-164, la misma carrera) | `indicador` y los otros tres usos del archivo, acotados a `main` |
+| Regresión, E2E: `orden-personal-movil` :200, la flecha llegó antes de que Radix pusiera el foco en la opción | Prueba (anterior: la copia sin el arreglo de `orden-movil`, D-292) | Espera el foco y que la flecha lo mueva |
+| Regresión: 7 archivos de P04 sin el formato de Prettier (`prettier --check --end-of-line auto`) | Formato (omisión de P04) | `prettier --write` en esos 7, solo formato; quedan 3 —`commissions/queries`, `raffles/queries` y `database.types.ts`— que ya estaban así en `HEAD` |
+
+### d. Push: lo que se comprobó y lo que no
+
+| Comprobado en QA, de forma técnica | No comprobado |
+|---|---|
+| El aviso `purchase.seller_changed` del traspaso entra en `push_outbox` con solo `kind`, `entity_id` y `entity_type` (HO-56) | Una entrega real a un teléfono: faltan las claves VAPID, `PUSH_DISPATCH_SECRET` y los dos secretos del vault, HTTPS en la red y un dispositivo compatible |
+| `push_delivery_check` deja salir el aviso solo en su turno de envío (HO-56) | Que el sistema operativo lo muestre y que tocarlo abra la compra |
+| Un vendedor suspendido o con la cuenta desactivada deja de poder recibir (SA-07) | La latencia y el comportamiento con la pantalla bloqueada |
+
+### e. Tiempos (`CLAUDE.md` §37.6)
+
+Desde el encargo (08:54, medido por los registros) hasta el commit (≈ 11:50). Las etapas de trabajo se estiman por las marcas de hora de los registros de `build/purchase-sales-v2/p04/`; las pruebas, por sus propios relojes.
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación (pila de QA, funciones y políticas de escritura, evidencias anteriores) | 11 min | Estimado (08:54–09:05) |
+| Implementación: tres migraciones con su reverso, pantallas, textos y pruebas nuevas, también la E2E del traspaso | ≈ 60 min | Estimado (09:05–10:16, sin las pruebas enfocadas) |
+| Compilación | 59 s en `qa:e2e` (16 s y 43 s; la del teclado, reutilizada) más la de `verify`, dentro de sus 210 s | Medido |
+| Pruebas unitarias | 71 s y 73 s (`verify:fast`) y 34 s dentro de `verify` | Medido |
+| Pruebas de base de datos | 822 s de las dos completas (412 + 410), 151 s de las enfocadas (129 + 22), las de cada arreglo (segundos cada una) y 116 s de reinicios | Medido |
+| Pruebas de navegador | 46 min 23 s (completa), 4 min 23 s (afectados), 1 min 42 s (teclado) y 41,7 s (`traspaso`, al trabajar) | Medido |
+| Correcciones y repeticiones | ≈ 10 min de diagnóstico y arreglo de las pruebas (durante y después de la E2E) y 15 min de la verificación posterior (11:16–11:31) | Estimado / medido |
+| Documentación | ≈ 40 min en paralelo con la E2E completa y ≈ 15 min al cierre | Estimado |
+| **Total** | **≈ 2 h 56 min** de reloj | Medido el inicio; el fin, al commit |
+
+Presupuesto CRITICAL con regresión completa: 2 h 15 min – 4 h 20 min. **Dentro.** La E2E completa fue la etapa más larga (45 min 11 s de pruebas).
+
+---
+
 ## V2-P-15: salida de un vendedor, traspaso de clientes y boletas (D-292, `0101`, solo en QA) — 2026-12-02, más tarde
 
 Modalidad **CRITICAL** (migración, dinero, permisos y RLS). Presupuesto: 1,5–3 h + 45–80 min de regresión. Todo sobre

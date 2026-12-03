@@ -297,21 +297,40 @@ describe('V2-P-17: el abono manual, una vez por operación (0098)', () => {
       allocations: [{ ticket_id: t2, amount: 9_000 }],
     })
     expect(suyo.error).toBeNull()
-    expect(suyo.data).not.toBe(mio.data)
-    expect(await operaciones(key)).toBe(2)
-    // Nadie lee la tabla ni llama a la función de antes.
-    const lectura = await seller1.from('payment_operations' as never).select('*')
-    expect(lectura.error?.code).toBe('42501')
-    const directa = await seller1.rpc(
-      'create_payment' as never,
-      {
-        p_client_id: ctx.clients.ana.id,
-        p_total_amount: 1_000,
-        p_allocations: [{ ticket_id: t, amount: 1_000 }],
-      } as never,
-    )
-    expect(directa.error?.code).toBe('42501')
-    expect(await pagosDe(t)).toEqual({ pagos: 1, abonado: 9_000 })
+    // I-238 (P04): es el único abono de vendedor2 en este archivo y se quedaba en la
+    // base; según el orden de los archivos, F6-04 de `reports-phase6` lo encontraba
+    // («un vendedor SIN pagos obtiene ceros»). Anularlo no basta: los reportes cuentan
+    // también los anulados. Se borra al terminar, pase lo que pase, como en
+    // `audit-phase9` (A-03): asignaciones y pago en UNA transacción, con la conexión de
+    // superusuario de la prueba (`DELETE` está revocado para la aplicación, 0010); la
+    // operación se va en cascada.
+    try {
+      expect(suyo.data).not.toBe(mio.data)
+      expect(await operaciones(key)).toBe(2)
+      // Nadie lee la tabla ni llama a la función de antes.
+      const lectura = await seller1.from('payment_operations' as never).select('*')
+      expect(lectura.error?.code).toBe('42501')
+      const directa = await seller1.rpc(
+        'create_payment' as never,
+        {
+          p_client_id: ctx.clients.ana.id,
+          p_total_amount: 1_000,
+          p_allocations: [{ ticket_id: t, amount: 1_000 }],
+        } as never,
+      )
+      expect(directa.error?.code).toBe('42501')
+      expect(await pagosDe(t)).toEqual({ pagos: 1, abonado: 9_000 })
+    } finally {
+      await db.query('begin')
+      try {
+        await db.query('delete from payment_allocations where payment_id = $1', [suyo.data])
+        await db.query('delete from payments where id = $1', [suyo.data])
+        await db.query('commit')
+      } catch (error) {
+        await db.query('rollback')
+        throw error
+      }
+    }
   })
 
   it('PI-11 un fallo dentro de create_payment no deja ni abono ni operación; el identificador sigue libre', async () => {

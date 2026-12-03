@@ -205,7 +205,15 @@ test.describe('Ordenar desde el telefono en el portal del personal', () => {
     await expect(orden).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('listbox')).toBeVisible()
+    // Radix pone el foco en la opción elegida un instante DESPUÉS de mostrar la
+    // lista: una flecha antes de eso se pierde y Enter vuelve a elegir la misma.
+    // Es la corrección de `orden-movil` (D-292), que esta copia no tenía; falló
+    // así en la regresión de P04.
+    const enFoco = page.locator('[role="option"]:focus')
+    await expect(enFoco).toHaveCount(1)
+    const antes = await enFoco.innerText()
     await page.keyboard.press('ArrowDown')
+    await expect(enFoco).not.toHaveText(antes)
     await page.keyboard.press('Enter')
 
     await expect(page).toHaveURL(/sort=dailyNumber/)

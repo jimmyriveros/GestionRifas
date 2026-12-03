@@ -72,7 +72,8 @@ export function TeamMemberList({
  * esa separacion las cuatro cifras se leen como si fueran lo mismo.
  */
 function TeamMemberEarnings({ commission }: { commission: CommissionSummary | undefined }) {
-  if (!commission || commission.ticketsPaid === 0) {
+  // Una heredada pagada da ganancia sin contar como boleta cobrada (BR-TP07, I-240).
+  if (!commission || (commission.ticketsPaid === 0 && commission.inheritedEarned === 0)) {
     return (
       <p className="text-muted-foreground mt-3 border-t pt-3 text-sm">
         Todavía no ha cobrado ninguna boleta completa.
@@ -85,9 +86,11 @@ function TeamMemberEarnings({ commission }: { commission: CommissionSummary | un
       <span className="text-sm">
         Lleva ganado <span className="font-medium">{formatCOP(commission.earned)}</span>
       </span>
-      <span className="text-muted-foreground text-xs tabular-nums">
-        {formatCOP(commission.rate)} por boleta
-      </span>
+      {commission.ticketsPaid > 0 ? (
+        <span className="text-muted-foreground text-xs tabular-nums">
+          {formatCOP(commission.rate)} por boleta
+        </span>
+      ) : null}
     </div>
   )
 }

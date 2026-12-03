@@ -290,7 +290,8 @@ export default async function SellerTicketDetailPage({
                       />
                       {inherited ? (
                         <div className="mt-1.5 space-y-0.5">
-                          <InheritedTicketNote paidBefore={paidBefore} />
+                          {/* La suma abonada antes la dice la tarjeta de abonos (P04). */}
+                          <InheritedTicketNote />
                           <p className="text-muted-foreground text-xs">
                             {INHERITED_COPY.priceLocked}
                           </p>

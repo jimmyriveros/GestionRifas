@@ -464,6 +464,13 @@ describe('funciones privilegiadas', () => {
       'seller_handover_apply',
       'seller_inherited_tickets',
       'seller_contact_tickets',
+      // P04 (D-293, 0103): lo que otro vendedor recibio antes en una heredada, solo
+      // de las boletas del que llama (lo usan `v_seller_summary` y
+      // `v_raffle_summary`, que corren con sus permisos), y la parte de la ganancia
+      // de las heredadas, para quien gestiona cierres, el propio vendedor o su
+      // vendedor a cargo. `require_seller_access` NO esta aqui (I-078).
+      'ticket_paid_before_handover',
+      'inherited_ticket_shares',
       'extend_ticket_hold',
       'raffle_hold_settings_for',
       'return_ticket_hold',

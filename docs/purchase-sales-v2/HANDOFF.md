@@ -3,7 +3,26 @@
 Lo que necesita saber quien abra la siguiente sesión de V2. El relevo general del proyecto sigue en
 `docs/HANDOFF.md`; aquí solo va lo de V2.
 
-## 1. Última sesión — V2-P-15 implementada: traspaso de clientes y boletas, SOLO EN QA, 2026-12-02 por la noche (D-292, `0101`)
+## 1. Última sesión — P04: correcciones finales, seguridad y estabilización, SOLO EN QA, 2026-12-03 (D-293, `0102`–`0104`)
+
+| Campo | Contenido |
+|---|---|
+| Resultado | Lo pendiente de V2-P-15, corregido **solo en QA**, sin funciones ni reglas nuevas: I-239 (`0102`), I-240 (`0103`), I-241 (`0104`, nueva, hallada por la E2E del traspaso), textos e I-238 (de la prueba). **La base habitual sigue en la `0100`** |
+| Pruebas | Regresión única: `test:db` **1.873 ✅ y 3 ❌, de las pruebas y corregidas; repetida sobre QA reiniciada, 1.876 ✅ y 1 omitida en 75 archivos**; `verify` en verde: tipos, lint 0 errores y 2 advertencias (las de siempre), 2.658/2.658 unitarias en 139 archivos y compilación; E2E completa **1.169 ✅, 7 ❌ y 8 sin correr en 45 min 11 s; los 7 eran de las pruebas: corregidos, los 8 archivos afectados repetidos sobre QA reiniciada (61/61) y la prueba del teclado tres veces seguidas (51/51)**. E2E nueva `tests/e2e/traspaso.spec.ts`: el Dueño, quien sale, quien recibe y la compradora, cada uno con su sesión |
+| Evidencias | `build/purchase-sales-v2/p04/`: cada arreglo con su prueba antes, después, tras el reverso y reaplicada; la bisección de I-238; la regresión en `regresion/` |
+| Pendiente | La revisión del dueño —**no preparada**, por encargo— y la autorización de la `0101`–`0104` en la base habitual; **I-228**, **I-229** (1), **I-232**, **I-233** (push en un teléfono real), **I-240** (1)–(3). Producción no autorizada |
+
+**Trampas nuevas.**
+
+| Trampa | Qué hacer |
+|---|---|
+| Las cifras propias del vendedor (`collected_before_handover`) dependen de `auth.uid()` | Para leer la de un vendedor en la base, consulta con su sesión; como `postgres` o como personal vale 0, a propósito |
+| `report_payment_totals` cuenta también los pagos anulados | Una prueba que necesite «un vendedor sin pagos» borra los suyos al terminar, no los anula (I-238) |
+| Una suite E2E nueva que crea compradores con `crearComprador` | Pásale **su propio dominio** (tercer parámetro): `limpiarPago` borra todas las cuentas de `@comprador-pago-e2e.test`, y si alguna tiene compras que no se pueden borrar —un traspaso—, la limpieza se corta y arrastra a otras suites |
+| Una pagada pasada a un contacto con acceso ya no aparece «por pasar» | Para verla otra vez, quítale el acceso también al contacto (HO-55) |
+| Un vendedor suspendido con la pantalla abierta sale solo | Es lo esperado: la señal `access` lo lleva a `/login?error=inactive`. Para probar la guarda de la base, usa el token de antes de suspenderlo (TR-E01): la API responde «Ya no tienes acceso como vendedor…» |
+
+## 1.000000000 Sesión anterior — V2-P-15 implementada: traspaso de clientes y boletas, SOLO EN QA, 2026-12-02 por la noche (D-292, `0101`)
 
 | Campo | Contenido |
 |---|---|
@@ -196,7 +215,14 @@ entorno de revisión está en la base habitual con `dev:local`; cómo revisarlo,
 | Los campos de dinero del editor guardan **lo escrito** y lo reformatean al salir («120000» → «120.000») | En una prueba, compara con la cifra con punto si el campo ya perdió el foco |
 | Datos visuales de P02.1 | `build/purchase-sales-v2/p02.1/tools/datos.mts` (compras sintéticas en QA) y `app-capture.mts` / `app-flows.mts` (capturas); el prototipo, `ref-capture.mjs`. Solo contra la pila de QA. Después, `qa:reset` antes de la E2E: las suites exigen una base recién sembrada |
 
-## 3. Antes de empezar P04
+## 3. Antes de seguir después de P04
+
+1. `git status --short --branch` y `git log --oneline -5`: la base es el commit de P04.
+2. Leer este archivo, [`PHASE_STATUS.md`](PHASE_STATUS.md) (P04) y, en `docs/`, D-293 y I-239..I-241.
+3. Nada se aplica a la base habitual sin la autorización del dueño; con ella, la `0101`–`0104` llevan respaldo, restauración comprobada y ensayo completo (`CLAUDE.md` §38: tocan dinero y permisos).
+4. Docker arriba, `npm run qa:start` y `npm run qa:reset` para cualquier prueba. Nunca reiniciar la habitual.
+
+## 3.00 Lo que se pidió antes de empezar P04 (histórico)
 
 1. `git status --short --branch` y `git log --oneline -5`: la base es el commit de P03.
 2. Leer [`MASTER_PLAN.md`](MASTER_PLAN.md) §4 P04, [`ARCHITECTURE.md`](ARCHITECTURE.md) §13, [`TEST_MATRIX.md`](TEST_MATRIX.md) y este archivo.
@@ -220,7 +246,16 @@ listos para llevar a la página de la especificación V2 —la sección 16, de P
 [`NOTION_SYNC.md`](NOTION_SYNC.md). Quien tenga acceso de escritura los copia, comprueba el resultado y anota la fecha
 allí.
 
-## 5. Siguiente acción exacta (2026-12-02)
+## 5. Siguiente acción exacta (2026-12-03, después de P04)
+
+1. **El dueño decide** cuándo revisar a mano. Por su encargo, **esa revisión no se preparó**: no hay recorrido escrito
+   para ella todavía, y nada de P04 se da por verificado ni autoriza producción hasta que él lo confirme.
+2. Para revisar con sus datos hace falta su autorización para aplicar la `0101`–`0104` a la base habitual (§3,
+   punto 3). Sin ella, lo de V2-P-15 y P04 solo existe en QA.
+3. Lo que sigue abierto antes de producción: I-228, I-229 (1), I-232 e I-233 (1) cierran con su revisión; el push,
+   además, con un teléfono real (§5.0000, «Avisos en el teléfono»). **UX Evolution no se empieza** sin su autorización.
+
+## 5.0000 Siguiente acción (anterior, 2026-12-02)
 
 1. **Última revisión local del dueño**, con sus datos, en la base habitual ya en la `0100` (`npm run dev:local`):
 

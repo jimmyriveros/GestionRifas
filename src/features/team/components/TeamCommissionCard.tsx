@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { TierTable } from '@/features/commissions/components/TierTable'
 import type { CommissionSummary } from '@/features/commissions/queries'
+import { INHERITED_COPY } from '@/features/sellers/handover/copy'
 import { COMMISSION_MODEL_LABELS, type CommissionModel } from '@/lib/constants'
 import { formatCOP } from '@/lib/money'
 
@@ -90,21 +91,30 @@ export function TeamCommissionCard({
           ) : null}
         </div>
 
-        {ticketsPaid > 0 && commission !== null ? (
+        {/* Una heredada pagada da ganancia sin contar en «boletas cobradas»
+            (BR-TP07): con solo esas, decir «aún no ha ganado nada» era falso (I-240). */}
+        {commission !== null && (ticketsPaid > 0 || commission.inheritedEarned > 0) ? (
           <div className="space-y-1 border-t pt-3">
             <p className="text-2xl font-semibold tabular-nums">{formatCOP(commission.earned)}</p>
-            <p className="text-muted-foreground text-sm">
-              {ticketsPaid} {ticketsPaid === 1 ? 'boleta cobrada' : 'boletas cobradas'} ·{' '}
-              {formatCOP(commission.rate)} por boleta
-              {commission.ticketsToNext !== null && commission.nextRate !== null
-                ? ` · le faltan ${commission.ticketsToNext} para llegar a ${formatCOP(commission.nextRate)}`
-                : ''}
-            </p>
+            {ticketsPaid > 0 ? (
+              <p className="text-muted-foreground text-sm">
+                {ticketsPaid} {ticketsPaid === 1 ? 'boleta cobrada' : 'boletas cobradas'} ·{' '}
+                {formatCOP(commission.rate)} por boleta
+                {commission.ticketsToNext !== null && commission.nextRate !== null
+                  ? ` · le faltan ${commission.ticketsToNext} para llegar a ${formatCOP(commission.nextRate)}`
+                  : ''}
+              </p>
+            ) : null}
             {/* Sin esto la cuenta no cuadraria a la vista: «2 cobradas a
                 $60.000» encima de un total de $100.000 (BR-G17). */}
             {commission.discounts > 0 ? (
               <p className="text-muted-foreground text-sm">
                 Menos {formatCOP(commission.discounts)} de las rebajas que hizo.
+              </p>
+            ) : null}
+            {commission.inheritedEarned > 0 ? (
+              <p className="text-muted-foreground text-sm">
+                {INHERITED_COPY.memberEarnedFromInherited(commission.inheritedEarned)}
               </p>
             ) : null}
           </div>

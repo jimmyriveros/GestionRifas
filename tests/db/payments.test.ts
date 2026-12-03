@@ -386,9 +386,13 @@ describe('anulacion y recalculo (BR-F09, BR-F11, D-013)', () => {
   })
 
   it('un pago anulado no se puede volver a anular ni reactivar (D-013)', async () => {
+    // Un pago anulado de la organizacion del Dueño del seed (P04): con cualquiera,
+    // segun el orden de los archivos tocaba uno de la organizacion de otra prueba
+    // (`seller-handover`) y la funcion respondia, con razon, que no tiene permiso.
     const { data: anulado } = await ctx.svc
       .from('payments')
       .select('id')
+      .eq('organization_id', ctx.demoOrg.id)
       .not('voided_at', 'is', null)
       .limit(1)
       .single()

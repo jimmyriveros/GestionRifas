@@ -82,7 +82,7 @@ export const DEACTIVATION_COPY = {
     'Si es una urgencia de seguridad, el Dueño puede suspender el acceso de inmediato.',
   suspendTitle: 'Suspender de inmediato',
   suspendConsequence: (name: string) =>
-    `${name} perderá el acceso ahora mismo. Las boletas protegidas por un pago avisado NO se liberan, y nadie más ve a sus clientes ni su dinero. Quedarán por resolver hasta que se le reactive o se decida otro procedimiento.`,
+    `${name} perderá el acceso ahora mismo. Las boletas protegidas por un pago avisado NO se liberan, y nadie más ve a sus clientes ni su dinero. Quedarán por resolver hasta que se le reactive o el Dueño las resuelva desde su ficha.`,
   reasonLabel: 'Motivo de la suspensión',
   reasonHint: 'Queda guardado en el historial de la organización.',
   reasonTooShort: `Escribe el motivo de la suspensión, con al menos ${SUSPENSION_REASON_MIN} caracteres.`,
@@ -94,8 +94,10 @@ export const DEACTIVATION_COPY = {
       ? `Acceso suspendido. ${plural(review, 'operación queda protegida', 'operaciones quedan protegidas')} y por resolver.`
       : 'Acceso suspendido.',
 
+  // Desde V2-P-15 (D-292) el Dueño las resuelve en «Sus clientes y boletas»: decir que
+  // solo se resolvían con el vendedor de vuelta ya no era cierto (P04).
   pendingExplained:
-    'Las boletas de esas compras siguen protegidas. Se resuelven cuando su vendedor vuelva a tener acceso: el personal no ve a sus clientes ni su dinero.',
+    'Las boletas de esas compras siguen protegidas. Las resuelve su vendedor si vuelve a tener acceso, o el Dueño desde «Sus clientes y boletas». El personal no ve a sus clientes ni su dinero.',
   // En la ficha de una persona inactiva con operaciones protegidas.
   pendingBadge: (n: number) =>
     `Suspendido · ${plural(n, 'operación por resolver', 'operaciones por resolver')}`,

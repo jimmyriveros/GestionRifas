@@ -62,7 +62,13 @@ function csvRows(body: string): string[] {
  * encuentra el `caption` de la tabla, que dice «boletas vendidas el 10 de jun».
  */
 function indicador(page: Page, rotulo: string) {
-  return page.locator('[data-slot="card"]').filter({ has: page.getByText(rotulo, { exact: true }) })
+  // En `main` (I-164, D-222): mientras React coloca el `Suspense`, su copia oculta
+  // (`div#S:0[hidden]`) tiene las mismas tarjetas fuera de `main`. Sin acotar, el
+  // modo estricto encontró dos en la regresión de P04.
+  return page
+    .getByRole('main')
+    .locator('[data-slot="card"]')
+    .filter({ has: page.getByText(rotulo, { exact: true }) })
 }
 
 /** El valor de esa tarjeta, ya en numero: «$120.000» → 120000. */
@@ -208,7 +214,7 @@ test.describe('Ventas por fecha — portal del vendedor', () => {
     await expect(indicador(page, 'Boletas vendidas')).toContainText(String(VENTAS_DIA_A))
 
     // La paginacion dice el total del rango, no las filas de la pagina.
-    await expect(page.getByText(`1–25 de ${VENTAS_DIA_A} boletas`)).toBeVisible()
+    await expect(page.getByRole('main').getByText(`1–25 de ${VENTAS_DIA_A} boletas`)).toBeVisible()
     await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(25)
   })
 
@@ -228,7 +234,9 @@ test.describe('Ventas por fecha — portal del vendedor', () => {
     await page.goto(`/seller/reports?report=sales-by-date&dateFrom=${DIA_A}&dateTo=${DIA_B}`)
     await expect(page.getByRole('table').locator('tbody tr').first()).toBeVisible()
 
-    await expect(page.getByText(`1–25 de ${VENTAS_DIA_A + VENTAS_DIA_B} boletas`)).toBeVisible()
+    await expect(
+      page.getByRole('main').getByText(`1–25 de ${VENTAS_DIA_A + VENTAS_DIA_B} boletas`),
+    ).toBeVisible()
   })
 
   test('la fila enlaza a la boleta y al cliente', async ({ page }) => {
@@ -264,7 +272,9 @@ test.describe('Ventas por fecha — portal del vendedor', () => {
   test('«Desde» posterior a «Hasta» avisa en vez de consultar', async ({ page }) => {
     await page.goto(`/seller/reports?report=sales-by-date&dateFrom=${DIA_B}&dateTo=${DIA_A}`)
 
-    await expect(page.getByText('Las fechas están al revés')).toBeVisible()
+    // En `main` (I-164): la copia oculta del `Suspense` tiene el mismo aviso fuera de
+    // `main`; esta era la hermana que seguía sin acotar (D-228, D-234, D-277).
+    await expect(page.getByRole('main').getByText('Las fechas están al revés')).toBeVisible()
     await expect(page.getByRole('table')).toHaveCount(0)
     // Las dos fechas siguen a la vista para poder corregirlas.
     await expect(page.getByLabel('Desde')).toHaveValue(DIA_B)

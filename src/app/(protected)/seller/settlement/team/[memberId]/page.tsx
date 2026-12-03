@@ -24,6 +24,7 @@ import {
 import { VoidRecordButton } from '@/features/settlements/components/VoidRecordButton'
 import { SETTLEMENT_COPY, firstName } from '@/features/settlements/copy'
 import {
+  readInheritedShares,
   readSellerSettlementAccount,
   readSellerSettlementPrizes,
   readSellerSettlementTransfers,
@@ -32,6 +33,8 @@ import {
 } from '@/features/settlements/queries'
 import { parseSettlementRaffle } from '@/features/settlements/schemas'
 import {
+  accountHanded,
+  collectedRow,
   headCanVoidPrize,
   headPrizePayers,
   prizeAmount,
@@ -40,6 +43,7 @@ import {
   prizeState,
   prizeStateLabel,
   prizesSummary,
+  type AccountHanded,
 } from '@/features/settlements/view'
 import { requireRole } from '@/lib/auth/guards'
 import { formatDateEs } from '@/lib/dates'
@@ -83,16 +87,18 @@ export default async function TeamMemberSettlementPage({
   )
   if (!raffle) return notFound
 
-  const [accountResult, prizesResult, transfersResult] = await Promise.all([
+  const [accountResult, prizesResult, transfersResult, sharesResult] = await Promise.all([
     readSellerSettlementAccount(raffle.id, memberId),
     readSellerSettlementPrizes(raffle.id, memberId),
     readSellerSettlementTransfers(raffle.id, memberId),
+    readInheritedShares(raffle.id),
   ])
 
   if (
     accountResult.kind === 'error' ||
     prizesResult.kind === 'error' ||
-    transfersResult.kind === 'error'
+    transfersResult.kind === 'error' ||
+    sharesResult.kind === 'error'
   ) {
     return (
       <div className="space-y-6">
@@ -149,7 +155,11 @@ export default async function TeamMemberSettlementPage({
             own={account.ownTicketsPaid}
             team={0}
           />
-          <MemberCalculation account={account} first={first} />
+          <MemberCalculation
+            account={account}
+            first={first}
+            handed={accountHanded(account.sellerId, false, sharesResult.value)}
+          />
         </div>
       </div>
 
@@ -196,18 +206,19 @@ export default async function TeamMemberSettlementPage({
 function MemberCalculation({
   account,
   first,
+  handed,
 }: {
   account: SellerSettlementAccount
   first: string
+  /** Su parte en boletas que pasaron de un vendedor a otro (I-240). */
+  handed: AccountHanded
 }) {
   const copy = SETTLEMENT_COPY.member
+  const collected = collectedRow(account.ticketsPaid, handed)
   return (
     <SettlementCard title={copy.calcTitle}>
       <BalanceList>
-        <BalanceRow
-          label={SETTLEMENT_COPY.calc.collectedOf(account.ticketsPaid)}
-          amount={account.collected}
-        />
+        <BalanceRow label={collected.label} amount={account.collected} hint={collected.hint} />
         <BalanceRow
           label={copy.earningsOf(first)}
           amount={account.holderEarned + account.holderTeamEarned}

@@ -28,6 +28,7 @@ import { TeamAccountsCard } from '@/features/settlements/components/TeamAccounts
 import { VoidRecordButton } from '@/features/settlements/components/VoidRecordButton'
 import { SETTLEMENT_COPY, firstName } from '@/features/settlements/copy'
 import {
+  readInheritedShares,
   readSellerSettlementAccount,
   readSellerSettlementPrizes,
   readSellerSettlementTeam,
@@ -38,6 +39,8 @@ import {
 } from '@/features/settlements/queries'
 import { parseSettlementRaffle } from '@/features/settlements/schemas'
 import {
+  accountHanded,
+  collectedRow,
   earningsHint,
   headCanVoidPrize,
   headPrizePayers,
@@ -48,6 +51,7 @@ import {
   prizeStateLabel,
   prizesSummary,
   teamPendingNotice,
+  type AccountHanded,
 } from '@/features/settlements/view'
 import { requireRole } from '@/lib/auth/guards'
 import { formatDateEs } from '@/lib/dates'
@@ -108,18 +112,21 @@ export default async function SellerSettlementPage({
       </div>
     ) : null
 
-  const [accountResult, prizesResult, transfersResult, teamResult] = await Promise.all([
-    readSellerSettlementAccount(raffle.id),
-    readSellerSettlementPrizes(raffle.id),
-    readSellerSettlementTransfers(raffle.id),
-    readSellerSettlementTeam(raffle.id),
-  ])
+  const [accountResult, prizesResult, transfersResult, teamResult, sharesResult] =
+    await Promise.all([
+      readSellerSettlementAccount(raffle.id),
+      readSellerSettlementPrizes(raffle.id),
+      readSellerSettlementTransfers(raffle.id),
+      readSellerSettlementTeam(raffle.id),
+      readInheritedShares(raffle.id),
+    ])
 
   if (
     accountResult.kind === 'error' ||
     prizesResult.kind === 'error' ||
     transfersResult.kind === 'error' ||
-    teamResult.kind === 'error'
+    teamResult.kind === 'error' ||
+    sharesResult.kind === 'error'
   ) {
     return (
       <div className="space-y-6">
@@ -183,6 +190,7 @@ export default async function SellerSettlementPage({
           />
           <OwnCalculation
             account={account}
+            handed={accountHanded(account.sellerId, isHead, sharesResult.value)}
             isHead={isHead}
             paidByMe={prizesResult.value.filter((prize) => prize.payerId === viewerId).length}
           />
@@ -295,28 +303,29 @@ function OwnHero({
 
 function OwnCalculation({
   account,
+  handed,
   isHead,
   paidByMe,
 }: {
   account: SellerSettlementAccount
+  /** Su parte en boletas que pasaron de un vendedor a otro (I-240). */
+  handed: AccountHanded
   isHead: boolean
   /** Cuantos premios pago el propio vendedor: «Premio que pagaste» o «Premios que pagaste». */
   paidByMe: number
 }) {
   const calc = SETTLEMENT_COPY.sellerCalc
   const head = account.counterpartName
+  const collected = collectedRow(account.ticketsPaid, handed)
   return (
     <SettlementCard title={head ? calc.memberTitle : calc.ownTitle}>
       <BalanceList>
-        <BalanceRow
-          label={SETTLEMENT_COPY.calc.collectedOf(account.ticketsPaid)}
-          amount={account.collected}
-        />
+        <BalanceRow label={collected.label} amount={account.collected} hint={collected.hint} />
         <BalanceRow
           label={calc.yourEarnings}
           amount={account.holderEarned + account.holderTeamEarned}
           sign="minus"
-          hint={earningsHint(account)}
+          hint={earningsHint(account, handed)}
         />
         {isHead ? (
           <BalanceRow label={calc.teamEarnings} amount={account.membersEarned} sign="minus" />

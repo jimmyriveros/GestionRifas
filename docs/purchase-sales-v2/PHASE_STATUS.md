@@ -10,8 +10,8 @@ revisó la fase**.
 | P01 | Experiencia unificada del comprador | **VERIFIED** | 2026-11-29 | — (aprobada por el dueño tras su prueba manual; pruebas físicas pendientes, abajo) |
 | P02 | Experiencia unificada del vendedor | **VERIFIED** | 2026-12-01 | — (**aprobación funcional formal del dueño**, D-283; sus problemas conocidos, riesgos financieros y pruebas físicas siguen abiertos) |
 | P02.1 | Seller Experience Refinement + **Final Refinement V2.2** (Checkout & Seller Experience) | **VERIFIED** | 2026-11-30 | — (**aprobada por el dueño** tras sus pruebas funcionales y visuales, y confirmado el 2026-12-01 —V2.1 y V2.2—; sus observaciones técnicas, pruebas físicas y problemas conocidos **siguen abiertos**, abajo) |
-| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** (motores y bloques A–D del cierre **aprobados** por el dueño) | 2026-12-02 | — (`0094`–**`0100`** en QA y en la base habitual; **a la espera de la última revisión local del dueño** y de autorizar la **`0101`** de V2-P-15, **implementada solo en QA**, D-292) |
-| P04 | QA integral y estabilización | NOT_STARTED | — | P03; **no autorizada** |
+| P03 | Motores transversales y automatización | **READY_FOR_REVIEW** (motores y bloques A–D del cierre **aprobados** por el dueño) | 2026-12-02 | — (`0094`–**`0100`** en QA y en la base habitual; **a la espera de la última revisión local del dueño** y de autorizar la **`0101`**–**`0104`** de V2-P-15 y P04, **solo en QA**, D-292 y D-293) |
+| P04 | QA integral y estabilización — **correcciones finales, seguridad y estabilización** (encargo del 2026-12-03) | **READY_FOR_REVIEW**, solo en QA | 2026-12-03 | — (`0102`–`0104` solo en QA, D-293; la revisión manual del dueño, **sin preparar** por encargo; producción no autorizada) |
 
 ---
 
@@ -413,10 +413,23 @@ P01 **sigue en `READY_FOR_REVIEW`**. Para que el dueño la revise con sus datos:
 | Pruebas | `test:db` **1.862 ✅ + 1 omitida** (74/74; I-238 no se repitió), unitarias **2.654/2.654**, `verify` en verde y E2E completa **1.177/1.178 en 46 min 39 s**: el fallo, de la prueba (`orden-movil` :389, el foco de Radix), corregido y repetido aislado **111/111** |
 | Estado | La última implementación funcional del cierre de P03. P03 sigue en **`READY_FOR_REVIEW`**, ahora a la espera de la revisión del dueño y de autorizar la `0101` en la base habitual. **P04 no autorizada** |
 
-## P04 — QA integral y estabilización
+## P04 — QA integral y estabilización: correcciones finales, seguridad y estabilización (2026-12-03, D-293)
 
 | Campo | Registro |
 |---|---|
-| Estado | `NOT_STARTED` |
-| Requisitos previos | P03 `VERIFIED` |
-| Entregables | Los doce del encargo §P04.7 (resultados por capa, evidencia visual, comparación de rendimiento, migraciones, riesgos residuales, pendientes de prueba física, rollback, estado de la rama, instrucciones) |
+| Encargo | «RIFAS — P04 Correcciones finales, seguridad y estabilización». Manda el encargo ([`MASTER_PLAN.md`](MASTER_PLAN.md) §2): corregir lo pendiente de V2-P-15 y estabilizar **solo en QA**, sin funciones nuevas ni reglas comerciales nuevas, sin la base habitual, Supabase remoto ni producción |
+| Requisitos previos | Del plan: P03 `VERIFIED`. El dueño autorizó P04 con P03 en `READY_FOR_REVIEW` |
+| Resultado | **I-239** (`0102`): un vendedor sin acceso no escribe con la sesión que tenía. **I-240** (`0103`): lo propio y lo de antes, aparte, en el panel, «Mis pagos», reportes y CSV, «Mi equipo», ganancias y cierre; sin cuentas, el comprador no lee «Transfiere a…»; la marca de la heredada cabe a 320 px. **I-241** (`0104`, nueva): una pagada ya atendida no vuelve a pasar. **I-238**: corregida en la prueba. Textos de la suspensión y del traspaso. E2E `traspaso` (seis pruebas, cuatro sesiones) |
+| Base de datos | `0102`, `0103` y `0104` en QA, con sus reversos ensayados. **No aplicadas a la base habitual** (sigue en la `0100`) |
+| Pruebas | Regresión única al final: `test:db` **1.873 ✅ y 3 ❌, de las pruebas y corregidas; repetida sobre QA reiniciada, 1.876 ✅ y 1 omitida en 75 archivos**; `verify` en verde: tipos, lint 0 errores y 2 advertencias (las de siempre), 2.658/2.658 unitarias en 139 archivos y compilación; E2E completa **1.169 ✅, 7 ❌ y 8 sin correr en 45 min 11 s; los 7 eran de las pruebas: corregidos, los 8 archivos afectados repetidos sobre QA reiniciada (61/61) y la prueba del teclado tres veces seguidas (51/51)**. Detalle en `docs/TEST_RESULTS.md`, «P04» |
+| Estado | **`READY_FOR_REVIEW`**, solo en QA. La revisión manual del dueño **no se ha preparado** —así lo pidió— y **no** está dada por hecha; producción, sin autorizar |
+| Lo del plan que el encargo no pidió | La validación visual en los siete anchos, la comparación de rendimiento con compilación de producción y los 14 escenarios de los HTML (`MASTER_PLAN` §4 P04): no se hicieron en esta entrega |
+
+### Los seis puntos de `CLAUDE.md` §34.3
+
+1. **Funcionalidades implementadas:** ninguna nueva. Correcciones: la guarda de acceso en las escrituras del vendedor y en las columnas del perfil (I-239); las cifras propias de las heredadas (I-240); las pagadas ya atendidas (I-241); textos; aclaraciones en BR-TP03, BR-TP08, BR-TP12 y BR-TP15.
+2. **Pruebas y resultados:** `docs/TEST_RESULTS.md`, «P04», con los errores encontrados —I-241, hallado por la E2E; la carrera de lectura en TR-E04; la causa de I-238— y cómo se corrigieron.
+3. **Migraciones:** `0102` (guarda `require_seller_access` en cinco funciones de escritura del vendedor y `profiles_guard_api_columns`), `0103` (`collected_before_handover` en `v_seller_summary` y `v_raffle_summary`, `ticket_paid_before_handover`, `team_sales_summary` y `inherited_ticket_shares`), `0104` (`seller_handover_tickets`: qué pagada queda por pasar). Anteriores de V2: `0091`–`0101`.
+4. **Variables de entorno:** ninguna nueva. Siguen `RIFAS_BUYER_PORTAL=on` (la pone `dev:local`) y, para el push real, lo que falta en local: claves VAPID, `PUSH_DISPATCH_SECRET` y los dos secretos del vault.
+5. **Problemas reales que permanecen:** I-228, I-229 (1), I-232 e I-233 (1) —cierran con la revisión del dueño y, el push, con un teléfono real—, I-240 (1)–(3), I-235, I-236, I-237, I-231, I-230, I-227, I-224, I-219, I-220, I-223 e I-148.
+6. **Qué revisar antes de seguir:** [`HANDOFF.md`](HANDOFF.md) §1, §3 y §5.

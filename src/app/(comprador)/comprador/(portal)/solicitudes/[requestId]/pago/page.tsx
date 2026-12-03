@@ -75,6 +75,9 @@ export default async function BuyerPurchasePaymentPage({ params, searchParams }:
   const declared = progress.paymentDeclaredAt !== null
   const awaiting = progress.stage === 'awaiting_payment'
   const hasAccounts = accounts.status === 'loaded' && accounts.accounts.length > 0
+  // Sin cuentas, «Transfiere a una de las cuentas de…» contradice el aviso de
+  // abajo (I-240 (4), P04). Si la lectura falló, el vendedor puede tenerlas.
+  const noAccounts = accounts.status === 'loaded' && !hasAccounts
   const justStarted = query.enviada === '1'
   const remaining = Number.parseInt(query.quedan ?? '0', 10) || 0
   const remainingCart = query.carrito && UUID.test(query.carrito) ? query.carrito : null
@@ -198,7 +201,7 @@ export default async function BuyerPurchasePaymentPage({ params, searchParams }:
         step={3}
         accountDone
         title={C.title}
-        subtitle={C.description(sellerShort)}
+        subtitle={noAccounts ? undefined : C.description(sellerShort)}
         banner={
           justStarted && remaining > 0 && remainingCart ? (
             <Notice tone="info">

@@ -3,7 +3,17 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-02, más tarde: **V2-P-15 implementada, SOLO EN QA** — salida de un vendedor: traspaso de
+- **Actualizado:** 2026-12-03: **P04 de Purchase & Sales V2 — correcciones finales, seguridad y estabilización, SOLO EN
+  QA** (encargo «RIFAS — P04 Correcciones finales, seguridad y estabilización»; **D-293**; migraciones **`0102`**,
+  **`0103`** y **`0104`**, con sus reversos ensayados en QA; **no aplicadas a la base habitual**, que sigue en la `0100`;
+  sin push, merge ni despliegue). Sin funciones ni reglas nuevas: un vendedor sin acceso ya no escribe con la sesión que
+  tenía (**I-239**); cada vendedor lee como suyo solo lo que recibió en las boletas heredadas, con lo de antes en una
+  nota (**I-240**); una pagada ya atendida no vuelve a pasar en otro traspaso (**I-241**, nueva, hallada por la E2E del
+  traspaso); **I-238** era de la prueba. E2E nueva del traspaso con cuatro sesiones. Regresión única: `test:db`
+  **1.873 ✅ y 3 ❌, de las pruebas y corregidas; repetida sobre QA reiniciada, 1.876 ✅ y 1 omitida en 75 archivos**, `verify` en verde: tipos, lint 0 errores y 2 advertencias (las de siempre), 2.658/2.658 unitarias en 139 archivos y compilación, E2E completa **1.169 ✅, 7 ❌ y 8 sin correr en 45 min 11 s; los 7 eran de las pruebas: corregidos, los 8 archivos afectados repetidos sobre QA reiniciada (61/61) y la prueba del teclado tres veces seguidas (51/51)**. P04 en **`READY_FOR_REVIEW`**: la revisión manual del
+  dueño **no está preparada**, por encargo, y producción no está autorizada. Detalle: `purchase-sales-v2/PHASE_STATUS.md`
+  y `TEST_RESULTS`, «P04».
+- **Antes:** 2026-12-02, más tarde: **V2-P-15 implementada, SOLO EN QA** — salida de un vendedor: traspaso de
   clientes y boletas (encargo «RIFAS — V2-P-15: Implementación definitiva de reasignación de cartera»; **D-292**,
   BR-TP01..BR-TP16, migración **`0101`** y su reverso, ensayado en QA; **no aplicada a la base habitual**; sin push,
   merge ni despliegue). El dueño respondió las cuatro preguntas: la tarifa de cada uno, al quedar pagada, sin excepción

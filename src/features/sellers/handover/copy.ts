@@ -230,7 +230,8 @@ export const HANDOVER_COPY = {
     manualLeft: (clients: number, tickets: number, from: string) =>
       `${clientes(clients)} sin cuenta de comprador ${clients === 1 ? 'se quedó' : 'se quedaron'} con ${from}, con ${boletas(tickets)}.`,
     alreadyTitle: 'Ya estaba hecho',
-    alreadyLead: 'Este traspaso ya se había guardado. No se repitió nada.',
+    // «Traspaso» es palabra de documentos, no de pantalla (Anexo A, P04).
+    alreadyLead: (to: string) => `Estas boletas ya habían pasado a ${to}. No se repitió nada.`,
     backTo: (name: string) => `Volver a la ficha de ${name}`,
     seeReceiver: (name: string) => `Ver la ficha de ${name}`,
   },
@@ -255,9 +256,25 @@ export const INHERITED_COPY = {
   /** En «Abonos de esta boleta»: los del vendedor anterior no se ven uno por uno. */
   earlierPayments: (amount: number) =>
     `${formatCOP(amount)} se abonaron antes de que la atendieras. Los recibió otro vendedor y no se muestran uno por uno.`,
-  /** Bajo «Ya cobraste» del panel: esa cifra suma lo que cobró otro vendedor. */
-  collectedIncludes: (amount: number) =>
-    `Incluye ${formatCOP(amount)} abonados antes de que atendieras las boletas que recibiste de otro vendedor.`,
+  /**
+   * Bajo «Ya cobraste» del panel (I-240, D-293): esa cifra es lo que recibió el
+   * vendedor, y lo de antes se dice aparte. Explica por qué no suma con «Total
+   * vendido».
+   */
+  collectedBefore: (amount: number) =>
+    `Otro vendedor recibió ${formatCOP(amount)} de las boletas que te pasaron, antes de que las atendieras. Ese dinero no está en «Ya cobraste».`,
+  /** En «Mis pagos» y en los reportes, bajo «Total recaudado» (I-240, D-293). */
+  collectedReport: (amount: number) =>
+    `«Total recaudado» es lo que recibiste tú. Otro vendedor recibió ${formatCOP(amount)} de las boletas que te pasaron, antes de que las atendieras.`,
+  /**
+   * La ganancia de un integrante, vista por su vendedor a cargo: una parte sale de
+   * boletas que no están en «boletas cobradas» (BR-TP05, BR-TP07; I-240).
+   */
+  memberEarnedFromInherited: (amount: number) =>
+    `Incluye ${formatCOP(amount)} de boletas que le pasaron de otro vendedor: su parte de lo que cobró en cada una.`,
+  /** En «Ventas por fecha»: «Abonado» es de la boleta, también lo de antes (I-240). */
+  salesIncludeEarlier:
+    'Algunas de estas boletas te las pasó otro vendedor. Su «Abonado» cuenta todo lo que llevan pagado, también lo que él haya recibido antes de que las atendieras.',
   contact: {
     title: 'Boletas pagadas que atiendes',
     caption:

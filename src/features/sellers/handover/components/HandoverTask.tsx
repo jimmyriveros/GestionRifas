@@ -542,7 +542,7 @@ function HandoverSuccess({
   return (
     <TaskSuccess
       title={already ? S.alreadyTitle : S.title(result.toName)}
-      lead={already ? S.alreadyLead : S.lead(tickets, clients)}
+      lead={already ? S.alreadyLead(result.toName) : S.lead(tickets, clients)}
       note={!already && result.buyersNotified > 0 ? S.buyersNotified(result.buyersNotified) : null}
       metrics={[
         { label: S.metrics.tickets, value: String(tickets), emphasis: true },

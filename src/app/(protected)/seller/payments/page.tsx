@@ -11,6 +11,7 @@ import { listPayments, PAYMENT_SORT_COLUMNS } from '@/features/payments/queries'
 import { parseListSort } from '@/lib/list-sort'
 import { paymentNewHref } from '@/features/payments/return-to'
 import { getSellerDashboard } from '@/features/dashboard/seller-queries'
+import { INHERITED_COPY } from '@/features/sellers/handover/copy'
 import { formatCOP } from '@/lib/money'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
@@ -36,6 +37,11 @@ export default async function SellerPaymentsPage({ searchParams }: { searchParam
     getSellerDashboard(),
   ])
 
+  // «Total recaudado» es el dinero que RECIBIO este vendedor (glosario), el mismo
+  // que suman sus abonos de abajo. De las boletas que le pasaron, lo que recibio
+  // el anterior se dice aparte (I-240, D-293).
+  const { totalCollected, collectedBeforeHandover } = dashboard.totals
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -53,13 +59,22 @@ export default async function SellerPaymentsPage({ searchParams }: { searchParam
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <MetricCard label="Total vendido" value={formatCOP(dashboard.totals.totalSold)} />
-        <MetricCard label="Total recaudado" value={formatCOP(dashboard.totals.totalCollected)} />
+        <MetricCard
+          label="Total recaudado"
+          value={formatCOP(totalCollected - collectedBeforeHandover)}
+        />
         <MetricCard label="Saldo pendiente" value={formatCOP(dashboard.totals.pendingAmount)} />
         <MetricCard
           label="Boletas por cobrar"
           value={dashboard.totals.ticketsUnpaid + dashboard.totals.ticketsPartial}
         />
       </div>
+
+      {collectedBeforeHandover > 0 ? (
+        <p className="text-muted-foreground text-sm" data-collected-note>
+          {INHERITED_COPY.collectedReport(collectedBeforeHandover)}
+        </p>
+      ) : null}
 
       {rows.length === 0 ? (
         <EmptyState

@@ -435,6 +435,18 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 > con el precio acordado, lo abonado como una suma y el saldo, nunca los abonos de otro. El comprador conserva su
 > compra y ve a su nuevo vendedor y sus cuentas, con un aviso. Todavía no está en la base de revisión ni en producción.
 
+## 2.r Texto para añadir — P04, correcciones finales en la base de pruebas, 03/12/2026
+
+> **18.16 P04: correcciones finales, en la base de pruebas (03/12/2026).** Lo pendiente del traspaso quedó corregido
+> en la base de pruebas, sin funciones ni reglas nuevas. Un vendedor al que se le quitó el acceso ya no puede vender,
+> cambiar clientes, precios ni abonos aunque siga con la pantalla abierta: la aplicación lo saca y la base lo rechaza.
+> Quien recibe boletas de otro vendedor ve como suyo solo lo que cobró él, y lo que cobró el anterior aparece aparte,
+> en su panel, sus pagos, sus reportes, su equipo, sus ganancias y su cierre; ninguna cifra de dinero cambia. Una
+> boleta pagada que ya tiene quién la atienda no vuelve a pasar si el Dueño repite el traspaso desde otra pestaña, y
+> el comprador no recibe un segundo aviso. El comprador cuyo vendedor no tiene cuentas ya no lee «Transfiere a una de
+> las cuentas de…». Una prueba automática nueva recorre el traspaso completo con cuatro personas a la vez. Todavía no
+> está en la base de revisión ni en producción, y el aviso en el teléfono no se ha probado en un teléfono real.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -458,3 +470,4 @@ un enlace a la arquitectura: `docs/purchase-sales-v2/ARCHITECTURE.md` §13.
 | 2026-12-02 | V2-P-15, contrato definitivo del traspaso, texto de §2.o (para la sección 18.14) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-02 | Metodología de desarrollo y QA (D-291), texto de §2.p | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-02 | V2-P-15 implementada solo en QA, texto de §2.q (para la sección 18.15) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-03 | P04, correcciones finales en QA, texto de §2.r (para la sección 18.16) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

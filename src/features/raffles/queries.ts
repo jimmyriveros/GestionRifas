@@ -42,7 +42,14 @@ export type RaffleSummary = {
   ticketsPendingApproval: number
   ticketsCancelled: number
   totalSold: number
+  /**
+   * Lo que RECIBIO el vendedor (I-240, D-293): de lo abonado a sus boletas, sin
+   * lo que recibio otro vendedor antes de que se las pasaran.
+   */
   totalCollected: number
+  /** Eso que recibio el anterior, que va aparte (`v_raffle_summary`, 0103). */
+  collectedBeforeHandover: number
+  /** De las boletas: `totalSold` menos TODO lo abonado, tambien lo de antes. */
   pendingAmount: number
 }
 
@@ -279,6 +286,7 @@ type SummaryRow = Partial<{
   tickets_cancelled: number | null
   total_sold: number | null
   total_collected: number | null
+  collected_before_handover: number | null
   pending_amount: number | null
 }>
 
@@ -301,7 +309,8 @@ function mapSummaryRow(row: SummaryRow): RaffleSummary {
     ticketsPendingApproval: row.tickets_pending_approval ?? 0,
     ticketsCancelled: row.tickets_cancelled ?? 0,
     totalSold: row.total_sold ?? 0,
-    totalCollected: row.total_collected ?? 0,
+    totalCollected: (row.total_collected ?? 0) - (row.collected_before_handover ?? 0),
+    collectedBeforeHandover: row.collected_before_handover ?? 0,
     pendingAmount: row.pending_amount ?? 0,
   }
 }

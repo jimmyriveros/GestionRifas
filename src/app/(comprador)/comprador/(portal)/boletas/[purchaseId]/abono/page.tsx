@@ -53,6 +53,7 @@ export default async function BuyerTicketInstallmentPage({
   const sellerShort = shortSellerName(ticket.sellerName, ticket.sellerAlias)
   const declared = declaredAt !== null
   const hasAccounts = accounts.status === 'loaded' && accounts.accounts.length > 0
+  const noAccounts = accounts.status === 'loaded' && !hasAccounts
   const receiptUrl = ticket.sellerWhatsapp
     ? whatsappUrl(
         ticket.sellerWhatsapp,
@@ -82,7 +83,10 @@ export default async function BuyerTicketInstallmentPage({
 
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold">{C.title}</h1>
-        <p className="text-muted-foreground text-sm">{C.description(sellerShort)}</p>
+        {/* Sin cuentas, la frase contradice el aviso de abajo (I-240 (4), P04). */}
+        {noAccounts ? null : (
+          <p className="text-muted-foreground text-sm">{C.description(sellerShort)}</p>
+        )}
       </div>
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] md:grid-rows-[auto_1fr] md:items-start lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">

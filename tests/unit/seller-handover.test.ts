@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { withInheritedShare, type CommissionSummary } from '../../src/features/commissions/queries'
 import { HANDOVER_COPY, INHERITED_COPY } from '../../src/features/sellers/handover/copy'
 import {
   handoverApplySchema,
@@ -166,5 +167,58 @@ describe('los textos', () => {
     expect(HANDOVER_COPY.manual.body(12, 20)).toBe(
       '12 clientes sin cuenta de comprador, con 20 boletas: pasarán su nombre y su teléfono, nada más.',
     )
+  })
+})
+
+describe('P04, I-240 — lo que cobró cada vendedor', () => {
+  it('«Ya cobraste» y los reportes dicen aparte lo que recibió el anterior', () => {
+    expect(INHERITED_COPY.collectedBefore(50_000)).toBe(
+      'Otro vendedor recibió $50.000 de las boletas que te pasaron, antes de que las atendieras. Ese dinero no está en «Ya cobraste».',
+    )
+    expect(INHERITED_COPY.collectedReport(50_000)).toBe(
+      '«Total recaudado» es lo que recibiste tú. Otro vendedor recibió $50.000 de las boletas que te pasaron, antes de que las atendieras.',
+    )
+    // Nunca dice quién: «otro vendedor», sin nombre (BR-TP12).
+    const todo = JSON.stringify(INHERITED_COPY)
+    expect(todo).not.toMatch(/heredad|traspaso/i)
+  })
+
+  it('la parte de una heredada no esconde una rebaja ni se lee como una', () => {
+    const fila = {
+      sellerId: 'j',
+      raffleId: 'r',
+      payModel: 'fixed',
+      byTiers: false,
+      ticketsPaid: 2,
+      tierTicketsPaid: 2,
+      rate: 20_000,
+      earned: 48_333,
+      teamTicketsPaid: 0,
+      teamEarned: 0,
+      totalEarned: 48_333,
+      inheritedEarned: 0,
+      inheritedTickets: 0,
+      discounts: 0,
+      nextMinTickets: null,
+      nextRate: null,
+      ticketsToNext: null,
+      projectedEarned: null,
+    } satisfies CommissionSummary
+    // 2 × 20.000 + 8.333 de una heredada: sin rebajas.
+    expect(
+      withInheritedShare(fila, { parentSellerId: null, earned: 8_333, tickets: 1 }),
+    ).toMatchObject({
+      inheritedEarned: 8_333,
+      inheritedTickets: 1,
+      discounts: 0,
+    })
+    // 2 × 20.000 − 5.000 de rebaja + 8.333: antes la parte heredada la tapaba (0).
+    const conRebaja = { ...fila, earned: 43_333, totalEarned: 43_333 }
+    expect(conRebaja.ticketsPaid * conRebaja.rate - conRebaja.earned).toBeLessThan(0)
+    expect(
+      withInheritedShare(conRebaja, { parentSellerId: null, earned: 8_333, tickets: 1 }).discounts,
+    ).toBe(5_000)
+    // Sin parte heredada, la fila no cambia.
+    expect(withInheritedShare(fila, undefined)).toBe(fila)
   })
 })

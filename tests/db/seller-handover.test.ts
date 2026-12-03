@@ -1259,3 +1259,279 @@ describe('V2-P-15 — paso 1: el Dueño resuelve lo protegido a nombre de quien 
     expect(activo.error?.message).toMatch(/Primero suspende o desactiva/)
   })
 })
+
+// -----------------------------------------------------------------------------
+// P04, I-240 (0103, D-293): lo que cobró cada uno se lee aparte de lo abonado
+// -----------------------------------------------------------------------------
+
+describe('P04 — I-240: en una boleta heredada, lo que recibió cada vendedor', () => {
+  let R: string
+  let t: string
+
+  beforeAll(async () => {
+    // El ejemplo del encargo: Julián recibe $50.000, sale, y Laura recibe $70.000.
+    await alta('j20', 'Julián j20', 20_000)
+    R = await rifa('I-240 cifras')
+    ;[t] = (await boletas(R, 'j20', 1)) as [string]
+    await vender('j20', [t], await cliente('j20'))
+    await cobrar('j20', t, 50_000)
+    await suspender('j20')
+    await traspasarOk('j20', 'laura', ['partial'])
+  }, 120_000)
+
+  async function resumen(clave: string) {
+    const s = await sesion(clave)
+    const v = await s
+      .from('v_seller_summary')
+      .select('total_sold, total_collected, pending_amount, collected_before_handover')
+      .eq('raffle_id', R)
+      .maybeSingle()
+    if (v.error) throw new Error(`v_seller_summary: ${v.error.message}`)
+    const r = await s
+      .from('v_raffle_summary')
+      .select('total_collected, collected_before_handover')
+      .eq('raffle_id', R)
+      .maybeSingle()
+    if (r.error) throw new Error(`v_raffle_summary: ${r.error.message}`)
+    return { vendedor: v.data, rifa: r.data }
+  }
+
+  it('HO-50 «Ya cobraste» de Laura: lo abonado sigue siendo $120.000, lo de antes se lee aparte', async () => {
+    // Antes de que Laura cobre: todo lo abonado lo recibió Julián.
+    const antes = await resumen('laura')
+    expect(antes.vendedor).toEqual({
+      total_sold: PRECIO,
+      total_collected: 50_000,
+      pending_amount: 70_000,
+      collected_before_handover: 50_000,
+    })
+
+    await cobrar('laura', t, 70_000)
+
+    // D-172 sigue valiendo: pendiente = vendido − abonado. Lo propio: 120.000 − 50.000.
+    const despues = await resumen('laura')
+    expect(despues.vendedor).toEqual({
+      total_sold: PRECIO,
+      total_collected: 120_000,
+      pending_amount: 0,
+      collected_before_handover: 50_000,
+    })
+    expect(despues.rifa).toEqual({ total_collected: 120_000, collected_before_handover: 50_000 })
+  })
+
+  it('HO-51 lo de antes solo lo ve quien atiende la boleta; nadie más saca pagos ajenos', async () => {
+    const leer = async (s: Client, ticket: string) => {
+      const { data, error } = await s.rpc('ticket_paid_before_handover', { p_ticket_id: ticket })
+      if (error) throw new Error(error.message)
+      return Number(data)
+    }
+    expect(await leer(await sesion('laura'), t)).toBe(50_000)
+    // Quien vendió antes, otro vendedor y el Dueño: 0, aunque el pago exista.
+    expect(await leer(await sesion('j20'), t)).toBe(0)
+    expect(await leer(await sesion('pedro'), t)).toBe(0)
+    expect(await leer(dueno, t)).toBe(0)
+    // Una boleta propia que nunca cambió de vendedor: 0.
+    const [propia] = await boletas(R, 'laura', 1)
+    await vender('laura', [propia!], await cliente('laura'))
+    await cobrar('laura', propia!, 30_000)
+    expect(await leer(await sesion('laura'), propia!)).toBe(0)
+    expect((await resumen('laura')).vendedor).toMatchObject({
+      total_collected: 150_000,
+      collected_before_handover: 50_000,
+    })
+    // Sin sesión no se llama.
+    const anon = await anonClient().rpc('ticket_paid_before_handover', { p_ticket_id: t })
+    expect(anon.error).not.toBeNull()
+  })
+
+  it('HO-52 «Mi equipo»: el recaudado de un integrante es lo que él recibió', async () => {
+    const R2 = await rifa('I-240 equipo')
+    await alta('j21', 'Julián j21', 20_000)
+    await integrante('ivan2', 'Iván dos del equipo', 'hector', 20_000)
+    const [tt] = await boletas(R2, 'j21', 1)
+    await vender('j21', [tt!], await cliente('j21'))
+    await cobrar('j21', tt!, 50_000)
+    await suspender('j21')
+    await traspasarOk('j21', 'ivan2', ['partial'])
+    await cobrar('ivan2', tt!, 70_000)
+
+    const { data, error } = await (
+      await sesion('hector')
+    ).rpc('team_sales_summary', {
+      p_raffle_id: R2,
+    })
+    expect(error).toBeNull()
+    const fila = (data ?? []).find((f: { seller_id: string }) => f.seller_id === id('ivan2'))
+    expect(fila).toMatchObject({ total_sold: PRECIO, total_collected: 70_000, pending_amount: 0 })
+  })
+
+  it('HO-53 la parte de la ganancia que salió de boletas heredadas: solo la leen quienes ya leen esa cuenta', async () => {
+    const leer = async (s: Client) => {
+      const { data, error } = await s.rpc('inherited_ticket_shares', { p_raffle_id: R })
+      if (error) throw new Error(error.message)
+      return Object.fromEntries(
+        (data ?? []).map(
+          (f: { seller_id: string; inherited_earned: number; inherited_tickets: number }) => [
+            f.seller_id,
+            [Number(f.inherited_earned), Number(f.inherited_tickets)],
+          ],
+        ),
+      )
+    }
+    // Julián 50.000/120.000 × 20.000 = 8.333; Laura 70.000/120.000 × 30.000 = 17.500.
+    const todos = { [id('j20')]: [8_333, 1], [id('laura')]: [17_500, 1] }
+    expect(await leer(dueno)).toEqual(todos)
+    expect(await leer(admin)).toEqual(todos)
+    expect(await leer(await sesion('laura'))).toEqual({ [id('laura')]: [17_500, 1] })
+    expect(await leer(await sesion('pedro'))).toEqual({})
+    expect(await leer(await sesion('hector'))).toEqual({})
+    const anon = await anonClient().rpc('inherited_ticket_shares', { p_raffle_id: R })
+    expect(anon.error).not.toBeNull()
+  })
+})
+
+// -----------------------------------------------------------------------------
+// P04 — I-241: una pagada sigue siendo de quien la vendió (BR-TP10), así que
+// después del traspaso seguía contando como «por pasar». Una segunda pestaña del
+// Dueño, o un traspaso nuevo, la volvía a pasar: otro traspaso registrado y otro
+// aviso a cada comprador. Solo pasa la que nadie con acceso atiende.
+// -----------------------------------------------------------------------------
+describe('P04 — I-241: una pagada que ya tiene quién la atienda no vuelve a pasar', () => {
+  let t: string
+
+  beforeAll(async () => {
+    await alta('j22', 'Julián j22', 20_000)
+    await alta('r22', 'Rosa r22', 30_000)
+    const R = await rifa('I-241 contacto')
+    ;[t] = (await boletas(R, 'j22', 1)) as [string]
+    await vender('j22', [t], await cliente('j22'))
+    await cobrar('j22', t, PRECIO)
+    await suspender('j22')
+    await traspasarOk('j22', 'r22', ['paid'])
+  }, 120_000)
+
+  async function pagadasPorPasar() {
+    const { data, error } = await dueno.rpc('seller_handover_overview', {
+      p_organization_id: org,
+      p_seller_id: id('j22'),
+    })
+    if (error) throw new Error(`seller_handover_overview: ${error.message}`)
+    return (data as { tickets: { paid: number } }).tickets.paid
+  }
+
+  async function boleta() {
+    const { rows } = await db.query(
+      `select seller_id, contact_seller_id from tickets where id = $1`,
+      [t],
+    )
+    return rows[0]
+  }
+
+  async function traspasosDeJ22() {
+    const { rows } = await db.query(
+      `select count(*)::int n from seller_handovers
+        where organization_id = $1 and from_seller_id = $2`,
+      [org, id('j22')],
+    )
+    return rows[0].n as number
+  }
+
+  it('HO-54 con quien la atiende con acceso, no queda nada por pasar y otro traspaso no repite nada', async () => {
+    expect(await boleta()).toEqual({ seller_id: id('j22'), contact_seller_id: id('r22') })
+    expect(await pagadasPorPasar()).toBe(0)
+
+    // La pestaña que llegó tarde (a la misma persona) y un traspaso nuevo (a otra).
+    const tarde = await traspasar('j22', 'r22', ['paid'])
+    expect(tarde.error?.message).toMatch(/No quedan boletas/)
+    const otra = await traspasar('j22', 'laura', ['paid'])
+    expect(otra.error?.message).toMatch(/No quedan boletas/)
+
+    expect(await traspasosDeJ22()).toBe(1)
+    expect(await boleta()).toEqual({ seller_id: id('j22'), contact_seller_id: id('r22') })
+  })
+
+  it('HO-55 si quien la atendía también pierde el acceso, vuelve a quedar por pasar', async () => {
+    await suspender('r22')
+    expect(await pagadasPorPasar()).toBe(1)
+
+    expect(await traspasarOk('j22', 'laura', ['paid'])).toMatchObject({
+      outcome: 'done',
+      contact_changed: 1,
+    })
+    expect(await boleta()).toEqual({ seller_id: id('j22'), contact_seller_id: id('laura') })
+    expect(await pagadasPorPasar()).toBe(0)
+    expect(await traspasosDeJ22()).toBe(2)
+  })
+})
+
+// -----------------------------------------------------------------------------
+// P04 — el aviso del traspaso en el teléfono del comprador (BR-TP13, D-288). Lo que
+// se puede comprobar sin claves VAPID ni un teléfono: que el aviso entra en la cola
+// del despachador, sin datos personales, y que solo saldría hacia ESE dispositivo.
+// La entrega real no se simula: sigue pendiente (I-233 (1)).
+// -----------------------------------------------------------------------------
+describe('P04 — el aviso del traspaso llega a la cola del teléfono del comprador, sin datos', () => {
+  const ENDPOINT = `https://push.example.test/send/${randomUUID()}`
+  let sara: Buyer | undefined
+
+  afterAll(async () => {
+    // Lo suyo y nada más: la cola la comparten las pruebas del despachador.
+    if (sara) {
+      await db.query(
+        `delete from push_outbox where buyer_notification_id in
+           (select id from buyer_notifications where buyer_account_id = $1)`,
+        [sara.accountId],
+      )
+    }
+    await db.query('delete from push_subscriptions where endpoint = $1', [ENDPOINT])
+  })
+
+  it('HO-56 un aviso genérico, solo hacia el dispositivo de quien compró', async () => {
+    await alta('j23', 'Julián j23', 20_000)
+    const R = await rifa('Push del traspaso')
+    sara = await comprador('Sara Compradora', '3168889900')
+    const cSara = await cliente('j23', { nombre: 'Sara para Julián', telefono: '3168889900' })
+    await vincular(cSara, 'j23', sara)
+    const [t] = (await boletas(R, 'j23', 1)) as [string]
+    await vender('j23', [t], cSara)
+    await cobrar('j23', t, 40_000)
+    const suscrita = await sara.client.rpc('upsert_buyer_push_subscription', {
+      p_endpoint: ENDPOINT,
+      p_p256dh: 'B' + 'A'.repeat(86),
+      p_auth: 'C'.repeat(22),
+    })
+    expect(suscrita.error).toBeNull()
+
+    await suspender('j23')
+    await traspasarOk('j23', 'laura', ['partial'])
+
+    const { rows: cola } = await db.query<{ id: string; payload: Record<string, unknown> }>(
+      `select o.id, o.payload from push_outbox o
+         join buyer_notifications n on n.id = o.buyer_notification_id
+        where n.buyer_account_id = $1 and n.kind = 'purchase.seller_changed'`,
+      [sara.accountId],
+    )
+    expect(cola).toHaveLength(1)
+    // Lo que viaja: el tipo y la entidad. Ni un nombre, ni un número, ni un monto.
+    expect(Object.keys(cola[0]!.payload).sort()).toEqual(['entity_id', 'entity_type', 'kind'])
+    expect(cola[0]!.payload.kind).toBe('purchase.seller_changed')
+    expect(JSON.stringify(cola[0]!.payload)).not.toMatch(/Laura|Sara|Julián|40000|3168889900/)
+
+    // Como al tomarla el despachador: «enviando». Solo sale hacia ese dispositivo,
+    // con la época con la que se tomó.
+    const { rows: sub } = await db.query<{ id: string; owner_epoch: number }>(
+      'select id, owner_epoch from push_subscriptions where endpoint = $1',
+      [ENDPOINT],
+    )
+    await db.query(`update push_outbox set status = 'sending' where id = $1`, [cola[0]!.id])
+    const comprobar = async (epoch: number) => {
+      const { rows } = await db.query<{ ok: boolean }>(
+        'select push_delivery_check($1, $2, $3) as ok',
+        [cola[0]!.id, sub[0]!.id, epoch],
+      )
+      return rows[0]!.ok
+    }
+    expect(await comprobar(sub[0]!.owner_epoch)).toBe(true)
+    expect(await comprobar(sub[0]!.owner_epoch + 1)).toBe(false)
+  })
+})

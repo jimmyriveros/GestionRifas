@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { listInheritedShares, type InheritedShare } from '@/features/commissions/queries'
 import { PAGE_SIZE, type AppRole, type SettlementAccountStatus } from '@/lib/constants'
 import { createClient } from '@/lib/supabase/server'
 import type { Database, Json } from '@/types/database.types'
@@ -326,6 +327,21 @@ function basePrize(row: PrizeBaseRow): SettlementPrizeBase {
     paidOn: row.paid_on,
     confirmedByName: row.confirmed_by_name,
     canRecord: row.can_record,
+  }
+}
+
+/**
+ * La parte de cada cuenta en boletas que pasaron de un vendedor a otro (I-240,
+ * D-293). Solo cambia como se NOMBRA una cifra: el cobrado, la ganancia y la
+ * entrega siguen saliendo de `settlement_account_rows` sin tocarse (BR-Z11).
+ */
+export async function readInheritedShares(
+  raffleId: string,
+): Promise<Loaded<Map<string, InheritedShare>>> {
+  try {
+    return { kind: 'ready', value: await listInheritedShares(raffleId) }
+  } catch {
+    return { kind: 'error' }
   }
 }
 

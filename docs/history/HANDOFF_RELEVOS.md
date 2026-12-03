@@ -6,6 +6,19 @@ orden en que estaban: son snapshots históricos (`CLAUDE.md` §34.4). El relevo 
 
 ---
 
+## 1.a.000 Relevo anterior — Metodología permanente de desarrollo y QA: modalidades, `qa:affected` y `qa:e2e` (2026-12-02, por la noche, D-291)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Cada tarea se clasifica sola en **AUDIT, FAST, STANDARD o CRITICAL**, con matriz de validación, presupuesto, subida automática y medición de tiempos (`CLAUDE.md` §37); migraciones por destino (§38). Herramientas nuevas: `npm run verify:fast`, `npm run qa:affected` (`-- --run` las ejecuta), `npm run qa:e2e` (compilación optimizada **local** con guardas) y `npm run test:e2e:smoke`. La prueba de la pausa ya no exige un segundo commit. Contexto: la guía de textos se lee cuando hay texto, `CLAUDE.md` §4–§25 en `ORIGINAL_SPEC.md`, y el historial en `docs/history/`, **sin cambios**. Ninguna función comercial cambió; `src/` y `supabase/` intactos |
+| Archivos | `scripts/qa/` (`working-tree`, `import-graph`, `selection`, `test-map`, `repo`, `run`, `e2e-guard`), `scripts/qa-e2e.ts`, `scripts/qa-affected.ts`, `scripts/verify-fast.ts`, `scripts/local-app-env.ts` (y `dev-local.ts`, que lo reutiliza), `playwright.config.ts`, `package.json` (scripts); pruebas `qa-selection` y `qa-e2e-guard`; ajustes de tiempo en `pausa-publicacion`, `privacidad-escenario`/`privacidad-admin`, `destino-tras-ingresar` y `paz-y-salvo`; `CLAUDE.md`, `AGENTS.md`, `README.md`, `TESTING` §2.b, este archivo, `PHASE_STATUS`, `TEST_RESULTS`, `DECISIONS`, `KNOWN_ISSUES`, `UX_COPY_GUIDELINES` (encabezado), `ORIGINAL_SPEC.md`, `history/` y `NOTION_SYNC` §2.p |
+| Reutilización | `local-stack-guard`, `qa-stack.ts reset`, `siteServesBuild` y `buildIdFor` de `maintenance-pause.ts`, el entorno de `dev:local` (extraído, no copiado) |
+| Decisiones | D-291. Mías: bloquear el service worker en Playwright con `qa:e2e` (en desarrollo no se registra); leer respuestas en `requestfinished`; foto del árbol determinista; huella de compilación solo con las rutas servidas |
+| Verificación | Regresión de referencia por `qa:affected -- --run`: unitarias 2.642/2.642; `test:db` 1.843 ✅ + 2 de **I-238** (anterior; sola, 31/31); E2E completa **1.175/1.178 en 42 min 56 s**; los fallos, de las pruebas ante la compilación optimizada, corregidos y repetidos aislados. Ver `TEST_RESULTS`, «Optimización del desarrollo y QA» |
+| Advertencias | Una pasada de `qa:e2e` de más de 30 min, en segundo plano con `timeout: 7200000`. `qa:e2e` se niega si corre la pila habitual, si el puerto 3000 está ocupado o si hay otra pasada: no detiene nada ajeno. `npm run verify` reconstruye `.next` con `.env.local`; `qa:e2e` lo detecta y recompila |
+| Pendiente del dueño | Autorizar mover el proyecto al disco NVMe (**I-235**, recomendación en el reporte); decidir sobre las copias de sesiones y los volúmenes sin uso (**I-237**). Abiertas: **I-236** (la selección elige de más en textos compartidos) e **I-238** |
+| Git | `feature/portal-comprador`, commit local. Sin push, merge ni despliegue. `next.config.ts` (`RIFAS_DEV_LAN_HOSTS`) y los archivos sueltos del dueño quedan **sin confirmar**, como estaban |
+
 ## 1.a.000 Relevo anterior — Última revisión local de P03: `0097`–`0100` en la base habitual, «Resolver sin venta» compacto y V2-P-15 simplificada, SOLO EN LOCAL (2026-12-02, D-290)
 
 | Campo | Entrega |

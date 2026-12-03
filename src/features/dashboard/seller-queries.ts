@@ -29,6 +29,13 @@ export type SellerDashboard = {
     totalSold: number
     totalCollected: number
     pendingAmount: number
+    /**
+     * De `totalCollected`, lo que recibio OTRO vendedor antes de que las boletas
+     * pasaran a este (I-240, D-293, 0103). `totalCollected` sigue siendo lo
+     * abonado a sus boletas, y `pendingAmount = totalSold - totalCollected` sigue
+     * valiendo (D-172); lo que cobro el vendedor es la resta.
+     */
+    collectedBeforeHandover: number
   }
   /**
    * Boletas disponibles POR RIFA, de la misma lectura y sin una consulta mas.
@@ -57,6 +64,7 @@ const ZERO: SellerDashboard['totals'] = {
   totalSold: 0,
   totalCollected: 0,
   pendingAmount: 0,
+  collectedBeforeHandover: 0,
 }
 
 export async function getSellerDashboard(): Promise<SellerDashboard> {
@@ -97,6 +105,7 @@ export async function getSellerDashboard(): Promise<SellerDashboard> {
       totalSold: acc.totalSold + (row.total_sold ?? 0),
       totalCollected: acc.totalCollected + (row.total_collected ?? 0),
       pendingAmount: acc.pendingAmount + (row.pending_amount ?? 0),
+      collectedBeforeHandover: acc.collectedBeforeHandover + (row.collected_before_handover ?? 0),
     }),
     { ...ZERO },
   )

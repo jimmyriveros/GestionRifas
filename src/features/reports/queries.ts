@@ -56,7 +56,13 @@ export type ReportTotals = {
   ticketsTotal: number
   ticketsAssigned: number
   totalSold: number
+  /** Lo que recibio el vendedor: «Total recaudado» (I-240, D-293). */
   totalCollected: number
+  /**
+   * Lo abonado a sus boletas que recibio OTRO vendedor antes de que se las
+   * pasaran. Va aparte para que `totalSold - totalCollected - esto` sea el saldo.
+   */
+  collectedBeforeHandover: number
   pendingAmount: number
 }
 
@@ -65,6 +71,7 @@ const ZERO_TOTALS: ReportTotals = {
   ticketsAssigned: 0,
   totalSold: 0,
   totalCollected: 0,
+  collectedBeforeHandover: 0,
   pendingAmount: 0,
 }
 
@@ -194,6 +201,7 @@ type SellerSummaryCounts = {
   tickets_paid: number | null
   total_sold: number | null
   total_collected: number | null
+  collected_before_handover: number | null
   pending_amount: number | null
 }
 
@@ -240,7 +248,8 @@ export async function getTicketStatusReport(
     totals.ticketsTotal += row.tickets_total ?? 0
     totals.ticketsAssigned += row.tickets_assigned ?? 0
     totals.totalSold += row.total_sold ?? 0
-    totals.totalCollected += row.total_collected ?? 0
+    totals.totalCollected += (row.total_collected ?? 0) - (row.collected_before_handover ?? 0)
+    totals.collectedBeforeHandover += row.collected_before_handover ?? 0
     totals.pendingAmount += row.pending_amount ?? 0
   }
 
@@ -282,6 +291,7 @@ export async function getRaffleReport(): Promise<{
       ticketsAssigned: acc.ticketsAssigned + row.ticketsAssigned,
       totalSold: acc.totalSold + row.totalSold,
       totalCollected: acc.totalCollected + row.totalCollected,
+      collectedBeforeHandover: acc.collectedBeforeHandover + row.collectedBeforeHandover,
       pendingAmount: acc.pendingAmount + row.pendingAmount,
     }),
     { ...ZERO_TOTALS },
@@ -639,6 +649,11 @@ export async function getSalesByDateReport(params: {
   pageSize: number
   /** Solo con `all`: se alcanzo el tope de exportacion y faltan filas. */
   truncated: boolean
+  /**
+   * Si alguna de esas boletas se la pasaron de otro vendedor (I-240): su
+   * «Abonado» cuenta tambien lo que recibio el anterior, y la pantalla lo dice.
+   */
+  includesInherited: boolean
 }> {
   const supabase = await createClient()
   const page = Math.max(1, params.page ?? 1)
@@ -668,7 +683,7 @@ export async function getSalesByDateReport(params: {
       error,
     }))
 
-  const [pageResult, { data: totalsData, error: totalsError }] = await Promise.all([
+  const [pageResult, { data: totalsData, error: totalsError }, inherited] = await Promise.all([
     params.all
       ? fetchAllRows<SalesByDateRow>(fetchPage)
       : fetchPage((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1).then(({ data, error }) => {
@@ -678,9 +693,18 @@ export async function getSalesByDateReport(params: {
     supabase
       .rpc('report_sales_totals', { p_date_from: params.from, p_date_to: params.to })
       .maybeSingle(),
+    // Un recuento sin filas: la RLS ya deja solo las suyas.
+    supabase
+      .from('tickets')
+      .select('id', { count: 'exact', head: true })
+      .eq('inventory_status', 'assigned')
+      .not('original_seller_id', 'is', null)
+      .gte('sale_date', params.from)
+      .lte('sale_date', params.to),
   ])
 
   if (totalsError) throw totalsError
+  if (inherited.error) throw inherited.error
 
   const formats = await listRaffleNumberFormats()
   return {
@@ -709,6 +733,7 @@ export async function getSalesByDateReport(params: {
     page,
     pageSize: PAGE_SIZE,
     truncated: pageResult.truncated,
+    includesInherited: (inherited.count ?? 0) > 0,
   }
 }
 

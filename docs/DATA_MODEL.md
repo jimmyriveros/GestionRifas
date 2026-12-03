@@ -1,6 +1,6 @@
 # MODELO DE DATOS
 
-- **Versión:** 2.47 · **Estado:** implementado · **Actualizado:** 2026-12-02 (**§4.37 nueva**: salida de un vendedor, `0101`, D-292, **solo en QA**). Antes, 2026-11-29 (**§4.34 nueva**: la experiencia del vendedor, `0093`, D-275. Antes, ese día: **§4.33 nueva**: la desactivación segura de vendedores, `0092`, D-274. Antes, ese día: **§4.32 nueva**: la compra del comprador —etapa, pago declarado, cancelación y abonos—, D-272, migración `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.31 nueva**: `seller_client_portal_status`, si un cliente propio tiene cuenta de comprador vinculada —D-269, migración `0090`, **solo en local**—). Antes, ese mismo día, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
+- **Versión:** 2.48 · **Estado:** implementado · **Actualizado:** 2026-12-03 (**§4.38 nueva**: P04 de V2 —la guarda de acceso del vendedor, qué cifra es de quién en las heredadas y qué pagada queda por pasar—, `0102`–`0104`, D-293, **solo en QA**). Antes, 2026-12-02 (**§4.37 nueva**: salida de un vendedor, `0101`, D-292, **solo en QA**). Antes, 2026-11-29 (**§4.34 nueva**: la experiencia del vendedor, `0093`, D-275. Antes, ese día: **§4.33 nueva**: la desactivación segura de vendedores, `0092`, D-274. Antes, ese día: **§4.32 nueva**: la compra del comprador —etapa, pago declarado, cancelación y abonos—, D-272, migración `0091`, **solo en local**). Antes, 2026-11-23, al final (**§4.31 nueva**: `seller_client_portal_status`, si un cliente propio tiene cuenta de comprador vinculada —D-269, migración `0090`, **solo en local**—). Antes, ese mismo día, más tarde (**§4.30 nueva**: la boleta promocional —`promo_assets`, `raffle_promo_versions`, `raffle_promo_selections` y sus funciones—, D-268, migración `0089`, **solo en local**). Antes, ese mismo día (§4.29: `buyer_request_payment_accounts`,
   las cuentas del vendedor de una solicitud del comprador, D-267, migración `0088`, **solo en local**). Antes, 2026-11-05 (§4.29: un correo, una cuenta de
   comprador, con las restricciones que ya existían, y el grupo `pending` de `buyer_requests_list`, D-265, migración
   `0087`, **solo en local**). Antes, 2026-10-26 (**§4.29 nueva**: el portal del
@@ -1937,6 +1937,23 @@ Contrato y recorrido: `purchase-sales-v2/V2-P-15_SPEC.md` §10. Aditiva: aplicar
 **Revertir:** `supabase/recovery/0101_a_0100.sql`, ensayado en QA; se detiene sin cambiar nada si un traspaso pasó
 una boleta con abonos. El valor `inherited_share` del enum se queda.
 
+### 4.38 P04 de V2: acceso del vendedor, cifras de las heredadas y pagadas ya atendidas (`0102`–`0104`, D-293; **solo en QA**)
+
+Ninguna tabla ni columna guardada nueva; aplicarlas no cambia ningún dato ni ninguna regla de dinero.
+
+| Migración | Objeto | Qué hace |
+|---|---|---|
+| `0102` | `require_seller_access(org, acción)` | La guarda de BR-A04 para lo que un vendedor escribe sobre sus boletas y sus abonos: pasa un vendedor con acceso activo y, en el paso 1 del traspaso, el Dueño que actúa por él (`acting_seller_role`, 0101). La usan `assign_ticket_row`, cambiar el cliente, liberar, `update_ticket_sale_price` y corregir un abono. No ejecutable por `authenticated` (I-239) |
+| `0102` | `profiles_guard_api_columns` | Disparador: por la API (`authenticated`, `anon`) no se cambian el estado, el correo, la activación, la creación ni el identificador de un perfil |
+| `0103` | `ticket_paid_before_handover(boleta)` | De una boleta heredada **del vendedor que llama**, lo que otro vendedor recibió antes; de cualquier otra, 0. SECURITY DEFINER: los pagos del anterior no son visibles para quien recibe |
+| `0103` | `v_seller_summary`, `v_raffle_summary` | Columna nueva al final, `collected_before_handover`. `total_collected` **no cambia** (lo abonado a las boletas; `pending_amount = total_sold − total_collected`, D-172). Lo que recibió el vendedor es `total_collected − collected_before_handover`. Para el personal vale 0: sus reportes son recuentos (D-198) |
+| `0103` | `team_sales_summary` | Su «recaudado» es lo que recibió cada integrante |
+| `0103` | `inherited_ticket_shares(rifa)` | Por vendedor, la parte de la ganancia que salió de boletas heredadas (`seller_commissions.inherited_*`, 0101), para que el cierre y las ganancias no lean una rebaja donde hubo un reparto. La leen quien gestiona los cierres, el propio vendedor y su vendedor a cargo |
+| `0104` | `seller_handover_tickets` | Una pagada cuenta como «por pasar» solo si no tiene contacto o su contacto también perdió el acceso (I-241); el resto, igual que en la `0101` |
+
+**Revertir:** `supabase/recovery/0104_a_0103.sql`, `0103_a_0102.sql` y `0102_a_0101.sql`, en ese orden, ensayados en QA
+(reverso, las pruebas de cada una tras el reverso y reaplicación; evidencia en `build/purchase-sales-v2/p04/`).
+
 ## 5. Índices
 
 | Tabla | Índice | Motivo |
@@ -2083,7 +2100,7 @@ otros índices y con filtros opcionales de verdad.
 |-------|-----------|------------|
 | `v_ticket_balances` | boleta + `sale_price`, `paid_amount`, `pending_amount`, `payment_status` | Listados, perfil de cliente |
 | `v_client_balances` | por cliente: total comprado, total pagado, saldo, número de boletas | Perfil de cliente, reportes |
-| `v_seller_summary` | por vendedor: boletas por estado, vendido, recaudado, saldo | Dashboard admin, reportes |
+| `v_seller_summary` | por vendedor: boletas por estado, vendido, recaudado, saldo y, desde la `0103`, lo abonado antes de un traspaso (§4.38) | Dashboard admin, reportes |
 | `v_raffle_summary` | por rifa: totales de inventario y dinero | Dashboard admin |
 | `v_payment_history` | pagos con cliente, vendedor, método, estado activo/anulado y asignaciones | Historial y anulaciones |
 

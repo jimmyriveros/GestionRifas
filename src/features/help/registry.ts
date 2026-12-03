@@ -547,6 +547,7 @@ export const HELP_ENTRIES = [
       'Cuando un vendedor se retira, el Dueño puede pasarte sus clientes y sus boletas. Las atiendes como las tuyas: registras sus abonos y entregas el paz y salvo.',
       'De cada boleta ves el precio acordado, lo abonado antes de que la atendieras y lo que falta. Los abonos del vendedor anterior no se muestran uno por uno.',
       'El precio ya no se puede cambiar: lo acordó quien la vendió. Cuando la boleta quede pagada, ganas en proporción a lo que tú cobraste.',
+      'En tu panel y en tus reportes, «Ya cobraste» y «Total recaudado» cuentan solo lo que recibiste tú. Lo que recibió el otro vendedor se dice aparte.',
       'Si un cliente que recibes tiene el mismo teléfono que uno tuyo, Rifas te lo avisa. No se unen solos: decide tú.',
     ],
     priority: 80,

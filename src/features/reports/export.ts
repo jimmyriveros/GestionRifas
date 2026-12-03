@@ -104,6 +104,12 @@ const raffleColumns: CsvColumn<RaffleReportRow>[] = [
   { header: 'Anuladas', value: (row) => row.ticketsCancelled },
   { header: 'Total vendido', value: (row) => formatCOP(row.totalSold) },
   { header: 'Total recaudado', value: (row) => formatCOP(row.totalCollected) },
+  // I-240 (D-293): lo que recibio otro vendedor antes de que le pasaran las
+  // boletas. Sin esta columna, vendido − recaudado no daria el saldo.
+  {
+    header: 'Abonado antes de que las atendieras',
+    value: (row) => formatCOP(row.collectedBeforeHandover),
+  },
   { header: 'Saldo pendiente', value: (row) => formatCOP(row.pendingAmount) },
 ]
 

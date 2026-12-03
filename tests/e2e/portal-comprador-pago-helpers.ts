@@ -100,9 +100,14 @@ export type PagoContext = {
 const sufijo = Date.now().toString(36)
 const BASE = 7000 + Math.floor(Math.random() * 800)
 
-async function crearComprador(nombre: string, celular: string) {
+/**
+ * Una cuenta de comprador confirmada, con la contraseña `PASSWORD`. La usa también
+ * `traspaso-escenario.ts`, con SU dominio: `limpiarPago` borra todas las cuentas de
+ * `EMAIL_DOMAIN`, y las compras de un traspaso no se pueden borrar (P04).
+ */
+export async function crearComprador(nombre: string, celular: string, dominio = EMAIL_DOMAIN) {
   const svc = serviceClient()
-  const email = `${nombre.split(' ')[0]!.toLowerCase()}-${sufijo}${EMAIL_DOMAIN}`
+  const email = `${nombre.split(' ')[0]!.toLowerCase()}-${sufijo}${dominio}`
   const created = await svc.auth.admin.createUser({
     email,
     password: PASSWORD,

@@ -1,3 +1,4 @@
+import type { InheritedShare } from '@/features/commissions/queries'
 import { formatDateEs } from '@/lib/dates'
 
 import { SETTLEMENT_COPY, firstName } from './copy'
@@ -190,13 +191,65 @@ export function teamPendingNotice(rows: SettlementTeamRow[]): string | null {
  * las del equipo. Sin equipo, la tarifa por boleta —y si la ganancia no es
  * `pagadas × tarifa`, es que hubo rebajas, y se dice—.
  */
-export function earningsHint(account: SellerSettlementAccount): string | undefined {
+export function earningsHint(
+  account: SellerSettlementAccount,
+  handed: AccountHanded = NO_HANDED,
+): string | undefined {
   const copy = SETTLEMENT_COPY.sellerCalc
   if (account.counterpartId === null && account.members > 0) {
     return copy.yourEarningsSplit(account.holderEarned, account.holderTeamEarned)
   }
-  if (account.holderRate <= 0 || account.ownTicketsPaid === 0) return undefined
-  return account.holderEarned === account.ownTicketsPaid * account.holderRate
+  // Una parte de su ganancia puede salir de boletas que pasaron de un vendedor a
+  // otro, que no cuentan como suyas pagadas (BR-TP07): sin restarla, «pagadas ×
+  // tarifa» no cuadraba y la frase hablaba de rebajas que no hubo (I-240).
+  const own = account.holderEarned - handed.holderEarned
+  const withRate = account.holderRate > 0 && account.ownTicketsPaid > 0
+  if (handed.holderEarned > 0) {
+    if (!withRate) return copy.onlyHanded
+    return copy.perTicketWithHanded(
+      account.holderRate,
+      own !== account.ownTicketsPaid * account.holderRate,
+    )
+  }
+  if (!withRate) return undefined
+  return own === account.ownTicketsPaid * account.holderRate
     ? copy.perTicket(account.holderRate)
     : copy.perTicketWithDiscounts(account.holderRate)
+}
+
+/**
+ * Lo que una cuenta tiene de boletas que pasaron de un vendedor a otro
+ * (`inherited_ticket_shares`, 0103): la ganancia de su titular en ellas y en
+ * cuantas cobro algo el titular o, si la cuenta suma a su equipo, sus integrantes.
+ */
+export type AccountHanded = { holderEarned: number; tickets: number }
+export const NO_HANDED: AccountHanded = { holderEarned: 0, tickets: 0 }
+
+export function accountHanded(
+  holderId: string,
+  withTeam: boolean,
+  shares: ReadonlyMap<string, InheritedShare>,
+): AccountHanded {
+  let holderEarned = 0
+  let tickets = 0
+  for (const [sellerId, share] of shares) {
+    if (sellerId === holderId) {
+      holderEarned += share.earned
+      tickets += share.tickets
+    } else if (withTeam && share.parentSellerId === holderId) {
+      tickets += share.tickets
+    }
+  }
+  return { holderEarned, tickets }
+}
+
+/** La fila «cobrado» del cálculo: su nombre y, con boletas que cambiaron de vendedor, por qué. */
+export function collectedRow(
+  paid: number,
+  handed: AccountHanded,
+  staff = false,
+): { label: string; hint?: string } {
+  const calc = SETTLEMENT_COPY.calc
+  if (handed.tickets > 0) return { label: calc.collectedHanded, hint: calc.collectedHandedHint }
+  return { label: staff ? calc.collected : calc.collectedOf(paid) }
 }

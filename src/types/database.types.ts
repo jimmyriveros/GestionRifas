@@ -4423,6 +4423,7 @@ export type Database = {
       v_raffle_summary: {
         Row: {
           allow_seller_ticket_creation: boolean | null
+          collected_before_handover: number | null
           end_date: string | null
           name: string | null
           organization_id: string | null
@@ -4455,6 +4456,7 @@ export type Database = {
       }
       v_seller_summary: {
         Row: {
+          collected_before_handover: number | null
           organization_id: string | null
           pending_amount: number | null
           raffle_id: string | null
@@ -6043,6 +6045,15 @@ export type Database = {
       import_tickets_with_clients: {
         Args: { p_raffle_id: string; p_rows: Json; p_seller_id: string }
         Returns: Json
+      }
+      inherited_ticket_shares: {
+        Args: { p_raffle_id: string }
+        Returns: {
+          inherited_earned: number
+          inherited_tickets: number
+          parent_seller_id: string
+          seller_id: string
+        }[]
       }
       is_org_staff: { Args: { p_org: string }; Returns: boolean }
       lock_ticket_batch: { Args: { p_ticket_ids: string[] }; Returns: string[] }
@@ -8157,6 +8168,10 @@ export type Database = {
       ticket_import_name_key: { Args: { value: string }; Returns: string }
       ticket_import_phone_key: { Args: { value: string }; Returns: string }
       ticket_internal_code_capacity: { Args: never; Returns: number }
+      ticket_paid_before_handover: {
+        Args: { p_ticket_id: string }
+        Returns: number
+      }
       ticket_sale_price_limits: {
         Args: { p_ticket_id: string }
         Returns: {

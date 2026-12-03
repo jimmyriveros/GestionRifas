@@ -20,6 +20,8 @@ import {
   voidTransferSchema,
 } from '@/features/settlements/schemas'
 import {
+  accountHanded,
+  collectedRow,
   earningsHint,
   headCanVoidPrize,
   headPrizePayers,
@@ -240,6 +242,59 @@ describe('Z-U3 — el equipo y la ganancia, en palabras', () => {
       }),
     ).toBe('$600.000 por tus ventas y $300.000 por las de tu equipo.')
     expect(earningsHint({ ...base, ownTicketsPaid: 0 })).toBeUndefined()
+  })
+
+  it('I-240: la parte de boletas que pasaron de un vendedor a otro no se lee como rebaja', () => {
+    // Julián: 15 propias a $20.000 = $300.000, más $8.333 de una que pasó a Laura.
+    const julian = {
+      counterpartId: CARLOS,
+      members: 0,
+      holderRate: 20_000,
+      ownTicketsPaid: 15,
+      holderEarned: 308_333,
+      holderTeamEarned: 0,
+    } as SellerSettlementAccount
+    // Sin la parte heredada, $308.333 ≠ 15 × $20.000 y la frase hablaba de rebajas.
+    expect(earningsHint(julian)).toBe('$20.000 por cada boleta pagada, menos lo que rebajaste.')
+    const handed = { holderEarned: 8_333, tickets: 1 }
+    expect(earningsHint(julian, handed)).toBe(
+      '$20.000 por cada boleta pagada. En las que pasaron de un vendedor a otro, tu parte de lo que cobraste en cada una.',
+    )
+    // Una rebaja de verdad sigue diciéndose aunque haya parte heredada.
+    expect(earningsHint({ ...julian, holderEarned: 298_333 }, handed)).toBe(
+      '$20.000 por cada boleta pagada, menos lo que rebajaste. En las que pasaron de un vendedor a otro, tu parte de lo que cobraste en cada una.',
+    )
+    // Laura, solo con la heredada: no hay tarifa por boleta que mostrar.
+    expect(
+      earningsHint(
+        { ...julian, ownTicketsPaid: 0, holderRate: 0, holderEarned: 17_500 },
+        { holderEarned: 17_500, tickets: 1 },
+      ),
+    ).toBe('Tu parte de lo que cobraste en cada boleta que pasó de un vendedor a otro.')
+  })
+
+  it('I-240: «cobrado» se nombra por lo que es cuando una boleta cambió de vendedor', () => {
+    const shares = new Map([
+      ['laura', { parentSellerId: null, earned: 17_500, tickets: 1 }],
+      ['ivan', { parentSellerId: 'hector', earned: 0, tickets: 2 }],
+      ['julian', { parentSellerId: null, earned: 8_333, tickets: 1 }],
+    ])
+    expect(accountHanded('laura', false, shares)).toEqual({ holderEarned: 17_500, tickets: 1 })
+    // La cuenta de Héctor con el dueño suma a su equipo; la de Iván con Héctor, no.
+    expect(accountHanded('hector', true, shares)).toEqual({ holderEarned: 0, tickets: 2 })
+    expect(accountHanded('hector', false, shares)).toEqual({ holderEarned: 0, tickets: 0 })
+    expect(accountHanded('pedro', true, shares)).toEqual({ holderEarned: 0, tickets: 0 })
+
+    expect(collectedRow(2, { holderEarned: 0, tickets: 0 })).toEqual({
+      label: 'Valor de las 2 pagadas',
+    })
+    expect(collectedRow(2, { holderEarned: 0, tickets: 0 }, true)).toEqual({
+      label: 'Valor de las boletas pagadas',
+    })
+    expect(collectedRow(0, { holderEarned: 8_333, tickets: 1 }, true)).toEqual({
+      label: 'Lo cobrado de las boletas pagadas',
+      hint: 'En las boletas que pasaron de un vendedor a otro, cuenta solo lo que recibió cada vendedor.',
+    })
   })
 
   it('los nombres cortos y los plurales', () => {

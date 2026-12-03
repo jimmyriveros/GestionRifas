@@ -23,7 +23,6 @@ import {
 } from '@/features/dashboard/seller-queries'
 import { SellerCatalogCard } from '@/features/catalog/components/SellerCatalogCard'
 import { INHERITED_COPY } from '@/features/sellers/handover/copy'
-import { readInheritedTickets } from '@/features/sellers/handover/queries'
 import { catalogPublicUrl, getCatalogSettings, isCatalogLive } from '@/features/catalog/queries'
 import { LotteryResultsSection } from '@/features/lottery/components/LotteryResultsSection'
 import { firstTicketRate } from '@/features/commissions/agreement'
@@ -92,28 +91,27 @@ export default async function SellerDashboardPage({
   const rangeKey = parseDashboardRange(single(params.range))
   const range = resolveDashboardRange(rangeKey, todayBogota())
 
-  const [dashboard, comisiones, agreement, partialTotals, activity, catalog, inherited] =
-    await Promise.all([
-      getSellerDashboard(),
-      getCommissionContext(),
-      // D-237: el acuerdo que rige —la mitad, un fijo o unos tramos, con o sin
-      // vendedor padre— con su lista embebida, en UNA lectura. Hace falta
-      // aunque todavia no haya cobrado ninguna boleta, que es justo cuando no
-      // hay fila de comision que leer.
-      getSellerAgreement(membership.organizationId, membership.profileId),
-      getPartialTicketTotals(),
-      getSellerActivity(range),
-      // Su enlace publico (BR-K12). Entra en la MISMA espera que las demas: es
-      // una fila por indice unico y no justifica una ida y vuelta aparte.
-      getCatalogSettings(membership.profileId),
-      // V2-P-15: lo abonado a sus boletas recibidas antes de que las atendiera.
-      readInheritedTickets(),
-    ])
-
-  let inheritedPaidBefore = 0
-  for (const { paidBefore } of inherited.values()) inheritedPaidBefore += paidBefore
+  const [dashboard, comisiones, agreement, partialTotals, activity, catalog] = await Promise.all([
+    getSellerDashboard(),
+    getCommissionContext(),
+    // D-237: el acuerdo que rige —la mitad, un fijo o unos tramos, con o sin
+    // vendedor padre— con su lista embebida, en UNA lectura. Hace falta
+    // aunque todavia no haya cobrado ninguna boleta, que es justo cuando no
+    // hay fila de comision que leer.
+    getSellerAgreement(membership.organizationId, membership.profileId),
+    getPartialTicketTotals(),
+    getSellerActivity(range),
+    // Su enlace publico (BR-K12). Entra en la MISMA espera que las demas: es
+    // una fila por indice unico y no justifica una ida y vuelta aparte.
+    getCatalogSettings(membership.profileId),
+  ])
 
   const { totals, availableByRaffle } = dashboard
+
+  // I-240 (D-293): de lo abonado a sus boletas, lo que recibio otro vendedor
+  // antes de que se las pasaran. Viene en la misma lectura (`v_seller_summary`,
+  // 0103); «Ya cobraste» es lo suyo y la nota dice lo de antes.
+  const collectedBefore = totals.collectedBeforeHandover
 
   // Las boletas que el catalogo de verdad publica: las disponibles DE LA RIFA
   // PUBLICADA (BR-K08). Sale de la misma lectura que el resto del inventario,
@@ -270,10 +268,9 @@ export default async function SellerDashboardPage({
             paid: totals.ticketsPaid,
           }}
           breakdown={breakdown}
+          ownCollected={collectedBefore > 0 ? totals.totalCollected - collectedBefore : undefined}
           collectedNote={
-            inheritedPaidBefore > 0
-              ? INHERITED_COPY.collectedIncludes(inheritedPaidBefore)
-              : undefined
+            collectedBefore > 0 ? INHERITED_COPY.collectedBefore(collectedBefore) : undefined
           }
         />
 

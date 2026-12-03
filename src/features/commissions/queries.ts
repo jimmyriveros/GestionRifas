@@ -73,6 +73,15 @@ export type CommissionSummary = {
   /** Lo que se le debe en total por esta rifa. Es lo que se le paga. */
   totalEarned: number
   /**
+   * De `earned`, lo que gano en boletas que pasaron de un vendedor a otro: la
+   * parte de lo que cobro de cada una, con su tarifa (BR-TP05, 0101). Esas
+   * boletas NO estan en `ticketsPaid` (BR-TP07), asi que sin esta cifra
+   * `ticketsPaid × rate` no explicaria `earned` (I-240, D-293).
+   */
+  inheritedEarned: number
+  /** En cuantas de esas boletas cobro algo. */
+  inheritedTickets: number
+  /**
    * Lo que se ha dejado de ganar por rebajar boletas (BR-G17, D-099).
    *
    * Se DERIVA de las otras tres cifras, no se consulta: por definicion
@@ -138,6 +147,9 @@ function mapRow(row: {
     teamTicketsPaid: Number(row.team_tickets_paid ?? 0),
     teamEarned,
     totalEarned: earned + teamEarned,
+    // Las llena `withInheritedShares` para la rifa que se muestra.
+    inheritedEarned: 0,
+    inheritedTickets: 0,
     // Se deriva de lo PROPIO, nunca del total: sumarle lo del equipo daria cero
     // rebajas en cuanto un vendedor padre tuviera equipo (BR-G20).
     discounts: Math.max(0, ticketsPaid * rate - earned),
@@ -206,11 +218,57 @@ export async function getCommissionContext(): Promise<CommissionContext> {
       )[0] ?? null
   }
 
+  const shares = elegida ? await listInheritedShares(elegida.id) : new Map<string, InheritedShare>()
+
   const bySeller = new Map<string, CommissionSummary>(
-    rows.filter((row) => row.raffleId === elegida?.id).map((row) => [row.sellerId, row]),
+    rows
+      .filter((row) => row.raffleId === elegida?.id)
+      .map((row) => [row.sellerId, withInheritedShare(row, shares.get(row.sellerId))]),
   )
 
   return { raffle: elegida, bySeller }
+}
+
+export type InheritedShare = { parentSellerId: string | null; earned: number; tickets: number }
+
+/**
+ * Por vendedor, lo que gano en boletas que pasaron de un vendedor a otro en una
+ * rifa (`inherited_ticket_shares`, 0103). Solo trae a quien cobro en alguna; la
+ * base deja leer a quien gestiona los cierres, al vendedor y a su vendedor a
+ * cargo. Sin acceso, ninguna fila: lo mismo que sin heredadas.
+ */
+export async function listInheritedShares(raffleId: string): Promise<Map<string, InheritedShare>> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('inherited_ticket_shares', { p_raffle_id: raffleId })
+  if (error) throw error
+  return new Map(
+    (data ?? []).map((row) => [
+      row.seller_id,
+      {
+        parentSellerId: (row.parent_seller_id as string | null) ?? null,
+        earned: Number(row.inherited_earned ?? 0),
+        tickets: Number(row.inherited_tickets ?? 0),
+      },
+    ]),
+  )
+}
+
+/**
+ * Las rebajas se deducen de lo que gano por SUS boletas pagadas: lo de las
+ * heredadas se resta antes, o una parte de una heredada esconderia una rebaja
+ * de verdad (I-240, D-293).
+ */
+export function withInheritedShare(
+  row: CommissionSummary,
+  share: InheritedShare | undefined,
+): CommissionSummary {
+  if (!share || share.earned <= 0) return row
+  return {
+    ...row,
+    inheritedEarned: share.earned,
+    inheritedTickets: share.tickets,
+    discounts: Math.max(0, row.ticketsPaid * row.rate - (row.earned - share.earned)),
+  }
 }
 
 /**

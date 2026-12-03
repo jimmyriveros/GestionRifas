@@ -12,12 +12,12 @@ D-269 con la `0090`; §1.a)**. Compartir no se probó en un teléfono ni en What
 publicación.
 
 **Purchase & Sales Experience V2, 2026-11-29:** la evolución del recorrido de compra y venta se trabaja por fases
-P00–P04, con su documentación en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) (D-270). **Al 2026-12-01:
-P00, P01, P02 y P02.1 están `VERIFIED`; P03 —Realtime Sync, Notification Engine y Help Engine, migraciones `0094` y
-`0095`— está en `READY_FOR_REVIEW`, con su arquitectura aprobada (D-283); P04 no se empieza sin autorización.**
-**La base local habitual tiene datos de revisión del dueño: no se reinicia ni se siembra. Está en la `0096` desde el
-2026-12-01 (D-284; la `0094` y la `0095`, D-283), con respaldo probado en `build/purchase-sales-v2/habitual-0096/`; una migración nueva no se le
-aplica sin su autorización. Las pruebas corren
+P00–P04, con su documentación en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) (D-270). **Al 2026-12-03:
+P00, P01, P02 y P02.1 están `VERIFIED`; P03 está en `READY_FOR_REVIEW`; V2-P-15 (`0101`, D-292) y P04 —correcciones
+finales, `0102`–`0104`, D-293— están hechas **solo en QA**, sin la revisión del dueño ni autorización para producción.**
+**La base local habitual tiene datos de revisión del dueño: no se reinicia ni se siembra. Está en la `0100` desde el
+2026-12-02 (D-290), con respaldo probado en `build/purchase-sales-v2/habitual-0100/`; la `0101`–`0104` no se le
+aplican sin su autorización. Las pruebas corren
 contra la pila de QA** (`npm run qa:start`, D-271,
 `TESTING.md` §2.a).
 
@@ -240,7 +240,20 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — V2-P-15: salida de un vendedor, traspaso de clientes y boletas, SOLO EN QA (2026-12-02, más tarde, D-292, migración `0101`)
+## 1.a Último relevo significativo — P04 de V2: correcciones finales, seguridad y estabilización, SOLO EN QA (2026-12-03, D-293, migraciones `0102`–`0104`)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo «RIFAS — P04 Correcciones finales, seguridad y estabilización», **solo en QA**, sin funciones ni reglas nuevas. (1) Un vendedor sin acceso ya no escribe nada con la sesión que tenía: vender, cambiar el cliente, liberar, cambiar el precio y corregir un abono exigen el acceso en la base, y un perfil desactivado no se reactiva por la API (**I-239**, `0102`). (2) Cada vendedor lee como suyo **solo lo que recibió él** en las boletas heredadas —panel, «Mis pagos», reportes y su CSV, «Mi equipo», ganancias y cierre—, con lo de antes en una nota; ninguna cifra de dinero cambia (**I-240**, `0103`). (3) Una pagada que ya tiene quién la atienda **no vuelve a pasar** en otro traspaso (**I-241**, `0104`; la encontró la E2E nueva). (4) Sin cuentas, el comprador ya no lee «Transfiere a una de las cuentas de…»; la marca de la boleta heredada cabe a 320 px; la suspensión dice que el Dueño resuelve lo pendiente desde la ficha. (5) **I-238** era de la prueba: PI-10 dejaba un abono de `vendedor2` |
+| Archivos | `supabase/migrations/0102_seller_access_guard.sql`, `0103_inherited_collected_figures.sql`, `0104_handover_attended_paid.sql` y sus reversos en `supabase/recovery/`; `src/features/` `commissions/queries`, `settlements/` (`queries`, `view`, `copy`), `dashboard/` (`seller-queries`, `CollectionStateCard`), `reports/` (`queries`, `export`, `ReportsView`), `raffles/queries`, `team/components/`, `sellers/handover/` (`copy`, `HandoverTask`, `InheritedTicketNote`), `users/deactivation`, `help/registry`; las páginas del panel, «Mis pagos», el cierre, la boleta del vendedor, el cierre del Dueño y el abono y el pago del comprador; `database.types.ts`. Pruebas: `tests/db/seller-suspended-writes.test.ts` (nueva, SA-01..SA-07), `seller-handover` (HO-50..HO-56), `payment-operations` (PI-10), `catalog` (I-078 y DB-15) y `payments` (D-013), `tests/e2e/traspaso.spec.ts` y `traspaso-escenario.ts` (nuevas), `portal-comprador-pago-helpers` (exporta `crearComprador`, con el dominio de cada suite), `ventas-por-fecha` (acotada a `main`, I-164) y `orden-personal-movil` (el foco de Radix), unitarias `seller-handover` y `settlements` |
+| Reutilización | `require_seller_access` se apoya en `acting_seller_role` (0101) y usa el mensaje de `create_payment`; `ticket_paid_before_handover` es la suma que ya daba `seller_inherited_tickets`; las notas, `INHERITED_COPY`; la E2E, `loginAs`, `ingresarComprador` y `crearComprador`, y copia tres ayudantes de `realtime-sync.spec` (`marcar`, `sigueSinRecargar`, `canalUnido`) |
+| Decisiones | D-293; aclaraciones en BR-TP03, BR-TP08, BR-TP12 y BR-TP15 (`BUSINESS_RULES` §12.l), sin reglas nuevas |
+| Verificación | Regresión única al final, sobre QA recién reiniciada: `test:db` **1.873 ✅ y 3 ❌, de las pruebas y corregidas; repetida sobre QA reiniciada, 1.876 ✅ y 1 omitida en 75 archivos**; `verify` en verde: tipos, lint 0 errores y 2 advertencias (las de siempre), 2.658/2.658 unitarias en 139 archivos y compilación; E2E completa (`qa:e2e`) **1.169 ✅, 7 ❌ y 8 sin correr en 45 min 11 s; los 7 eran de las pruebas: corregidos, los 8 archivos afectados repetidos sobre QA reiniciada (61/61) y la prueba del teclado tres veces seguidas (51/51)**. Al trabajar, cada arreglo con su prueba fallando antes y pasando después, y cada reverso ensayado (reverso, pruebas, reaplicación): SA 4 ❌ → 7/7; I-240 4 ❌ → 21/21; I-241 2 ❌ → 23/23 y 30/30; I-238 2 ❌ → 31/31; E2E `traspaso` 6/6 (cuatro sesiones). Ver `TEST_RESULTS`, «P04» |
+| Pendiente del dueño | Su revisión manual —**no preparada**, por encargo— y autorizar la `0101`–`0104` en la base habitual (respaldo, restauración comprobada y ensayo completo: tocan dinero y permisos, `CLAUDE.md` §38). Abiertas: **I-228**, **I-229** (1), **I-232**, **I-233** (el push en un teléfono real) e **I-240** (1)–(3). **Producción no autorizada** |
+| Advertencias | La `0101`–`0104` **no** están en la base habitual. Los reversos, en orden inverso (`0104_a_0103` → `0103_a_0102` → `0102_a_0101` → `0101_a_0100`). `ticket_paid_before_handover` depende de `auth.uid()`: para el personal vale 0 a propósito, porque sus reportes son recuentos (D-198) y su dinero sale del cierre. `report_payment_totals` cuenta también los pagos anulados: una prueba que necesite «un vendedor sin pagos» borra los suyos, no los anula (I-238). Una suite E2E que cree compradores usa **su propio dominio**: `limpiarPago` borra todas las cuentas de `@comprador-pago-e2e.test`, y las compras de un traspaso no se pueden borrar |
+| Git | `feature/portal-comprador`, commit local. Sin push, merge ni despliegue. `next.config.ts` y los archivos sueltos del dueño, **sin confirmar**, como estaban |
+
+## 1.a.000 Relevo anterior — V2-P-15: salida de un vendedor, traspaso de clientes y boletas, SOLO EN QA (2026-12-02, más tarde, D-292, migración `0101`)
 
 | Campo | Entrega |
 |---|---|
@@ -253,20 +266,7 @@ reales).
 | Advertencias | La `0101` **no** está en la base habitual: no abras el traspaso contra ella. El reverso se detiene si un traspaso pasó una boleta con abonos. Los archivos de `supabase/recovery/` llegan con CRLF: `tr -d '\r'` antes de `psql` (V2-D-92) |
 | Git | `feature/portal-comprador`, commit local. Sin push, merge ni despliegue. `next.config.ts` y los archivos sueltos del dueño, **sin confirmar**, como estaban |
 
-## 1.a.000 Relevo anterior — Metodología permanente de desarrollo y QA: modalidades, `qa:affected` y `qa:e2e` (2026-12-02, por la noche, D-291)
-
-| Campo | Entrega |
-|---|---|
-| Resultado | Cada tarea se clasifica sola en **AUDIT, FAST, STANDARD o CRITICAL**, con matriz de validación, presupuesto, subida automática y medición de tiempos (`CLAUDE.md` §37); migraciones por destino (§38). Herramientas nuevas: `npm run verify:fast`, `npm run qa:affected` (`-- --run` las ejecuta), `npm run qa:e2e` (compilación optimizada **local** con guardas) y `npm run test:e2e:smoke`. La prueba de la pausa ya no exige un segundo commit. Contexto: la guía de textos se lee cuando hay texto, `CLAUDE.md` §4–§25 en `ORIGINAL_SPEC.md`, y el historial en `docs/history/`, **sin cambios**. Ninguna función comercial cambió; `src/` y `supabase/` intactos |
-| Archivos | `scripts/qa/` (`working-tree`, `import-graph`, `selection`, `test-map`, `repo`, `run`, `e2e-guard`), `scripts/qa-e2e.ts`, `scripts/qa-affected.ts`, `scripts/verify-fast.ts`, `scripts/local-app-env.ts` (y `dev-local.ts`, que lo reutiliza), `playwright.config.ts`, `package.json` (scripts); pruebas `qa-selection` y `qa-e2e-guard`; ajustes de tiempo en `pausa-publicacion`, `privacidad-escenario`/`privacidad-admin`, `destino-tras-ingresar` y `paz-y-salvo`; `CLAUDE.md`, `AGENTS.md`, `README.md`, `TESTING` §2.b, este archivo, `PHASE_STATUS`, `TEST_RESULTS`, `DECISIONS`, `KNOWN_ISSUES`, `UX_COPY_GUIDELINES` (encabezado), `ORIGINAL_SPEC.md`, `history/` y `NOTION_SYNC` §2.p |
-| Reutilización | `local-stack-guard`, `qa-stack.ts reset`, `siteServesBuild` y `buildIdFor` de `maintenance-pause.ts`, el entorno de `dev:local` (extraído, no copiado) |
-| Decisiones | D-291. Mías: bloquear el service worker en Playwright con `qa:e2e` (en desarrollo no se registra); leer respuestas en `requestfinished`; foto del árbol determinista; huella de compilación solo con las rutas servidas |
-| Verificación | Regresión de referencia por `qa:affected -- --run`: unitarias 2.642/2.642; `test:db` 1.843 ✅ + 2 de **I-238** (anterior; sola, 31/31); E2E completa **1.175/1.178 en 42 min 56 s**; los fallos, de las pruebas ante la compilación optimizada, corregidos y repetidos aislados. Ver `TEST_RESULTS`, «Optimización del desarrollo y QA» |
-| Advertencias | Una pasada de `qa:e2e` de más de 30 min, en segundo plano con `timeout: 7200000`. `qa:e2e` se niega si corre la pila habitual, si el puerto 3000 está ocupado o si hay otra pasada: no detiene nada ajeno. `npm run verify` reconstruye `.next` con `.env.local`; `qa:e2e` lo detecta y recompila |
-| Pendiente del dueño | Autorizar mover el proyecto al disco NVMe (**I-235**, recomendación en el reporte); decidir sobre las copias de sesiones y los volúmenes sin uso (**I-237**). Abiertas: **I-236** (la selección elige de más en textos compartidos) e **I-238** |
-| Git | `feature/portal-comprador`, commit local. Sin push, merge ni despliegue. `next.config.ts` (`RIFAS_DEV_LAN_HOSTS`) y los archivos sueltos del dueño quedan **sin confirmar**, como estaban |
-
-> **Relevos anteriores (D-291):** los relevos anteriores, del 2026-08-10 al cierre de P03 (2026-12-01), se
+> **Relevos anteriores (D-291):** los relevos anteriores, del 2026-08-10 a la metodología de D-291 (2026-12-02), se
 > mudaron sin cambios a [`history/HANDOFF_RELEVOS.md`](history/HANDOFF_RELEVOS.md). Aquí quedan el vigente y
 > el anterior. Se consultan por su identificador, no se leen de corrido.
 
@@ -691,6 +691,11 @@ profiles 1─1 auth.users
 `cancel_ticket` · `bulk_assign_tickets` · `bulk_cancel_tickets` · `bulk_change_ticket_seller` ·
 `bulk_delete_tickets`. Todas validan permisos internamente y auditan. Son `SECURITY DEFINER`: existen
 precisamente para hacer cosas que la RLS del usuario prohíbe.
+
+**El acceso activo del vendedor (`0102`, P04, D-293; solo en QA):** una función nueva que escriba sobre las boletas
+o los abonos de un vendedor llama a `require_seller_access(org, 'acción')` justo después de comprobar de quién es la
+fila (BR-A04, I-239). No escribas otra comprobación del acceso: esa ya admite al Dueño en el paso 1 del traspaso
+(`acting_seller_role`, 0101) y da el mensaje de siempre.
 
 **Importación con cliente (`0021`, local y producción):** `match_ticket_import_clients` acota la
 vista previa a una cartera e `import_tickets_with_clients` crea/reutiliza clientes y llama a

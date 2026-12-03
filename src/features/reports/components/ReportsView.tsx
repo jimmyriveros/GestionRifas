@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/data/PageHeader'
 import { PaymentStatusBadge, RaffleStatusBadge } from '@/components/data/StatusBadge'
 import { Badge } from '@/components/ui/badge'
 import { listRaffleOptions } from '@/features/raffles/queries'
+import { INHERITED_COPY } from '@/features/sellers/handover/copy'
 import { listActiveSellerOptions } from '@/features/sellers/queries'
 import { TicketNumbersCell } from '@/features/tickets/components/TicketNumbers'
 import { ticketFinancials } from '@/features/tickets/financials'
@@ -449,6 +450,7 @@ async function SalesByDateReport({
     total,
     page: currentPage,
     pageSize,
+    includesInherited,
   } = await getSalesByDateReport({
     from: range.from,
     to: range.to,
@@ -465,6 +467,8 @@ async function SalesByDateReport({
       Aquí las boletas se cuentan por su fecha de venta. «Abonado» es lo que llevan pagado hoy, no
       el dinero que entró ese día: una boleta vendida el lunes y abonada el martes suma en las
       ventas del lunes. El dinero recibido cada día está en «Pagos por fecha».
+      {/* I-240 (D-293): «Abonado» es de la boleta, también lo de antes. */}
+      {includesInherited ? ` ${INHERITED_COPY.salesIncludeEarlier}` : null}
     </p>
   )
 
@@ -606,6 +610,8 @@ async function TicketStatusReport({ filters }: { filters: ReportFilters }) {
         <MetricCard label="Saldo pendiente" value={formatCOP(totals.pendingAmount)} />
       </div>
 
+      <CollectedBeforeNote amount={totals.collectedBeforeHandover} />
+
       <p className="text-muted-foreground text-sm">
         Los estados de cobranza (Sin pagar, Abonada y Pagada) solo cuentan boletas vendidas: una
         boleta disponible todavía no debe dinero.
@@ -702,6 +708,8 @@ async function RafflesReport() {
         <MetricCard label="Saldo pendiente" value={formatCOP(totals.pendingAmount)} />
       </div>
 
+      <CollectedBeforeNote amount={totals.collectedBeforeHandover} />
+
       <ReportTable
         columns={columns}
         rows={rows}
@@ -710,6 +718,20 @@ async function RafflesReport() {
         showFooter
       />
     </div>
+  )
+}
+
+/**
+ * «Total recaudado» es lo que recibio el vendedor; de las boletas que le
+ * pasaron, lo que recibio el anterior se dice aqui, para que vendido, recaudado
+ * y saldo cuadren a la vista (I-240, D-293).
+ */
+function CollectedBeforeNote({ amount }: { amount: number }) {
+  if (amount <= 0) return null
+  return (
+    <p className="text-muted-foreground text-sm" data-collected-note>
+      {INHERITED_COPY.collectedReport(amount)}
+    </p>
   )
 }
 

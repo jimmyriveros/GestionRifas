@@ -169,6 +169,13 @@ export const SETTLEMENT_COPY = {
     collected: 'Valor de las boletas pagadas',
     collectedOf: (paid: number) =>
       `Valor de ${paid === 1 ? 'la boleta pagada' : `las ${paid} pagadas`}`,
+    /**
+     * Con boletas que pasaron de un vendedor a otro, «cobrado» ya no es el valor
+     * de las pagadas: es lo que recibió cada uno (BR-TP08; I-240, D-293).
+     */
+    collectedHanded: 'Lo cobrado de las boletas pagadas',
+    collectedHandedHint:
+      'En las boletas que pasaron de un vendedor a otro, cuenta solo lo que recibió cada vendedor.',
     earningsOf: (name: string, team: boolean) =>
       team ? `Ganancia de ${name} y su equipo` : `Ganancia de ${name}`,
     earningsSplit: (name: string, holder: number, members: number) =>
@@ -193,6 +200,10 @@ export const SETTLEMENT_COPY = {
     perTicket: (rate: number) => `${formatCOP(rate)} por cada boleta pagada.`,
     perTicketWithDiscounts: (rate: number) =>
       `${formatCOP(rate)} por cada boleta pagada, menos lo que rebajaste.`,
+    /** Con una parte de boletas que pasaron de un vendedor a otro (BR-TP05, I-240). */
+    perTicketWithHanded: (rate: number, discounts: boolean) =>
+      `${formatCOP(rate)} por cada boleta pagada${discounts ? ', menos lo que rebajaste' : ''}. En las que pasaron de un vendedor a otro, tu parte de lo que cobraste en cada una.`,
+    onlyHanded: 'Tu parte de lo que cobraste en cada boleta que pasó de un vendedor a otro.',
     teamEarnings: 'Ganancia de tu equipo',
     prizesYouAndTeam: 'Premios que pagaron tú y tu equipo',
     prizesYou: (n: number) => (n === 1 ? 'Premio que pagaste' : 'Premios que pagaste'),
