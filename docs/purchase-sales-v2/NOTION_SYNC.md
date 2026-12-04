@@ -14,6 +14,7 @@ texto deja de ser la referencia.
 | La misma página, a continuación de la sección 18 | **«19. P02.1 implementada — 29/11/2026»**, con el texto de §2.g |
 | La misma página, a continuación de la sección 16 | **«17. P01 implementada — 29/11/2026»**, con el texto de §2.b |
 | «Rifas — Sistema de diseño y referencias visuales por portal» (<https://app.notion.com/p/4276251dfeb7813aa7f8e1166c068816>), a continuación de «UX Evolution — propuesta de inicio U00 y roadmap (03/12/2026)» | **Rifas UX Evolution**: un apartado nuevo, **«U00 — Auditoría UX terminada (03/12/2026)»**, con el texto de §2.t. No se borra nada de lo anterior |
+| La misma página del sistema de diseño, a continuación de «U00 — Auditoría UX terminada» | **«U01.1 — Brief de diseño de la venta manual (04/12/2026)»**, con el texto de §2.u |
 
 ## 2. Texto para la sección 16
 
@@ -484,6 +485,39 @@ de inicio U00 y roadmap (03/12/2026)». El documento completo es `docs/ux-evolut
 > nueva en la base) o en dos pasos con un resultado honesto. Hay seis decisiones más en el documento (U-D2 a U-D7). La
 > frecuencia de uso es estimada: medirla en producción, solo leyendo, requiere autorización.
 
+## 2.u Texto para Rifas UX Evolution — U01.1, brief de diseño de la venta manual, 04/12/2026
+
+Destino: la página «Rifas — Sistema de diseño y referencias visuales por portal», después de «U00 — Auditoría UX
+terminada». El documento completo es `docs/ux-evolution/U01.1_DESIGN_BRIEF.md`.
+
+> **U01.1 — Brief de diseño de la venta manual (04/12/2026).** Solo lectura: prepara los prototipos HTML; no diseña,
+> no implementa y no cambió código, reglas ni datos.
+>
+> **Decisiones del dueño (04/12/2026).** U-D1: la venta y el primer abono opcional se guardan en una sola operación,
+> todo o nada y sin repetirse ante un reintento, reutilizando los motores existentes (podrá requerir una migración y
+> la modalidad más estricta). U-D2: una sola experiencia de venta para una o varias boletas, desde cualquier entrada.
+> U-D3: vender varias desde el inventario común queda para U02; se conserva la venta de un apartado. U-D4: los
+> recorridos guiados pasan poco a poco al Help Engine, sin quitar ayudas antes de sustituirlas. U-D5: no se consulta
+> producción por ahora. U-D6: la implementación irá en una rama propia, sin tocar el estado estabilizado de V2. U-D7: se
+> conserva la intención de V2-D-07 y su contrato se revisa en U04.
+>
+> **Lo que el diseño tiene que saber.** Hoy se vende a mano desde tres sitios (la selección de Mis boletas, el detalle
+> de una boleta y un apartado del inventario común), siempre en la misma ventana, sin dinero y con un solo precio para
+> todo el lote. La tarea nueva reutiliza las piezas de V2 —boleta con su precio siempre visible, montos por boleta como
+> único borrador, revisión, éxito leído de la base y compartir—; lo único nuevo en pantalla es crear el cliente dentro
+> de la tarea. Con el portal del comprador apagado, como está en producción, **compartir no existe hoy**: solo queda
+> invitar al grupo de WhatsApp a un cliente nuevo.
+>
+> **Resumen del contrato.** Una función nueva en la base recibe las boletas con su precio y su dinero, el cliente
+> (existente o los datos del nuevo) y un identificador de operación. Dentro de una sola transacción crea el cliente si
+> hace falta, vende cada boleta con las reglas de siempre y registra un solo abono con lo recibido. El mismo
+> identificador con los mismos datos devuelve lo guardado sin repetir nada —ni otro cliente, ni otra venta, ni otro
+> abono—, y con otros datos se rechaza. No depende del portal del comprador.
+>
+> **Pendiente del dueño, al ver el prototipo.** U-D8: si el cliente nuevo se crea dentro de la operación (se propone
+> que sí; cambia lo decidido en D-050). U-D9: una sola fecha para la venta y el abono (propuesta) o dos. U-D10: qué se
+> comparte en producción con el portal apagado.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -510,3 +544,4 @@ de inicio U00 y roadmap (03/12/2026)». El documento completo es `docs/ux-evolut
 | 2026-12-03 | P04, correcciones finales en QA, texto de §2.r (para la sección 18.16) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-03 | Conciliación de pendientes de P04, texto de §2.s (para la sección 18.16.1) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-03 | Rifas UX Evolution, U00, texto de §2.t (para la página del sistema de diseño). La página se leyó completa por enlace; de ella salió el alcance de U00 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-04 | Rifas UX Evolution, U01.1, texto de §2.u (para la página del sistema de diseño): decisiones U-D1 a U-D7 y resumen del contrato de la venta manual | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
