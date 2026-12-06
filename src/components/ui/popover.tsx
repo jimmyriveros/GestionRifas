@@ -32,7 +32,7 @@ function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          'bg-surface-popover text-text-on-popover data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 z-50 max-h-[var(--radix-popover-content-available-height)] w-[22.5rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl border p-4 shadow-[0_12px_32px_#0003] outline-none',
+          'bg-surface-popover text-text-on-popover data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 z-50 max-h-[var(--radix-popover-content-available-height)] w-[22.5rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-2xl border p-4 shadow-(--ui-shadow-popover) outline-none',
           className,
         )}
         {...props}

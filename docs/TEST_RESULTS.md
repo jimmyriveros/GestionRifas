@@ -138,6 +138,87 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## B05.1 — Global UI Foundation & Shared Components (D-296, sin migraciones, solo en local) — 2026-12-06
+
+Modalidad **STANDARD** (D-291): sin migración, dinero, permisos ni estados; cambia la presentación de los componentes
+compartidos. `qa:affected` con **solo los archivos de la fase** confirma STANDARD, **0 pruebas de base** y la **E2E
+completa**: «cambia la página raíz» y el cambio alcanza **132 de 132** archivos E2E (`globals.css` y
+`src/components/ui/` están en todas las pantallas; D-172). El árbol entero pedía además todas las unitarias y las de
+base **solo** por el `next.config.ts` del dueño, sin confirmar y ajeno a la fase: se lanzó con `--files`, como en
+B04.2. Todo sobre la **pila de QA**; la base habitual, detenida sin borrar y sin tocar, en la `0100`. Registros en
+`build/qa-runs/2026-12-06T20-*` y siguientes (UTC).
+
+### a. Al trabajar
+
+| Comando | Resultado |
+|---|---|
+| `npm run verify:fast` (partida) | ✅ |
+| `npm run qa:e2e -- brand-components.spec.ts` **antes de tocar los componentes** (motor apagado; 2 pasadas, 15:02 y 15:08) | Toma las **cuatro huellas** (ingreso, vendedor, diálogo, catálogo): la primera vez de cada una «falla» al escribirla y pasa en el reintento comparándose consigo misma. La 1.ª pasada encontró un error de la prueba (§d, 1) |
+| Sonda de compilación de Tailwind (`build/tw-probe/run2.mjs`) | Comprueba que `bg-(--x)`, `shadow-(--x)`, `rounded-(--x)` y `duration-(--x)` generan lo esperado y que `cn` las reconoce |
+| `npx vitest run tests/unit/brand-components.test.ts tests/unit/brand-theme.test.ts` | ✅ **54/54** (26 nuevas) |
+| `npm run verify:fast` (tras el cambio) | 1.ª ❌: la guarda de B04.1 esperaba 3 menciones de `[data-brand` en `globals.css` y la variante `dark:` es la cuarta (§d, 2) → ✅ |
+| `npm run qa:e2e -- brand-components.spec.ts` **después** (motor apagado, 15:18) | ✅ **4/4**: las cuatro huellas, idénticas a las tomadas antes |
+
+### b. Con el motor en laboratorio (`RIFAS_BRAND_ENGINE=lab`, compilación optimizada)
+
+| Comando | Resultado |
+|---|---|
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- brand-components.spec.ts brand-theme.spec.ts brand-effects.spec.ts` (1.ª, 15:21) | 40 ✅, **11 ❌**: 8 por el foco de los campos de formulario, uno por combinación (§d, 3, **del producto**), 2 por el menú del panel (§d, 4) y 1 por el campo del catálogo (§d, 5) |
+| Diagnóstico aislado del foco (2 pasadas de 1 prueba) | El botón sí recibe el contorno (`2px solid rgb(0, 109, 102)`, anillo transparente); el campo de formulario no: su `data-slot` es `form-control` |
+| `npx vitest run tests/unit/brand-components.test.ts` con `form-control` | ✅; **reverso** (sin la línea `form-control`): **1 ❌** |
+| La misma E2E (2.ª, 15:27) | 49 ✅, **2 ❌**: el menú del panel, con las mismas seis opciones (§d, 4, de la prueba) |
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- --smoke brand-components.spec.ts` (comprobación añadida: ¿los componentes con el motor estorban a menús, diálogos o botones del conjunto esencial?) | **156 ✅, 0 ❌**, 0 intermitentes, en 7 min 33 s (12 archivos; las 4 omitidas son las del motor apagado de `brand-components`). Reinicio de QA 49 s; compilación reutilizada. De aquí salen las evidencias |
+
+**Contraste de la tarjeta de cifras del catálogo a 1440 px con la órbita detrás** (observación de B04.2; método de
+B04.2): peor caso **5,81** (02A, cifra 3; sin efectos 13,19; mínimo 4,5). Tabla completa en
+`ux-evolution/B05.1_GLOBAL_UI_FOUNDATION.md` §10. Iguales en las dos pasadas. **No se corrigió nada: no falla.**
+
+**Contraste de los componentes** (unitaria, valores del registro, las ocho combinaciones): texto de acción sobre reposo,
+encima y pulsado ≥ 4,5; foco sobre lienzo y tarjeta ≥ 3; borde de control sobre tarjeta ≥ 3; destructivo en claro y
+oscuro ≥ 4,5. La E2E lo vuelve a medir sobre los colores pintados.
+
+### c. Regresión con el motor apagado (como producción)
+
+| Comando | Resultado |
+|---|---|
+| `npm run qa:affected -- --run --files <los de la fase>` (sin `RIFAS_BRAND_ENGINE` ni `RIFAS_BRAND_THEME`; 45 min 50 s, de 15:38:40 a 16:24:32) | Unitarias **1.097/1.097** en 58 archivos (15 s) · reinicio de QA (47 s) · compilación (16 s) · E2E completa **1.190 ✅, 0 ❌, 0 intermitentes, 52 omitidas** en 44 min 28 s. Las omitidas son las del laboratorio y de `on`: `brand-components` 23, `brand-effects` 14, `brand-theme` 15. Sin `test:db`: ninguna prueba de base alcanzada. Registros en `build/qa-runs/2026-12-06T20-38-57-151Z` |
+| I-243 (`cabecera-contextual` :101) | **Pasó** en esta pasada. Sigue abierta: un verde no prueba que la intermitencia se fue |
+| `npm run verify` (final) | ✅ tipos, lint 0 errores y las 2 advertencias de siempre, **2.730/2.730** unitarias en 142 archivos y la compilación (2 min 4 s) |
+
+El `next.config.ts` del dueño (sin confirmar) entra en cada compilación, como en B04.2: solo añade `allowedDevOrigins` para
+`next dev` cuando existe `RIFAS_DEV_LAN_HOSTS`; sin esa variable vale `undefined`.
+
+### d. Errores encontrados y corregidos
+
+| # | Error | Causa | Arreglo |
+|---|---|---|---|
+| 1 | Huella del vendedor: 60 s sin respuesta | De la prueba: el primer `select-trigger` de `/seller/tickets` es el del teléfono, oculto en escritorio | `.filter({ visible: true })` y esperar a que el menú se cierre |
+| 2 | `brand-theme.test.ts`: 4 menciones de `[data-brand` en `globals.css`, esperaba 3 | De la prueba, a propósito: la variante `dark:` es la cuarta | La guarda comprueba la variante literal y cuenta 4 |
+| 3 | Con el motor, **ningún campo dentro de un formulario recibía el contorno de foco** | **Del producto**: `FormControl` de shadcn (Slot) pone `data-slot="form-control"` y pisa el `data-slot` del campo; la regla de foco no lo nombraba | `[data-slot='form-control']` en la regla; unitaria que falla sin él |
+| 4 | Menú del panel: seis opciones «tapadas», en las dos primeras pasadas | De la prueba: el menú de usuario trae el grupo de navegación del teléfono (`md:hidden`), oculto y sin caja en escritorio. **El primer diagnóstico fue otro y era falso** (opciones fuera de la vista de un menú que se desplaza): se añadió traer cada opción a la vista, y la 2.ª pasada dio las mismas seis | Medir solo las opciones con caja y exigir que haya alguna. Traer cada opción a la vista se conserva: Radix desplaza el menú por dentro cuando no cabe |
+| 5 | Campo del catálogo con el motor: no tenía la superficie de tarjeta | De la prueba: el catálogo pasa su propio vidrio por `className` y gana a propósito (B51-4); es de B05.3 (I-242) | Fuera la aserción, con el motivo escrito |
+| 6 | Una edición por `heredoc` llegó con las barras invertidas cambiadas | De la herramienta del agente | Las ediciones de archivos se hicieron con la herramienta de edición o con un script escrito aparte |
+
+Ninguna prueba se quitó ni se debilitó salvo la aserción de §d, 5, que medía algo que no es de esta fase.
+
+### e. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación (encargo, B03-T, motor, componentes, compilación de Tailwind) y la E2E de huellas, escrita **antes** de tocar los componentes | 21 min 57 s | Medido (14:40:46 → 15:02:43, marcas de la sesión) |
+| Implementación (tokens, 13 componentes, variante `dark:`, unitarias, mapa de pruebas) | 8 min 55 s | Medido (15:09:38 → 15:18:33) |
+| Compilación | 2 min 4 s la primera; 1 min 10 s, 24 s, 16 s y 16 s las siguientes; el resto, reutilizadas | Medido (`tiempos.json`) |
+| Pruebas unitarias | 15 s las 58 de la regresión; ≈ 1–2 s cada pasada enfocada; ≈ 1 min cada `verify:fast` (2) | Medido, salvo `verify:fast` (estimado) |
+| Pruebas de base de datos | No aplica: ninguna alcanzada | — |
+| Pruebas de navegador | 45 min 35 s la completa; 8 min 26 s la esencial con el laboratorio; 6 min 15 s las dos de huellas; 2 min 10 s la de después; 2 min 47 s y 2 min 36 s las dos de los tres archivos de marca; 10 s los dos diagnósticos | Medido |
+| Correcciones y repeticiones | ≈ 3 min 30 s: el foco de `form-control` con su reverso y dos arreglos de la prueba (15:24 → 15:27), y el del menú (15:29:39 → 15:29:58) | Medido por marcas |
+| Documentación | ≈ 45 min, casi todo mientras corrían las pruebas | Estimado |
+| **Total** | **≈ 2 h** de reloj (14:40:46 → ≈ 16:40, el commit) | Medido por marcas |
+
+Presupuesto: STANDARD 45–90 min, más la E2E completa que pidió `qa:affected` (≈ 45 min). **Dentro** (≈ 135 min). Lo que más pesó fue la E2E completa (45 min 50 s); la esencial con el laboratorio (8 min 26 s) no la pedía el encargo y se añadió para descartar que los componentes con el motor estorben a menús, diálogos o botones, como en B04.1. La documentación se escribió mientras corrían.
+
+---
+
 ## B04.2 — Brand Effects Engine (D-295, sin migraciones, solo en local) — 2026-12-06
 
 Modalidad **STANDARD** (D-291): sin migración, dinero, permisos ni estados. `qa:affected` con **solo los archivos de

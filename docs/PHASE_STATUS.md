@@ -3,7 +3,25 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-06, más tarde: **B04.2 — Brand Effects Engine, `READY_FOR_REVIEW`, solo en local y
+- **Actualizado:** 2026-12-06, por la tarde: **B05.1 — Global UI Foundation & Shared Components, `READY_FOR_REVIEW`,
+  solo en local y apagado por omisión** (Rifas UX Evolution / Design System; **D-296**; rama
+  `feature/b05-1-global-ui-foundation`, desde `c2aa4fd`; sin push, merge ni despliegue). (1) **Funcionalidades:** los
+  componentes compartidos de `src/components/ui/` heredan la identidad desde una capa de tokens de componente
+  (`component-tokens.css`): sin motor, los valores de siempre; con el motor, los roles del registro —superficie de
+  tarjeta y borde de control en campos y contorno, elevación de tarjeta y de capa flotante, diálogo de radio xl, encima
+  y pulsado del registro, foco con contorno de 2 px del color de la identidad, 120 ms de respuesta—; el destructivo con
+  los tokens de Figma, igual en toda identidad; la variante `dark:` es la apariencia oscura del motor. (2) **Pruebas:**
+  motor apagado: huellas de `brand-components` tomadas antes del cambio, **4/4** idénticas después;
+  `qa:affected -- --run` sobre los archivos de la fase: unitarias **1.097/1.097** y E2E completa **1.190 ✅, 0 ❌**; sin
+  `test:db` (ninguna alcanzada); laboratorio: un defecto del producto —el foco de los campos dentro de `FormControl`—,
+  corregido con su unitaria, y tres de la prueba; `brand-components` con la esencial **156/156**; contraste de la
+  tarjeta de cifras del catálogo con la órbita, peor 5,81 (mínimo 4,5); `verify` final ✅ tipos, lint 0 errores y las 2 advertencias de siempre, **2.730/2.730** unitarias en 142 archivos y la compilación (2 min 4 s). (3) **Migraciones:** ninguna; la base habitual sigue en la `0100` y la de QA en la `0104`.
+  (4) **Variables:** las de B04.1 (`RIFAS_BRAND_ENGINE`, `RIFAS_BRAND_THEME`); ninguna nueva. (5) **Pendiente:** I-242
+  (puntos 1, 3 y 4, y las sombras de las barras fijas del pago y del carrito); cinco sombras de Tailwind en pantallas;
+  las dos extensiones del contrato y la tipografía, decisiones del dueño; un teléfono real antes de encender el motor.
+  (6) **Antes de seguir:** leer `ux-evolution/B05.1_GLOBAL_UI_FOUNDATION.md` §3, §4, §8 y §12–§13; B05.2 y U01.1 no
+  están autorizadas. Detalle: ese documento y `TEST_RESULTS`, «B05.1».
+- **Antes, ese mismo día:** **B04.2 — Brand Effects Engine, `READY_FOR_REVIEW`, solo en local y
   apagado por omisión** (Rifas UX Evolution / Design System; **D-295**; rama `feature/b04-2-brand-effects-engine`, desde
   `992571f`; sin push, merge ni despliegue). (1) **Funcionalidades:** efectos de marca reutilizables para las cuatro
   identidades —neón de cuatro capas, el motivo de cada identidad y un campo de puntos, luz ambiental y materia

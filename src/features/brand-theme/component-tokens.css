@@ -1,0 +1,147 @@
+/*
+ * ===========================================================================
+ * Tokens de componente (B05.1, D-296)
+ * ===========================================================================
+ *
+ * Lo que los componentes compartidos de `src/components/ui/` piden y que cambia cuando el
+ * motor de marca está encendido: el color de encima, la superficie de un campo, la sombra de
+ * cada pieza, el radio de un diálogo y la duración del movimiento. Un componente nunca
+ * escribe un valor: escribe `bg-(--ui-field-surface)` y este archivo decide qué es.
+ *
+ * DOS BLOQUES, LOS MISMOS NOMBRES.
+ *
+ *   1. Sin motor, cada token vale EXACTAMENTE lo que la clase que sustituye producía
+ *      (`shadow-xs`, `hover:bg-action-primary/90`, `rounded-lg`…). Con el motor apagado no
+ *      cambia un píxel; `tests/e2e/brand-components.spec.ts` lo comprueba con las huellas
+ *      tomadas antes del cambio.
+ *   2. Con el motor (`:root[data-brand]`), cada token apunta a un rol del registro aprobado
+ *      (B03-T) por su propiedad `--ds-*`. Aquí no hay un color escrito a mano: una
+ *      identidad nueva se añade en el registro y los componentes la heredan sin tocarlos.
+ *
+ * DÓNDE SE DECLARAN. Una variable que contiene `var()` se resuelve en el elemento que la
+ * declara, no en el que la usa. Por eso los dos bloques se declaran en cada sitio donde los
+ * roles cambian de valor —la raíz, `.dark` y `.catalog-theme`—, y así un campo del catálogo
+ * toma el violeta del catálogo, igual que con la clase de antes.
+ *
+ * LO QUE NO ES UN TOKEN. Dos estados que el diseño anterior no tenía y que solo existen con
+ * el motor van al final como reglas: el contorno de foco y el color de pulsado. No tienen
+ * «valor de antes» que conservar.
+ *
+ * LO QUE NO ESTÁ AQUÍ. Los estados de negocio (Pagada, Abonada, Sin pagar…) y el color de
+ * error siguen en `globals.css` y no dependen de la identidad: cambiar de identidad no cambia
+ * un «Pagada» ni un aviso de error (B03-T §2.1).
+ * ===========================================================================
+ */
+
+/* 1. Sin motor: los valores de siempre. */
+:root,
+.dark,
+.catalog-theme {
+  /* Botón principal: encima, el mismo verde al 90 % (`hover:bg-action-primary/90`). */
+  --ui-primary-hover: color-mix(in oklab, var(--ds-action-primary) 90%, transparent);
+
+  /* Acción destructiva: el rojo de shadcn con texto blanco (`bg-destructive text-white`). */
+  --ui-danger: var(--destructive);
+  --ui-danger-hover: color-mix(in oklab, var(--destructive) 90%, transparent);
+  --ui-danger-text: #fff;
+
+  /* Botón de contorno: lienzo y borde sutil. */
+  --ui-outline-surface: var(--ds-background-default);
+  --ui-outline-border: var(--border);
+
+  /* Campo (texto, área, lista, casilla): transparente sobre lo que tenga debajo. */
+  --ui-field-surface: transparent;
+
+  /* Sombras: las de las clases de Tailwind que había (`shadow-xs`, `-sm`, `-md`, `-lg`). */
+  --ui-shadow-control: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --ui-shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --ui-shadow-menu: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --ui-shadow-popover: 0 12px 32px #0003;
+  --ui-shadow-overlay: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+  /* Diálogo: superficie del lienzo y radio `rounded-lg` (10 px). */
+  --ui-dialog-surface: var(--ds-background-default);
+  --ui-dialog-radius: var(--radius);
+
+  /* Movimiento de respuesta: los 150 ms por omisión de Tailwind. */
+  --ui-motion-feedback: 150ms;
+}
+
+/* 2. Con el motor: los roles del registro. */
+:root[data-brand],
+:root[data-brand] :is(.dark, .catalog-theme) {
+  --ui-primary-hover: var(--ds-action-primary-hover);
+
+  /*
+   * El error no cambia con la identidad: son los tokens de acción destructiva de Figma, con
+   * su texto propio (oscuro sobre el rojo claro de la apariencia oscura, 6,9:1; blanco sobre
+   * el rojo de la clara, 4,6:1). Antes, en oscuro, era blanco sobre un rojo al 60 %.
+   */
+  --ui-danger: var(--ds-action-destructive);
+  --ui-danger-hover: var(--ds-action-destructive-hover);
+  --ui-danger-text: var(--ds-text-on-destructive);
+
+  /* Un control se reconoce por su borde de control, no por el sutil (B03-T §2.2). */
+  --ui-outline-surface: var(--ds-surface-card);
+  --ui-outline-border: var(--ds-border-input);
+  --ui-field-surface: var(--ds-surface-card);
+
+  /*
+   * Elevación funcional (B03-T §3): los controles son planos, una tarjeta lleva la sombra
+   * «elevada» del registro y un panel flotante —menú, lista, popover, diálogo, panel
+   * lateral— la sombra fuerte del sistema de Figma, que ya tiene su valor oscuro.
+   * `0 0 #0000` y no `none`: la sombra se compone con el anillo de Tailwind.
+   */
+  --ui-shadow-control: 0 0 #0000;
+  --ui-shadow-card: var(--ds-elevation-raised);
+  --ui-shadow-menu: 0 12px 32px var(--ds-elevation-shadow-strong);
+  --ui-shadow-popover: 0 12px 32px var(--ds-elevation-shadow-strong);
+  --ui-shadow-overlay: 0 12px 32px var(--ds-elevation-shadow-strong);
+
+  /* El diálogo es una tarjeta elevada sobre el velo, con el radio xl del registro (14 px). */
+  --ui-dialog-surface: var(--ds-surface-card);
+  --ui-dialog-radius: calc(var(--radius) + 4px);
+
+  /* 120 ms del registro; 0 con `prefers-reduced-motion` (brand-themes.css). */
+  --ui-motion-feedback: var(--ds-motion-duration-fast);
+}
+
+/*
+ * 3. Estados que solo existen con el motor.
+ *
+ * FOCO. Un contorno de 2 px, separado 2 px, del color de foco de la identidad (≥ 3:1 sobre
+ * el lienzo y la tarjeta en las ocho combinaciones). Sustituye al halo translúcido de shadcn,
+ * que sobre el lienzo quedaba por debajo de 3:1. Es una regla y no una clase porque nadie
+ * debe poder quitarlo desde fuera: gana a `outline-none` y a cualquier anillo propio.
+ * El Playground de B03-T usa 3 px separados 3; 2 px mantiene el contorno dentro del hueco
+ * que dejan los controles vecinos (D-296).
+ *
+ * `form-control`: dentro de un formulario, `FormControl` de shadcn le pone ese `data-slot` al
+ * campo y pisa el suyo (`input`, `select-trigger`…). Sin él, ningún campo de formulario
+ * recibía el contorno (lo encontró la E2E de B05.1).
+ */
+:root[data-brand]
+  :is(
+    [data-slot='form-control'],
+    [data-slot='button'],
+    [data-slot='badge'],
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='select-trigger'],
+    [data-slot='checkbox'],
+    [data-slot='switch'],
+    [data-slot='tabs-trigger']
+  ):focus-visible {
+  outline: 2px solid var(--ds-focus-ring);
+  outline-offset: 2px;
+  --tw-ring-color: transparent;
+}
+
+/* PULSADO. El registro trae el color de pulsado; el diseño anterior no tenía ese estado. */
+:root[data-brand] [data-slot='button'][data-variant='default']:active:not(:disabled) {
+  background-color: var(--ds-action-primary-active);
+}
+
+:root[data-brand] [data-slot='button'][data-variant='destructive']:active:not(:disabled) {
+  background-color: var(--ds-action-destructive-active);
+}

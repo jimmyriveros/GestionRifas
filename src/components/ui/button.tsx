@@ -5,15 +5,15 @@ import { Slot } from 'radix-ui'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-label-medium whitespace-nowrap transition-all outline-none focus-visible:border-focus-ring focus-visible:ring-[3px] focus-visible:ring-focus-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-label-medium whitespace-nowrap transition-all duration-(--ui-motion-feedback) outline-none focus-visible:border-focus-ring focus-visible:ring-[3px] focus-visible:ring-focus-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: 'bg-action-primary text-primary-foreground hover:bg-action-primary/90',
+        default: 'bg-action-primary text-primary-foreground hover:bg-(--ui-primary-hover)',
         destructive:
-          'bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40',
+          'bg-(--ui-danger) text-(--ui-danger-text) hover:bg-(--ui-danger-hover) focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40',
         outline:
-          'border bg-background-default shadow-xs hover:bg-surface-accent hover:text-text-on-accent dark:border-border-input dark:bg-input/30 dark:hover:bg-input/50',
+          'border border-(--ui-outline-border) bg-(--ui-outline-surface) shadow-(--ui-shadow-control) hover:bg-surface-accent hover:text-text-on-accent',
         secondary: 'bg-action-secondary text-text-on-secondary hover:bg-action-secondary/80',
         ghost: 'hover:bg-surface-accent hover:text-text-on-accent dark:hover:bg-surface-accent/50',
         link: 'text-text-brand underline-offset-4 hover:underline',

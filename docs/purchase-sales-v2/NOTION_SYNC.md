@@ -603,6 +603,35 @@ Engine». El documento completo es `docs/ux-evolution/B04.2_BRAND_EFFECTS_ENGINE
 > **Aprobación de B03-T.** Las referencias locales que lo daban por pendiente quedaron corregidas: el dueño aprobó los
 > tres entregables el 06/12/2026 (sección B03-T.2).
 
+## 2.x Texto para Rifas UX Evolution — B05.1, Global UI Foundation, 06/12/2026
+
+Destino: la página «Rifas — Sistema de diseño y referencias visuales por portal», después de «B04.2 — Brand Effects
+Engine». El documento completo es `docs/ux-evolution/B05.1_GLOBAL_UI_FOUNDATION.md`; la decisión, D-296.
+
+> **B05.1 — Global UI Foundation & Shared Components (06/12/2026). READY_FOR_REVIEW, solo en local.** Las piezas que
+> comparten los cinco portales —botones, campos, listas, casillas, interruptores, tarjetas, menús, ventanas de
+> confirmación y paneles laterales— toman la identidad activa desde un solo lugar. Ninguna tiene una versión por
+> identidad: una identidad nueva se añade en el registro y todas la heredan sin tocar una pantalla.
+>
+> **Con el motor encendido.** El botón principal tiene su color de encima y de pulsado; los campos y los botones de
+> contorno, la superficie de tarjeta y un borde de control que se distingue; las tarjetas, una sombra suave; los menús,
+> las listas y las ventanas, una elevación común; una ventana de confirmación es una tarjeta de esquinas más redondas.
+> El foco del teclado es un contorno nítido del color de la identidad, visible sobre cualquier fondo. Las respuestas
+> duran 120 ms y desaparecen si la persona pidió menos movimiento.
+>
+> **Lo que no cambia.** Con el motor apagado, todo se ve exactamente como antes: se comprobó contra huellas tomadas
+> antes del cambio. En ningún modo cambian la tipografía, los espacios, los estados de pago («Pagada», «Abonada»,
+> «Sin pagar») ni el color de error, que es el mismo en las cuatro identidades. Ninguna pieza compartida lleva efectos
+> decorativos.
+>
+> **Medido.** Contraste en las ocho combinaciones de identidad y apariencia: el texto de los botones, 4,5:1 o más; el
+> foco y los bordes de control, 3:1 o más. Sin desbordes a 320, 390, 768 y 1440 px; menús y ventanas sin nada que los
+> tape. La tarjeta de cifras del catálogo, con la órbita detrás a 1440 px, se lee: el peor caso es 5,8:1 (02A), con un
+> mínimo de 4,5.
+>
+> **Para B05.2.** Adaptar cada portal sobre estas piezas, empezando por lo que todavía escribe sus propios valores: la
+> barra fija del pago y, en B05.3, la del carrito del catálogo.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -632,3 +661,4 @@ Engine». El documento completo es `docs/ux-evolution/B04.2_BRAND_EFFECTS_ENGINE
 | 2026-12-04 | Rifas UX Evolution, U01.1, texto de §2.u (para la página del sistema de diseño): decisiones U-D1 a U-D7 y resumen del contrato de la venta manual | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-06 | Rifas UX Evolution, B04.1 Brand Theme Engine, texto de §2.v (para la página del sistema de diseño). Notion no se consultó en esta fase: la fuente fueron los tres archivos locales de B03-T | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-06 | Rifas UX Evolution, B04.2 Brand Effects Engine, texto de §2.w (para la página del sistema de diseño). La aprobación de B03-T (sección B03-T.2) la dio el encargo; las referencias locales que la daban por pendiente se corrigieron. Las fuentes fueron los tres archivos de B03-T y el documento de B04.1 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-06 | Rifas UX Evolution, B05.1 Global UI Foundation, texto de §2.x (para la página del sistema de diseño). Notion se leyó por enlace: la página raíz y la primera sección de la del sistema de diseño, sin contenido de B05. Las fuentes fueron los archivos de B03-T y los documentos de B04.1 y B04.2 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

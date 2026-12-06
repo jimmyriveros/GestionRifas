@@ -1,0 +1,87 @@
+{
+  "tarjeta": {
+    "background": "lab(100 0 0)",
+    "color": "lab(2.75381 0 0)",
+    "border": "1px solid lab(90.952 -0.0000596046 0)",
+    "radius": "14px",
+    "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
+    "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+    "transition": "all 0s"
+  },
+  "boton": {
+    "rest": {
+      "background": "rgb(13, 125, 45)",
+      "color": "lab(98.26 0 0)",
+      "border": "0px solid lab(90.952 -0.0000596046 0)",
+      "radius": "8px",
+      "shadow": "none",
+      "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+      "transition": "all 0.15s"
+    },
+    "hover": {
+      "background": "oklab(0.515295 -0.124739 0.0816019 / 0.9)",
+      "color": "lab(98.26 0 0)",
+      "border": "0px solid lab(90.952 -0.0000596046 0)",
+      "radius": "8px",
+      "shadow": "none",
+      "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+      "transition": "all 0.15s"
+    },
+    "pressed": {
+      "background": "oklab(0.515295 -0.124739 0.0816019 / 0.9)",
+      "color": "lab(98.26 0 0)",
+      "border": "0px solid lab(90.952 -0.0000596046 0)",
+      "radius": "8px",
+      "shadow": "none",
+      "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+      "transition": "all 0.15s"
+    },
+    "focus": {
+      "background": "rgb(13, 125, 45)",
+      "color": "lab(98.26 0 0)",
+      "border": "0px solid rgb(13, 125, 45)",
+      "radius": "8px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.515295 -0.124739 0.0816019 / 0.5) 0px 0px 0px 3px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+      "outline": "1px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+      "transition": "all 0.15s"
+    }
+  },
+  "campo": {
+    "rest": {
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "lab(2.75381 0 0)",
+      "border": "1px solid rgb(148, 148, 148)",
+      "radius": "8px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+      "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+      "transition": "color, box-shadow 0.15s"
+    },
+    "hover": {
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "lab(2.75381 0 0)",
+      "border": "1px solid rgb(148, 148, 148)",
+      "radius": "8px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+      "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+      "transition": "color, box-shadow 0.15s"
+    },
+    "pressed": {
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "lab(2.75381 0 0)",
+      "border": "1px solid rgb(13, 125, 45)",
+      "radius": "8px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.515295 -0.124739 0.0816019 / 0.5) 0px 0px 0px 3px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+      "outline": "1px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+      "transition": "color, box-shadow 0.15s"
+    },
+    "focus": {
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "lab(2.75381 0 0)",
+      "border": "1px solid rgb(13, 125, 45)",
+      "radius": "8px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.515295 -0.124739 0.0816019 / 0.5) 0px 0px 0px 3px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+      "outline": "1px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+      "transition": "color, box-shadow 0.15s"
+    }
+  }
+}

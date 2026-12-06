@@ -2660,6 +2660,20 @@ reglas:
 | Estático: sin `@keyframes`; transiciones solo con `--ds-motion-duration-*`; capas fuera del flujo, con `pointer-events: none`, `contain: strict` y `aria-hidden` | Nada estorba, se mueve sin pedirlo ni hace saltar el diseño; con movimiento reducido, 0 ms |
 | Sin efectos al imprimir, con colores forzados ni con contraste alto | Quien pide más contraste no recibe decoración encima |
 
+### 8.37 Tokens de componente: los componentes compartidos y el registro de marca (B05.1, D-296)
+
+El detalle —inventario, tabla de tokens, estados que solo existen con el motor y lo que no cambia— vive en
+[`ux-evolution/B05.1_GLOBAL_UI_FOUNDATION.md`](ux-evolution/B05.1_GLOBAL_UI_FOUNDATION.md). Aquí, las reglas:
+
+| Regla | Por qué |
+|---|---|
+| Un componente de `src/components/ui/` pide su superficie, sombra, radio de capa y duración con un token `--ui-*` de `src/features/brand-theme/component-tokens.css` (`bg-(--ui-field-surface)`, `shadow-(--ui-shadow-card)`); no escribe un color, una sombra ni un `dark:` para corregir su superficie | Una identidad nueva se añade en el registro y los componentes la heredan sin tocarlos |
+| Cada token tiene dos valores con el mismo nombre: sin motor, el exacto de la clase que sustituyó; con el motor (`:root[data-brand]`), un rol `--ds-*`, sin un color a mano. Los dos se declaran en la raíz, `.dark` y `.catalog-theme` | Apagado no cambia un píxel; una variable con `var()` se resuelve en el elemento que la declara |
+| El foco (contorno de 2 px del color de foco, separado 2) y el pulsado son **reglas solo con el motor**, por `data-slot`. Un control nuevo añade el suyo a la regla; un campo dentro de `FormControl` lleva `form-control`, que pisa el del campo | Nadie puede quitar el foco desde fuera; sin `form-control`, ningún campo de formulario lo recibía |
+| Lo que pasa quien llama (`className`) sigue ganando: `cn` reconoce `bg-(--ui-…)`, `shadow-(--ui-…)`, `rounded-(--ui-…)` y `duration-(--ui-…)` como su utilidad | Las pantallas conservan sus excepciones (los diálogos de pago y venta, `rounded-2xl`) |
+| La variante `dark:` es la apariencia oscura del motor: `.dark` y, con el motor, la página del catálogo. Sin motor no aplica en ningún sitio | Un solo significado de «oscuro» |
+| Los estados de negocio y el color de error no dependen de la identidad; ningún componente compartido lleva efectos | B03-T §2.1 y §5 |
+
 ## 9. Configuración regional
 
 - **Dinero:** entero de pesos. `formatCOP(100000) === "$100.000"` usando

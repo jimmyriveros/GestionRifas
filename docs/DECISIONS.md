@@ -18193,3 +18193,33 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
 
 - **Alternativas descartadas:** una librería de animación o partículas (peso, movimiento permanente); filtros SVG con `id` (colisionan al repetirse); imágenes rasterizadas (no siguen la identidad); un componente de escena por identidad; luz en las barras de pago o de metas (confunde progreso con estado); una escena fija detrás de las boletas.
 - **Consecuencias:** sin migración, tabla ni persistencia; con el motor apagado la aplicación es la de siempre. Queda para B05: el resto de I-242 (catálogo en claro, título y velo, `THEME_COLOR`, imágenes compuestas, `text-white` sobre `destructive`, sombras) y componer `OrganicSurface` y `GlowProgress` donde aporten. Detalle en `docs/ux-evolution/B04.2_BRAND_EFFECTS_ENGINE.md`. Sin push, merge ni despliegue.
+
+## D-296 — B05.1 Global UI Foundation: tokens de componente entre los componentes compartidos y el registro de marca (2026-12-06)
+
+- **Contexto:** encargo «B05.1 — Global UI Foundation & Shared Components» (Rifas UX Evolution / Design System), sobre
+  B04.2 (D-295, `c2aa4fd`). Adaptar los fundamentos y los componentes compartidos de `src/components/ui/` al sistema
+  aprobado (B03-T) con los motores de B04.1 y B04.2, para que cada portal herede la identidad desde una arquitectura
+  común y una identidad nueva se añada en el registro sin tocar pantallas. Con el motor apagado, la aplicación debe
+  verse como siempre. Sin rediseñar portales (B05.2 y siguientes).
+- **Decisión:**
+
+| # | Qué | Decisión | Por qué |
+|---|---|---|---|
+| 1 | Capa | Tokens de componente `--ui-*` en `src/features/brand-theme/component-tokens.css`, importado desde `globals.css` tras `brand-themes.css` | Un solo sitio entre los componentes y el registro; ni un segundo registro ni una librería de interfaz nueva |
+| 2 | Dos bloques | Mismos nombres. **Sin motor**: el valor exacto de la clase sustituida (`shadow-xs`, `hover:bg-action-primary/90`, `rounded-lg`…). **Con el motor** (`:root[data-brand]`): un rol `--ds-*` del registro, sin un color escrito a mano | El modo apagado no cambia un píxel (huellas E2E tomadas antes del cambio); una identidad nueva no toca componentes |
+| 3 | Ámbitos | Ambos bloques se declaran en la raíz, `.dark` y `.catalog-theme`, los ámbitos donde cambian los roles | Una variable con `var()` se resuelve en el elemento que la declara: solo en la raíz, el catálogo tomaría el valor de la raíz |
+| 4 | Uso | Los componentes piden el token con la utilidad de Tailwind (`bg-(--ui-field-surface)`, `shadow-(--ui-shadow-card)`), no con reglas por `data-slot` | La clase que pasa quien llama sigue ganando por `tailwind-merge` (p. ej. el `rounded-2xl` de los siete diálogos de pago y venta) |
+| 5 | Foco y pulsado | **Reglas solo con el motor**, al final del archivo. Foco: `outline: 2px solid var(--ds-focus-ring)`, separado 2 px, anillo de Tailwind transparente, para botón, insignia, campo, área, lista, casilla, interruptor, pestaña y `form-control` (el `data-slot` que `FormControl` pone a todo campo de formulario, pisando el suyo; sin él, ningún campo de formulario recibía el contorno: lo encontró la E2E). Pulsado: `action-active` y `destructive-active` | No tenían valor anterior que conservar; el foco no se puede quitar desde fuera; el halo de shadcn quedaba bajo 3:1. El Playground usa 3/3: 2/2 cabe entre controles vecinos y cumple WCAG 2.4.7 y 1.4.11 |
+| 6 | Elevación | Controles planos (`0 0 #0000`); tarjeta `--ds-elevation-raised` (B03-T §3); menú, lista, popover, diálogo, panel lateral y submenú `0 12px 32px var(--ds-elevation-shadow-strong)` | B03-T define la elevada y pide planos. Para lo flotante el registro no trae valor: se reutiliza la sombra del popover vigente con el token fuerte de Figma, que ya tiene su valor oscuro. **Extensión del contrato, documentada** |
+| 7 | Superficies | Con el motor: campo y botón de contorno en `surface-card` con `border-control`; diálogo en `surface-card` con radio xl (14 px) y borde sutil | Playground de B03-T; el borde de control es para controles (B03-T §2.2) |
+| 8 | Error | El destructivo usa `--ds-action-destructive(-hover/-active)` y `--ds-text-on-destructive`, iguales en toda identidad | Un error no cambia con la marca; en oscuro el texto es oscuro sobre el rojo claro (6,9:1) en lugar de blanco sobre rojo al 60 % |
+| 9 | `dark:` | `@custom-variant dark (&:is(.dark *, :root[data-brand]:has(.catalog-theme) *))` y fuera las clases `dark:` que corregían superficies en los componentes | La variante significa lo mismo que el motor (B04.1 pinta oscura la página del catálogo); sin motor no aplica en ningún sitio |
+| 10 | Lo que no cambia | Tipografía (la escala vigente de Figma), espaciado, radios de controles, área táctil, estados de negocio y efectos | Cumplen y B03-T pide conservar los equivalentes vigentes; cambiarlos movería todas las pantallas. Decisión del dueño, no de esta fase |
+
+- **Alternativas descartadas:** reglas por `data-slot` con el motor para todo (ganarían a lo que pasa quien llama); una
+  variante `brand:` en cada componente (ídem y repetida en cada archivo); un token `active:` con el valor de encima en el
+  modo apagado (cambiaría el pulsado con el teclado); clases nuevas por identidad; tocar los valores del registro.
+- **Consecuencias:** sin migración, tabla ni persistencia. I-242 cierra «`text-white` sobre `destructive`» y la sombra a
+  mano del popover; quedan las de `TransactionSummary` (pago) y `AnonymousCartView` (catálogo, B05.3). Un componente
+  compartido nuevo pide tokens y, si es un control, se añade a la regla de foco. Detalle en
+  `docs/ux-evolution/B05.1_GLOBAL_UI_FOUNDATION.md`. Sin push, merge ni despliegue.

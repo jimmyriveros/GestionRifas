@@ -227,7 +227,11 @@ describe('CSS generado desde el registro', () => {
     expect(GLOBALS).toContain(`@import '../features/brand-theme/brand-themes.css';`)
     const extension = `.dark,\n:root:where([data-brand]:has(.catalog-theme)) {`
     expect(GLOBALS.split(extension).length - 1).toBe(3)
-    expect(withoutComments(GLOBALS).match(/\[data-brand/g)?.length).toBe(3)
+    // B05.1 (D-296): la cuarta es la variante `dark:`, que aplica donde el motor pinta oscuro
+    // (también en la página del catálogo). Sin motor no hay `data-brand` y no cambia nada.
+    const variant = '@custom-variant dark (&:is(.dark *, :root[data-brand]:has(.catalog-theme) *));'
+    expect(GLOBALS).toContain(variant)
+    expect(withoutComments(GLOBALS).match(/\[data-brand/g)?.length).toBe(4)
   })
 
   it('cada contexto tiene su intensidad máxima de efectos, la del registro', () => {

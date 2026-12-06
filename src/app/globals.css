@@ -7,8 +7,18 @@
 @import '../features/brand-theme/brand-themes.css';
 /* Brand Effects Engine (B04.2, D-295): luz, patrones y materia, sin un color propio. */
 @import '../features/brand-theme/effects/effects.css';
+/*
+ * Tokens de componente (B05.1, D-296): lo que los componentes compartidos piden. Sin motor,
+ * los valores de siempre; con el motor, los roles del registro.
+ */
+@import '../features/brand-theme/component-tokens.css';
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * `dark:` aplica donde el motor pinta la apariencia oscura: dentro de `.dark` y, con el motor,
+ * en toda la pagina del catalogo, que se ve en oscuro (B04.1). Sin motor no hay `.dark` ni
+ * `data-brand`, y la variante no aplica en ningun sitio, como siempre (B05.1, D-296).
+ */
+@custom-variant dark (&:is(.dark *, :root[data-brand]:has(.catalog-theme) *));
 
 :root {
   --radius: 0.625rem;
