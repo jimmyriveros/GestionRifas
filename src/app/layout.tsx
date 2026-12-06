@@ -4,6 +4,9 @@ import { Suspense } from 'react'
 
 import { NavigationHistoryTracker } from '@/components/layout/NavigationHistoryTracker'
 import { Toaster } from '@/components/ui/sonner'
+import { BrandLab } from '@/features/brand-theme/components/BrandLab'
+import { resolveBrandRoot } from '@/features/brand-theme/resolve'
+import { brandRootAttributes } from '@/features/brand-theme/themes'
 import { ServiceWorkerManager } from '@/features/pwa/components/ServiceWorkerManager'
 import { APP_DESCRIPTION, APP_NAME, APP_SHORT_NAME, THEME_COLOR } from '@/lib/pwa'
 
@@ -108,15 +111,33 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+/**
+ * La identidad de marca y la apariencia se resuelven AQUÍ, en el servidor, y salen ya en
+ * `<html>` (B04.1, D-294): sin parpadeo al cargar, sin desajuste al hidratar, y los paneles
+ * que Radix pinta en `body` las heredan solos. Con el motor apagado no se pinta ningún
+ * atributo y la aplicación se ve como siempre. Ver `features/brand-theme/themes.ts`.
+ */
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const brand = await resolveBrandRoot()
+  const { className: brandClassName, ...brandAttributes } = brandRootAttributes(brand)
+
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" suppressHydrationWarning className={brandClassName} {...brandAttributes}>
       <body className={`${geistSans.variable} antialiased`}>
         {/* Lee los parámetros de la dirección (D-278): sin `Suspense`, una página
             estática no se podría prerenderizar. No pinta nada. */}
         <Suspense fallback={null}>
           <NavigationHistoryTracker />
         </Suspense>
+        {/* Solo local o QA: una franja arriba, en el flujo, para no tapar nada. */}
+        {brand.mode === 'lab' ? (
+          <BrandLab
+            brand={brand.brand}
+            appearance={brand.appearance}
+            configuredBrand={brand.configuredBrand}
+            fellBack={brand.fellBack}
+          />
+        ) : null}
         {children}
         <Toaster />
         <ServiceWorkerManager />

@@ -136,6 +136,13 @@ export const AREAS: readonly Area[] = [
     e2e: ['loterias-cron.spec.ts'],
   },
   {
+    // B04.1 (D-294): el CSS generado entra por `globals.css`, no por un `import` de TypeScript.
+    name: 'motor de identidad de marca',
+    paths: ['src/features/brand-theme/', 'scripts/generate-brand-themes.ts'],
+    unit: ['brand-theme.test.ts', 'color-system-v2.test.ts'],
+    e2e: ['brand-theme.spec.ts'],
+  },
+  {
     name: 'herramientas de QA',
     paths: ['scripts/qa/', 'scripts/qa-e2e.ts', 'scripts/qa-affected.ts', 'scripts/verify-fast.ts'],
     unit: ['qa-selection.test.ts', 'qa-e2e-guard.test.ts'],
@@ -169,4 +176,5 @@ export const INERT_PATTERNS: readonly RegExp[] = [
   /^\.claude\//,
   /^[^/]+\.(txt|csv|pdf|png|jpg)$/,
   /^\.env\.example$/,
+  /^\.prettierignore$/,
 ] as const

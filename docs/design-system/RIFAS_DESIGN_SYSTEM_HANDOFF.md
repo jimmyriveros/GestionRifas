@@ -7334,3 +7334,32 @@ No new tokens and no new visual identity. Three patterns extend the approved one
 | Buyer device notices | `PushNotificationsCard` prop `audience="buyer"` | The seller's card, unchanged, with the buyer's description; asked only from «Mi cuenta» |
 
 Evidence: `build/purchase-sales-v2/p03-cierre/capturas-e2e/` (gitignored) from `tests/e2e/cierre-p03.spec.ts`.
+
+## 21. Brand Theme Engine — B04.1 (2026-12-06, D-294, local only, engine off by default)
+
+**Four brand identities on one token system**: 03C Negro piano y turquesa surf (main and fallback), 02A Azul
+eléctrico y mandarina, 02B Violeta intenso y coral, 03A Basalto y glaciar. No component has a per-identity version;
+the screens are not redesigned (B05) and no brand effect is built (B04.2). Full detail, in Spanish:
+`docs/ux-evolution/B04.1_BRAND_THEME_ENGINE.md`.
+
+| What | Where |
+|---|---|
+| Registry (byte copy of `designs/DesignSystem/Rifas_B03_T_Tokens.json`, SHA-256 `3084d3a7…c753d9`) | `src/features/brand-theme/registry.json` |
+| Role → CSS property map (reuses the existing `--ds-*` and shadcn properties) | `src/features/brand-theme/token-map.ts` |
+| Generated CSS, every selector under `:root[data-brand=…]` | `src/features/brand-theme/brand-themes.css` (`npm run design:brand-themes`) |
+| Server-rendered `data-brand`, `data-appearance`, `.dark` on `<html>` | `src/app/layout.tsx` + `resolve.ts` |
+| Context (`catalog` 1, `buyer` 0.55, `operational` 0.25, `payment` 0) → `--ds-effect-intensity` | `CatalogBackdrop`, `AppShell`, `SurfaceContext` |
+| Local/QA test selector | `BrandLab` (`RIFAS_BRAND_ENGINE=lab`) |
+
+Rules that extend §5 and §10.58–§10.59:
+
+* **Status roles do not change with the identity.** They stay in `globals.css`; a «Pagada» is identical in the four.
+  The brand turquoise is not a "paid" colour (unit test).
+* `--secondary` (the catalog's «Disponible» lime), `data/*`, `accent/*`, `celebration/*`, glass and overlay are **not**
+  mapped: the registry has no values for them.
+* With the engine on, the catalog stays dark; its violet glow and stars are hidden until B04.2; title and veil move to
+  tokens. The three `.dark` blocks of `globals.css` also apply to `:root:where([data-brand]:has(.catalog-theme))`.
+* With `RIFAS_BRAND_ENGINE` unset (production today) nothing changes: the full regression ran with the engine off.
+
+Pending for B05 (I-242): catalog light values, the violet decorative layers, `THEME_COLOR`, the composed PNG images
+(`promo-posters`, `weekly-results`), `text-white` on `destructive` and three hand-written shadows.

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import type { BrandContext } from '@/features/brand-theme/themes'
+
 /**
  * El tema y el fondo del catalogo publico (D-163), en una sola pieza.
  *
@@ -11,10 +13,23 @@ import type { ReactNode } from 'react'
  *
  * Las dos capas decorativas son `fixed` y `aria-hidden`: no entran en el flujo,
  * no reciben toques y no se repintan al desplazarse.
+ *
+ * `data-context` declara el contexto de uso para el motor de marca (B04.1, D-294): el
+ * catálogo admite la expresión completa y el portal del cliente, algo menos. No cambia
+ * colores ni permisos.
  */
-export function CatalogBackdrop({ children }: { children: ReactNode }) {
+export function CatalogBackdrop({
+  children,
+  context = 'catalog',
+}: {
+  children: ReactNode
+  context?: Extract<BrandContext, 'catalog' | 'buyer'>
+}) {
   return (
-    <div className="catalog-theme text-foreground relative isolate min-h-svh ps-[var(--safe-left)] pe-[var(--safe-right)]">
+    <div
+      data-context={context}
+      className="catalog-theme text-foreground relative isolate min-h-svh ps-[var(--safe-left)] pe-[var(--safe-right)]"
+    >
       <div className="catalog-glow -z-10" aria-hidden />
       <div className="catalog-stars -z-10" aria-hidden />
       {children}

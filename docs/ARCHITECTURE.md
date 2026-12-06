@@ -2629,6 +2629,21 @@ pantalla de editar la rifa enseña los números en solo lectura y ni siquiera ma
 para rifas de dos números de cuatro cifras; y la plantilla del importador de la rifa de siempre, que conserva las
 columnas de su Excel (`importColumns`, `UX_COPY_GUIDELINES` Anexo B).
 
+### 8.35 Brand Theme Engine: cuatro identidades, un solo sistema (B04.1, D-294)
+
+El detalle —registro, mapa, cómo activar y añadir una identidad, pendientes para B05 y contrato de B04.2— vive en
+[`ux-evolution/B04.1_BRAND_THEME_ENGINE.md`](ux-evolution/B04.1_BRAND_THEME_ENGINE.md). Aquí, las reglas:
+
+| Regla | Por qué |
+|---|---|
+| Los valores salen de `src/features/brand-theme/registry.json` (copia del JSON de B03-T) y `brand-themes.css` se **genera**; nadie escribe un color de identidad a mano | Una sola fuente; `tests/unit/brand-theme.test.ts` falla si el CSS no es el que da el registro |
+| Un componente pide **roles** (`bg-action-primary`, `text-text-brand`), nunca una identidad. No hay `if (brand === …)` en el código | Las cuatro identidades comparten componentes; cambiar de identidad es cambiar valores |
+| La identidad y la apariencia viven en `<html>` y las pinta el servidor (`resolveBrandRoot` en el layout raíz) | Sin parpadeo; diálogos, menús, popovers y tooltips heredan sin hacer nada |
+| Todo selector del motor empieza por `:root[data-brand=…]`; con `RIFAS_BRAND_ENGINE` sin definir no aplica ninguno | Producción se ve como siempre mientras el dueño no lo encienda |
+| Los estados (`status-*`) no cambian con la identidad | Un «Pagada» significa lo mismo en las cuatro |
+| Un armazón nuevo declara su `data-context` (`catalog`, `buyer`, `operational`, `payment`); una parte de pago dentro de otro armazón usa `SurfaceContext` | El contexto limita los efectos de B04.2: 0 en pago y en lo portalizado |
+| El layout raíz lee la cookie del laboratorio **solo** con `RIFAS_BRAND_ENGINE=lab` | Con `off` y `on` las rutas estáticas siguen estáticas |
+
 ## 9. Configuración regional
 
 - **Dinero:** entero de pesos. `formatCOP(100000) === "$100.000"` usando

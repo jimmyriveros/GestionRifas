@@ -386,6 +386,10 @@ async function main(): Promise<number> {
           env.NEXT_PUBLIC_SUPABASE_URL,
           env.NEXT_PUBLIC_SITE_URL,
           env.RIFAS_BUYER_PORTAL,
+          // El motor de marca (D-294): `lab` vuelve dinámicas las pantallas estáticas, así que una
+          // compilación hecha con otra configuración no se reutiliza.
+          env.RIFAS_BRAND_ENGINE,
+          env.RIFAS_BRAND_THEME,
           nextVersion,
           process.version,
         ]),

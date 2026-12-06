@@ -15,6 +15,7 @@ texto deja de ser la referencia.
 | La misma página, a continuación de la sección 16 | **«17. P01 implementada — 29/11/2026»**, con el texto de §2.b |
 | «Rifas — Sistema de diseño y referencias visuales por portal» (<https://app.notion.com/p/4276251dfeb7813aa7f8e1166c068816>), a continuación de «UX Evolution — propuesta de inicio U00 y roadmap (03/12/2026)» | **Rifas UX Evolution**: un apartado nuevo, **«U00 — Auditoría UX terminada (03/12/2026)»**, con el texto de §2.t. No se borra nada de lo anterior |
 | La misma página del sistema de diseño, a continuación de «U00 — Auditoría UX terminada» | **«U01.1 — Brief de diseño de la venta manual (04/12/2026)»**, con el texto de §2.u |
+| La misma página del sistema de diseño, a continuación de «U01.1 — Brief de diseño de la venta manual» | **«B04.1 — Brand Theme Engine (06/12/2026)»**, con el texto de §2.v |
 
 ## 2. Texto para la sección 16
 
@@ -518,6 +519,50 @@ terminada». El documento completo es `docs/ux-evolution/U01.1_DESIGN_BRIEF.md`.
 > que sí; cambia lo decidido en D-050). U-D9: una sola fecha para la venta y el abono (propuesta) o dos. U-D10: qué se
 > comparte en producción con el portal apagado.
 
+## 2.v Texto para Rifas UX Evolution — B04.1, Brand Theme Engine, 06/12/2026
+
+Destino: la página «Rifas — Sistema de diseño y referencias visuales por portal», después de «U01.1 — Brief de diseño
+de la venta manual». El documento completo es `docs/ux-evolution/B04.1_BRAND_THEME_ENGINE.md`; la decisión, D-294.
+
+> **B04.1 — Brand Theme Engine (06/12/2026). READY_FOR_REVIEW, solo en local.** La aplicación ya puede cambiar entre
+> las cuatro identidades de B03-T —**03C** Negro piano y turquesa surf (la principal y la de repuesto), **02A** Azul
+> eléctrico y mandarina, **02B** Violeta intenso y coral y **03A** Basalto y glaciar— sin una versión de ningún
+> componente por identidad. Los botones, campos, menús, ventanas y la navegación cambian solos porque piden roles
+> («acción principal», «enlace», «foco»), no colores. No se rediseñaron pantallas (eso es B05) ni se construyeron los
+> efectos de marca (eso es B04.2).
+>
+> **Una sola fuente.** El JSON de B03-T se copió sin cambios dentro del código; los estilos se generan desde él y una
+> prueba falla si alguien los edita a mano. Los tres archivos de B03-T (documento técnico, JSON y Playground) se
+> comprobaron coherentes, y sus 232 comprobaciones de contraste se recalcularon: todas cumplen. Se añadieron seis pares
+> que el producto usa y el registro no listaba (un botón sobre una tarjeta, un enlace sobre una tarjeta…): también
+> cumplen en las ocho combinaciones.
+>
+> **Tres dimensiones independientes.** Identidad (cuál de las cuatro), apariencia (clara u oscura; sin forzar, la
+> decide la pantalla: los portales en claro y el catálogo en oscuro, como siempre) y contexto (catálogo, portal del
+> cliente, panel de trabajo o pago), que fija cuánto efecto de marca admite cada superficie: el máximo en el catálogo,
+> ninguno en el pago ni en las ventanas emergentes.
+>
+> **Lo que no cambia.** Los estados («Pagada», «Abonada», «Sin pagar», los avisos) son iguales en las cuatro
+> identidades: el color de la marca nunca significa «pagada». Reglas de negocio, permisos, cálculos, validaciones,
+> formato de pesos y ceros iniciales, sin tocar. Sin tablas, migraciones ni preferencias guardadas: ninguna persona,
+> vendedor, organización o rifa elige su identidad.
+>
+> **Apagado por omisión.** Producción se ve exactamente como antes mientras no se encienda; encenderlo es una
+> variable de configuración del servidor, y la elección es del dueño. Para probar, un selector **solo local o de QA**
+> cambia identidad y apariencia en ese navegador, sin guardar nada.
+>
+> **Pendiente para B05.** Con el motor encendido, el catálogo y el portal del cliente se ven siempre en oscuro (el
+> verde lima de «Disponible», el vidrio y el velo no tienen valores claros aprobados); el brillo y las estrellas
+> violetas del catálogo se ocultan hasta que B04.2 traiga la escena de cada identidad; el color de la barra del
+> navegador sigue blanco; las imágenes de «Resultados de la semana» y de la boleta promocional conservan sus colores.
+>
+> **Para B04.2.** Quedan listos la escena de cada identidad (luz, ambiente, núcleo y fondo), su motivo (Campo, Órbita,
+> Cinta, Anillo), las duraciones de movimiento con su versión reducida y la intensidad por contexto que todo efecto
+> deberá respetar.
+>
+> **Nota.** El JSON de B03-T se describe a sí mismo como «propuesta pendiente de aprobación»; B04.1 lo usó como
+> aprobado, tal como dice su encargo.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -545,3 +590,4 @@ terminada». El documento completo es `docs/ux-evolution/U01.1_DESIGN_BRIEF.md`.
 | 2026-12-03 | Conciliación de pendientes de P04, texto de §2.s (para la sección 18.16.1) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-03 | Rifas UX Evolution, U00, texto de §2.t (para la página del sistema de diseño). La página se leyó completa por enlace; de ella salió el alcance de U00 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-04 | Rifas UX Evolution, U01.1, texto de §2.u (para la página del sistema de diseño): decisiones U-D1 a U-D7 y resumen del contrato de la venta manual | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-06 | Rifas UX Evolution, B04.1 Brand Theme Engine, texto de §2.v (para la página del sistema de diseño). Notion no se consultó en esta fase: la fuente fueron los tres archivos locales de B03-T | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

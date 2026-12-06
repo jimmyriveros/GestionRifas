@@ -138,6 +138,77 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## B04.1 — Brand Theme Engine (D-294, sin migraciones, solo en local) — 2026-12-06
+
+Modalidad: empezó **STANDARD**; `qa:affected` la subió a **CRITICAL** (cambian `scripts/qa-e2e.ts` y el layout raíz, y
+el árbol trae `package.json` y el `next.config.ts` del dueño) y pidió la **regresión completa**. Todo sobre la **pila de
+QA** (en la `0104`); la base habitual, detenida sin borrar y sin tocar, en la `0100`. Registros en
+`build/qa-runs/2026-12-06T*`.
+
+### a. Al trabajar
+
+| Comando | Resultado |
+|---|---|
+| `npm run verify:fast` (punto de partida, antes de tocar nada) | ✅ tipos 30 s, lint 80 s (0 errores, 2 advertencias de siempre), 2.658/2.658 unitarias en 139 archivos; 3 min 3 s |
+| `npx vitest run tests/unit/brand-theme.test.ts` | ❌ → ✅ 28/28 tras tres arreglos de la propia prueba (§d, 1–3) |
+| Navegador a mano (`next dev` con `RIFAS_BRAND_ENGINE=lab`, pila de QA) | 03C claro y 02B oscuro en el ingreso; el selector por la interfaz; panel, menú de usuario (portal) y recorrido guiado en 02B oscuro; «Pagada», «Abonada» y «Sin pagar» en 03C claro y 02B oscuro; sin errores de hidratación; sin desborde a 1024 px |
+| `npm run verify:fast` | ❌ 66 de `color-system-v2` (§d, 4) → ✅ 2.686/2.686 en 140 archivos; 59 s y 65 s |
+
+### b. La regresión, con el motor apagado (como producción)
+
+| Comando | Resultado |
+|---|---|
+| `npm run qa:affected -- --run` (54 min 37 s) | Unitarias **2.686/2.686** (33 s) · reinicio de QA (60 s) · `test:db` **1.876 ✅ y 1 omitida en 75 archivos** (6 min 35 s; igual que P04) · E2E completa **1.183 ✅, 2 ❌, 15 omitidas en 42 min 57 s** (compilación 2 min 35 s) |
+| Los 2 ❌ | `brand-theme` :90 (motor apagado) y `paz-y-salvo` :341 (consola limpia): los dos, de las pruebas (§d, 5 y 6) |
+| `npm run qa:e2e -- brand-theme.spec.ts paz-y-salvo.spec.ts -- --repeat-each=3` | Antes de tocar `paz-y-salvo`: **33 ✅** (es intermitente). Tras los arreglos: 10 ✅ y 1 ❌ (§d, 7) → **33 ✅** |
+| `npm run verify` | ✅ tipos, lint 0 errores y 2 advertencias, **2.686/2.686** unitarias y compilación (1 min 48 s). `/denied` y `/_not-found` siguen estáticas (○) |
+
+### c. Con el motor en laboratorio (`RIFAS_BRAND_ENGINE=lab`, compilación optimizada)
+
+| Comando | Resultado |
+|---|---|
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- brand-theme.spec.ts` | **15 ✅** a la primera (1 omitida: la del motor apagado): 4 identidades × 2 apariencias, cookie inválida, selector con teclado, menú portalizado y estados de pago, catálogo y sin desborde a 320, 768 y 1440 px; compilación 23 s |
+| **Reverso**: lo mismo sin el `@import` de `brand-themes.css` | **10 ❌ y 5 ✅**: fallan las 8 combinaciones, la herencia con los estados y el catálogo; pasan las que prueban el servidor (atributos, cookie, selector, desborde). `globals.css` restaurado byte a byte |
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- --smoke` (comprobación añadida: los recorridos esenciales con el motor encendido) | **128 ✅, 2 ❌, 3 sin correr** en 12 min 19 s: `membresia-sin-comprobar` :185 y `owner-ciclo` :31 (§d, 8) |
+| Tras el arreglo: `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- brand-theme.spec.ts membresia-sin-comprobar.spec.ts owner-ciclo.spec.ts` | **21 ✅** |
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- --smoke`, otra vez, con la franja | **133 ✅, 0 ❌** en 6 min 46 s |
+| Versión final (la franja compacta en el teléfono): `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- brand-theme.spec.ts membresia-sin-comprobar.spec.ts owner-ciclo.spec.ts` y, con el motor apagado, `brand-theme.spec.ts` | **21 ✅** y **1 ✅** (15 omitidas: las del laboratorio) |
+| Navegador a mano, versión final (`next dev`, laboratorio) | Ingreso en escritorio y «Mis boletas» a 375 px con el recorrido guiado y la barra inferior: la franja ocupa una línea (57 px), `position: static`, sin desborde, sin errores propios en la consola |
+| `npm run verify`, final | ✅ tipos, lint 0 errores y 2 advertencias, **2.686/2.686** unitarias y compilación (1 min 22 s); `/denied` y `/_not-found`, estáticas |
+
+### d. Errores encontrados y corregidos
+
+| # | Error | Causa | Arreglo |
+|---|---|---|---|
+| 1 | La prueba del CSS generado leía el comentario anterior como parte del selector | De la prueba | Quitar comentarios antes de leer selectores |
+| 2 | La cuenta de `[data-brand` en `globals.css` daba 4 | De la prueba: el comentario de la importación lo nombra | Contar sin comentarios |
+| 3 | Partir selectores por comas rompía `:is(…)` | De la prueba | Partir por coma y salto de línea |
+| 4 | `color-system-v2`: 66 ❌ (`NaN ≥ 3`) | Su lector buscaba `^.dark {` y los tres bloques pasaron a `.dark,` + `:root:where(…)` (D-294) | El lector admite selectores en las líneas siguientes; lo que comprueba no cambió |
+| 5 | `brand-theme` :90 esperaba `#ffffff` y leyó `#fff` | De la prueba: la compilación optimizada acorta los hex de las variables | Comparar el color resuelto (`rgb(…)`) con una sonda, también en las pruebas del laboratorio |
+| 6 | `paz-y-salvo` :341: dos `net::ERR_SSL_PROTOCOL_ERROR` | De la prueba, intermitente (0 de 3 aislada). El trace: al borrar las cookies del vendedor, la página aún precargaba sus enlaces; el servidor respondió `307 /login` y la CSP (`upgrade-insecure-requests`) subió la redirección a `https://localhost`, que no existe en local. No toca nada de B04.1 | Esperar `networkidle` antes de borrar la sesión |
+| 7 | El primer arreglo de 6 (`about:blank`) dio `localStorage … Access is denied` | El script de `fixtures.ts` escribe en `localStorage` y en `about:blank` no puede | Sustituido por `networkidle` (patrón de otras suites) |
+| 8 | Con el laboratorio, «Crear rifa» y «Crear cliente» no se podían pulsar | **Del producto (del selector de B04.1)**: el botón flotante abajo a la izquierda (`z-50`) los tapaba. Solo con `RIFAS_BRAND_ENGINE=lab`; con el motor apagado no existe | El selector pasa a ser una **franja en el flujo**, arriba de la página: empuja, no tapa. Su botón dice «Probar otra identidad» (el nombre accesible es el visible). La E2E exige que la franja no flote |
+
+Ninguna prueba se quitó ni se debilitó.
+
+### e. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación (las tres fuentes, código de tokens, layouts y componentes, entorno; incluye el `verify:fast` de partida) | 13 min | Medido (09:50:33 → 10:03:28, marcas de la sesión) |
+| Implementación (motor, generador, laboratorio, armazones, unitarias) | 8 min, más ≈ 6 min para pasar el laboratorio a una franja | Medido (10:03:28 → 10:11:10); la franja, estimado |
+| Compilación | 2 min 35 s (completa, motor apagado); 18–23 s cada compilación del laboratorio; dentro de cada `verify` | Medido (`tiempos.json`) |
+| Pruebas unitarias | 33 s (todas, en la regresión); 28–35 s en cada `verify:fast` | Medido |
+| Pruebas de base de datos | 6 min 35 s + 60 s de reinicio | Medido |
+| Pruebas de navegador | 43 min 0 s la completa; 12 min 20 s y 6 min 47 s la esencial con el laboratorio; 11–37 s cada pasada del laboratorio; ≈ 11 min a mano | Medido; lo hecho a mano, estimado |
+| Correcciones y repeticiones | ≈ 25 min: repeticiones aisladas y el reverso (11:20 → 11:31) y la franja con sus repeticiones (11:47 → 12:05) | Medido por marcas |
+| Documentación | ≈ 25 min, casi todo mientras corría la regresión | Estimado |
+| **Total** | **≈ 2 h 25 min** de reloj (09:50:33 → ≈ 12:15, el commit) | Medido por marcas; el final, aproximado |
+
+Presupuesto: CRITICAL 1,5–3 h, más 45–80 min de regresión completa. **Dentro** (hasta 4 h 20 min). Lo más largo, la E2E completa (43 min) y las dos pasadas de la esencial con el laboratorio, que no pedía el encargo y encontraron el defecto 8.
+
+---
+
 ## P04 de V2: conciliación de pendientes (I-228, I-229, I-232, I-233) y auditoría ampliada de I-239 — 2026-12-03, por la tarde
 
 Modalidad **CRITICAL** (seguridad y permisos), con validación **enfocada** por encargo: sin la auditoría general ni las

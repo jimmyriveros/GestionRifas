@@ -360,6 +360,13 @@ test.describe('Paz y salvo — portal del vendedor', () => {
     await page.goto(`/seller/tickets?q=${ticket.daily}`)
     await expect(page.getByRole('table')).toBeVisible()
 
+    // Esperar a que la página termine de precargar ANTES de borrar la sesión (B04.1): si no,
+    // la compilación optimizada precarga los enlaces del vendedor ya sin cookies; el servidor
+    // los manda a `/login` y la CSP (`upgrade-insecure-requests`) los sube a
+    // https://localhost, que no existe en local: dos `ERR_SSL_PROTOCOL_ERROR` que no son de
+    // esta pantalla. (`about:blank` no sirve: ahí el script de `fixtures` no puede usar
+    // `localStorage`.)
+    await page.waitForLoadState('networkidle')
     await page.context().clearCookies()
     await loginAs(page, ACCOUNTS.owner)
     await page.goto(`/owner/tickets/${ticket.id}`)

@@ -18,6 +18,13 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "start"],
       "port": 3000
+    },
+    {
+      "name": "rifas-dev-local-brand-lab",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:local"],
+      "env": { "RIFAS_BRAND_ENGINE": "lab" },
+      "port": 3000
     }
   ]
 }

@@ -142,10 +142,14 @@ function expected(token: string, scope: Scope): string {
  * nivel en el orden del archivo (el último gana, como en la cascada). Los
  * bloques anidados —`@media`, `@layer`— van sangrados y no entran: ninguno
  * declara colores del sistema.
+ *
+ * Un bloque puede llevar más selectores en las líneas siguientes: desde B04.1 los
+ * tres `.dark` dicen también `:root:where([data-brand]:has(.catalog-theme))`
+ * (D-294), que no suma especificidad y con el motor apagado no coincide nunca.
  */
 function scopeTokens(scope: Scope): Map<string, string> {
   const selector = SELECTORS[scope].replace('.', '\\.')
-  const blocks = new RegExp(`^${selector} \\{([\\s\\S]*?)^\\}`, 'gm')
+  const blocks = new RegExp(`^${selector}(?:,\\s*\\n[^{\\n]*)? \\{([\\s\\S]*?)^\\}`, 'gm')
   const found = new Map<string, string>()
   for (const block of CSS.matchAll(blocks)) {
     for (const declaration of block[1]!.matchAll(/--ds-([a-z0-9-]+):\s*([^;]+);/g)) {

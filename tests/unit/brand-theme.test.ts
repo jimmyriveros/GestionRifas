@@ -1,0 +1,357 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { generateBrandThemesCss, type BrandRegistry } from '@/features/brand-theme/generate-css'
+import registryJson from '@/features/brand-theme/registry.json'
+import {
+  BRAND_CONTEXTS,
+  BRAND_THEME_IDS,
+  BRAND_THEMES,
+  DEFAULT_BRAND_THEME,
+  brandRootAttributes,
+  parseBrandEngineMode,
+  parseBrandLabCookie,
+  parseBrandTheme,
+  resolveBrandRootState,
+  serializeBrandLabCookie,
+} from '@/features/brand-theme/themes'
+import {
+  ROLE_TO_PROPERTIES,
+  ROLES_NOT_EMITTED,
+  statusRoleToProperty,
+} from '@/features/brand-theme/token-map'
+import { TICKET_PAYMENT_STATUS_TONES } from '@/lib/constants'
+
+/**
+ * Brand Theme Engine (B04.1, D-294).
+ *
+ * Fija lo que no se puede romper sin que nadie lo vea en una pantalla:
+ *
+ *   1. la lista permitida y el repuesto 03C ante un valor ausente o desconocido;
+ *   2. que el motor nace apagado y que el laboratorio no existe en producción;
+ *   3. que el CSS generado es exactamente lo que da el registro aprobado;
+ *   4. que con el motor apagado no aplica ni un color (todo va bajo `[data-brand]`);
+ *   5. que los estados —y con ellos «Pagada», «Abonada», «Sin pagar»— son los mismos en
+ *      las cuatro identidades;
+ *   6. que los fundamentos del registro coinciden con los vigentes;
+ *   7. el contraste de los pares que usa el producto, en las ocho combinaciones.
+ */
+
+const registry = registryJson as unknown as BrandRegistry & {
+  themes: Record<string, { lightChecks: Check[]; darkChecks: Check[] }>
+  foundations: BrandRegistry['foundations'] & {
+    space: number[]
+    radius: Record<string, number>
+    touchTarget: number
+  }
+}
+type Check = { fg: string; bg: string; ratio: number; minimum: number; passed: boolean }
+
+const ROOT = process.cwd()
+const GLOBALS = readFileSync(resolve(ROOT, 'src/app/globals.css'), 'utf8').replace(/\r\n/g, '\n')
+const GENERATED = readFileSync(
+  resolve(ROOT, 'src/features/brand-theme/brand-themes.css'),
+  'utf8',
+).replace(/\r\n/g, '\n')
+
+/** El CSS sin comentarios, para leer solo selectores y declaraciones. */
+function withoutComments(css: string): string {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '')
+}
+
+// --- contraste WCAG 2.x, sin redondear antes de comparar (B03-T §6) ---
+function luminance(hex: string): number {
+  const value = hex.replace('#', '')
+  const channel = (index: number) => {
+    const c = parseInt(value.slice(index, index + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4)
+}
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+const COMBINATIONS = BRAND_THEME_IDS.flatMap((id) =>
+  (['light', 'dark'] as const).map((appearance) => ({
+    id,
+    appearance,
+    values: registry.themes[id]![appearance],
+  })),
+)
+
+describe('identidad: lista permitida y repuesto', () => {
+  it('cada identidad válida se respeta, con o sin mayúsculas y espacios', () => {
+    for (const id of BRAND_THEME_IDS) {
+      expect(parseBrandTheme(id)).toEqual({ id, fellBack: false })
+      expect(parseBrandTheme(` ${id.toLowerCase()} `)).toEqual({ id, fellBack: false })
+    }
+  })
+
+  it('ausente → 03C sin aviso; desconocida → 03C con aviso', () => {
+    expect(DEFAULT_BRAND_THEME).toBe('03C')
+    expect(parseBrandTheme(undefined)).toEqual({ id: '03C', fellBack: false })
+    expect(parseBrandTheme('')).toEqual({ id: '03C', fellBack: false })
+    for (const bad of ['02C', 'legacy', '03c; color: red', '<script>', '03C.dark']) {
+      expect(parseBrandTheme(bad)).toEqual({ id: '03C', fellBack: true })
+    }
+  })
+
+  it('la lista coincide con el registro: identidades, nombres, motivos y principal', () => {
+    expect(Object.keys(registry.themes).sort()).toEqual([...BRAND_THEME_IDS].sort())
+    expect(registry.default).toBe(DEFAULT_BRAND_THEME)
+    for (const id of BRAND_THEME_IDS) {
+      expect(BRAND_THEMES[id].name).toBe(registry.themes[id]!.name)
+      expect(BRAND_THEMES[id].pattern).toBe(registry.themes[id]!.pattern)
+    }
+  })
+})
+
+describe('interruptor del motor y laboratorio', () => {
+  it('apagado salvo `on` o `lab` explícitos', () => {
+    for (const value of [undefined, null, '', 'off', 'true', '1', 'yes', '03C']) {
+      expect(parseBrandEngineMode(value, undefined), String(value)).toBe('off')
+    }
+    expect(parseBrandEngineMode(' ON ', undefined)).toBe('on')
+    expect(parseBrandEngineMode('on', 'production')).toBe('on')
+    expect(parseBrandEngineMode('lab', undefined)).toBe('lab')
+    expect(parseBrandEngineMode('lab', 'preview')).toBe('lab')
+  })
+
+  it('el laboratorio nunca existe en el despliegue de producción', () => {
+    expect(parseBrandEngineMode('lab', 'production')).toBe('on')
+    const state = resolveBrandRootState({
+      engine: 'lab',
+      theme: '02A',
+      deployment: 'production',
+      labCookie: '02B.dark',
+    })
+    expect(state).toMatchObject({ mode: 'on', brand: '02A', appearance: null })
+  })
+
+  it('motor apagado: <html> sin atributos, aunque haya cookie', () => {
+    const state = resolveBrandRootState({
+      engine: undefined,
+      theme: '02A',
+      deployment: undefined,
+      labCookie: '02B.dark',
+    })
+    expect(state).toEqual({ mode: 'off' })
+    expect(brandRootAttributes(state)).toEqual({})
+  })
+
+  it('motor encendido sin identidad → 03C; la cookie solo cuenta en el laboratorio', () => {
+    expect(
+      resolveBrandRootState({
+        engine: 'on',
+        theme: undefined,
+        deployment: undefined,
+        labCookie: '02B.',
+      }),
+    ).toMatchObject({ mode: 'on', brand: '03C', fellBack: false })
+    expect(
+      resolveBrandRootState({
+        engine: 'lab',
+        theme: 'zzz',
+        deployment: undefined,
+        labCookie: '02B.dark',
+      }),
+    ).toEqual({
+      mode: 'lab',
+      brand: '02B',
+      appearance: 'dark',
+      configuredBrand: '03C',
+      fellBack: true,
+    })
+  })
+
+  it('la cookie se valida contra las listas y nunca se refleja', () => {
+    expect(parseBrandLabCookie('03a.light')).toEqual({ brand: '03A', appearance: 'light' })
+    expect(parseBrandLabCookie('.dark')).toEqual({ brand: null, appearance: 'dark' })
+    expect(parseBrandLabCookie('02B.')).toEqual({ brand: '02B', appearance: null })
+    for (const bad of ['', 'x.y', '"><svg>.dark;', '02C.sepia', undefined]) {
+      const parsed = parseBrandLabCookie(bad)
+      expect([null, ...BRAND_THEME_IDS]).toContain(parsed.brand)
+      expect([null, 'light', 'dark']).toContain(parsed.appearance)
+    }
+    expect(parseBrandLabCookie('"><svg>.dark;')).toEqual({ brand: null, appearance: null })
+    expect(serializeBrandLabCookie({ brand: '02A', appearance: null })).toBe('02A.')
+  })
+
+  it('oscuro forzado = `data-appearance` y la clase `dark` de siempre', () => {
+    const dark = resolveBrandRootState({
+      engine: 'lab',
+      theme: '03C',
+      deployment: undefined,
+      labCookie: '03A.dark',
+    })
+    expect(brandRootAttributes(dark)).toEqual({
+      'data-brand': '03A',
+      'data-appearance': 'dark',
+      className: 'dark',
+    })
+    const auto = resolveBrandRootState({ engine: 'on', theme: '02A', deployment: undefined })
+    expect(brandRootAttributes(auto)).toEqual({ 'data-brand': '02A' })
+  })
+})
+
+describe('CSS generado desde el registro', () => {
+  it('el archivo es exactamente lo que genera el registro (corre `npm run design:brand-themes`)', () => {
+    expect(GENERATED).toBe(generateBrandThemesCss(registry))
+  })
+
+  it('cada rol del registro se emite o está excluido con su razón, y ninguno sobra', () => {
+    for (const { values } of COMBINATIONS) {
+      const roles = Object.keys(values).sort()
+      const known = [...Object.keys(ROLE_TO_PROPERTIES), ...Object.keys(ROLES_NOT_EMITTED)].sort()
+      expect(roles).toEqual(known)
+    }
+  })
+
+  it('con el motor apagado no aplica ni un color: todo bloque con un color va bajo [data-brand]', () => {
+    const blocks = [...withoutComments(GENERATED).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    const colored = blocks.filter(([, , body]) => /#[0-9a-f]{3,8}\b/i.test(body ?? ''))
+    expect(colored.length).toBe(BRAND_THEME_IDS.length * 2)
+    for (const [, selector] of colored) {
+      // La lista de selectores se separa con «,» y salto de línea; las comas de `:is()` no.
+      for (const part of (selector ?? '').split(/,\s*\n/)) {
+        expect(part.trim()).toMatch(/^:root\[data-brand='(03C|02A|02B|03A)'\]/)
+      }
+    }
+  })
+
+  it('globals.css solo cambia los bloques oscuros, y solo para la raíz con motor y catálogo', () => {
+    expect(GLOBALS).toContain(`@import '../features/brand-theme/brand-themes.css';`)
+    const extension = `.dark,\n:root:where([data-brand]:has(.catalog-theme)) {`
+    expect(GLOBALS.split(extension).length - 1).toBe(3)
+    expect(withoutComments(GLOBALS).match(/\[data-brand/g)?.length).toBe(3)
+  })
+
+  it('cada contexto tiene su intensidad máxima de efectos, la del registro', () => {
+    for (const context of BRAND_CONTEXTS) {
+      expect(GENERATED).toContain(
+        `[data-context='${context}'] {\n  --ds-effect-intensity: ${registry.foundations.effects[context]};\n}`,
+      )
+    }
+    expect(registry.foundations.effects.payment).toBe(0)
+  })
+})
+
+describe('los estados no cambian con la identidad', () => {
+  /** Las tres apariciones de cada `--ds-status-*`: `:root`, `.dark` y `.catalog-theme`. */
+  function legacyValues(property: string): string[] {
+    const pattern = new RegExp(`^\\s*${property.replace(/-/g, '\\-')}:\\s*(#[0-9a-f]+);`, 'gim')
+    return [...GLOBALS.matchAll(pattern)].map((match) => match[1]!.toLowerCase())
+  }
+
+  it('cada rol de estado del registro, en las cuatro identidades, es el de globals.css', () => {
+    for (const role of Object.keys(ROLES_NOT_EMITTED)) {
+      const [light, dark] = legacyValues(statusRoleToProperty(role))
+      expect(light, role).toBeDefined()
+      for (const id of BRAND_THEME_IDS) {
+        expect(registry.themes[id]!.light[role]!.toLowerCase(), `${id} claro ${role}`).toBe(light)
+        expect(registry.themes[id]!.dark[role]!.toLowerCase(), `${id} oscuro ${role}`).toBe(dark)
+      }
+    }
+  })
+
+  it('los estados de pago siguen siendo neutral, info y éxito (B03-T §2.3)', () => {
+    expect(TICKET_PAYMENT_STATUS_TONES).toEqual({
+      unpaid: 'neutral',
+      partial: 'info',
+      paid: 'success',
+    })
+  })
+
+  it('la acción de marca no es el color de un estado ni de un dato de pago', () => {
+    const paymentColors = [
+      ...['success', 'info', 'neutral'].flatMap((tone) =>
+        ['surface', 'text', 'border'].flatMap((part) =>
+          legacyValues(`--ds-status-${tone}-${part}`),
+        ),
+      ),
+      ...['paid', 'partial', 'pending', 'unpaid'].flatMap((data) =>
+        legacyValues(`--ds-data-${data}`),
+      ),
+    ]
+    for (const { id, appearance, values } of COMBINATIONS) {
+      for (const role of ['action-primary', 'action-link', 'surface-selected'] as const) {
+        expect(paymentColors, `${id} ${appearance} ${role}`).not.toContain(
+          values[role]!.toLowerCase(),
+        )
+      }
+    }
+  })
+})
+
+describe('fundamentos: el registro coincide con lo vigente', () => {
+  const token = (name: string) =>
+    GLOBALS.match(new RegExp(`--ds-${name}:\\s*([^;]+);`))?.[1]?.trim()
+
+  it('radios', () => {
+    for (const [name, px] of Object.entries(registry.foundations.radius)) {
+      expect(token(`radius-${name}`), name).toBe(`${px}px`)
+    }
+  })
+
+  it('espacios: cada paso del registro existe en la escala vigente', () => {
+    const existing = [...GLOBALS.matchAll(/--ds-spacing-\d+:\s*(\d+)px;/g)].map((m) => Number(m[1]))
+    for (const px of registry.foundations.space) expect(existing).toContain(px)
+  })
+
+  it('objetivo táctil de 44 px', () => {
+    expect(token('size-control-touch')).toBe(`${registry.foundations.touchTarget}px`)
+  })
+
+  it('movimiento funcional: 120 · 180 · 240 ms, y cero con movimiento reducido', () => {
+    expect(GENERATED).toContain('--ds-motion-duration-fast: 120ms;')
+    expect(GENERATED).toContain('--ds-motion-duration-normal: 180ms;')
+    expect(GENERATED).toContain('--ds-motion-duration-slow: 240ms;')
+    expect(GENERATED).toMatch(
+      /prefers-reduced-motion: reduce\)[^@]*--ds-motion-duration-slow: 0ms;/,
+    )
+  })
+})
+
+describe('contraste en las ocho combinaciones', () => {
+  it('los 29 pares del registro, recalculados: cumplen y coinciden con lo que dice el registro', () => {
+    let total = 0
+    for (const { id, appearance, values } of COMBINATIONS) {
+      const checks = registry.themes[id]![appearance === 'light' ? 'lightChecks' : 'darkChecks']
+      for (const check of checks) {
+        const ratio = contrast(values[check.fg]!, values[check.bg]!)
+        expect(ratio, `${id} ${appearance} ${check.fg}/${check.bg}`).toBeGreaterThanOrEqual(
+          check.minimum,
+        )
+        expect(Math.abs(ratio - check.ratio)).toBeLessThan(0.01)
+        total++
+      }
+    }
+    expect(total).toBe(232)
+  })
+
+  /**
+   * Pares que el producto usa por el mapa y el registro no medía: el monto destacado
+   * (`text-brand-default` es la acción usada como texto), el enlace sobre el fondo de la
+   * página (el título del catálogo) y el texto sobre la superficie pulsada.
+   */
+  const PRODUCT_PAIRS: [fg: string, bg: string, minimum: number][] = [
+    ['action-primary', 'surface-card', 4.5],
+    ['action-link', 'surface-canvas', 4.5],
+    ['text-primary', 'border-subtle', 4.5],
+    ['text-secondary', 'surface-selected', 4.5],
+    ['action-link', 'surface-card', 4.5],
+    ['border-control', 'surface-canvas', 3],
+  ]
+
+  it.each(PRODUCT_PAIRS)('%s sobre %s ≥ %s:1 en cada identidad y apariencia', (fg, bg, minimum) => {
+    for (const { id, appearance, values } of COMBINATIONS) {
+      expect(contrast(values[fg]!, values[bg]!), `${id} ${appearance}`).toBeGreaterThanOrEqual(
+        minimum,
+      )
+    }
+  })
+})

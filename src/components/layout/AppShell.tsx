@@ -112,7 +112,8 @@ function AppShellLayout({
   const secondaryItems = navItems.filter((item) => !item.primary)
 
   return (
-    <div className="flex min-h-svh flex-col md:flex-row">
+    // `data-context`: el panel de trabajo admite poca expresión de marca (B04.1, D-294).
+    <div data-context="operational" className="flex min-h-svh flex-col md:flex-row">
       {/*
         La barra lateral se ocupa de su propio ancho (D-131): entre 208 y 232 px
         abierta y 56 px cuando solo caben los iconos, sea porque la persona la

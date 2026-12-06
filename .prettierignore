@@ -9,3 +9,6 @@ supabase/.temp/
 docs/
 *.md
 package-lock.json
+# B04.1 (D-294): el registro aprobado se conserva byte a byte y el CSS es generado.
+src/features/brand-theme/registry.json
+src/features/brand-theme/brand-themes.css

@@ -21,6 +21,10 @@ aplican sin su autorización. Las pruebas corren
 contra la pila de QA** (`npm run qa:start`, D-271,
 `TESTING.md` §2.a).
 
+**Rifas UX Evolution, 2026-12-06:** U00 (auditoría) y U01.1 (brief de la venta manual) son documentos, en
+[`ux-evolution/`](ux-evolution/U00_AUDIT.md). **B04.1 —motor de identidad de marca, D-294— está en `READY_FOR_REVIEW`,
+solo en local y apagado por omisión, sin migraciones** (§1.a).
+
 ## 0. Cómo entregar el relevo
 
 Después de trabajo significativo, actualiza el bloque §1.a con una sola fotografía vigente:
@@ -240,7 +244,20 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — P04 de V2: correcciones finales, seguridad y estabilización, SOLO EN QA (2026-12-03, D-293, migraciones `0102`–`0104`)
+## 1.a Último relevo significativo — B04.1 Brand Theme Engine: cuatro identidades de marca, SOLO EN LOCAL y apagado por omisión (2026-12-06, D-294, sin migraciones)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo «B04.1 — Brand Theme Engine» (Rifas UX Evolution / Design System). Infraestructura de un sistema **tokenizado y multitema**: las cuatro identidades de B03-T —**03C** (principal y repuesto), **02A**, **02B** y **03A**— en claro y en oscuro, con **identidad, apariencia y contexto** independientes, pintadas por el servidor en `<html>` (sin parpadeo; los portales heredan). Ningún componente tiene versión por identidad. Los estados de pago no cambian. **Apagado por omisión**: sin `RIFAS_BRAND_ENGINE` la aplicación es la de siempre. Selector de prueba **solo local o QA** (`RIFAS_BRAND_ENGINE=lab`). Fuera, a propósito: rediseño de pantallas (B05), efectos (B04.2), selección por usuario, vendedor, organización o rifa, base de datos |
+| Archivos | `src/features/brand-theme/` (nuevo: `registry.json` copia de B03-T, `themes.ts`, `resolve.ts`, `token-map.ts`, `generate-css.ts`, `brand-themes.css` generado, `components/BrandLab.tsx` y `SurfaceContext.tsx`); `scripts/generate-brand-themes.ts` y `npm run design:brand-themes`; `src/app/layout.tsx`, `globals.css` (importa el CSS y amplía los tres `.dark`), `AppShell`, `CatalogBackdrop`, el layout del comprador y tres `layout.tsx` de pago nuevos; `scripts/qa-e2e.ts` (huella), `scripts/qa/test-map.ts`, `.env.example`, `.prettierignore`, `.claude/launch.json`. Pruebas: `tests/unit/brand-theme.test.ts` (nueva), `tests/e2e/brand-theme.spec.ts` (nueva), `tests/unit/color-system-v2.test.ts` (su lector), `tests/e2e/paz-y-salvo.spec.ts` (espera `networkidle` antes de borrar la sesión). Documento: `ux-evolution/B04.1_BRAND_THEME_ENGINE.md` |
+| Reutilización | Las `--ds-*` y las variables de shadcn que ya consumen los componentes (el motor solo cambia sus valores); `.dark` y la variante `dark:`; `Popover`, `OptionList`, `Button` y `Notice` en el laboratorio; `CatalogBackdrop` y `AppShell` como armazones de contexto |
+| Decisiones | D-294 (B4-1 a B4-9 en el documento de la fase) |
+| Verificación | `verify:fast` de partida ✅ (2.658/2.658). Con el motor **apagado** (como producción), `qa:affected -- --run` (CRITICAL, regresión completa, 54 min): unitarias **2.686/2.686**, `test:db` **1.876 ✅ y 1 omitida**, E2E completa **1.183 ✅ y 2 ❌**; los dos, defectos de las pruebas (`brand-theme` :90 esperaba el hex largo y la compilación lo acorta; `paz-y-salvo` :341, intermitente: la precarga tras borrar la sesión), corregidos y repetidos **33/33**. Con el **laboratorio**: `brand-theme.spec.ts` **15/15**; reverso sin el CSS del motor, **10 ❌**; la E2E esencial dio 128 ✅ y 2 ❌ porque el selector flotante tapaba «Crear rifa» y «Crear cliente» (defecto del producto, solo con `lab`) → pasó a una franja en el flujo → **133/133**. Navegador a mano en escritorio y a 375 px. `verify` final ✅. Detalle en `TEST_RESULTS.md` § B04.1 |
+| Pendiente del dueño | Revisar B04.1 con el laboratorio (`ux-evolution/B04.1_BRAND_THEME_ENGINE.md` §6) y decidir si y cuándo se enciende el motor fuera de local; aprobar formalmente el JSON de B03-T, que se describe como «propuesta pendiente de aprobación»; autorizar B04.2. Lo que todavía no sigue la identidad, en **I-242** |
+| Advertencias | No edites `brand-themes.css` a mano: se regenera desde `registry.json`. Con `lab`, el layout raíz lee una cookie y **todas las rutas pasan a dinámicas**; no lo uses para medir rendimiento. Un armazón nuevo declara su `data-context`. Los estados viven en `globals.css` y no se emiten por identidad. Las variables `RIFAS_BRAND_*` entran en la huella de `qa:e2e`: cambiarlas recompila |
+| Git | `feature/b04-1-brand-theme-engine` (desde `29ff7b8`), commit local. Sin push, merge ni despliegue. `next.config.ts` y los archivos sueltos del dueño, **sin confirmar**, como estaban. La base habitual sigue en la `0100`, sin tocar |
+
+## 1.a.000 Relevo anterior — P04 de V2: correcciones finales, seguridad y estabilización, SOLO EN QA (2026-12-03, D-293, migraciones `0102`–`0104`)
 
 | Campo | Entrega |
 |---|---|
@@ -251,19 +268,6 @@ reales).
 | Verificación | Regresión única al final, sobre QA recién reiniciada: `test:db` **1.873 ✅ y 3 ❌, de las pruebas y corregidas; repetida sobre QA reiniciada, 1.876 ✅ y 1 omitida en 75 archivos**; `verify` en verde: tipos, lint 0 errores y 2 advertencias (las de siempre), 2.658/2.658 unitarias en 139 archivos y compilación; E2E completa (`qa:e2e`) **1.169 ✅, 7 ❌ y 8 sin correr en 45 min 11 s; los 7 eran de las pruebas: corregidos, los 8 archivos afectados repetidos sobre QA reiniciada (61/61) y la prueba del teclado tres veces seguidas (51/51)**. Al trabajar, cada arreglo con su prueba fallando antes y pasando después, y cada reverso ensayado (reverso, pruebas, reaplicación): SA 4 ❌ → 7/7; I-240 4 ❌ → 21/21; I-241 2 ❌ → 23/23 y 30/30; I-238 2 ❌ → 31/31; E2E `traspaso` 6/6 (cuatro sesiones). Ver `TEST_RESULTS`, «P04» |
 | Pendiente del dueño | Su revisión manual —**no preparada**, por encargo— y autorizar la `0101`–`0104` en la base habitual (respaldo, restauración comprobada y ensayo completo: tocan dinero y permisos, `CLAUDE.md` §38). **Conciliación (2026-12-03, por la tarde):** I-228, I-229 (1), I-232 e I-233 (1) **no son defectos abiertos**: la `0098`–`0101` ya los implementaron y están probados en QA; la `0098`–`0100` también en la base habitual. Les falta tu revisión y, al push del comprador, una entrega real en un teléfono. I-239: ningún camino de escritura quedó desprotegido. Tabla en `purchase-sales-v2/PHASE_STATUS.md`, «Conciliación». **Producción no autorizada** |
 | Advertencias | La `0101`–`0104` **no** están en la base habitual. Los reversos, en orden inverso (`0104_a_0103` → `0103_a_0102` → `0102_a_0101` → `0101_a_0100`). `ticket_paid_before_handover` depende de `auth.uid()`: para el personal vale 0 a propósito, porque sus reportes son recuentos (D-198) y su dinero sale del cierre. `report_payment_totals` cuenta también los pagos anulados: una prueba que necesite «un vendedor sin pagos» borra los suyos, no los anula (I-238). Una suite E2E que cree compradores usa **su propio dominio**: `limpiarPago` borra todas las cuentas de `@comprador-pago-e2e.test`, y las compras de un traspaso no se pueden borrar |
-| Git | `feature/portal-comprador`, commit local. Sin push, merge ni despliegue. `next.config.ts` y los archivos sueltos del dueño, **sin confirmar**, como estaban |
-
-## 1.a.000 Relevo anterior — V2-P-15: salida de un vendedor, traspaso de clientes y boletas, SOLO EN QA (2026-12-02, más tarde, D-292, migración `0101`)
-
-| Campo | Entrega |
-|---|---|
-| Resultado | Desde la ficha de un vendedor **sin acceso**, el Dueño resuelve lo protegido (paso 1: la venta, «Resolver sin venta» y el abono de siempre, con el dinero a nombre de quien lo recibió) y pasa sus boletas a otro vendedor (paso 2: grupos, autorización de los clientes sin cuenta, revisión y resultado). Ganancia proporcional con la tarifa de cada uno al quedar pagada; rebaja de quien la dio; heredadas fuera de los tramos; pagadas, solo el contacto. Quien recibe ve lo heredado con la suma abonada antes; el comprador, su nuevo vendedor y sus cuentas, con un aviso. BR-A04 corregido en `create_payment`. Contrato y detalle: `purchase-sales-v2/V2-P-15_SPEC.md` §10 |
-| Archivos | `supabase/migrations/0101_seller_handover.sql`, `supabase/recovery/0101_a_0100.sql`; `src/features/sellers/handover/` (nuevo); `src/app/(protected)/owner/sellers/[sellerId]/traspaso/page.tsx` (nueva) y la ficha; la ficha del cliente, la boleta, el panel y el cierre de cuentas del vendedor; `capabilities.ts`, `notifications/text.ts`, `push/messages.ts`, `help/registry.ts`, `database.types.ts`; pruebas `tests/db/seller-handover.test.ts` (17) y `tests/unit/seller-handover.test.ts` (8), y ajustes en `catalog`, `raffle-prizes`, `help-engine`, `notification-engine` y `push-dispatch`; `tests/e2e/orden-movil.spec.ts` (espera el foco de Radix) |
-| Reutilización | `TaskLayout`, `TransactionSummary`, `ReviewDialog`, `TaskSuccess`, `Notice`, `SyncScope`, `HelpButton`, el Notification Engine, `CollectionStateCard`, `TicketPaymentsCard`, `ClearanceReceiptField`, las listas de boletas del cliente; en la base, la venta, «Resolver sin venta», `register_payment`, «Cambiar vendedor», `recalc_seller_commission` y el cierre de cuentas |
-| Decisiones | D-292; del dueño, `purchase-sales-v2/DECISIONS.md` §0.o; mías, V2-D-101 a V2-D-108; reglas BR-TP01..BR-TP16 (`BUSINESS_RULES` §12.l) |
-| Verificación | `test:db` **1.862 ✅ + 1 omitida** (74/74; I-238 no se repitió), unitarias **2.654/2.654**, `verify` en verde y E2E completa **1.177/1.178 en 46 min 39 s**: el fallo, de la prueba (`orden-movil` :389, el foco de Radix), corregido y repetido aislado **111/111**. Reverso ensayado en QA (`build/purchase-sales-v2/v2p15/ensayo/`); capturas en teléfono, tableta y computador (`build/purchase-sales-v2/v2p15/capturas/`). Ver `TEST_RESULTS`, «V2-P-15» |
-| Pendiente del dueño | Revisar el traspaso en QA o autorizar la `0101` en la base habitual (con respaldo, restauración comprobada y ensayo completo: toca dinero, `CLAUDE.md` §38). Abiertas: **I-228** (cierra con esa revisión), **I-239**, **I-240** |
-| Advertencias | La `0101` **no** está en la base habitual: no abras el traspaso contra ella. El reverso se detiene si un traspaso pasó una boleta con abonos. Los archivos de `supabase/recovery/` llegan con CRLF: `tr -d '\r'` antes de `psql` (V2-D-92) |
 | Git | `feature/portal-comprador`, commit local. Sin push, merge ni despliegue. `next.config.ts` y los archivos sueltos del dueño, **sin confirmar**, como estaban |
 
 > **Relevos anteriores (D-291):** los relevos anteriores, del 2026-08-10 a la metodología de D-291 (2026-12-02), se
@@ -451,6 +455,7 @@ credenciales de la instancia local y no toca producción.
 | `SUPABASE_DB_URL` | Solo para migraciones al remoto | **Session pooler**, no conexión directa (I-005) |
 | `NEXT_PUBLIC_SITE_URL` | Sí | Enlaces de recuperación de contraseña |
 | `TZ` | Sí (`UTC`) | La conversión a `America/Bogota` es explícita (D-022) |
+| `RIFAS_BRAND_ENGINE`, `RIFAS_BRAND_THEME` | No | Brand Theme Engine (D-294): sin definir, el aspecto de siempre (producción); `on` + `03C`/`02A`/`02B`/`03A` fija una identidad; `lab` añade el selector de prueba, nunca en producción. Ver `ux-evolution/B04.1_BRAND_THEME_ENGINE.md` §6 |
 
 ⚠️ **Trampa ya sufrida (I-010):** no generes valores de `.env` con redirecciones de shell en Windows.
 Un `\r` invisible dentro del valor rompe el login de forma desconcertante (funciona por API, falla en

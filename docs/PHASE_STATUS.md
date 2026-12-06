@@ -3,7 +3,20 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-03, por la tarde: **conciliación de pendientes de P04**, sin migraciones ni código. I-228,
+- **Actualizado:** 2026-12-06: **B04.1 — Brand Theme Engine, `READY_FOR_REVIEW`, solo en local y apagado por
+  omisión** (Rifas UX Evolution / Design System; **D-294**; rama `feature/b04-1-brand-theme-engine`; sin push, merge ni
+  despliegue). (1) **Funcionalidades:** cuatro identidades de B03-T (03C principal y repuesto, 02A, 02B, 03A) en claro
+  y en oscuro, con identidad, apariencia y contexto independientes, pintadas por el servidor en `<html>`; registro
+  copiado sin cambios y CSS generado; estados de pago iguales en las cuatro; selector de prueba solo local o QA.
+  (2) **Pruebas:** motor apagado (como producción): unitarias 2.686/2.686, `test:db` 1.876 ✅ y 1 omitida, E2E completa 1.183 ✅ y 2 ❌
+  de las pruebas, corregidas y repetidas 33/33; laboratorio: `brand-theme.spec.ts` 15/15 (reverso, 10 ❌) y la
+  esencial 133/133 tras pasar el selector a una franja (flotando tapaba dos botones); `verify` final ✅. (3) **Migraciones:** ninguna; la base habitual sigue en la `0100` y la de QA en la `0104`.
+  (4) **Variables:** `RIFAS_BRAND_ENGINE` (`off` por omisión, `on`, `lab`) y `RIFAS_BRAND_THEME`, ambas opcionales;
+  sin ellas, la aplicación de siempre. (5) **Pendiente:** I-242 (lo que todavía no sigue la identidad: catálogo siempre
+  oscuro, capas violetas, `THEME_COLOR`, imágenes compuestas); el JSON de B03-T se describe como «propuesta pendiente
+  de aprobación». (6) **Antes de seguir:** leer `ux-evolution/B04.1_BRAND_THEME_ENGINE.md` §5–§7 y §11; B04.2 no está
+  autorizada. Detalle: ese documento y `TEST_RESULTS`, «B04.1».
+- **Antes:** 2026-12-03, por la tarde: **conciliación de pendientes de P04**, sin migraciones ni código. I-228,
   I-229, I-232 e I-233 tenían descripciones **desactualizadas**: la `0098` (abono con clave de reintento), la `0099`
   (resolver sin venta), la `0100` (push del comprador) y la `0101` (traspaso) ya estaban hechas. I-239: ningún camino
   de escritura de un vendedor sin acceso quedó desprotegido. Pruebas enfocadas: 9 archivos de base de datos, **275/275** sobre QA recién reiniciada. P04 sigue en

@@ -1,0 +1,687 @@
+/*
+ * ===========================================================================
+ * BRAND THEME ENGINE — ARCHIVO GENERADO (B04.1, D-294). NO SE EDITA A MANO.
+ * ===========================================================================
+ *
+ * Fuente: src/features/brand-theme/registry.json (registro aprobado B03-T, sin cambios).
+ * Mapa:   src/features/brand-theme/token-map.ts.
+ * Se regenera con `npm run design:brand-themes`; `tests/unit/brand-theme.test.ts` falla
+ * si este archivo no coincide con lo que genera el registro.
+ *
+ * TODO SELECTOR DE COLOR EMPIEZA POR `:root[data-brand=…]`. Con el motor apagado
+ * (`RIFAS_BRAND_ENGINE` sin definir, como en produccion) `<html>` no lleva `data-brand`
+ * y nada de esto aplica: la aplicacion se ve exactamente como antes.
+ *
+ * ESPECIFICIDAD. Cada bloque pesa (0,2,0) o (0,3,0) y gana a los bloques heredados de
+ * `globals.css` (`:root`, `.dark`, `.catalog-theme`, todos (0,1,0)) sin depender del
+ * orden de los archivos.
+ *
+ * APARIENCIA. Claro en `<html>`. Oscuro cuando `<html>` lleva `.dark` (apariencia
+ * forzada), cuando la pagina contiene el catalogo (`:has(.catalog-theme)`, que se ve en
+ * oscuro como siempre) y dentro de cualquier `.dark` o `.catalog-theme`. Asi los paneles
+ * que Radix pinta en `body` —dialogos, menus, popovers— reciben la misma resolucion que la
+ * pagina que los abre.
+ *
+ * LOS ESTADOS NO ESTAN AQUI. Exito, informacion, advertencia, error y neutral son iguales en
+ * las cuatro identidades y siguen en `globals.css`: cambiar de identidad no cambia un
+ * «Pagada».
+ * ===========================================================================
+ */
+
+/*
+ * Fundamentos compartidos que el registro trae y el codigo no tenia: duracion del
+ * movimiento funcional (B03-T §3) y la intensidad de efectos por contexto (B03-T §5). No
+ * dependen de la identidad, asi que existen tambien con el motor apagado; hoy no los
+ * consume nadie (B04.2 y B05).
+ *
+ * `--ds-effect-intensity` es el MAXIMO que un efecto decorativo puede usar en esa
+ * superficie. Sin contexto declarado —un panel portalizado, una pagina suelta— vale 0: un
+ * dialogo nunca lleva luz ni patron.
+ */
+:root {
+  --ds-motion-duration-fast: 120ms;
+  --ds-motion-duration-normal: 180ms;
+  --ds-motion-duration-slow: 240ms;
+  --ds-effect-intensity: 0;
+  /* Elevacion funcional propuesta en B03-T §3: plana por omision, una sombra para lo elevado. */
+  --ds-elevation-raised: 0 3px 12px rgb(0 0 0 / 0.05);
+}
+
+.dark,
+:root:where([data-brand]:has(.catalog-theme)),
+:root[data-brand] .catalog-theme {
+  --ds-elevation-raised: 0 4px 18px rgb(0 0 0 / 0.27);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ds-motion-duration-fast: 0ms;
+    --ds-motion-duration-normal: 0ms;
+    --ds-motion-duration-slow: 0ms;
+  }
+}
+
+/* El contexto de uso: lo declara el armazon de cada superficie con `data-context`. */
+[data-context='catalog'] {
+  --ds-effect-intensity: 1;
+}
+
+[data-context='buyer'] {
+  --ds-effect-intensity: 0.55;
+}
+
+[data-context='operational'] {
+  --ds-effect-intensity: 0.25;
+}
+
+[data-context='payment'] {
+  --ds-effect-intensity: 0;
+}
+
+/*
+ * El catalogo bajo el motor. Sus capas decorativas heredadas (`.catalog-glow`,
+ * `.catalog-stars`) son el violeta de D-163 escrito a mano: no siguen la identidad, asi
+ * que con el motor encendido se apagan hasta que B04.2 las sustituya por la escena de cada
+ * identidad. El velo y el titulo pasan a los tokens para conservar el contraste del texto
+ * sobre la ilustracion. Con el motor apagado no cambia nada.
+ */
+:root[data-brand] body:has(.catalog-theme) {
+  background-color: var(--ds-background-default);
+}
+
+:root[data-brand] :is(.catalog-glow, .catalog-stars) {
+  display: none;
+}
+
+:root[data-brand] .catalog-title-accent {
+  background-image: none;
+  color: var(--ds-text-brand);
+}
+
+:root[data-brand] .catalog-hero-veil {
+  background-image:
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--background) 88%, transparent) 0%,
+      color-mix(in oklab, var(--background) 82%, transparent) 40%,
+      color-mix(in oklab, var(--background) 55%, transparent) 58%,
+      color-mix(in oklab, var(--background) 12%, transparent) 74%,
+      transparent 100%
+    ),
+    linear-gradient(to top, var(--background) 2%, transparent 26%);
+}
+
+@media (min-width: 768px) {
+  :root[data-brand] .catalog-hero-veil {
+    background-image:
+      radial-gradient(
+        44rem 26rem at 50% 48%,
+        color-mix(in oklab, var(--background) 94%, transparent) 0%,
+        color-mix(in oklab, var(--background) 88%, transparent) 38%,
+        color-mix(in oklab, var(--background) 50%, transparent) 70%,
+        transparent 100%
+      ),
+      linear-gradient(to top, var(--background) 1%, transparent 24%),
+      linear-gradient(to bottom, color-mix(in oklab, var(--background) 45%, transparent) 0%, transparent 30%);
+  }
+}
+
+/*
+ * La escena se exporta a Tailwind (`bg-scene-bg`, `text-scene-text`) para B04.2. La
+ * paleta primitiva (`--ds-palette-*`) no: un componente ordinario no la pide. `static`
+ * por lo mismo que en globals.css: sin consumidores, sin el no se emitirian.
+ */
+@theme static inline {
+  --color-scene-light: var(--ds-scene-light);
+  --color-scene-ambient: var(--ds-scene-ambient);
+  --color-scene-core: var(--ds-scene-core);
+  --color-scene-bg: var(--ds-scene-bg);
+  --color-scene-text: var(--ds-scene-text);
+  --color-scene-subtext: var(--ds-scene-subtext);
+  --color-scene-action: var(--ds-scene-action);
+  --color-scene-action-on: var(--ds-scene-action-on);
+}
+
+/* 03C · Negro piano y turquesa surf — claro */
+:root[data-brand='03C'] {
+  color-scheme: light;
+  --ds-background-default: #f4f7f6;
+  --ds-focus-ring-offset: #f4f7f6;
+  --background: #f4f7f6;
+  --ds-surface-card: #ffffff;
+  --ds-surface-popover: #ffffff;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --ds-surface-muted: #e9eceb;
+  --ds-surface-accent: #e9eceb;
+  --ds-action-secondary: #e9eceb;
+  --ds-surface-disabled: #e9eceb;
+  --ds-surface-skeleton: #e9eceb;
+  --muted: #e9eceb;
+  --accent: #e9eceb;
+  --ds-brand-subtle: #e6f0f0;
+  --ds-navigation-selected: #e6f0f0;
+  --ds-selection-surface: #e6f0f0;
+  --ds-text-default: #151515;
+  --ds-text-on-card: #151515;
+  --ds-text-on-popover: #151515;
+  --ds-text-on-accent: #151515;
+  --ds-text-on-secondary: #151515;
+  --foreground: #151515;
+  --card-foreground: #151515;
+  --popover-foreground: #151515;
+  --accent-foreground: #151515;
+  --ds-text-muted: #47565b;
+  --ds-border-default: #d0d3d2;
+  --ds-border-disabled: #d0d3d2;
+  --ds-surface-pressed: #d0d3d2;
+  --border: #d0d3d2;
+  --ds-border-input: #77848a;
+  --input: #77848a;
+  --ds-brand-default: #006d66;
+  --ds-action-primary: #006d66;
+  --ds-border-brand: #006d66;
+  --ds-navigation-indicator: #006d66;
+  --ds-progress-value: #006d66;
+  --primary: #006d66;
+  --ds-brand-hover: #005b55;
+  --ds-action-primary-hover: #005b55;
+  --ds-action-primary-active: #00504b;
+  --ds-brand-foreground: #ffffff;
+  --ds-text-on-primary: #ffffff;
+  --primary-foreground: #ffffff;
+  --ds-text-brand: #00625c;
+  --ds-brand-strong: #00625c;
+  --catalog-link: #00625c;
+  --ds-focus-ring: #006d66;
+  --ring: #006d66;
+  --ds-palette-deep: #151515;
+  --ds-palette-brand: #2f3a3c;
+  --ds-palette-accent: #00c2b5;
+  --ds-palette-soft: #dde6e4;
+  --ds-palette-canvas: #f4f7f6;
+  --ds-scene-light: #00c2b5;
+  --ds-scene-ambient: #dde6e4;
+  --ds-scene-core: #f4ffff;
+  --ds-scene-bg: #151515;
+  --ds-scene-text: #ffffff;
+  --ds-scene-subtext: #dde6e4;
+  --ds-scene-action: #00c2b5;
+  --ds-scene-action-on: #151515;
+}
+/* 03C · Negro piano y turquesa surf — oscuro */
+:root[data-brand='03C']:is(.dark, :has(.catalog-theme)),
+:root[data-brand='03C'] :is(.dark, .catalog-theme) {
+  color-scheme: dark;
+  --ds-background-default: #151515;
+  --ds-focus-ring-offset: #151515;
+  --background: #151515;
+  --ds-surface-card: #202728;
+  --ds-surface-popover: #202728;
+  --card: #202728;
+  --popover: #202728;
+  --ds-surface-muted: #2f3a3c;
+  --ds-surface-accent: #2f3a3c;
+  --ds-action-secondary: #2f3a3c;
+  --ds-surface-disabled: #2f3a3c;
+  --ds-surface-skeleton: #2f3a3c;
+  --muted: #2f3a3c;
+  --accent: #2f3a3c;
+  --ds-brand-subtle: #1b3e3d;
+  --ds-navigation-selected: #1b3e3d;
+  --ds-selection-surface: #1b3e3d;
+  --ds-text-default: #f5f8f8;
+  --ds-text-on-card: #f5f8f8;
+  --ds-text-on-popover: #f5f8f8;
+  --ds-text-on-accent: #f5f8f8;
+  --ds-text-on-secondary: #f5f8f8;
+  --foreground: #f5f8f8;
+  --card-foreground: #f5f8f8;
+  --popover-foreground: #f5f8f8;
+  --accent-foreground: #f5f8f8;
+  --ds-text-muted: #b9c8cc;
+  --ds-border-default: #4a5051;
+  --ds-border-disabled: #4a5051;
+  --ds-surface-pressed: #4a5051;
+  --border: #4a5051;
+  --ds-border-input: #82959d;
+  --input: #82959d;
+  --ds-brand-default: #00c2b5;
+  --ds-action-primary: #00c2b5;
+  --ds-border-brand: #00c2b5;
+  --ds-navigation-indicator: #00c2b5;
+  --ds-progress-value: #00c2b5;
+  --primary: #00c2b5;
+  --ds-brand-hover: #33cec4;
+  --ds-action-primary-hover: #33cec4;
+  --ds-action-primary-active: #52d6cd;
+  --ds-brand-foreground: #151515;
+  --ds-text-on-primary: #151515;
+  --primary-foreground: #151515;
+  --ds-text-brand: #2ecdc2;
+  --ds-brand-strong: #2ecdc2;
+  --catalog-link: #2ecdc2;
+  --ds-focus-ring: #00c2b5;
+  --ring: #00c2b5;
+  --ds-palette-deep: #151515;
+  --ds-palette-brand: #2f3a3c;
+  --ds-palette-accent: #00c2b5;
+  --ds-palette-soft: #dde6e4;
+  --ds-palette-canvas: #f4f7f6;
+  --ds-scene-light: #00c2b5;
+  --ds-scene-ambient: #dde6e4;
+  --ds-scene-core: #f4ffff;
+  --ds-scene-bg: #151515;
+  --ds-scene-text: #ffffff;
+  --ds-scene-subtext: #dde6e4;
+  --ds-scene-action: #00c2b5;
+  --ds-scene-action-on: #151515;
+}
+
+/* 02A · Azul eléctrico y mandarina — claro */
+:root[data-brand='02A'] {
+  color-scheme: light;
+  --ds-background-default: #f1f4fa;
+  --ds-focus-ring-offset: #f1f4fa;
+  --background: #f1f4fa;
+  --ds-surface-card: #ffffff;
+  --ds-surface-popover: #ffffff;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --ds-surface-muted: #e6eaf1;
+  --ds-surface-accent: #e6eaf1;
+  --ds-action-secondary: #e6eaf1;
+  --ds-surface-disabled: #e6eaf1;
+  --ds-surface-skeleton: #e6eaf1;
+  --muted: #e6eaf1;
+  --accent: #e6eaf1;
+  --ds-brand-subtle: #eaeffd;
+  --ds-navigation-selected: #eaeffd;
+  --ds-selection-surface: #eaeffd;
+  --ds-text-default: #142341;
+  --ds-text-on-card: #142341;
+  --ds-text-on-popover: #142341;
+  --ds-text-on-accent: #142341;
+  --ds-text-on-secondary: #142341;
+  --foreground: #142341;
+  --card-foreground: #142341;
+  --popover-foreground: #142341;
+  --accent-foreground: #142341;
+  --ds-text-muted: #47565b;
+  --ds-border-default: #ced3dc;
+  --ds-border-disabled: #ced3dc;
+  --ds-surface-pressed: #ced3dc;
+  --border: #ced3dc;
+  --ds-border-input: #77848a;
+  --input: #77848a;
+  --ds-brand-default: #315eeb;
+  --ds-action-primary: #315eeb;
+  --ds-border-brand: #315eeb;
+  --ds-navigation-indicator: #315eeb;
+  --ds-progress-value: #315eeb;
+  --primary: #315eeb;
+  --ds-brand-hover: #2447c5;
+  --ds-action-primary-hover: #2447c5;
+  --ds-action-primary-active: #203ead;
+  --ds-brand-foreground: #ffffff;
+  --ds-text-on-primary: #ffffff;
+  --primary-foreground: #ffffff;
+  --ds-text-brand: #2c55d4;
+  --ds-brand-strong: #2c55d4;
+  --catalog-link: #2c55d4;
+  --ds-focus-ring: #315eeb;
+  --ring: #315eeb;
+  --ds-palette-deep: #142341;
+  --ds-palette-brand: #315eeb;
+  --ds-palette-accent: #ff9648;
+  --ds-palette-soft: #a9dfff;
+  --ds-palette-canvas: #f1f4fa;
+  --ds-scene-light: #ff9648;
+  --ds-scene-ambient: #315eeb;
+  --ds-scene-core: #f4ffff;
+  --ds-scene-bg: #142341;
+  --ds-scene-text: #ffffff;
+  --ds-scene-subtext: #dde6e4;
+  --ds-scene-action: #ff9648;
+  --ds-scene-action-on: #142341;
+}
+/* 02A · Azul eléctrico y mandarina — oscuro */
+:root[data-brand='02A']:is(.dark, :has(.catalog-theme)),
+:root[data-brand='02A'] :is(.dark, .catalog-theme) {
+  color-scheme: dark;
+  --ds-background-default: #142341;
+  --ds-focus-ring-offset: #142341;
+  --background: #142341;
+  --ds-surface-card: #223657;
+  --ds-surface-popover: #223657;
+  --card: #223657;
+  --popover: #223657;
+  --ds-surface-muted: #304668;
+  --ds-surface-accent: #304668;
+  --ds-action-secondary: #304668;
+  --ds-surface-disabled: #304668;
+  --ds-surface-skeleton: #304668;
+  --muted: #304668;
+  --accent: #304668;
+  --ds-brand-subtle: #434455;
+  --ds-navigation-selected: #434455;
+  --ds-selection-surface: #434455;
+  --ds-text-default: #f5f8f8;
+  --ds-text-on-card: #f5f8f8;
+  --ds-text-on-popover: #f5f8f8;
+  --ds-text-on-accent: #f5f8f8;
+  --ds-text-on-secondary: #f5f8f8;
+  --foreground: #f5f8f8;
+  --card-foreground: #f5f8f8;
+  --popover-foreground: #f5f8f8;
+  --accent-foreground: #f5f8f8;
+  --ds-text-muted: #b9c8cc;
+  --ds-border-default: #4c5c77;
+  --ds-border-disabled: #4c5c77;
+  --ds-surface-pressed: #4c5c77;
+  --border: #4c5c77;
+  --ds-border-input: #82959d;
+  --input: #82959d;
+  --ds-brand-default: #ff9648;
+  --ds-action-primary: #ff9648;
+  --ds-border-brand: #ff9648;
+  --ds-navigation-indicator: #ff9648;
+  --ds-progress-value: #ff9648;
+  --primary: #ff9648;
+  --ds-brand-hover: #ffab6d;
+  --ds-action-primary-hover: #ffab6d;
+  --ds-action-primary-active: #ffb883;
+  --ds-brand-foreground: #142341;
+  --ds-text-on-primary: #142341;
+  --primary-foreground: #142341;
+  --ds-text-brand: #ffa969;
+  --ds-brand-strong: #ffa969;
+  --catalog-link: #ffa969;
+  --ds-focus-ring: #ff9648;
+  --ring: #ff9648;
+  --ds-palette-deep: #142341;
+  --ds-palette-brand: #315eeb;
+  --ds-palette-accent: #ff9648;
+  --ds-palette-soft: #a9dfff;
+  --ds-palette-canvas: #f1f4fa;
+  --ds-scene-light: #ff9648;
+  --ds-scene-ambient: #315eeb;
+  --ds-scene-core: #f4ffff;
+  --ds-scene-bg: #142341;
+  --ds-scene-text: #ffffff;
+  --ds-scene-subtext: #dde6e4;
+  --ds-scene-action: #ff9648;
+  --ds-scene-action-on: #142341;
+}
+
+/* 02B · Violeta intenso y coral — claro */
+:root[data-brand='02B'] {
+  color-scheme: light;
+  --ds-background-default: #f3f0fa;
+  --ds-focus-ring-offset: #f3f0fa;
+  --background: #f3f0fa;
+  --ds-surface-card: #ffffff;
+  --ds-surface-popover: #ffffff;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --ds-surface-muted: #e8e5f1;
+  --ds-surface-accent: #e8e5f1;
+  --ds-action-secondary: #e8e5f1;
+  --ds-surface-disabled: #e8e5f1;
+  --ds-surface-skeleton: #e8e5f1;
+  --muted: #e8e5f1;
+  --accent: #e8e5f1;
+  --ds-brand-subtle: #f1edfd;
+  --ds-navigation-selected: #f1edfd;
+  --ds-selection-surface: #f1edfd;
+  --ds-text-default: #21163f;
+  --ds-text-on-card: #21163f;
+  --ds-text-on-popover: #21163f;
+  --ds-text-on-accent: #21163f;
+  --ds-text-on-secondary: #21163f;
+  --foreground: #21163f;
+  --card-foreground: #21163f;
+  --popover-foreground: #21163f;
+  --accent-foreground: #21163f;
+  --ds-text-muted: #47565b;
+  --ds-border-default: #d1cddc;
+  --ds-border-disabled: #d1cddc;
+  --ds-surface-pressed: #d1cddc;
+  --border: #d1cddc;
+  --ds-border-input: #77848a;
+  --input: #77848a;
+  --ds-brand-default: #7047e8;
+  --ds-action-primary: #7047e8;
+  --ds-border-brand: #7047e8;
+  --ds-navigation-indicator: #7047e8;
+  --ds-progress-value: #7047e8;
+  --primary: #7047e8;
+  --ds-brand-hover: #5734c5;
+  --ds-action-primary-hover: #5734c5;
+  --ds-action-primary-active: #4d2ead;
+  --ds-brand-foreground: #ffffff;
+  --ds-text-on-primary: #ffffff;
+  --primary-foreground: #ffffff;
+  --ds-text-brand: #6540d1;
+  --ds-brand-strong: #6540d1;
+  --catalog-link: #6540d1;
+  --ds-focus-ring: #7047e8;
+  --ring: #7047e8;
+  --ds-palette-deep: #21163f;
+  --ds-palette-brand: #7047e8;
+  --ds-palette-accent: #ff8065;
+  --ds-palette-soft: #b9a7fa;
+  --ds-palette-canvas: #f3f0fa;
+  --ds-scene-light: #ff8065;
+  --ds-scene-ambient: #7047e8;
+  --ds-scene-core: #f4ffff;
+  --ds-scene-bg: #21163f;
+  --ds-scene-text: #ffffff;
+  --ds-scene-subtext: #dde6e4;
+  --ds-scene-action: #ff8065;
+  --ds-scene-action-on: #21163f;
+}
+/* 02B · Violeta intenso y coral — oscuro */
+:root[data-brand='02B']:is(.dark, :has(.catalog-theme)),
+:root[data-brand='02B'] :is(.dark, .catalog-theme) {
+  color-scheme: dark;
+  --ds-background-default: #21163f;
+  --ds-focus-ring-offset: #21163f;
+  --background: #21163f;
+  --ds-surface-card: #322350;
+  --ds-surface-popover: #322350;
+  --card: #322350;
+  --popover: #322350;
+  --ds-surface-muted: #41315f;
+  --ds-surface-accent: #41315f;
+  --ds-action-secondary: #41315f;
+  --ds-surface-disabled: #41315f;
+  --ds-surface-skeleton: #41315f;
+  --muted: #41315f;
+  --accent: #41315f;
+  --ds-brand-subtle: #513153;
+  --ds-navigation-selected: #513153;
+  --ds-selection-surface: #513153;
+  --ds-text-default: #f5f8f8;
+  --ds-text-on-card: #f5f8f8;
+  --ds-text-on-popover: #f5f8f8;
+  --ds-text-on-accent: #f5f8f8;
+  --ds-text-on-secondary: #f5f8f8;
+  --foreground: #f5f8f8;
+  --card-foreground: #f5f8f8;
+  --popover-foreground: #f5f8f8;
+  --accent-foreground: #f5f8f8;
+  --ds-text-muted: #b9c8cc;
+  --ds-border-default: #594d71;
+  --ds-border-disabled: #594d71;
+  --ds-surface-pressed: #594d71;
+  --border: #594d71;
+  --ds-border-input: #82959d;
+  --input: #82959d;
+  --ds-brand-default: #ff8065;
+  --ds-action-primary: #ff8065;
+  --ds-border-brand: #ff8065;
+  --ds-navigation-indicator: #ff8065;
+  --ds-progress-value: #ff8065;
+  --primary: #ff8065;
+  --ds-brand-hover: #ff9984;
+  --ds-action-primary-hover: #ff9984;
+  --ds-action-primary-active: #ffa996;
+  --ds-brand-foreground: #21163f;
+  --ds-text-on-primary: #21163f;
+  --primary-foreground: #21163f;
+  --ds-text-brand: #ff9781;
+  --ds-brand-strong: #ff9781;
+  --catalog-link: #ff9781;
+  --ds-focus-ring: #ff8065;
+  --ring: #ff8065;
+  --ds-palette-deep: #21163f;
+  --ds-palette-brand: #7047e8;
+  --ds-palette-accent: #ff8065;
+  --ds-palette-soft: #b9a7fa;
+  --ds-palette-canvas: #f3f0fa;
+  --ds-scene-light: #ff8065;
+  --ds-scene-ambient: #7047e8;
+  --ds-scene-core: #f4ffff;
+  --ds-scene-bg: #21163f;
+  --ds-scene-text: #ffffff;
+  --ds-scene-subtext: #dde6e4;
+  --ds-scene-action: #ff8065;
+  --ds-scene-action-on: #21163f;
+}
+
+/* 03A · Basalto y glaciar — claro */
+:root[data-brand='03A'] {
+  color-scheme: light;
+  --ds-background-default: #f9fcfd;
+  --ds-focus-ring-offset: #f9fcfd;
+  --background: #f9fcfd;
+  --ds-surface-card: #ffffff;
+  --ds-surface-popover: #ffffff;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --ds-surface-muted: #edf0f1;
+  --ds-surface-accent: #edf0f1;
+  --ds-action-secondary: #edf0f1;
+  --ds-surface-disabled: #edf0f1;
+  --ds-surface-skeleton: #edf0f1;
+  --muted: #edf0f1;
+  --accent: #edf0f1;
+  --ds-brand-subtle: #e8f0f2;
+  --ds-navigation-selected: #e8f0f2;
+  --ds-selection-surface: #e8f0f2;
+  --ds-text-default: #0b1013;
+  --ds-text-on-card: #0b1013;
+  --ds-text-on-popover: #0b1013;
+  --ds-text-on-accent: #0b1013;
+  --ds-text-on-secondary: #0b1013;
+  --foreground: #0b1013;
+  --card-foreground: #0b1013;
+  --popover-foreground: #0b1013;
+  --accent-foreground: #0b1013;
+  --ds-text-muted: #47565b;
+  --ds-border-default: #d3d6d8;
+  --ds-border-disabled: #d3d6d8;
+  --ds-surface-pressed: #d3d6d8;
+  --border: #d3d6d8;
+  --ds-border-input: #77848a;
+  --input: #77848a;
+  --ds-brand-default: #166481;
+  --ds-action-primary: #166481;
+  --ds-border-brand: #166481;
+  --ds-navigation-indicator: #166481;
+  --ds-progress-value: #166481;
+  --primary: #166481;
+  --ds-brand-hover: #104e65;
+  --ds-action-primary-hover: #104e65;
+  --ds-action-primary-active: #0e4559;
+  --ds-brand-foreground: #ffffff;
+  --ds-text-on-primary: #ffffff;
+  --primary-foreground: #ffffff;
+  --ds-text-brand: #145a74;
+  --ds-brand-strong: #145a74;
+  --catalog-link: #145a74;
+  --ds-focus-ring: #166481;
+  --ring: #166481;
+  --ds-palette-deep: #0b1013;
+  --ds-palette-brand: #166481;
+  --ds-palette-accent: #1ba6cd;
+  --ds-palette-soft: #e8f3f6;
+  --ds-palette-canvas: #f9fcfd;
+  --ds-scene-light: #1ba6cd;
+  --ds-scene-ambient: #166481;
+  --ds-scene-core: #f4ffff;
+  --ds-scene-bg: #0b1013;
+  --ds-scene-text: #ffffff;
+  --ds-scene-subtext: #dde6e4;
+  --ds-scene-action: #1ba6cd;
+  --ds-scene-action-on: #0b1013;
+}
+/* 03A · Basalto y glaciar — oscuro */
+:root[data-brand='03A']:is(.dark, :has(.catalog-theme)),
+:root[data-brand='03A'] :is(.dark, .catalog-theme) {
+  color-scheme: dark;
+  --ds-background-default: #0b1013;
+  --ds-focus-ring-offset: #0b1013;
+  --background: #0b1013;
+  --ds-surface-card: #15262e;
+  --ds-surface-popover: #15262e;
+  --card: #15262e;
+  --popover: #15262e;
+  --ds-surface-muted: #203740;
+  --ds-surface-accent: #203740;
+  --ds-action-secondary: #203740;
+  --ds-surface-disabled: #203740;
+  --ds-surface-skeleton: #203740;
+  --muted: #203740;
+  --accent: #203740;
+  --ds-brand-subtle: #163946;
+  --ds-navigation-selected: #163946;
+  --ds-selection-surface: #163946;
+  --ds-text-default: #f5f8f8;
+  --ds-text-on-card: #f5f8f8;
+  --ds-text-on-popover: #f5f8f8;
+  --ds-text-on-accent: #f5f8f8;
+  --ds-text-on-secondary: #f5f8f8;
+  --foreground: #f5f8f8;
+  --card-foreground: #f5f8f8;
+  --popover-foreground: #f5f8f8;
+  --accent-foreground: #f5f8f8;
+  --ds-text-muted: #b9c8cc;
+  --ds-border-default: #414f56;
+  --ds-border-disabled: #414f56;
+  --ds-surface-pressed: #414f56;
+  --border: #414f56;
+  --ds-border-input: #82959d;
+  --input: #82959d;
+  --ds-brand-default: #1ba6cd;
+  --ds-action-primary: #1ba6cd;
+  --ds-border-brand: #1ba6cd;
+  --ds-navigation-indicator: #1ba6cd;
+  --ds-progress-value: #1ba6cd;
+  --primary: #1ba6cd;
+  --ds-brand-hover: #49b8d7;
+  --ds-action-primary-hover: #49b8d7;
+  --ds-action-primary-active: #64c2dd;
+  --ds-brand-foreground: #0b1013;
+  --ds-text-on-primary: #0b1013;
+  --primary-foreground: #0b1013;
+  --ds-text-brand: #44b6d6;
+  --ds-brand-strong: #44b6d6;
+  --catalog-link: #44b6d6;
+  --ds-focus-ring: #1ba6cd;
+  --ring: #1ba6cd;
+  --ds-palette-deep: #0b1013;
+  --ds-palette-brand: #166481;
+  --ds-palette-accent: #1ba6cd;
+  --ds-palette-soft: #e8f3f6;
+  --ds-palette-canvas: #f9fcfd;
+  --ds-scene-light: #1ba6cd;
+  --ds-scene-ambient: #166481;
+  --ds-scene-core: #f4ffff;
+  --ds-scene-bg: #0b1013;
+  --ds-scene-text: #ffffff;
+  --ds-scene-subtext: #dde6e4;
+  --ds-scene-action: #1ba6cd;
+  --ds-scene-action-on: #0b1013;
+}

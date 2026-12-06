@@ -23,5 +23,5 @@ export const metadata: Metadata = {
 
 export default function BuyerLayout({ children }: { children: React.ReactNode }) {
   if (!buyerPortalEnabled()) notFound()
-  return <CatalogBackdrop>{children}</CatalogBackdrop>
+  return <CatalogBackdrop context="buyer">{children}</CatalogBackdrop>
 }

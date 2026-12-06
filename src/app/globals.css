@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+/*
+ * Brand Theme Engine (B04.1, D-294): las cuatro identidades, generadas desde el registro
+ * aprobado. Todo lo de color va bajo `:root[data-brand]`: con el motor apagado no aplica.
+ */
+@import '../features/brand-theme/brand-themes.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -30,7 +35,8 @@
   --ring: oklch(0.708 0 0);
 }
 
-.dark {
+.dark,
+:root:where([data-brand]:has(.catalog-theme)) {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -750,7 +756,8 @@ body:has(.catalog-theme) {
   --ds-text-on-secondary: #171717;
 }
 
-.dark {
+.dark,
+:root:where([data-brand]:has(.catalog-theme)) {
   /* Dark */
   /* action */
   --ds-action-destructive: #ff6467;
@@ -1421,7 +1428,8 @@ body:has(.catalog-theme) {
   --ds-status-discovery-text: #4c1d95;
 }
 
-.dark {
+.dark,
+:root:where([data-brand]:has(.catalog-theme)) {
   /* Dark */
   /* accent */
   --ds-accent-cyan-foreground: #67e8f9;

@@ -6,6 +6,19 @@ orden en que estaban: son snapshots históricos (`CLAUDE.md` §34.4). El relevo 
 
 ---
 
+## 1.a.000 Relevo anterior — V2-P-15: salida de un vendedor, traspaso de clientes y boletas, SOLO EN QA (2026-12-02, más tarde, D-292, migración `0101`)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Desde la ficha de un vendedor **sin acceso**, el Dueño resuelve lo protegido (paso 1: la venta, «Resolver sin venta» y el abono de siempre, con el dinero a nombre de quien lo recibió) y pasa sus boletas a otro vendedor (paso 2: grupos, autorización de los clientes sin cuenta, revisión y resultado). Ganancia proporcional con la tarifa de cada uno al quedar pagada; rebaja de quien la dio; heredadas fuera de los tramos; pagadas, solo el contacto. Quien recibe ve lo heredado con la suma abonada antes; el comprador, su nuevo vendedor y sus cuentas, con un aviso. BR-A04 corregido en `create_payment`. Contrato y detalle: `purchase-sales-v2/V2-P-15_SPEC.md` §10 |
+| Archivos | `supabase/migrations/0101_seller_handover.sql`, `supabase/recovery/0101_a_0100.sql`; `src/features/sellers/handover/` (nuevo); `src/app/(protected)/owner/sellers/[sellerId]/traspaso/page.tsx` (nueva) y la ficha; la ficha del cliente, la boleta, el panel y el cierre de cuentas del vendedor; `capabilities.ts`, `notifications/text.ts`, `push/messages.ts`, `help/registry.ts`, `database.types.ts`; pruebas `tests/db/seller-handover.test.ts` (17) y `tests/unit/seller-handover.test.ts` (8), y ajustes en `catalog`, `raffle-prizes`, `help-engine`, `notification-engine` y `push-dispatch`; `tests/e2e/orden-movil.spec.ts` (espera el foco de Radix) |
+| Reutilización | `TaskLayout`, `TransactionSummary`, `ReviewDialog`, `TaskSuccess`, `Notice`, `SyncScope`, `HelpButton`, el Notification Engine, `CollectionStateCard`, `TicketPaymentsCard`, `ClearanceReceiptField`, las listas de boletas del cliente; en la base, la venta, «Resolver sin venta», `register_payment`, «Cambiar vendedor», `recalc_seller_commission` y el cierre de cuentas |
+| Decisiones | D-292; del dueño, `purchase-sales-v2/DECISIONS.md` §0.o; mías, V2-D-101 a V2-D-108; reglas BR-TP01..BR-TP16 (`BUSINESS_RULES` §12.l) |
+| Verificación | `test:db` **1.862 ✅ + 1 omitida** (74/74; I-238 no se repitió), unitarias **2.654/2.654**, `verify` en verde y E2E completa **1.177/1.178 en 46 min 39 s**: el fallo, de la prueba (`orden-movil` :389, el foco de Radix), corregido y repetido aislado **111/111**. Reverso ensayado en QA (`build/purchase-sales-v2/v2p15/ensayo/`); capturas en teléfono, tableta y computador (`build/purchase-sales-v2/v2p15/capturas/`). Ver `TEST_RESULTS`, «V2-P-15» |
+| Pendiente del dueño | Revisar el traspaso en QA o autorizar la `0101` en la base habitual (con respaldo, restauración comprobada y ensayo completo: toca dinero, `CLAUDE.md` §38). Abiertas: **I-228** (cierra con esa revisión), **I-239**, **I-240** |
+| Advertencias | La `0101` **no** está en la base habitual: no abras el traspaso contra ella. El reverso se detiene si un traspaso pasó una boleta con abonos. Los archivos de `supabase/recovery/` llegan con CRLF: `tr -d '\r'` antes de `psql` (V2-D-92) |
+| Git | `feature/portal-comprador`, commit local. Sin push, merge ni despliegue. `next.config.ts` y los archivos sueltos del dueño, **sin confirmar**, como estaban |
+
 ## 1.a.000 Relevo anterior — Metodología permanente de desarrollo y QA: modalidades, `qa:affected` y `qa:e2e` (2026-12-02, por la noche, D-291)
 
 | Campo | Entrega |
