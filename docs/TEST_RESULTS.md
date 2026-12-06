@@ -213,9 +213,9 @@ Ninguna prueba se quitó ni se debilitó salvo la aserción de §d, 5, que medí
 | Pruebas de navegador | 45 min 35 s la completa; 8 min 26 s la esencial con el laboratorio; 6 min 15 s las dos de huellas; 2 min 10 s la de después; 2 min 47 s y 2 min 36 s las dos de los tres archivos de marca; 10 s los dos diagnósticos | Medido |
 | Correcciones y repeticiones | ≈ 3 min 30 s: el foco de `form-control` con su reverso y dos arreglos de la prueba (15:24 → 15:27), y el del menú (15:29:39 → 15:29:58) | Medido por marcas |
 | Documentación | ≈ 45 min, casi todo mientras corrían las pruebas | Estimado |
-| **Total** | **≈ 2 h** de reloj (14:40:46 → ≈ 16:40, el commit) | Medido por marcas |
+| **Total** | **1 h 47 min 57 s** de reloj (14:40:46 → 16:28:43, el commit `4b2db1e`) | Medido por marcas |
 
-Presupuesto: STANDARD 45–90 min, más la E2E completa que pidió `qa:affected` (≈ 45 min). **Dentro** (≈ 135 min). Lo que más pesó fue la E2E completa (45 min 50 s); la esencial con el laboratorio (8 min 26 s) no la pedía el encargo y se añadió para descartar que los componentes con el motor estorben a menús, diálogos o botones, como en B04.1. La documentación se escribió mientras corrían.
+Presupuesto: STANDARD 45–90 min, más la E2E completa que pidió `qa:affected` (≈ 45 min). **Dentro** (108 de ≈ 135 min). Lo que más pesó fue la E2E completa (45 min 50 s); la esencial con el laboratorio (8 min 26 s) no la pedía el encargo y se añadió para descartar que los componentes con el motor estorben a menús, diálogos o botones, como en B04.1. La documentación se escribió mientras corrían.
 
 ---
 
