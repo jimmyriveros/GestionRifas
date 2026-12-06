@@ -33,7 +33,12 @@ import {
   OrganicPattern,
   OrganicSurface,
 } from '@/features/brand-theme/effects/primitives'
-import { generateBrandThemesCss, type BrandRegistry } from '@/features/brand-theme/generate-css'
+import {
+  generateBrandThemesCss,
+  type BrandRegistry,
+  type BrandRegistryExtensions,
+} from '@/features/brand-theme/generate-css'
+import registryExtensionsJson from '@/features/brand-theme/registry-extensions.json'
 import registryJson from '@/features/brand-theme/registry.json'
 import { BRAND_CONTEXTS, BRAND_THEME_IDS } from '@/features/brand-theme/themes'
 
@@ -45,7 +50,10 @@ const EFFECTS = readFileSync(
   resolve(ROOT, 'src/features/brand-theme/effects/effects.css'),
   'utf8',
 ).replace(/\r\n/g, '\n')
-const GENERATED = generateBrandThemesCss(registry)
+const GENERATED = generateBrandThemesCss(
+  registry,
+  registryExtensionsJson as unknown as BrandRegistryExtensions,
+)
 
 function withoutComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -273,5 +281,21 @@ describe('dónde se usan', () => {
       'src/features/brand-theme/generate-css.ts',
       'src/features/catalog/components/CatalogBackdrop.tsx',
     ])
+  })
+
+  // B05.2 (D-297): las rutas donde el vendedor registra dinero declaran el contexto de pago,
+  // como las del cliente (B04.1): intensidad 0 y sin las capas de la página mientras se vean.
+  it('las rutas de pago del vendedor y del cliente declaran el contexto de pago', () => {
+    for (const layout of [
+      'src/app/(protected)/seller/payments/new/layout.tsx',
+      'src/app/(protected)/seller/carritos/[requestId]/layout.tsx',
+      'src/app/(catalogo)/catalogo/[slug]/carrito/layout.tsx',
+      'src/app/(comprador)/comprador/(portal)/boletas/[purchaseId]/abono/layout.tsx',
+      'src/app/(comprador)/comprador/(portal)/solicitudes/[requestId]/pago/layout.tsx',
+    ]) {
+      expect(readFileSync(resolve(ROOT, layout), 'utf8'), layout).toContain(
+        '<SurfaceContext context="payment">{children}</SurfaceContext>',
+      )
+    }
   })
 })

@@ -3,7 +3,28 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-06, por la tarde: **B05.1 — Global UI Foundation & Shared Components, `READY_FOR_REVIEW`,
+- **Actualizado:** 2026-12-06, por la noche: **B05.2 — Seller Experience & Design System Adoption, `READY_FOR_REVIEW`,
+  solo en local y apagado por omisión** (Rifas UX Evolution / Design System; **D-297**; rama
+  `feature/b05-2-seller-experience`, desde `086ca93`; sin push, merge ni despliegue). (1) **Funcionalidades:** las
+  extensiones del contrato (elevaciones elevada, flotante y **de barra**, y el foco) viven versionadas en
+  `registry-extensions.json` (`B05.2-X.1`, extiende `B03-T.1`, que no se toca) y el generador las escribe como `--ds-*`;
+  con el motor, los `--ui-*` son solo adaptadores; foco de **3 px separado 3** (Playground); radio del diálogo desde
+  `--ds-radius-xl`; el portal del vendedor retira sus cinco sombras a mano (menú lateral flotante, detalle de loterías,
+  barra de selección, recorrido guiado, barra del abono) y registrar un abono y atender una venta pendiente pasan a
+  **contexto de pago** (intensidad 0). Sin cambios de flujos, reglas, estados, cálculos, permisos, textos ni datos.
+  (2) **Pruebas:** motor apagado: seis huellas de `brand-components` (dos nuevas, tomadas antes del cambio), idénticas después, y la
+  paridad `dark:` en rutas reales y en el catálogo (**8/8**); `qa:affected -- --run` sobre los archivos de la fase (la
+  sube a CRITICAL por la ruta de `payments/editor/TransactionSummary.tsx`): unitarias **1.083/1.083**, base **33/33** (las
+  3 de loterías que alcanza el mapa; sin `test:db` completa, por encargo) y E2E completa **1.194 ✅, 0 ❌**, 59 omitidas;
+  laboratorio: los tres archivos de marca **57/57** tras dos errores de la prueba, el pago del vendedor **2/2**; los
+  seis reversos de las unitarias nuevas fallan sin su arreglo; `verify` final ✅ tipos, lint 0 errores y las 2
+  advertencias de siempre, **2.738/2.738** unitarias en 142 archivos y la compilación. (3) **Migraciones:** ninguna; la base habitual sigue en la `0100`, sin tocar.
+  (4) **Variables:** las de B04.1 (`RIFAS_BRAND_ENGINE`, `RIFAS_BRAND_THEME`); ninguna nueva. (5) **Pendiente:** I-242
+  (puntos 1, 3 y 4; del 5, el carrito y el vidrio del catálogo —B05.3— y `CreationModeSwitch` —B05.5—); I-243 abierta;
+  las extensiones `B05.2-X.1`, el foco de 3 px y la tipografía, decisiones del dueño; un teléfono real antes de
+  encender el motor. (6) **Antes de seguir:** leer `ux-evolution/B05.2_SELLER_EXPERIENCE.md` §2, §3, §7 y §12–§13;
+  B05.3 y U01.1 no están autorizadas. Detalle: ese documento y `TEST_RESULTS`, «B05.2».
+- **Antes, ese mismo día, por la tarde:** **B05.1 — Global UI Foundation & Shared Components, `READY_FOR_REVIEW`,
   solo en local y apagado por omisión** (Rifas UX Evolution / Design System; **D-296**; rama
   `feature/b05-1-global-ui-foundation`, desde `c2aa4fd`; sin push, merge ni despliegue). (1) **Funcionalidades:** los
   componentes compartidos de `src/components/ui/` heredan la identidad desde una capa de tokens de componente

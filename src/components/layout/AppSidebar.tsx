@@ -229,13 +229,9 @@ export function AppSidebar({ orgName, navItems, preference: initial }: AppSideba
           'transition-[width] duration-200 ease-out motion-reduce:transition-none',
           // Flotando: fuera del flujo, pegada al borde y de alto completo, con
           // sombra para que se lea como una capa y no como parte de la pagina.
-          // La GEOMETRIA de la sombra sigue siendo `shadow-xl`; lo que aporta el
-          // sistema es su COLOR, que es lo unico que Figma puede tokenizar
-          // (contrato de la Wave 1: desplazamiento, difuminado y extension se
-          // quedan en CSS). No se inventa una sombra nueva ni un nivel mas.
-          overlayOpen
-            ? 'shadow-elevation-shadow-strong fixed inset-y-0 start-0 z-50 shadow-xl'
-            : '',
+          // La sombra es un token (B05.2, D-297): sin motor, la sombra xl de Tailwind con el
+          // color fuerte de Figma de siempre; con el motor, la elevacion flotante.
+          overlayOpen ? 'fixed inset-y-0 start-0 z-50 shadow-(--ui-shadow-sidebar)' : '',
         ].join(' ')}
       >
         <div className="flex h-14 items-center [justify-content:var(--sidebar-content-justify)] gap-2 border-b px-[var(--sidebar-padding)]">

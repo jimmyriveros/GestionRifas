@@ -14,8 +14,10 @@
  *      (`shadow-xs`, `hover:bg-action-primary/90`, `rounded-lg`…). Con el motor apagado no
  *      cambia un píxel; `tests/e2e/brand-components.spec.ts` lo comprueba con las huellas
  *      tomadas antes del cambio.
- *   2. Con el motor (`:root[data-brand]`), cada token apunta a un rol del registro aprobado
- *      (B03-T) por su propiedad `--ds-*`. Aquí no hay un color escrito a mano: una
+ *   2. Con el motor (`:root[data-brand]`), cada token es un ADAPTADOR: nombra un `--ds-*` y
+ *      nada más. Los colores salen del registro aprobado (B03-T); las elevaciones, el radio
+ *      y el foco, de sus extensiones versionadas (`registry-extensions.json`, D-297) o de los
+ *      fundamentos de Figma. Aquí no hay un color ni una medida escritos a mano: una
  *      identidad nueva se añade en el registro y los componentes la heredan sin tocarlos.
  *
  * DÓNDE SE DECLARAN. Una variable que contiene `var()` se resuelve en el elemento que la
@@ -59,6 +61,20 @@
   --ui-shadow-popover: 0 12px 32px #0003;
   --ui-shadow-overlay: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
 
+  /*
+   * B05.2 (D-297): las piezas del vendedor que escribían su sombra a mano. Cada una conserva
+   * aquí la suya: `shadow-xl` y `shadow-lg` con el color fuerte de Figma
+   * (`shadow-elevation-shadow-strong`), `shadow-lg` y la sombra de la barra del abono.
+   */
+  --ui-shadow-sidebar:
+    0 20px 25px -5px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent),
+    0 8px 10px -6px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent);
+  --ui-shadow-panel:
+    0 10px 15px -3px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent),
+    0 4px 6px -4px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent);
+  --ui-shadow-selection-bar: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --ui-shadow-bar: 0 -3px 14px #0000000a;
+
   /* Diálogo: superficie del lienzo y radio `rounded-lg` (10 px). */
   --ui-dialog-surface: var(--ds-background-default);
   --ui-dialog-radius: var(--radius);
@@ -87,20 +103,24 @@
   --ui-field-surface: var(--ds-surface-card);
 
   /*
-   * Elevación funcional (B03-T §3): los controles son planos, una tarjeta lleva la sombra
-   * «elevada» del registro y un panel flotante —menú, lista, popover, diálogo, panel
-   * lateral— la sombra fuerte del sistema de Figma, que ya tiene su valor oscuro.
+   * Elevación funcional (B03-T §3, D-297): los controles son planos; una tarjeta es «elevada»;
+   * lo que flota —menú, lista, popover, diálogo, recorrido, menú lateral flotante, panel de
+   * detalle— es «flotante»; una barra fija abajo es «barra». Las tres en las extensiones.
    * `0 0 #0000` y no `none`: la sombra se compone con el anillo de Tailwind.
    */
   --ui-shadow-control: 0 0 #0000;
   --ui-shadow-card: var(--ds-elevation-raised);
-  --ui-shadow-menu: 0 12px 32px var(--ds-elevation-shadow-strong);
-  --ui-shadow-popover: 0 12px 32px var(--ds-elevation-shadow-strong);
-  --ui-shadow-overlay: 0 12px 32px var(--ds-elevation-shadow-strong);
+  --ui-shadow-menu: var(--ds-elevation-floating);
+  --ui-shadow-popover: var(--ds-elevation-floating);
+  --ui-shadow-overlay: var(--ds-elevation-floating);
+  --ui-shadow-sidebar: var(--ds-elevation-floating);
+  --ui-shadow-panel: var(--ds-elevation-floating);
+  --ui-shadow-selection-bar: var(--ds-elevation-bar);
+  --ui-shadow-bar: var(--ds-elevation-bar);
 
-  /* El diálogo es una tarjeta elevada sobre el velo, con el radio xl del registro (14 px). */
+  /* El diálogo es una tarjeta elevada sobre el velo, con el radio xl de Figma (14 px). */
   --ui-dialog-surface: var(--ds-surface-card);
-  --ui-dialog-radius: calc(var(--radius) + 4px);
+  --ui-dialog-radius: var(--ds-radius-xl);
 
   /* 120 ms del registro; 0 con `prefers-reduced-motion` (brand-themes.css). */
   --ui-motion-feedback: var(--ds-motion-duration-fast);
@@ -109,12 +129,13 @@
 /*
  * 3. Estados que solo existen con el motor.
  *
- * FOCO. Un contorno de 2 px, separado 2 px, del color de foco de la identidad (≥ 3:1 sobre
- * el lienzo y la tarjeta en las ocho combinaciones). Sustituye al halo translúcido de shadcn,
- * que sobre el lienzo quedaba por debajo de 3:1. Es una regla y no una clase porque nadie
- * debe poder quitarlo desde fuera: gana a `outline-none` y a cualquier anillo propio.
- * El Playground de B03-T usa 3 px separados 3; 2 px mantiene el contorno dentro del hueco
- * que dejan los controles vecinos (D-296).
+ * FOCO. El contorno del Playground de B03-T —3 px, separado 3 px (D-297; B05.1 usaba 2 y 2)—
+ * del color de foco de la identidad (≥ 3:1 sobre el lienzo y la tarjeta en las ocho
+ * combinaciones). Sustituye al halo translúcido de shadcn, que sobre el lienzo quedaba por
+ * debajo de 3:1. Es una regla y no una clase porque nadie debe poder quitarlo desde fuera:
+ * gana a `outline-none` y a cualquier anillo propio. B05.2 midió que en el portal del vendedor
+ * ningún control con esta regla queda recortado por un contenedor con desplazamiento, ni a
+ * 1280 ni a 390 px.
  *
  * `form-control`: dentro de un formulario, `FormControl` de shadcn le pone ese `data-slot` al
  * campo y pisa el suyo (`input`, `select-trigger`…). Sin él, ningún campo de formulario
@@ -132,8 +153,8 @@
     [data-slot='switch'],
     [data-slot='tabs-trigger']
   ):focus-visible {
-  outline: 2px solid var(--ds-focus-ring);
-  outline-offset: 2px;
+  outline: var(--ds-focus-outline-width) solid var(--ds-focus-ring);
+  outline-offset: var(--ds-focus-outline-offset);
   --tw-ring-color: transparent;
 }
 

@@ -355,7 +355,7 @@ export function TicketSelectionToolbar({
             // Areas seguras laterales, por lo mismo que la barra de navegacion
             // de debajo: en horizontal con muesca, el boton principal quedaria
             // parcialmente tapado (D-119). Valen 0 en todo lo demas.
-            className="bg-background fixed inset-x-0 bottom-[var(--bottom-nav-space)] z-40 border-t p-3 ps-[calc(0.75rem_+_var(--safe-left))] pe-[calc(0.75rem_+_var(--safe-right))] shadow-lg md:hidden"
+            className="bg-background fixed inset-x-0 bottom-[var(--bottom-nav-space)] z-40 border-t p-3 ps-[calc(0.75rem_+_var(--safe-left))] pe-[calc(0.75rem_+_var(--safe-right))] shadow-(--ui-shadow-selection-bar) md:hidden"
           >
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium tabular-nums">

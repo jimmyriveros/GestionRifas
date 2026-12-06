@@ -1,0 +1,34 @@
+{
+  "version": "B05.2-X.1",
+  "extends": "B03-T.1",
+  "decision": "D-297",
+  "notes": [
+    "Extensiones del contrato de B03-T que el registro aprobado no trae. `registry.json` no se toca: es el entregable aprobado, idéntico a `designs/DesignSystem/Rifas_B03_T_Tokens.json`.",
+    "Es la única fuente de estos valores: `generate-css.ts` los escribe en `brand-themes.css` como `--ds-*`, y `component-tokens.css` los usa por su nombre, sin repetirlos.",
+    "Una versión nueva se registra cambiando `version` y la decisión; la anterior queda en Git."
+  ],
+  "foundations": {
+    "elevation": {
+      "raised": {
+        "light": "0 3px 12px rgb(0 0 0 / 0.05)",
+        "dark": "0 4px 18px rgb(0 0 0 / 0.27)",
+        "source": "B03-T, Technical Master, fundamentos: la sombra de las tarjetas elevadas, clara y oscura (antes escrita en el generador)."
+      },
+      "floating": {
+        "light": "0 12px 32px var(--ds-elevation-shadow-strong)",
+        "dark": "0 12px 32px var(--ds-elevation-shadow-strong)",
+        "source": "B05.1 (D-296): menús, listas, popovers, diálogos y paneles flotantes, con la sombra fuerte del sistema de Figma, que ya trae su valor oscuro."
+      },
+      "bar": {
+        "light": "0 -3px 12px rgb(0 0 0 / 0.05)",
+        "dark": "0 -4px 18px rgb(0 0 0 / 0.27)",
+        "source": "B05.2 (D-297): las barras fijas abajo de la pantalla; la elevación de tarjeta del registro, hacia arriba."
+      }
+    },
+    "focus": {
+      "outlineWidth": "3px",
+      "outlineOffset": "3px",
+      "source": "B03-T, Playground: contorno de foco de 3 px separado 3 px."
+    }
+  }
+}

@@ -56,7 +56,7 @@ export function TourOverlay({
       aria-labelledby={titleId}
       aria-describedby={bodyId}
       tabIndex={-1}
-      className="bg-popover text-popover-foreground w-[min(22rem,calc(100vw-2rem))] rounded-lg border p-4 shadow-lg outline-none"
+      className="bg-popover text-popover-foreground w-[min(22rem,calc(100vw-2rem))] rounded-lg border p-4 shadow-(--ui-shadow-overlay) outline-none"
     >
       <div className="mb-2 flex items-start justify-between gap-3">
         <p className="text-muted-foreground text-xs font-medium">

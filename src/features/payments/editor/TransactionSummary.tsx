@@ -164,7 +164,7 @@ export function MobileReviewBar({
   return (
     <div
       className={cn(
-        'bg-card sticky bottom-[var(--bottom-nav-space)] z-30 -mx-4 mt-4 flex items-center gap-2.5 border-t px-4 py-2.5 shadow-[0_-3px_14px_#0000000a] md:hidden',
+        'bg-card sticky bottom-[var(--bottom-nav-space)] z-30 -mx-4 mt-4 flex items-center gap-2.5 border-t px-4 py-2.5 shadow-(--ui-shadow-bar) md:hidden',
         'group-has-[input:focus]/task:static group-has-[input:focus]/task:shadow-none group-has-[textarea:focus]/task:static',
       )}
       data-mobile-review-bar

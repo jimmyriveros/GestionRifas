@@ -294,6 +294,28 @@ test.describe('laboratorio: efectos en las cuatro identidades', () => {
     await expectNoVisibleEffects(page)
   })
 
+  // B05.2 (D-297): registrar un abono en el portal del vendedor es pago, intensidad 0. El panel
+  // de al lado («Mis pagos», una lista) sigue con su franja de 0,25.
+  test('pago del vendedor: registrar un abono, sin una sola capa visible', async ({ page }) => {
+    await loginAs(page, ACCOUNTS.seller)
+    await setLabCookie(page, '02B.dark')
+    await page.goto('/seller/payments')
+    await expect(page.locator('[data-context="payment"]')).toHaveCount(0)
+    await expect(page.locator('header [data-brand-fx="band"]')).toHaveCSS('display', 'block')
+
+    await page.goto('/seller/payments/new')
+    const payment = page.locator('[data-context="payment"]')
+    await expect(payment).toHaveCount(1)
+    expect(
+      await page
+        .locator('main h1')
+        .first()
+        .evaluate((el) => getComputedStyle(el).getPropertyValue('--ds-effect-intensity').trim()),
+    ).toBe('0')
+    await expect(page.locator('header [data-brand-fx="band"]')).toHaveCount(1)
+    await expectNoVisibleEffects(page)
+  })
+
   test('cliente: la cabecera con intensidad 0,55, sin estorbar y con su texto legible', async ({
     page,
   }, testInfo) => {

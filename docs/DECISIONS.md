@@ -18223,3 +18223,36 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
   mano del popover; quedan las de `TransactionSummary` (pago) y `AnonymousCartView` (catálogo, B05.3). Un componente
   compartido nuevo pide tokens y, si es un control, se añade a la regla de foco. Detalle en
   `docs/ux-evolution/B05.1_GLOBAL_UI_FOUNDATION.md`. Sin push, merge ni despliegue.
+
+## D-297 — B05.2 Seller Experience: extensiones versionadas del contrato, foco de 3 px y contexto de pago del vendedor (2026-12-06)
+
+- **Contexto:** encargo «B05.2 — Seller Experience & Design System Adoption» (Rifas UX Evolution / Design System),
+  sobre B05.1 (D-296, `086ca93`). Adaptar el portal del vendedor al sistema aprobado (B03-T) con los motores de B04.1,
+  B04.2 y la capa de B05.1, sin reconstruir funciones. Antes, una conciliación: registrar de forma versionada las
+  extensiones del contrato que B05.1 escribió a mano (elevación flotante, radio del diálogo, una elevación de barra),
+  con una sola fuente activa de valores y los `--ui-*` como adaptadores; alinear el foco a los 3 px del Playground o
+  justificar; comprobar la paridad de `dark:` sin motor en rutas reales. Con el motor apagado, nada cambia.
+- **Decisión:**
+
+| # | Qué | Decisión | Por qué |
+|---|---|---|---|
+| 1 | Dónde viven las extensiones | `src/features/brand-theme/registry-extensions.json` (`version: B05.2-X.1`, `extends: B03-T.1`): elevaciones `raised`, `floating` y `bar` (claro y oscuro) y el foco (`outlineWidth`, `outlineOffset`). `registry.json` **no se toca** (su huella SHA-256 la fija una unitaria). El generador de B04.1 lee los dos y se niega si `extends` no es la versión del registro | Versionado y sin reescribir lo aprobado; una ampliación se ve, se revisa y se puede llevar a un B03-T.2 sin buscarla en el código |
+| 2 | Una sola fuente | El generador escribe `--ds-elevation-{raised,floating,bar}` (en `:root` y en los ámbitos oscuros) y `--ds-focus-outline-{width,offset}` (en `:root`). Con el motor, todo `--ui-*` es **solo** `var(--ds-…)`, salvo `--ui-shadow-control: 0 0 #0000` (plano, B03-T); una unitaria lo exige. La elevada, que el generador escribía a mano, pasa también a las extensiones con el mismo valor | Ni el registro, ni `--ds-*`, ni `--ui-*` repiten un valor: cambiar una sombra es cambiar una línea del JSON y regenerar |
+| 3 | Elevación de barra | Nueva: la elevada hacia arriba (`0 -3px 12px rgb(0 0 0 / 0.05)` claro; `0 -4px 18px rgb(0 0 0 / 0.27)` oscuro). La usan la barra de selección de boletas y la del abono; con el motor, `--ui-shadow-bar` y `--ui-shadow-selection-bar` la piden | Una barra pegada abajo proyecta hacia arriba; B03-T no define barras y la elevada es la única sombra aprobada. **Extensión del contrato** |
+| 4 | Radio del diálogo | `--ui-dialog-radius: var(--ds-radius-xl)` (Figma, 14 px), en lugar de `calc(var(--radius) + 4px)` | El valor ya existía en el registro: no es una extensión |
+| 5 | Foco | **3 px separado 3** (Playground), desde `--ds-focus-outline-*`. Se midió antes: ningún control de la regla queda recortado por un contenedor con desplazamiento (8 rutas del vendedor y 467 controles a 1280 px; 7 rutas y 232 controles a 390; lo que se recorta, se recorta igual con 2/2: filas y tarjetas con su propio foco interior, fuera de la regla), ni en los campos compuestos (contraseña con su ojo, campo y lista del inventario a 390, E2E) | El 2/2 de D-296 punto 5 era una cautela, no una incompatibilidad: no hizo falta la decisión del dueño. **Sustituye el 2/2 de D-296 punto 5** |
+| 6 | Sombras a mano del vendedor | Cuatro tokens nuevos en los dos bloques, cada uno con su valor exacto de antes sin motor: `--ui-shadow-sidebar` (menú lateral flotante, `shadow-xl` con el color fuerte), `--ui-shadow-panel` (detalle de loterías, `shadow-lg` con el color fuerte), `--ui-shadow-selection-bar` (`shadow-lg`), `--ui-shadow-bar` (`0 -3px 14px #0000000a`). Con el motor: flotante, flotante, barra, barra. El recorrido guiado toma `--ui-shadow-overlay` (ya existía) | Las huellas, tomadas **antes**, no cambian; con el motor cada sombra dice su papel |
+| 7 | Contexto de pago del vendedor | `seller/payments/new/layout.tsx` (registrar abono) y `seller/carritos/[requestId]/layout.tsx` (atender una venta pendiente) envuelven la página en `SurfaceContext context="payment"`: intensidad 0 y sin franja de página mientras se ven | B04.2 lo pide para el pago y solo lo tenían el cliente y el carrito del catálogo; registrar dinero estaba en operativo (0,25). `display: contents` bajo un `<main>` de bloque: no cambia la disposición |
+| 8 | `dark:` sin motor | Comprobado en rutas reales con la apariencia del sistema clara y oscura (ingreso, panel, pagos y catálogo): ningún `.dark` ni `data-brand`, ninguna regla `prefers-color-scheme` ni `:not(.dark)` en el CSS cargado, colores iguales | El encargo lo pedía en rutas, no solo con huellas |
+| 9 | Lo que no cambia | Tipografía (Geist Sans y sus roles), colores y fundamentos aprobados, flujos, navegación, reglas, estados, cálculos, validaciones, permisos, APIs y base de datos | Por encargo |
+
+- **Alternativas descartadas:** editar `registry.json` (rompe lo aprobado); dejar las extensiones en `component-tokens.css`
+  (un segundo sitio de valores); un token de sombra por componente con valor propio (paleta paralela); quedarse en 2/2
+  sin una incompatibilidad medida; poner el contexto de pago dentro de cada página (más archivos y fácil de olvidar en
+  una ruta nueva; el layout de la ruta cubre todo lo que cuelgue de ella).
+- **Consecuencias:** sin migración, tabla ni persistencia. I-242 cierra la sombra de `TransactionSummary` y las cuatro
+  del vendedor; quedan `AnonymousCartView` (catálogo, B05.3: su valor sin motor es el de `--ui-shadow-bar`),
+  `CatalogTicketCard` (vidrio, B05.3) y `CreationModeSwitch` (dueño, B05.5). B05.1 §12 puntos 4 y 5 quedan resueltos.
+  Una elevación o un valor de foco nuevo se añade en `registry-extensions.json`, se regenera con
+  `npm run design:brand-themes` y se pide con un `--ui-*` que solo diga `var(--ds-…)`. Detalle en
+  `docs/ux-evolution/B05.2_SELLER_EXPERIENCE.md`. Sin push, merge ni despliegue.

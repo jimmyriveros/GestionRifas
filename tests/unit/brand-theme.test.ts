@@ -1,9 +1,16 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { generateBrandThemesCss, type BrandRegistry } from '@/features/brand-theme/generate-css'
+import {
+  ELEVATIONS,
+  generateBrandThemesCss,
+  type BrandRegistry,
+  type BrandRegistryExtensions,
+} from '@/features/brand-theme/generate-css'
+import registryExtensionsJson from '@/features/brand-theme/registry-extensions.json'
 import registryJson from '@/features/brand-theme/registry.json'
 import {
   BRAND_CONTEXTS,
@@ -48,6 +55,7 @@ const registry = registryJson as unknown as BrandRegistry & {
   }
 }
 type Check = { fg: string; bg: string; ratio: number; minimum: number; passed: boolean }
+const extensions = registryExtensionsJson as unknown as BrandRegistryExtensions
 
 const ROOT = process.cwd()
 const GLOBALS = readFileSync(resolve(ROOT, 'src/app/globals.css'), 'utf8').replace(/\r\n/g, '\n')
@@ -200,7 +208,44 @@ describe('interruptor del motor y laboratorio', () => {
 
 describe('CSS generado desde el registro', () => {
   it('el archivo es exactamente lo que genera el registro (corre `npm run design:brand-themes`)', () => {
-    expect(GENERATED).toBe(generateBrandThemesCss(registry))
+    expect(GENERATED).toBe(generateBrandThemesCss(registry, extensions))
+  })
+
+  // B05.2 (D-297): las extensiones versionadas son la única fuente de elevaciones y foco.
+  it('las extensiones amplían ESTE registro, que sigue idéntico al entregable aprobado', () => {
+    expect(extensions.extends).toBe(registry.version)
+    expect(extensions.decision).toBe('D-297')
+    // Huella del registro tal como se aprobó (`Rifas_B03_T_Tokens.json`, B03-T.1; comprobada
+    // contra el entregable en B05.2). Si cambia, es un registro nuevo: se aprueba y se anota.
+    const approved = createHash('sha256').update(JSON.stringify(registryJson)).digest('hex')
+    expect(approved).toBe('f8bcffaba1e064d4fcfaa5f72b02331e617f18e91d224e2debee923eba961bb7')
+  })
+
+  it('cada elevación y el foco se escriben una vez por apariencia, con el valor de las extensiones', () => {
+    const rootStart = GENERATED.indexOf(':root {')
+    const rootBlock = GENERATED.slice(rootStart, GENERATED.indexOf('}', rootStart))
+    const darkStart = GENERATED.search(/\.dark,\s+:root:where\(\[data-brand\]:has\(\.catalog-theme\)\)/)
+    expect(darkStart).toBeGreaterThan(rootStart)
+    const darkBlock = GENERATED.slice(darkStart, GENERATED.indexOf('}', darkStart))
+    for (const name of ELEVATIONS) {
+      const { light, dark } = extensions.foundations.elevation[name]
+      expect(rootBlock).toContain(`--ds-elevation-${name}: ${light};`)
+      expect(darkBlock).toContain(`--ds-elevation-${name}: ${dark};`)
+      expect(GENERATED.match(new RegExp(`--ds-elevation-${name}:`, 'g'))).toHaveLength(2)
+    }
+    expect(rootBlock).toContain('--ds-focus-outline-width: 3px;')
+    expect(rootBlock).toContain('--ds-focus-outline-offset: 3px;')
+    // La tarjeta elevada conserva el valor aprobado en B03-T (antes escrito en el generador).
+    expect(extensions.foundations.elevation.raised).toMatchObject({
+      light: '0 3px 12px rgb(0 0 0 / 0.05)',
+      dark: '0 4px 18px rgb(0 0 0 / 0.27)',
+    })
+  })
+
+  it('unas extensiones de otro registro no se aceptan', () => {
+    expect(() =>
+      generateBrandThemesCss(registry, { ...extensions, extends: 'B03-T.0' }),
+    ).toThrow(/amplían el registro B03-T.0/)
   })
 
   it('cada rol del registro se emite o está excluido con su razón, y ninguno sobra', () => {

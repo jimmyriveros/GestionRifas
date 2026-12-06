@@ -165,7 +165,7 @@ export function LotteryCompactCard({
             id={panelId}
             hidden={!open}
             data-slot="lottery-detail"
-            className="bg-card shadow-elevation-shadow-strong @container/detalle absolute inset-x-0 top-0 z-30 max-h-[70svh] overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border p-4 shadow-lg"
+            className="bg-card @container/detalle absolute inset-x-0 top-0 z-30 max-h-[70svh] overflow-x-hidden overflow-y-auto overscroll-contain rounded-xl border p-4 shadow-(--ui-shadow-panel)"
           >
             {detail}
           </div>

@@ -632,6 +632,34 @@ Engine». El documento completo es `docs/ux-evolution/B05.1_GLOBAL_UI_FOUNDATION
 > **Para B05.2.** Adaptar cada portal sobre estas piezas, empezando por lo que todavía escribe sus propios valores: la
 > barra fija del pago y, en B05.3, la del carrito del catálogo.
 
+## 2.y Texto para Rifas UX Evolution — B05.2, Seller Experience, 06/12/2026
+
+Destino: la página «Rifas — Sistema de diseño y referencias visuales por portal», después de «B05.1 — Global UI
+Foundation». El documento completo es `docs/ux-evolution/B05.2_SELLER_EXPERIENCE.md`; la decisión, D-297.
+
+> **B05.2 — Seller Experience & Design System Adoption (06/12/2026). READY_FOR_REVIEW, solo en local.** El portal del
+> vendedor adopta el sistema de diseño aprobado. Casi todo ya lo heredaba de B05.1; esta entrega cerró lo que quedaba
+> y no cambió ninguna función, regla, texto ni dato.
+>
+> **Primero, el contrato.** Los valores que el sistema aprobado no traía —la sombra de lo que flota (menús, ventanas,
+> paneles), una sombra nueva para las barras fijas de abajo y el contorno del foco— quedaron en un archivo de
+> extensiones, con su versión (B05.2-X.1) y su origen, sin tocar el registro aprobado. De ahí salen todos los valores:
+> las piezas solo los piden por su nombre. El foco del teclado pasa a 3 px separado 3, como en el Playground; se
+> comprobó que ningún control del vendedor queda cortado, tampoco los campos compuestos (la contraseña con su ojo).
+>
+> **En el portal del vendedor.** El menú lateral cuando flota, el detalle de loterías y el recorrido guiado usan la
+> sombra de lo que flota; la barra de boletas seleccionadas y la de «Revisar abono» usan la de barra, hacia arriba.
+> Registrar un abono y atender una venta pendiente son ahora **pantallas de pago**: sin luz, patrón ni efecto
+> decorativo mientras se registra dinero.
+>
+> **Lo que no cambia.** Con el motor apagado, todo se ve igual que antes (seis huellas tomadas antes del cambio), y la
+> apariencia oscura del teléfono tampoco altera nada. La tipografía, los colores aprobados y los estados de pago
+> siguen iguales.
+>
+> **Para el dueño.** Aprobar o corregir las extensiones (sombra de lo que flota y de barra), el foco de 3 px y la
+> tipografía, y decidir cuándo se enciende el motor fuera de local. **Para B05.3:** el carrito del catálogo puede usar
+> la misma sombra de barra sin cambiar nada con el motor apagado.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -662,3 +690,4 @@ Engine». El documento completo es `docs/ux-evolution/B05.1_GLOBAL_UI_FOUNDATION
 | 2026-12-06 | Rifas UX Evolution, B04.1 Brand Theme Engine, texto de §2.v (para la página del sistema de diseño). Notion no se consultó en esta fase: la fuente fueron los tres archivos locales de B03-T | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-06 | Rifas UX Evolution, B04.2 Brand Effects Engine, texto de §2.w (para la página del sistema de diseño). La aprobación de B03-T (sección B03-T.2) la dio el encargo; las referencias locales que la daban por pendiente se corrigieron. Las fuentes fueron los tres archivos de B03-T y el documento de B04.1 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-06 | Rifas UX Evolution, B05.1 Global UI Foundation, texto de §2.x (para la página del sistema de diseño). Notion se leyó por enlace: la página raíz y la primera sección de la del sistema de diseño, sin contenido de B05. Las fuentes fueron los archivos de B03-T y los documentos de B04.1 y B04.2 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-06 | Rifas UX Evolution, B05.2 Seller Experience, texto de §2.y (para la página del sistema de diseño). Notion se leyó por enlace: la recomendación para B05.2 de la página del sistema de diseño coincide con lo hecho. Las fuentes fueron el encargo, los archivos de B03-T y los documentos de B04.1, B04.2 y B05.1 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

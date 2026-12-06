@@ -50,6 +50,16 @@ const UI_FILES = [
 ].map((name) => `src/components/ui/${name}.tsx`)
 const UI_SOURCE = UI_FILES.map(read).join('\n')
 
+/** B05.2 (D-297): piezas del vendedor que escribían su sombra a mano y ahora piden un token. */
+const SELLER_CONSUMERS = [
+  'src/components/layout/AppSidebar.tsx',
+  'src/features/lottery/components/LotteryCompactCard.tsx',
+  'src/features/tickets/selection/components/TicketSelectionToolbar.tsx',
+  'src/features/tour/components/TourOverlay.tsx',
+  'src/features/payments/editor/TransactionSummary.tsx',
+]
+const CONSUMER_SOURCE = [UI_SOURCE, ...SELLER_CONSUMERS.map(read)].join('\n')
+
 /** Cada bloque plano (sin llaves dentro) con su selector, sin lo que lo precede. */
 function blocks(css: string): { selector: string; body: string }[] {
   return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
@@ -110,6 +120,36 @@ describe('con el motor: solo roles del registro', () => {
     }
   })
 
+  // B05.2 (D-297): los `--ui-*` son adaptadores, no una paleta. Con el motor cada uno nombra un
+  // `--ds-*` y nada más (la sombra vacía es la única excepción): no hay dos fuentes de un valor.
+  it('cada token es un adaptador: un `var(--ds-*)` y nada más', () => {
+    for (const [name, value] of ENGINE) {
+      if (name === '--ui-shadow-control') {
+        expect(value).toBe('0 0 #0000')
+        continue
+      }
+      expect(value, name).toMatch(/^var\(--ds-[a-z0-9-]+\)$/)
+    }
+  })
+
+  it('las elevaciones y el radio del diálogo salen de las extensiones y de Figma, no de aquí', () => {
+    expect(ENGINE.get('--ui-shadow-card')).toBe('var(--ds-elevation-raised)')
+    for (const name of [
+      '--ui-shadow-menu',
+      '--ui-shadow-popover',
+      '--ui-shadow-overlay',
+      '--ui-shadow-sidebar',
+      '--ui-shadow-panel',
+    ]) {
+      expect(ENGINE.get(name), name).toBe('var(--ds-elevation-floating)')
+    }
+    for (const name of ['--ui-shadow-bar', '--ui-shadow-selection-bar']) {
+      expect(ENGINE.get(name), name).toBe('var(--ds-elevation-bar)')
+    }
+    expect(ENGINE.get('--ui-dialog-radius')).toBe('var(--ds-radius-xl)')
+    expect(GLOBALS).toMatch(/--ds-radius-xl:\s*14px;/)
+  })
+
   it('cada `var(--ds-*)` que usa existe (en el registro generado o en globals.css)', () => {
     const declared = new Set(
       [...`${GLOBALS}\n${GENERATED}`.matchAll(/(--ds-[a-z0-9-]+)\s*:/g)].map((m) => m[1]),
@@ -148,6 +188,14 @@ describe('con el motor: solo roles del registro', () => {
     expect(read('src/components/ui/form.tsx')).toContain('data-slot="form-control"')
   })
 
+  it('el contorno de foco mide lo del Playground (3 px, separado 3) y se lee de las extensiones', () => {
+    const flat = TOKENS_CSS.replace(/\s+/g, ' ')
+    expect(flat).toContain('outline: var(--ds-focus-outline-width) solid var(--ds-focus-ring);')
+    expect(flat).toContain('outline-offset: var(--ds-focus-outline-offset);')
+    expect(GENERATED).toMatch(/--ds-focus-outline-width:\s*3px;/)
+    expect(GENERATED).toMatch(/--ds-focus-outline-offset:\s*3px;/)
+  })
+
   it('las identidades no cambian el color de error: sale de los tokens de acción destructiva', () => {
     expect(ENGINE.get('--ui-danger')).toBe('var(--ds-action-destructive)')
     expect(ENGINE.get('--ui-danger-text')).toBe('var(--ds-text-on-destructive)')
@@ -170,6 +218,14 @@ describe('sin motor: los valores de siempre', () => {
     '--ui-shadow-menu': '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)', // shadow-md
     '--ui-shadow-popover': '0 12px 32px #0003', // shadow-[0_12px_32px_#0003]
     '--ui-shadow-overlay': '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)', // shadow-lg
+    // B05.2: `shadow-xl` y `shadow-lg` con `shadow-elevation-shadow-strong` (su color en
+    // `color-mix` al 100 %, como lo compila Tailwind), `shadow-lg` y la barra del abono.
+    '--ui-shadow-sidebar':
+      '0 20px 25px -5px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent), 0 8px 10px -6px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent)',
+    '--ui-shadow-panel':
+      '0 10px 15px -3px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent), 0 4px 6px -4px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent)',
+    '--ui-shadow-selection-bar': '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)', // shadow-lg
+    '--ui-shadow-bar': '0 -3px 14px #0000000a', // shadow-[0_-3px_14px_#0000000a]
     '--ui-dialog-surface': 'var(--ds-background-default)', // bg-background-default
     '--ui-dialog-radius': 'var(--radius)', // rounded-lg
     '--ui-motion-feedback': '150ms', // --default-transition-duration
@@ -192,8 +248,18 @@ describe('los componentes compartidos piden tokens, no valores', () => {
     }
   })
 
+  it('las piezas del vendedor tampoco (B05.2): ni sombras de Tailwind ni sombras a mano', () => {
+    for (const file of SELLER_CONSUMERS) {
+      const source = read(file)
+      expect(source, file).not.toMatch(/\bshadow-(?:xs|sm|md|lg|xl|2xl)\b(?!-)/)
+      expect(source, file).not.toMatch(/\bshadow-\[/)
+      expect(source, file).not.toMatch(/\bshadow-elevation-shadow-strong\b/)
+      expect(source, file).toMatch(/shadow-\(--ui-shadow-[a-z-]+\)/)
+    }
+  })
+
   it('cada token se usa y cada token usado existe', () => {
-    const used = new Set([...UI_SOURCE.matchAll(/\((--ui-[a-z-]+)\)/g)].map((m) => m[1]))
+    const used = new Set([...CONSUMER_SOURCE.matchAll(/\((--ui-[a-z-]+)\)/g)].map((m) => m[1]))
     expect([...used].sort()).toEqual([...LEGACY.keys()].sort())
   })
 })

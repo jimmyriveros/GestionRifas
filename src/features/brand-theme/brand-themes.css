@@ -3,7 +3,8 @@
  * BRAND THEME ENGINE — ARCHIVO GENERADO (B04.1, D-294). NO SE EDITA A MANO.
  * ===========================================================================
  *
- * Fuente: src/features/brand-theme/registry.json (registro aprobado B03-T, sin cambios).
+ * Fuente: src/features/brand-theme/registry.json (registro aprobado B03-T, sin cambios) y
+ *         src/features/brand-theme/registry-extensions.json (extensiones versionadas, D-297).
  * Mapa:   src/features/brand-theme/token-map.ts.
  * Se regenera con `npm run design:brand-themes`; `tests/unit/brand-theme.test.ts` falla
  * si este archivo no coincide con lo que genera el registro.
@@ -43,14 +44,24 @@
   --ds-motion-duration-normal: 180ms;
   --ds-motion-duration-slow: 240ms;
   --ds-effect-intensity: 0;
-  /* Elevacion funcional propuesta en B03-T §3: plana por omision, una sombra para lo elevado. */
   --ds-elevation-raised: 0 3px 12px rgb(0 0 0 / 0.05);
+  --ds-elevation-floating: 0 12px 32px var(--ds-elevation-shadow-strong);
+  --ds-elevation-bar: 0 -3px 12px rgb(0 0 0 / 0.05);
+  /* Foco del Playground de B03-T: contorno y separacion. */
+  --ds-focus-outline-width: 3px;
+  --ds-focus-outline-offset: 3px;
 }
 
+/*
+ * Una elevacion que nombra otra variable (la flotante, con la sombra fuerte de Figma) se
+ * resuelve donde se declara: por eso se repite en cada ambito oscuro.
+ */
 .dark,
 :root:where([data-brand]:has(.catalog-theme)),
 :root[data-brand] .catalog-theme {
   --ds-elevation-raised: 0 4px 18px rgb(0 0 0 / 0.27);
+  --ds-elevation-floating: 0 12px 32px var(--ds-elevation-shadow-strong);
+  --ds-elevation-bar: 0 -4px 18px rgb(0 0 0 / 0.27);
 }
 
 @media (prefers-reduced-motion: reduce) {

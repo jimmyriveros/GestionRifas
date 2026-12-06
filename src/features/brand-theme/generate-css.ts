@@ -1,7 +1,9 @@
 /**
  * Genera `brand-themes.css` desde el registro aprobado (B04.1, D-294).
  *
- * Una sola fuente de valores: `registry.json`. Este archivo no escribe ni un color; recorre
+ * Una sola fuente de valores: `registry.json` y, para lo que el registro aprobado no trae
+ * (elevaciones y foco), sus extensiones versionadas `registry-extensions.json` (B05.2, D-297).
+ * Este archivo no escribe ni un color ni una medida; recorre
  * el registro con la tabla de `token-map.ts` y escribe los selectores. La usan el script
  * `npm run design:brand-themes` (que escribe el archivo) y la prueba unitaria (que lo vuelve
  * a generar en memoria y exige que coincida), así que el CSS no se puede editar a mano sin
@@ -23,12 +25,33 @@ export type BrandRegistry = {
   themes: Record<string, { name: string; pattern: string; light: ThemeValues; dark: ThemeValues }>
 }
 
+/** Lo que una elevación vale en cada apariencia. */
+type ElevationValue = { light: string; dark: string; source: string }
+
+/**
+ * Extensiones versionadas del contrato (B05.2, D-297): `registry-extensions.json`. Lo que el
+ * registro aprobado no trae —elevaciones y medidas del foco— y que no se escribe en otro sitio.
+ */
+export type BrandRegistryExtensions = {
+  version: string
+  extends: string
+  decision: string
+  foundations: {
+    elevation: Record<'raised' | 'floating' | 'bar', ElevationValue>
+    focus: { outlineWidth: string; outlineOffset: string; source: string }
+  }
+}
+
+/** El orden en que se escriben, y el nombre de cada una: `--ds-elevation-<nombre>`. */
+export const ELEVATIONS = ['raised', 'floating', 'bar'] as const
+
 const HEADER = `/*
  * ===========================================================================
  * BRAND THEME ENGINE — ARCHIVO GENERADO (B04.1, D-294). NO SE EDITA A MANO.
  * ===========================================================================
  *
- * Fuente: src/features/brand-theme/registry.json (registro aprobado B03-T, sin cambios).
+ * Fuente: src/features/brand-theme/registry.json (registro aprobado B03-T, sin cambios) y
+ *         src/features/brand-theme/registry-extensions.json (extensiones versionadas, D-297).
  * Mapa:   src/features/brand-theme/token-map.ts.
  * Se regenera con \`npm run design:brand-themes\`; \`tests/unit/brand-theme.test.ts\` falla
  * si este archivo no coincide con lo que genera el registro.
@@ -66,14 +89,17 @@ const STATIC_RULES = `/*
 :root {
 __MOTION__
   --ds-effect-intensity: 0;
-  /* Elevacion funcional propuesta en B03-T §3: plana por omision, una sombra para lo elevado. */
-  --ds-elevation-raised: 0 3px 12px rgb(0 0 0 / 0.05);
+__FOUNDATIONS_LIGHT__
 }
 
+/*
+ * Una elevacion que nombra otra variable (la flotante, con la sombra fuerte de Figma) se
+ * resuelve donde se declara: por eso se repite en cada ambito oscuro.
+ */
 .dark,
 :root:where([data-brand]:has(.catalog-theme)),
 :root[data-brand] .catalog-theme {
-  --ds-elevation-raised: 0 4px 18px rgb(0 0 0 / 0.27);
+__FOUNDATIONS_DARK__
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -166,7 +192,40 @@ function declarations(values: ThemeValues, indent = '  '): string {
   return lines.join('\n')
 }
 
-export function generateBrandThemesCss(registry: BrandRegistry): string {
+/**
+ * Elevaciones y foco de las extensiones (B05.2, D-297). Elevacion funcional de B03-T: plana por
+ * omision; una sombra para lo elevado, otra para lo que flota y otra para una barra fija abajo.
+ */
+function foundationDeclarations(
+  extensions: BrandRegistryExtensions,
+  appearance: 'light' | 'dark',
+): string {
+  const lines = ELEVATIONS.map((name) => {
+    const value = extensions.foundations.elevation[name]?.[appearance]
+    if (!value) throw new Error(`Las extensiones no traen la elevación «${name}» (${appearance}).`)
+    return `  --ds-elevation-${name}: ${value};`
+  })
+  if (appearance === 'light') {
+    // El foco no depende de la apariencia: una vez, en `:root`.
+    const { outlineWidth, outlineOffset } = extensions.foundations.focus
+    lines.push(
+      `  /* Foco del Playground de B03-T: contorno y separacion. */`,
+      `  --ds-focus-outline-width: ${outlineWidth};`,
+      `  --ds-focus-outline-offset: ${outlineOffset};`,
+    )
+  }
+  return lines.join('\n')
+}
+
+export function generateBrandThemesCss(
+  registry: BrandRegistry,
+  extensions: BrandRegistryExtensions,
+): string {
+  if (extensions.extends !== registry.version) {
+    throw new Error(
+      `Las extensiones ${extensions.version} amplían el registro ${extensions.extends} y el registro es ${registry.version}.`,
+    )
+  }
   const ids = Object.keys(registry.themes)
   const expected = [...BRAND_THEME_IDS]
   if (ids.length !== expected.length || expected.some((id) => !ids.includes(id))) {
@@ -228,6 +287,8 @@ export function generateBrandThemesCss(registry: BrandRegistry): string {
   return [
     HEADER,
     STATIC_RULES.replace('__MOTION__', () => motion)
+      .replace('__FOUNDATIONS_LIGHT__', () => foundationDeclarations(extensions, 'light'))
+      .replace('__FOUNDATIONS_DARK__', () => foundationDeclarations(extensions, 'dark'))
       .replace('__CONTEXTS__', () => contexts)
       .replace('__SCENE_EXPORTS__', () => sceneExports),
     themes,

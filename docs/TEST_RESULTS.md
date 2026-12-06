@@ -138,6 +138,103 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## B05.2 — Seller Experience & Design System Adoption (D-297, sin migraciones, solo en local) — 2026-12-06
+
+Modalidad: empezó **STANDARD** (D-291: presentación del portal del vendedor, sin migración, dinero, permisos ni
+estados). `qa:affected` con **solo los archivos de la fase** (19, lista separada por comas) la sube a **CRITICAL** por
+su regla de rutas —`src/features/payments/editor/TransactionSummary.tsx` está bajo `payments/`; el cambio ahí es una
+clase de sombra—, pide **45 unitarias**, **3 de base** (`lottery-cron`, `lottery-horizon`, `lottery-sync`: el mapa liga
+`src/features/lottery/` a ellas por `LotteryCompactCard`) y la **E2E completa** (132 de 132 archivos; se suma la
+esencial). Se aplicó lo de CRITICAL que corresponde a un cambio sin base de datos: reversos de cada prueba nueva,
+`verify` completo, la E2E completa y las 3 de base que el mapa alcanza (las decide `qa:affected -- --run`); **no** la
+`test:db` completa, por encargo («no ejecutes pruebas de base de datos si no existen dependencias afectadas»). Todo
+sobre la **pila de QA**; la base habitual, detenida sin borrar y sin tocar, en la `0100`. Registros en
+`build/qa-runs/2026-12-06T22-*` (UTC; hora local = UTC − 5).
+
+### a. Al trabajar
+
+| Comando | Resultado |
+|---|---|
+| Inspección del vendedor en laboratorio (temporal, borrada): 13 rutas a 1280 px en 03C claro y 02B oscuro | Capturas en `build/b052/capturas/` (fuera de Git). Casi todo cumple por B05.1; cinco sombras a mano y el contexto de pago, por resolver |
+| Sonda de recorte del foco (temporal, borrada; 17:04): Tab por 8 rutas y 467 controles a 1280 px, 7 rutas y 232 controles a 390 px, midiendo el contorno con 2+2 y con 3+3 contra los contenedores con desplazamiento | **0** controles de la regla recortados con cualquiera de los dos; **0** recortes nuevos con 3+3. Se recortan igual con los dos 54 filas de tabla y 5 pestañas de reportes (a 1280) y 21 tarjetas de boletas (a 390), con su propio foco, fuera de la regla (`B05.2_SELLER_EXPERIENCE.md` §12, 6). Resultados en `build/b052/foco-*.json` |
+| `npm run qa:e2e -- brand-components.spec.ts` **antes de tocar los componentes** (motor apagado; 17:10, 2 min 6 s) | Escribe las **dos huellas nuevas** (`motor-apagado-barras`, `motor-apagado-recorrido`: la primera vez «fallan» al escribirse); las cuatro de B05.1 ✅; las dos pruebas nuevas de paridad `dark:` (rutas y catálogo con la apariencia oscura del sistema) ✅ |
+| `npm run design:brand-themes` | Escribe `brand-themes.css` desde el registro `B03-T.1` y sus extensiones `B05.2-X.1` |
+| `npm run verify:fast` | 1.ª ❌ (65 s): `brand-effects.test.tsx` llamaba al generador con un argumento (§d, 2) → ✅ (61 s) |
+| `npm run qa:e2e -- brand-components.spec.ts` **después** (motor apagado; 17:19, 1 min 38 s) | ✅ **8/8**: las seis huellas, idénticas a las tomadas antes, y la paridad `dark:` |
+
+### b. Con el motor en laboratorio (`RIFAS_BRAND_ENGINE=lab`, compilación optimizada)
+
+| Comando | Resultado |
+|---|---|
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- brand-components.spec.ts brand-theme.spec.ts brand-effects.spec.ts` (1.ª, 17:21, 3 min 14 s) | **55 ✅, 2 ❌**: el foco de los campos compuestos, en las dos combinaciones (§d, 3, de la prueba) |
+| La de foco compuesto, aislada (17:25 y 17:26, 52 s y 55 s, compilación reutilizada) | 0/2 (§d, 4, de la prueba) → **2/2** |
+| Los tres archivos de marca (2.ª, 17:28, 2 min 53 s) | ✅ **57/57**: barras y paneles con la elevación de las extensiones (flotante `rgba(3, 3, 3, 0.2\|0.6) 0px 12px 32px`, barra `rgba(0, 0, 0, 0.05) 0px -3px 12px` / `rgba(0, 0, 0, 0.27) 0px -4px 18px`), el paso del recorrido, foco de **3 px separado 3** sin recorte en la contraseña con su ojo, el campo y la lista del inventario a 390, sin desbordes en clientes, abono y reportes a 320, 390, 768 y 1440, contraste de las ocho combinaciones |
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- brand-effects.spec.ts -- --grep pago` (tras el contexto de pago del vendedor; 17:33, 2 min 47 s, compilación 1 min 51 s) | ✅ **2/2**: el pago del cliente y, nueva, «registrar un abono»: `/seller/payments` sin contexto de pago y con su franja; `/seller/payments/new` con el contexto de pago, intensidad 0 y ninguna capa visible |
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- brand-components.spec.ts -- --grep "barras y paneles"` (tras la regresión; 18:23, 1 min 22 s, compilación 19 s) | ✅ **2/2**. Solo para rehacer las capturas del abono (§e, 8) |
+
+### c. Reversos (cada prueba nueva falla sin su arreglo; `scratchpad/reverse-b052.mjs`, restaura cada archivo)
+
+| Arreglo deshecho | Prueba | Resultado sin el arreglo |
+|---|---|---|
+| Un `--ui-*` con valor propio con el motor (`--ui-shadow-menu: 0 12px 32px …`) | `brand-components.test.ts` | ❌ falla |
+| La barra del abono con su sombra a mano | `brand-components.test.ts` | ❌ falla |
+| El foco de 2 px escrito en la regla | `brand-components.test.ts` | ❌ falla |
+| Las extensiones cambiadas sin regenerar el CSS (`outlineWidth: 2px`) | `brand-theme.test.ts` | ❌ falla |
+| El registro aprobado modificado (un espacio en `version`) | `brand-theme.test.ts` | ❌ falla |
+| Registrar abono sin su layout de pago | `brand-effects.test.tsx` | ❌ falla |
+
+Restaurados los seis archivos: **80/80** (`brand-components` 30, `brand-theme` 31, `brand-effects` 19). El reverso de
+las E2E de laboratorio nuevas no se ensayó (cada uno pide otra compilación); para el motor apagado, las huellas se
+tomaron **antes** del cambio.
+
+### d. Regresión con el motor apagado (como producción) y cierre
+
+| Comando | Resultado |
+|---|---|
+| `npm run qa:affected -- --run --files <los 19 de la fase>` (sin `RIFAS_BRAND_ENGINE` ni `RIFAS_BRAND_THEME`; 45 min 27 s, de 17:37:34 a 18:23:03) | Unitarias **1.083/1.083** en 45 archivos (10 s) · reinicio de QA (46 s) · base **33/33** en 3 archivos (4 s) · compilación (18 s) · E2E completa **1.194 ✅, 0 ❌, 0 intermitentes, 59 omitidas** en 43 min 20 s. Las omitidas son las del laboratorio y de `on`: `brand-components` 29, `brand-effects` 15, `brand-theme` 15. Registros en `build/qa-runs/2026-12-06T22-38-35-568Z` |
+| I-243 (`cabecera-contextual` :101) | **Pasó** en esta pasada. Sigue abierta: un verde no prueba que la intermitencia se fue |
+| `npm run verify` (final; dos pasadas, 18:24:52 y 18:26:45: la salida de la 1.ª se filtró de más y se repitió para leer las cifras) | ✅ las dos: tipos, lint 0 errores y las 2 advertencias de siempre, **2.738/2.738** unitarias en 142 archivos (29 s) y la compilación; 1 min 49 s y 1 min 24 s |
+| `npm run qa:stop` | La pila de QA, detenida con su volumen; la habitual, arrancada: sigue en la `0100` |
+
+El `next.config.ts` del dueño (sin confirmar) entra en cada compilación, como en B04.2 y B05.1: solo añade
+`allowedDevOrigins` para `next dev` cuando existe `RIFAS_DEV_LAN_HOSTS`; sin esa variable vale `undefined`.
+
+### e. Errores encontrados y corregidos
+
+| # | Error | Causa | Arreglo |
+|---|---|---|---|
+| 1 | `qa:affected --files` con las rutas separadas por espacios contó **1** archivo | Del uso: la opción recibe una lista **separada por comas** | La lista se pasó separada por comas (19 archivos) |
+| 2 | `verify:fast`: `generateBrandThemesCss` esperaba 2 argumentos (tipos y unitaria de `brand-effects.test.tsx`) | De la prueba: la firma del generador cambió (lee las extensiones) y esa unitaria seguía con la anterior | Pasa las extensiones |
+| 3 | Foco compuesto: Tab desde el correo no llegaba a la contraseña | De la prueba: «¿Olvidaste tu contraseña?» queda entre los dos campos | Desde el correo, Tab y Shift+Tab (para que el foco sea de teclado), `focus()` en la contraseña y Tab al ojo |
+| 4 | Foco compuesto: el ojo leía un contorno que no era el final | De la prueba: el botón tiene `transition-all` (120 ms) y se leía a mitad; el `outline-width` inicial (`medium`) mide 3 px | `settle()` antes de cada lectura |
+| 5 | La unitaria nueva «sin sombras de Tailwind en el vendedor» encontró `shadow-xl` en `AppSidebar` | De la prueba y del comentario: el comentario citaba la clase literal | El comentario dice «la sombra xl de Tailwind» |
+| 6 | Una edición de una prueba por `heredoc` llegó con `'\n'` partido (cadena sin cerrar) | De la herramienta del agente (Git Bash) | Las ediciones se hicieron con scripts escritos aparte; las líneas rotas, a mano |
+| 7 | El documento de la fase decía «11 rutas» en la sonda de foco | Del agente, de memoria | Corregido con `build/b052/foco-*.json`: 8 rutas a 1280 y 7 a 390 |
+| 8 | Las capturas del abono enseñaban la franja de la cabecera y el documento de la fase decía «sin franja» | Del agente: se copiaron de la pasada de 57/57 (17:28), anterior al contexto de pago (≈ 17:32) | Se rehicieron tras el contexto de pago (§b) y se miraron antes de citarlas |
+
+Ninguna prueba se quitó ni se debilitó.
+
+### f. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación (encargo, Notion, B03-T, inspección de 13 rutas, sonda de foco) y las pruebas del motor apagado escritas **antes** de tocar los componentes | 19 min 35 s | Medido (16:50:49, el encargo → 17:10:24, la pasada de huellas) |
+| Implementación (extensiones, generador, tokens, cinco componentes, unitarias) y el contexto de pago | ≈ 6 min 35 s: 4 min 55 s (17:12:30 → 17:17:25) y ≈ 1 min 40 s el contexto de pago con su prueba (≈ 17:31:45 → 17:33:25) | Medido por marcas; el segundo tramo, estimado |
+| Compilación | 50 s, 30 s, 14 s, 1 min 51 s, 18 s y 19 s; tres reutilizadas; la de cada `verify`, dentro de su tiempo | Medido (`tiempos.json`) |
+| Pruebas unitarias | 65 s y 61 s los dos `verify:fast`; ≈ 1 min los seis reversos (17:36 → 17:37); 10 s las 45 de la regresión; 29 s las 142 de cada `verify` | Medido, salvo los reversos (estimado) |
+| Pruebas de base de datos | 4 s: las 3 de loterías que alcanza el mapa | Medido |
+| Pruebas de navegador | 45 min 27 s la regresión (su E2E, 43 min 20 s); 15 min 47 s las ocho pasadas enfocadas (huellas 2 min 6 s y 1 min 38 s; laboratorio 3 min 14 s, 52 s, 55 s, 2 min 53 s, 2 min 47 s y 1 min 22 s) | Medido |
+| Correcciones y repeticiones | 3 min 47 s el foco compuesto (17:24:53 → 17:28:40, con sus dos pasadas aisladas); 1 min 29 s rehacer las capturas; 1 min 24 s repetir `verify` | Medido por marcas |
+| Documentación | ≈ 55 min, casi todo mientras corría la regresión | Estimado |
+| **Total** | **≈ 1 h 50 min hasta el commit (16:50:49 → ≈ 18:40); la cifra exacta, en el commit siguiente** | Medido por marcas |
+
+Las etapas se solapan (la documentación se escribió mientras corría la regresión): su suma pasa del total.
+Presupuesto: la fase empezó STANDARD (45–90 min, más ≈ 45 de E2E completa) y `qa:affected` la subió a CRITICAL
+(1,5–3 h; con regresión completa, +45–80 min). **Dentro** de los dos. Lo que más pesó fue la E2E completa (45 min
+27 s), que pidió `qa:affected`.
+
+---
+
 ## B05.1 — Global UI Foundation & Shared Components (D-296, sin migraciones, solo en local) — 2026-12-06
 
 Modalidad **STANDARD** (D-291): sin migración, dinero, permisos ni estados; cambia la presentación de los componentes
