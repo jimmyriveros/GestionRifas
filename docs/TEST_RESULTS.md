@@ -226,7 +226,7 @@ Ninguna prueba se quitó ni se debilitó.
 | Pruebas de navegador | 45 min 27 s la regresión (su E2E, 43 min 20 s); 15 min 47 s las ocho pasadas enfocadas (huellas 2 min 6 s y 1 min 38 s; laboratorio 3 min 14 s, 52 s, 55 s, 2 min 53 s, 2 min 47 s y 1 min 22 s) | Medido |
 | Correcciones y repeticiones | 3 min 47 s el foco compuesto (17:24:53 → 17:28:40, con sus dos pasadas aisladas); 1 min 29 s rehacer las capturas; 1 min 24 s repetir `verify` | Medido por marcas |
 | Documentación | ≈ 55 min, casi todo mientras corría la regresión | Estimado |
-| **Total** | **≈ 1 h 50 min hasta el commit (16:50:49 → ≈ 18:40); la cifra exacta, en el commit siguiente** | Medido por marcas |
+| **Total** | **1 h 40 min 41 s de reloj (16:50:49 → 18:31:30, el commit `233bbf9`)** | Medido por marcas |
 
 Las etapas se solapan (la documentación se escribió mientras corría la regresión): su suma pasa del total.
 Presupuesto: la fase empezó STANDARD (45–90 min, más ≈ 45 de E2E completa) y `qa:affected` la subió a CRITICAL
