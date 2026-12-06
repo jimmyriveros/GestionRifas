@@ -685,3 +685,30 @@
   --ds-scene-action: #1ba6cd;
   --ds-scene-action-on: #0b1013;
 }
+
+/*
+ * Efectos de marca (B04.2, D-295): lo que depende del registro. El resto —capas, luz,
+ * patrones, materia— está en `effects/effects.css`, sin un color propio.
+ *
+ *   * Un contexto con intensidad 0 (pago) no lleva capas decorativas; y mientras esté en
+ *     pantalla, tampoco las de página (`data-fx-scope='page'`: el fondo y las cabeceras).
+ *   * El marcado de un patrón trae los cuatro motivos; cada identidad deja ver el suyo.
+ */
+
+[data-context='payment'] .brand-fx,
+:root:has([data-context='payment']) .brand-fx[data-fx-scope='page'] {
+  display: none;
+}
+
+:root[data-brand='03C'] .brand-fx [data-pattern]:not([data-pattern='campo']) {
+  display: none;
+}
+:root[data-brand='02A'] .brand-fx [data-pattern]:not([data-pattern='orbita']) {
+  display: none;
+}
+:root[data-brand='02B'] .brand-fx [data-pattern]:not([data-pattern='cinta']) {
+  display: none;
+}
+:root[data-brand='03A'] .brand-fx [data-pattern]:not([data-pattern='anillo']) {
+  display: none;
+}

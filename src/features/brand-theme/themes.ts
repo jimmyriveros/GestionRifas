@@ -49,6 +49,14 @@ export type BrandAppearance = (typeof BRAND_APPEARANCES)[number]
 export const BRAND_CONTEXTS = ['catalog', 'buyer', 'operational', 'payment'] as const
 export type BrandContext = (typeof BRAND_CONTEXTS)[number]
 
+/** El nombre de cada contexto, para el laboratorio y su galería de efectos. */
+export const BRAND_CONTEXT_LABELS: Record<BrandContext, string> = {
+  catalog: 'Catálogo',
+  buyer: 'Portal del cliente',
+  operational: 'Panel de trabajo',
+  payment: 'Pago',
+}
+
 /**
  * `off` · el modo heredado, el de producción hoy.
  * `on`  · la identidad de `RIFAS_BRAND_THEME`.

@@ -137,10 +137,15 @@ export const AREAS: readonly Area[] = [
   },
   {
     // B04.1 (D-294): el CSS generado entra por `globals.css`, no por un `import` de TypeScript.
+    // B04.2 (D-295): los efectos (`effects/`) y su galería de laboratorio.
     name: 'motor de identidad de marca',
-    paths: ['src/features/brand-theme/', 'scripts/generate-brand-themes.ts'],
-    unit: ['brand-theme.test.ts', 'color-system-v2.test.ts'],
-    e2e: ['brand-theme.spec.ts'],
+    paths: [
+      'src/features/brand-theme/',
+      'scripts/generate-brand-themes.ts',
+      'src/app/laboratorio/',
+    ],
+    unit: ['brand-theme.test.ts', 'brand-effects.test.tsx', 'color-system-v2.test.ts'],
+    e2e: ['brand-theme.spec.ts', 'brand-effects.spec.ts'],
   },
   {
     name: 'herramientas de QA',

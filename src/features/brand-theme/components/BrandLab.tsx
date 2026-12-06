@@ -3,6 +3,7 @@
 import { useState } from 'react'
 
 import { PaletteIcon } from 'lucide-react'
+import Link from 'next/link'
 
 import { Notice } from '@/components/feedback/Notice'
 import { OptionList, OptionListItem } from '@/components/form/OptionList'
@@ -10,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 import {
+  BRAND_CONTEXT_LABELS,
   BRAND_LAB_COOKIE,
   BRAND_THEME_IDS,
   BRAND_THEMES,
@@ -44,12 +46,7 @@ const APPEARANCE_OPTIONS: { value: BrandAppearance | null; title: string; descri
     { value: 'dark', title: 'Oscura', description: 'Fuerza la apariencia oscura.' },
   ]
 
-const CONTEXT_LABELS: Record<BrandContext, string> = {
-  catalog: 'Catálogo',
-  buyer: 'Portal del cliente',
-  operational: 'Panel de trabajo',
-  payment: 'Pago',
-}
+const CONTEXT_LABELS = BRAND_CONTEXT_LABELS
 
 const THIRTY_DAYS = 60 * 60 * 24 * 30
 
@@ -184,6 +181,10 @@ export function BrandLab({
             <span className="text-muted-foreground">Contexto de esta pantalla: </span>
             <span data-brand-lab-context>{context}</span>
           </p>
+
+          <Button asChild variant="link" className="h-auto self-start p-0">
+            <Link href="/laboratorio/efectos">Ver los efectos de marca</Link>
+          </Button>
 
           <div className="flex flex-col gap-2 sm:flex-row-reverse">
             <Button

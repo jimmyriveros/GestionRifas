@@ -5,6 +5,8 @@
  * aprobado. Todo lo de color va bajo `:root[data-brand]`: con el motor apagado no aplica.
  */
 @import '../features/brand-theme/brand-themes.css';
+/* Brand Effects Engine (B04.2, D-295): luz, patrones y materia, sin un color propio. */
+@import '../features/brand-theme/effects/effects.css';
 
 @custom-variant dark (&:is(.dark *));
 

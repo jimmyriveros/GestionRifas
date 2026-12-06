@@ -1,0 +1,378 @@
+/*
+ * ===========================================================================
+ * BRAND EFFECTS ENGINE (B04.2, D-295)
+ *
+ * Luz, patrones y materia de la marca, como capas DECORATIVAS. Escrito a mano y sin un
+ * color propio: todo color sale de los tokens de escena de la identidad activa
+ * (`--ds-scene-*`, generados desde el registro en `brand-themes.css`) y de
+ * `--ds-palette-soft` en el brillo de la materia. Los únicos literales son `#000` de las
+ * máscaras, que solo dicen «visible».
+ *
+ * Reglas que este archivo garantiza (y `tests/unit/brand-effects.test.tsx` comprueba):
+ *
+ *   * Solo con el motor encendido (`:root[data-brand]`). Apagado, el servidor ni siquiera
+ *     pinta las capas; esta guarda es la segunda línea.
+ *   * La intensidad la pone el contexto: la raíz de cada capa vale
+ *     `opacity: var(--ds-effect-intensity)` (catálogo 1, cliente 0,55, panel 0,25). Fuera de
+ *     un contexto declarado —un diálogo, un menú portalizado— no existe. En pago, tampoco:
+ *     la regla sale del registro (intensidad 0) y vive en `brand-themes.css`.
+ *   * Estático: ninguna animación ni `@keyframes`. Las únicas transiciones son de
+ *     interacción, con las duraciones aprobadas (120/180/240 ms), que valen 0 con
+ *     `prefers-reduced-motion`.
+ *   * No estorba: `pointer-events: none`, fuera del flujo (`position: absolute`), con
+ *     `contain` para que su pintura no salga de su caja, y `aria-hidden` en el marcado.
+ *   * Nunca detrás de un importe, un error ni un campo de pago: lo decide quién lo usa
+ *     (`ux-evolution/B04.2_BRAND_EFFECTS_ENGINE.md` §6).
+ * ===========================================================================
+ */
+
+/* ---- La raíz de toda capa decorativa ------------------------------------- */
+
+.brand-fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
+  opacity: var(--ds-effect-intensity, 0);
+  /*
+   * Lo que cambia entre claro y oscuro, en un solo sitio. Sobre un fondo claro, el núcleo
+   * casi blanco de la escena no se vería: el núcleo toma la luz de la identidad y los
+   * halos bajan, para que siga leyéndose como luz y no como mancha.
+   */
+  --fx-core: var(--ds-scene-light);
+  --fx-halo-far: 0.3;
+  --fx-halo-near: 0.55;
+  --fx-light-mix: 16%;
+  --fx-ambient-mix: 12%;
+  --fx-pattern: 0.34;
+  --fx-boost: 1;
+}
+
+:is(.dark, .catalog-theme) .brand-fx {
+  --fx-core: var(--ds-scene-core);
+  --fx-halo-far: 0.55;
+  --fx-halo-near: 0.9;
+  --fx-light-mix: 30%;
+  --fx-ambient-mix: 34%;
+  --fx-pattern: 0.42;
+}
+
+/* Sin motor, fuera de un contexto, al imprimir o con colores forzados: no existe. */
+:root:not([data-brand]) .brand-fx,
+.brand-fx:not([data-context] *) {
+  display: none;
+}
+
+@media print, (forced-colors: active), (prefers-contrast: more) {
+  .brand-fx {
+    display: none;
+  }
+}
+
+/* ---- Iluminación ambiental ----------------------------------------------- */
+
+/*
+ * Dos focos radiales: la luz de la identidad arriba al final y su ambiente arriba al
+ * principio. Separan planos sin tapar nada: debajo de una tarjeta opaca no se ve.
+ */
+.brand-fx-ambient {
+  position: absolute;
+  inset: 0;
+  opacity: calc(0.9 * var(--fx-boost));
+  transition: opacity var(--ds-motion-duration-normal) ease-out;
+  background-image:
+    radial-gradient(
+      var(--fx-ambient-size, 44rem 30rem) at var(--fx-light-at, 92% -6%),
+      color-mix(in oklab, var(--ds-scene-light) var(--fx-light-mix), transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      var(--fx-ambient-size, 44rem 30rem) at var(--fx-ambient-at, 6% -10%),
+      color-mix(in oklab, var(--ds-scene-ambient) var(--fx-ambient-mix), transparent),
+      transparent 60%
+    );
+}
+
+/* ---- Neon Engine --------------------------------------------------------- */
+
+/*
+ * Una fuente de luz, no un borde: la misma curva cuatro veces. El halo ambiental (ancho y
+ * muy difuso), el halo cercano, el núcleo definido y un reflejo tenue desplazado, que da
+ * profundidad. La máscara apaga los extremos: la luz nace y se va, no termina en seco.
+ * Cada capa es su propio `<svg>`: el desenfoque va en CSS y no necesita un `id` de filtro.
+ */
+.brand-fx-neon {
+  position: absolute;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+.brand-fx-neon > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ds-scene-light);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.brand-fx-neon path,
+.brand-fx-pattern path {
+  vector-effect: non-scaling-stroke;
+}
+
+/*
+ * Las capas se nombran bajo `.brand-fx-neon >` para pesar más que `.brand-fx-neon > svg`:
+ * con una clase sola, el núcleo y el reflejo heredaban el trazo general y en oscuro perdían
+ * su tono casi blanco (lo encontró la E2E de la galería).
+ */
+.brand-fx-neon > .brand-fx-neon-far {
+  stroke-width: 20;
+  opacity: var(--fx-halo-far);
+  filter: blur(10px);
+}
+
+.brand-fx-neon > .brand-fx-neon-near {
+  stroke-width: 6;
+  opacity: var(--fx-halo-near);
+  filter: blur(2.5px);
+}
+
+.brand-fx-neon > .brand-fx-neon-core {
+  stroke: var(--fx-core);
+  stroke-width: 1.8;
+}
+
+.brand-fx-neon > .brand-fx-neon-reflection {
+  stroke: var(--fx-core);
+  stroke-width: 1;
+  opacity: 0.28;
+  filter: blur(1px);
+  transform: translateY(7%) scale(0.96);
+  transform-origin: 50% 100%;
+}
+
+/* ---- Organic Patterns ---------------------------------------------------- */
+
+/*
+ * El motivo de la identidad (Campo, Órbita, Cinta o Anillo) repetido como líneas de un
+ * campo: cada copia se aleja un poco y se apaga. El marcado trae los cuatro motivos;
+ * `brand-themes.css` deja visible solo el de la identidad activa (desde el registro).
+ */
+.brand-fx-pattern {
+  position: absolute;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ds-scene-light);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  opacity: var(--fx-pattern);
+}
+
+.brand-fx-pattern [data-line='1'] {
+  opacity: 0.6;
+}
+
+.brand-fx-pattern [data-line='2'] {
+  opacity: 0.32;
+}
+
+/* Puntos de un campo de interacción: el equivalente tokenizado de las estrellas de D-163. */
+.brand-fx-field {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(1.3px 1.3px at 18px 24px, var(--fx-core), transparent 100%),
+    radial-gradient(1px 1px at 74px 58px, var(--ds-scene-light), transparent 100%),
+    radial-gradient(1.4px 1.4px at 42px 88px, var(--fx-core), transparent 100%);
+  background-size: 96px 112px;
+  -webkit-mask-image: radial-gradient(80% 60% at 80% 0%, #000 0%, transparent 78%);
+  mask-image: radial-gradient(80% 60% at 80% 0%, #000 0%, transparent 78%);
+}
+
+/* ---- Organic Surfaces ---------------------------------------------------- */
+
+/*
+ * Materia: una forma (máscara) rellena de un degradado de la identidad con un brillo
+ * especular arriba a la izquierda, que le da el aspecto gelatinoso. La forma llega en
+ * `--fx-shape` desde `geometry.ts`. Decorativa: no es un isotipo.
+ */
+.brand-fx-surface {
+  position: absolute;
+  opacity: 0.7;
+  background-image:
+    radial-gradient(
+      55% 45% at 32% 26%,
+      color-mix(in oklab, var(--fx-core) 60%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(
+      135deg,
+      var(--ds-palette-soft) 0%,
+      var(--ds-scene-light) 40%,
+      var(--ds-scene-bg) 100%
+    );
+  -webkit-mask-image: var(--fx-shape);
+  mask-image: var(--fx-shape);
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+/* ---- Composiciones ------------------------------------------------------- */
+
+/*
+ * El fondo de una página (catálogo): la luz vive ARRIBA, alrededor del premio, y se apaga
+ * hacia abajo. Se desplaza con la página —no es fija— para que la órbita no quede detrás
+ * de las tarjetas de boletas al bajar, que son translúcidas: el número y su estado se leen
+ * sobre un fondo tranquilo (B03-T §5: «contraste real bajo texto»). La capa se pinta una
+ * vez; al desplazarse el compositor solo la mueve.
+ */
+.brand-fx-backdrop {
+  inset: 0 0 auto;
+  height: min(100%, 60rem);
+  --fx-ambient-size: 48rem 32rem;
+  -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+}
+
+.brand-fx-backdrop .brand-fx-neon {
+  top: 4.5rem;
+  inset-inline-end: -42%;
+  width: 120vw;
+  aspect-ratio: 340 / 220;
+}
+
+.brand-fx-backdrop .brand-fx-pattern {
+  top: 16rem;
+  inset-inline-start: -34%;
+  width: 150vw;
+  aspect-ratio: 340 / 220;
+}
+
+@media (min-width: 768px) {
+  .brand-fx-backdrop .brand-fx-neon {
+    top: 1.5rem;
+    inset-inline-end: -10%;
+    width: min(54rem, 68vw);
+  }
+
+  .brand-fx-backdrop .brand-fx-pattern {
+    top: 6rem;
+    width: min(76rem, 110vw);
+  }
+}
+
+/* Una franja (cabecera): luz al final y un contorno luminoso junto al borde inferior. */
+.brand-fx-band {
+  --fx-ambient-size: 28rem 9rem;
+  --fx-light-at: 96% 0%;
+  --fx-ambient-at: 70% -40%;
+}
+
+.brand-fx-band .brand-fx-neon {
+  inset: 0;
+}
+
+.brand-fx-band .brand-fx-pattern {
+  top: -60%;
+  inset-inline-end: -4%;
+  width: min(34rem, 90%);
+  aspect-ratio: 340 / 220;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%);
+  mask-image: linear-gradient(90deg, transparent, #000 45%);
+}
+
+/*
+ * Una pieza suelta dentro de una caja con `position: relative` (la galería, una tarjeta). La
+ * franja de abajo queda libre: ahí va el texto de la caja, sobre fondo tranquilo.
+ */
+.brand-fx-tile {
+  --fx-ambient-size: 16rem 10rem;
+  --fx-light-at: 88% 0%;
+  --fx-ambient-at: 10% 0%;
+}
+
+.brand-fx-tile .brand-fx-neon,
+.brand-fx-tile .brand-fx-pattern,
+.brand-fx-tile .brand-fx-surface {
+  inset: 8% 6% 34%;
+}
+
+.brand-fx-tile .brand-fx-surface {
+  inset: 10% 18% 36%;
+}
+
+/* ---- Interacción, con las duraciones aprobadas --------------------------- */
+
+/*
+ * Una caja que contiene una capa (`brand-fx-host`) la ilumina un poco al pasar o enfocar
+ * (180 ms) y la atenúa al pulsar (120 ms). Nunca cambia el tamaño ni mueve el contenido.
+ */
+.brand-fx-host:is(:hover, :focus-within) .brand-fx {
+  --fx-boost: 1.12;
+}
+
+.brand-fx-host:active .brand-fx-ambient {
+  --fx-boost: 0.85;
+  transition-duration: var(--ds-motion-duration-fast);
+}
+
+/* ---- Progreso luminoso --------------------------------------------------- */
+
+/*
+ * Una barra de progreso con luz: núcleo claro arriba y halo alrededor. SOLO para progreso
+ * que no es dinero ni urgencia (un recorrido, una carga); nunca en una barra de pago,
+ * que conserva su color de estado y sus valores reales (B03-T §5). El halo y el núcleo se
+ * multiplican por la intensidad del contexto: en 0 queda una barra plana y legible.
+ */
+.brand-fx-progress {
+  position: relative;
+  height: 0.375rem;
+  border-radius: 999px;
+  background-color: color-mix(in oklab, var(--ds-scene-ambient, var(--muted)) 24%, transparent);
+}
+
+.brand-fx-progress-value {
+  position: relative;
+  height: 100%;
+  border-radius: inherit;
+  background-image: linear-gradient(
+    90deg,
+    var(--ds-scene-ambient, var(--primary)),
+    var(--ds-scene-light, var(--primary))
+  );
+  transition: width var(--ds-motion-duration-slow) ease-out;
+}
+
+.brand-fx-progress-value::before,
+.brand-fx-progress-value::after {
+  content: '';
+  position: absolute;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.brand-fx-progress-value::before {
+  inset: -3px -2px;
+  z-index: -1;
+  background-color: var(--ds-scene-light, transparent);
+  filter: blur(6px);
+  opacity: calc(var(--ds-effect-intensity, 0) * 0.6);
+}
+
+.brand-fx-progress-value::after {
+  inset: 1px 3px auto;
+  height: 1.5px;
+  background-color: var(--fx-core, var(--ds-scene-core, transparent));
+  opacity: calc(var(--ds-effect-intensity, 0) * 0.85);
+}

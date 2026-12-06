@@ -138,6 +138,89 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## B04.2 — Brand Effects Engine (D-295, sin migraciones, solo en local) — 2026-12-06
+
+Modalidad **STANDARD** (D-291): sin migración, dinero, permisos ni estados. `qa:affected` con **solo los archivos de
+la fase** confirma STANDARD (27 unitarias, 0 de base) y pide la **E2E completa**: «cambia la página raíz» y el cambio
+alcanza 127 de 131 archivos E2E (`AppShell` y `globals.css` están en casi todas las pantallas). El plan sobre el árbol
+entero pedía además **todas** las unitarias y **todas** las de base: eso venía **solo** del `next.config.ts` del dueño
+(«configuración de la aplicación»), sin confirmar y ajeno a la fase, así que la regresión se lanzó con `--files` y sin
+él. Todo sobre la **pila de QA**; la base habitual, detenida sin borrar y sin tocar, en la `0100`. Registros en
+`build/qa-runs/2026-12-06T17-40*` a `T18-*`.
+
+### a. Al trabajar
+
+| Comando | Resultado |
+|---|---|
+| `npx vitest run tests/unit/brand-effects.test.tsx tests/unit/brand-theme.test.ts` | ✅ 45/45 |
+| Navegador a mano (`next dev` con `RIFAS_BRAND_ENGINE=lab`, pila de QA) | Catálogo 03C y 02B a 1440 y 390 px, galería, cabecera del panel con su menú. Encontró dos defectos de composición, corregidos antes de las pruebas (§d, 1 y 2) |
+| `npm run verify:fast` | ✅ tipos, lint 0 errores y 2 advertencias de siempre, **2.703/2.703**; 62 s |
+| `npm run qa:affected -- --files <los de la fase>` | STANDARD, 27 unitarias, 0 de base, **E2E completa** (ver arriba) |
+
+### b. Con el motor en laboratorio (`RIFAS_BRAND_ENGINE=lab`, compilación optimizada)
+
+| Comando | Resultado |
+|---|---|
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- brand-effects.spec.ts` (1.ª) | **1 ❌** (03C, galería): el núcleo del neón en oscuro no tomaba su color (§d, 3, **del producto**). Compilación 2 min 3 s |
+| `npx vitest run tests/unit/brand-effects.test.tsx` con la prueba nueva de §d, 3 | ✅ 18/18; **reverso** (la regla del núcleo sin el arreglo): **1 ❌** |
+| La misma E2E (2.ª y 3.ª) | 9 ✅ y 1 ❌ (§d, 4) → 11 ✅ y 1 ❌ (§d, 5); los dos, de la prueba |
+| La misma E2E (4.ª y 5.ª, la 5.ª imprime el contraste) | **13 ✅, 0 ❌** las dos (2 omitidas: motor apagado y `on`); 25 s |
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- brand-theme.spec.ts` + los 11 archivos de la esencial (comprobación añadida: ¿la franja de las cabeceras estorba a menús, diálogos o botones?) | **148 ✅, 0 ❌** en 7 min 5 s (1 omitida: la del motor apagado de B04.1) |
+
+**Contraste sobre los fondos compuestos reales** (el texto se vuelve transparente, se captura y se mide el peor píxel
+del fondo contra el color del texto, con y sin efectos):
+
+| Texto | Peor caso con efectos | Sin efectos | Mínimo |
+|---|---|---|---|
+| Título del catálogo (4 identidades × 1440 y 390 px) | **8,25** (02A, 1440) | 8,25 | 3 (texto grande) |
+| Número de boleta (ídem) | **13,25** (03C, 390) | 15,53 | 3 (texto grande) |
+| Saludo de la cabecera del cliente (02B, 0,55) | **14,75** | 15,74 | 4,5 |
+| Menú de usuario de la cabecera del panel (03A, 0,25) | **15,8** | 16,79 | 4,5 |
+
+### c. Rendimiento y regresión
+
+| Comando | Resultado |
+|---|---|
+| `RIFAS_BRAND_ENGINE=on npm run qa:e2e -- brand-effects.spec.ts` (rutas sin el modo dinámico del laboratorio; 390 × 844, CPU ×4, 3 rondas) | **1 ✅**. Medianas con / sin efectos: CLS 0 / 0; LCP 344 / 340 ms; 1 tarea larga (163 / 165 ms); desplazamiento 152 cuadros, 0 lentos, p95 16,7 / 16,7 ms; hilo principal 190 / 171 ms. `/denied` y `/_not-found`, estáticas |
+| Prettier (`--check --end-of-line auto`) sobre lo cambiado y `npm run verify:fast` | ✅; **2.704/2.704** en 141 archivos; 82 s |
+| `npm run qa:affected -- --run --files <los de la fase>` (motor apagado, como producción; 45 min 48 s) | Unitarias **679/679** en 27 archivos (8 s) · reinicio de QA (47 s) · E2E completa **1.185 ✅, 1 ❌, 29 omitidas** en 44 min 30 s (compilación 17 s). Las omitidas son las del laboratorio y de `on` de `brand-effects` y `brand-theme`. Sin `test:db`: ninguna prueba de base alcanzada |
+| El ❌ | `cabecera-contextual` :101: tras desplazar `/seller/tickets`, la cabecera compacta siguió en `idle` 15 s aunque la página sí se desplazó (I-243) |
+| `npm run qa:e2e -- cabecera-contextual.spec.ts -- --repeat-each=3` | **36 ✅** en 58 s, con la misma compilación: intermitente, de la prueba. Con el motor apagado, B04.2 no cambia el DOM ni el JS de esa pantalla |
+
+El `next.config.ts` del dueño (sin confirmar) entra en cada compilación porque `qa:e2e` compila el árbol de trabajo: solo añade `allowedDevOrigins` para `next dev` cuando existe `RIFAS_DEV_LAN_HOSTS`; sin esa variable, como en todas las pasadas, vale `undefined`. No se espera influencia en las pruebas.
+
+### d. Errores encontrados y corregidos
+
+| # | Error | Causa | Arreglo |
+|---|---|---|---|
+| 1 | Al bajar por el catálogo, la órbita quedaba detrás de las tarjetas de boletas, que son translúcidas; la materia caía detrás de las cifras | **Del producto**: la escena era fija (`position: fixed`) y cubría toda la pantalla | La escena vive arriba y se desplaza con la página, con una máscara que la apaga hacia abajo; sin materia en el catálogo (D-295, 6) |
+| 2 | En la galería, el neón tapaba el nombre de cada pieza | **Del producto** (la galería) | Las piezas de `tile` dejan libre la franja de abajo |
+| 3 | En oscuro, el núcleo y el reflejo del neón tenían el color del halo, no el casi blanco de la escena | **Del producto**: `.brand-fx-neon > svg` (0,1,1) pesaba más que `.brand-fx-neon-core` (0,1,0). En claro coincidían y no se notaba | Las capas se nombran bajo `.brand-fx-neon >`. Prueba unitaria nueva que falla sin el arreglo |
+| 4 | Cliente: la cabecera no aparecía | De la prueba: esperar `/comprador/` coincidía con la propia página de ingreso y la prueba navegaba sin sesión | Pedir el destino e ingresar si lleva al ingreso, como la prueba de pago |
+| 5 | Movimiento reducido: esperaba `0ms` y leyó `0s` | De la prueba: la compilación optimizada acorta el valor (como B04.1, §d, 5) | Comparar el valor, no el texto |
+| 6 | El contraste quedaba en anotaciones que el reporte `list` no muestra | De la prueba | También se imprime como `[contraste B04.2]` |
+| 7 | El rango de diacríticos de `patternSlug` (`geometry.ts`) y de la E2E llegó como caracteres combinantes literales | De la herramienta de escritura del agente, que convierte los escapes `\u` | `/\p{M}/gu`; se revisaron los archivos nuevos en busca de caracteres de control o combinantes |
+
+Ninguna prueba se quitó ni se debilitó.
+
+### e. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación (encargo, B04.1, fuentes de B03-T, código del motor y de los armazones; corrección de las referencias a la aprobación) | 6 min 40 s | Medido (12:20:53 → 12:27:33, marcas de la sesión) |
+| Implementación (geometría, estilos, piezas, escenas, reglas generadas, armazones, galería, unitarias, E2E y revisión a mano) | 11 min 22 s | Medido (12:27:33 → 12:38:55) |
+| Compilación | 2 min 3 s la primera del laboratorio; 17 s cada una de las demás (laboratorio tras el arreglo, `on` y apagado); el resto, reutilizadas | Medido (`tiempos.json`) |
+| Pruebas unitarias | 62 s y 82 s (`verify:fast`); 8 s las 27 de la regresión; ≈ 1 s cada pasada enfocada | Medido |
+| Pruebas de base de datos | No aplica: ninguna alcanzada | — |
+| Pruebas de navegador | 44 min 30 s la completa (45 min 39 s con reinicio y compilación); 7 min 56 s la esencial con el laboratorio; 1 min 11 s – 2 min 59 s cada pasada de `brand-effects` (cinco con el laboratorio y una con `on`); 1 min 52 s la repetición aislada | Medido |
+| Correcciones y repeticiones | ≈ 10 min: el arreglo del núcleo con su reverso (12:43:37 → 12:46:12), dos arreglos de la prueba y el registro del contraste, con cuatro repeticiones de `brand-effects` | Medido por marcas |
+| Documentación | ≈ 35 min, casi todo mientras corrían las pruebas | Estimado |
+| **Total** | **≈ 1 h 35 min 52 s** de reloj (12:20:53 → ≈ 13:55, el commit) | Medido por marcas |
+
+Presupuesto: STANDARD 45–90 min, más la E2E completa que pidió `qa:affected` (≈ 45 min). **Dentro.** Lo que más pesó fue la E2E completa (45 min 39 s) y la esencial con el laboratorio (8 min), que el encargo no pedía y se añadió para descartar que la franja estorbe; la documentación se escribió mientras corrían.
+
+---
+
 ## B04.1 — Brand Theme Engine (D-294, sin migraciones, solo en local) — 2026-12-06
 
 Modalidad: empezó **STANDARD**; `qa:affected` la subió a **CRITICAL** (cambian `scripts/qa-e2e.ts` y el layout raíz, y

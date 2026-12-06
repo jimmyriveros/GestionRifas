@@ -16,6 +16,7 @@ texto deja de ser la referencia.
 | «Rifas — Sistema de diseño y referencias visuales por portal» (<https://app.notion.com/p/4276251dfeb7813aa7f8e1166c068816>), a continuación de «UX Evolution — propuesta de inicio U00 y roadmap (03/12/2026)» | **Rifas UX Evolution**: un apartado nuevo, **«U00 — Auditoría UX terminada (03/12/2026)»**, con el texto de §2.t. No se borra nada de lo anterior |
 | La misma página del sistema de diseño, a continuación de «U00 — Auditoría UX terminada» | **«U01.1 — Brief de diseño de la venta manual (04/12/2026)»**, con el texto de §2.u |
 | La misma página del sistema de diseño, a continuación de «U01.1 — Brief de diseño de la venta manual» | **«B04.1 — Brand Theme Engine (06/12/2026)»**, con el texto de §2.v |
+| La misma página del sistema de diseño, a continuación de «B04.1 — Brand Theme Engine» | **«B04.2 — Brand Effects Engine (06/12/2026)»**, con el texto de §2.w |
 
 ## 2. Texto para la sección 16
 
@@ -560,8 +561,47 @@ de la venta manual». El documento completo es `docs/ux-evolution/B04.1_BRAND_TH
 > Cinta, Anillo), las duraciones de movimiento con su versión reducida y la intensidad por contexto que todo efecto
 > deberá respetar.
 >
-> **Nota.** El JSON de B03-T se describe a sí mismo como «propuesta pendiente de aprobación»; B04.1 lo usó como
-> aprobado, tal como dice su encargo.
+> **Aprobación.** El dueño aprobó expresamente los tres entregables de B03-T —Technical Master, JSON y Playground— el 2026-12-06 (Notion, sección B03-T.2). El campo `status` del JSON
+> («propuesta pendiente de aprobación») es texto del archivo copiado sin cambios, no su estado.
+
+## 2.w Texto para Rifas UX Evolution — B04.2, Brand Effects Engine, 06/12/2026
+
+Destino: la página «Rifas — Sistema de diseño y referencias visuales por portal», después de «B04.1 — Brand Theme
+Engine». El documento completo es `docs/ux-evolution/B04.2_BRAND_EFFECTS_ENGINE.md`; la decisión, D-295.
+
+> **B04.2 — Brand Effects Engine (06/12/2026). READY_FOR_REVIEW, solo en local.** La marca ya tiene luz, patrones y
+> materia propios, construidos una sola vez para las cuatro identidades: un **neón** que se lee como una fuente de luz
+> (halo amplio, halo cercano, núcleo claro y un reflejo tenue), el **motivo** de cada identidad (Campo, Órbita, Cinta,
+> Anillo) como líneas de un campo, una **luz ambiental** que separa planos y unas **formas de materia** translúcidas,
+> decorativas (no son un isotipo). Norte: «Materia viva — Flexibilidad con integridad»; nada de casino, cripto ni
+> ciencia ficción.
+>
+> **Sin un color propio.** Cada efecto toma la luz de la identidad activa; cambiar de identidad cambia la luz sin
+> tocar una línea de código.
+>
+> **Cuánto se ve lo decide el contexto.** El máximo en el catálogo, algo menos en el portal del cliente, discreto en
+> el panel de trabajo y **nada en un pago**: mientras hay un pago en pantalla, también desaparece la luz de la página
+> que lo rodea. Ningún efecto va detrás de un importe, un estado, un error ni un campo de pago; «Pagada», «Abonada» y
+> «Sin pagar» significan lo mismo que siempre.
+>
+> **Dónde se ve.** En el catálogo, la escena de la identidad reemplaza el brillo y las estrellas violetas; vive arriba,
+> alrededor del premio, y se apaga hacia abajo para que las boletas se lean sobre un fondo tranquilo. En el portal del
+> cliente y en el panel, una franja en la cabecera. En el pago, nada.
+>
+> **Quieto y ligero.** Sin animaciones permanentes, partículas ni efectos de urgencia; las pocas transiciones duran
+> 120, 180 o 240 ms y desaparecen si la persona pidió menos movimiento. No tapan botones, no desbordan la pantalla de
+> un teléfono ni mueven el contenido. Sin dependencias nuevas ni imágenes: todo es dibujo de la propia página.
+> > Medido en el catálogo con el procesador cuatro veces más lento: ningún salto de diseño ni cambio en la carga del
+> premio o el desplazamiento; unos 19 ms más de trabajo al abrir la página.
+>
+> **Apagado por omisión.** Producción se ve exactamente como antes. Para probar, el selector de laboratorio (solo local
+> o QA) y una galería que muestra cada pieza en los cuatro contextos, en claro y en oscuro.
+>
+> **Para B05.** Lo que todavía no sigue la identidad (el catálogo en claro, el título y el velo de la portada, el color
+> de la barra del navegador, las imágenes compuestas) y componer la materia y el progreso luminoso donde aporten.
+>
+> **Aprobación de B03-T.** Las referencias locales que lo daban por pendiente quedaron corregidas: el dueño aprobó los
+> tres entregables el 06/12/2026 (sección B03-T.2).
 
 ## 3. Registro
 
@@ -591,3 +631,4 @@ de la venta manual». El documento completo es `docs/ux-evolution/B04.1_BRAND_TH
 | 2026-12-03 | Rifas UX Evolution, U00, texto de §2.t (para la página del sistema de diseño). La página se leyó completa por enlace; de ella salió el alcance de U00 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-04 | Rifas UX Evolution, U01.1, texto de §2.u (para la página del sistema de diseño): decisiones U-D1 a U-D7 y resumen del contrato de la venta manual | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-06 | Rifas UX Evolution, B04.1 Brand Theme Engine, texto de §2.v (para la página del sistema de diseño). Notion no se consultó en esta fase: la fuente fueron los tres archivos locales de B03-T | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-06 | Rifas UX Evolution, B04.2 Brand Effects Engine, texto de §2.w (para la página del sistema de diseño). La aprobación de B03-T (sección B03-T.2) la dio el encargo; las referencias locales que la daban por pendiente se corrigieron. Las fuentes fueron los tres archivos de B03-T y el documento de B04.1 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

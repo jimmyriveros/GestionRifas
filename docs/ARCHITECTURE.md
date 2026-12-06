@@ -2644,6 +2644,22 @@ El detalle —registro, mapa, cómo activar y añadir una identidad, pendientes 
 | Un armazón nuevo declara su `data-context` (`catalog`, `buyer`, `operational`, `payment`); una parte de pago dentro de otro armazón usa `SurfaceContext` | El contexto limita los efectos de B04.2: 0 en pago y en lo portalizado |
 | El layout raíz lee la cookie del laboratorio **solo** con `RIFAS_BRAND_ENGINE=lab` | Con `off` y `on` las rutas estáticas siguen estáticas |
 
+### 8.36 Brand Effects Engine: luz, patrones y materia sin un color propio (B04.2, D-295)
+
+El detalle —los cuatro recursos, los tokens, cómo usarlo en una pantalla nueva, el rendimiento y lo que queda para
+B05— vive en [`ux-evolution/B04.2_BRAND_EFFECTS_ENGINE.md`](ux-evolution/B04.2_BRAND_EFFECTS_ENGINE.md). Aquí, las
+reglas:
+
+| Regla | Por qué |
+|---|---|
+| Los efectos viven en `src/features/brand-theme/effects/`: geometría sin color (`geometry.ts`), estilos sin un color propio (`effects.css`, solo `--ds-scene-*` y `--ds-palette-soft`) y piezas de marcado puro (`primitives.tsx`) | Las cuatro identidades comparten piezas y estilos; una prueba falla ante un color escrito a mano |
+| La opacidad de toda capa **es** `--ds-effect-intensity`; lo que depende del registro (pago en 0, el motivo de cada identidad) se **genera** en `brand-themes.css` | El contexto decide cuánto se ve; en pago y en lo portalizado, nada |
+| Un armazón usa `BrandScene` (`server-only`), que devuelve `null` con el motor apagado; un componente de cliente la recibe por prop (`BuyerHeader.decoration`) | Apagado, el DOM es el de antes y las rutas siguen estáticas |
+| Las escenas de página (`data-fx-scope="page"`) desaparecen mientras haya un contexto de pago en pantalla | El carrito del catálogo y el pago del cliente se ven sin luz alrededor |
+| Nunca detrás de un importe, un precio, un estado, un error, un aviso financiero ni un campo de pago. Un uso nuevo se añade a la lista de `tests/unit/brand-effects.test.tsx` | Los estados conservan su significado; la lista obliga a decidirlo |
+| Estático: sin `@keyframes`; transiciones solo con `--ds-motion-duration-*`; capas fuera del flujo, con `pointer-events: none`, `contain: strict` y `aria-hidden` | Nada estorba, se mueve sin pedirlo ni hace saltar el diseño; con movimiento reducido, 0 ms |
+| Sin efectos al imprimir, con colores forzados ni con contraste alto | Quien pide más contraste no recibe decoración encima |
+
 ## 9. Configuración regional
 
 - **Dinero:** entero de pesos. `formatCOP(100000) === "$100.000"` usando

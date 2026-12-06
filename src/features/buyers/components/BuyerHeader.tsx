@@ -70,17 +70,24 @@ export function BuyerHeader({
   firstName,
   hasInternalAccess,
   notifications,
+  decoration,
 }: {
   firstName: string
   hasInternalAccess: boolean
   /** La campana del comprador (D-281): un componente de servidor, en su sitio. */
   notifications?: ReactNode
+  /**
+   * La franja de marca (B04.2, D-295), pintada por el servidor: `BrandScene` solo existe
+   * allí y no pinta nada con el motor apagado. Va detrás del contenido y no recibe toques.
+   */
+  decoration?: ReactNode
 }) {
   const pathname = usePathname()
 
   return (
     <>
       <header className="border-border-glass bg-background/94 sticky top-0 z-40 border-b pt-[env(safe-area-inset-top,0px)] backdrop-blur-md">
+        {decoration}
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4">
           <span
             className="ring-primary/40 text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(140deg,var(--ds-brand-default),var(--ds-brand-hover))] text-xs font-semibold ring-1"

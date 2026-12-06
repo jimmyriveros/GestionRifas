@@ -15,6 +15,7 @@ import {
   type SidebarPreference,
 } from '@/components/layout/sidebar-preference'
 import { UserMenu } from '@/components/layout/UserMenu'
+import { BrandScene } from '@/features/brand-theme/effects/BrandScene'
 import { HelpProvider } from '@/features/help/components/HelpProvider'
 import { NotificationBell } from '@/features/notifications/components/NotificationBell'
 import { PushOwnerGuard } from '@/features/push/components/PushOwnerGuard'
@@ -128,6 +129,8 @@ function AppShellLayout({
           data-app-header
           className="bg-background-default sticky top-0 z-40 flex h-14 items-center gap-2 border-b px-4"
         >
+          {/* Con el motor de marca, una franja discreta (B04.2, D-295): intensidad 0,25. */}
+          <BrandScene variant="band" />
           <CompactHeaderStart orgName={orgName} />
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <NotificationBell />

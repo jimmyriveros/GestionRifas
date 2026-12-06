@@ -2,7 +2,26 @@ import 'server-only'
 
 import { cookies } from 'next/headers'
 
-import { BRAND_LAB_COOKIE, resolveBrandRootState, type BrandRootState } from './themes'
+import {
+  BRAND_LAB_COOKIE,
+  parseBrandEngineMode,
+  resolveBrandRootState,
+  type BrandEngineMode,
+  type BrandRootState,
+} from './themes'
+
+/**
+ * El modo del motor para este servidor: solo el entorno, sin cookies, así que leerlo no
+ * vuelve dinámica ninguna ruta (B04.2, D-295).
+ */
+export function brandEngineMode(): BrandEngineMode {
+  return parseBrandEngineMode(process.env.RIFAS_BRAND_ENGINE, process.env.VERCEL_ENV)
+}
+
+/** ¿Hay que pintar efectos de marca? Con el motor apagado, ni un nodo. */
+export function brandEngineEnabled(): boolean {
+  return brandEngineMode() !== 'off'
+}
 
 /**
  * El estado del tema para ESTA petición, leído en el servidor (B04.1, D-294).

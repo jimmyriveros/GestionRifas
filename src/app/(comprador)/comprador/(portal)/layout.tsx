@@ -1,3 +1,4 @@
+import { BrandScene } from '@/features/brand-theme/effects/BrandScene'
 import { BuyerHeader } from '@/features/buyers/components/BuyerHeader'
 import { LocalCartSync } from '@/features/buyers/components/LocalCartSync'
 import { requireBuyer } from '@/features/buyers/session'
@@ -38,6 +39,7 @@ export default async function BuyerPortalLayout({ children }: { children: React.
         firstName={firstName}
         hasInternalAccess={profile.hasInternalAccess}
         notifications={<BuyerNotificationBell />}
+        decoration={<BrandScene variant="band" />}
       />
       {/* En el teléfono la navegación va abajo, fija: el contenido le deja su sitio. */}
       <main className="mx-auto w-full max-w-6xl space-y-6 px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-12">

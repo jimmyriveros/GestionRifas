@@ -7,6 +7,7 @@
  * a generar en memoria y exige que coincida), así que el CSS no se puede editar a mano sin
  * que una prueba lo note.
  */
+import { patternSlug } from './effects/geometry'
 import { BRAND_CONTEXTS, BRAND_THEME_IDS } from './themes'
 import { ROLE_TO_PROPERTIES, type EmittedRole } from './token-map'
 
@@ -143,6 +144,15 @@ __CONTEXTS__
 __SCENE_EXPORTS__
 }`
 
+const EFFECTS_HEADER = `/*
+ * Efectos de marca (B04.2, D-295): lo que depende del registro. El resto —capas, luz,
+ * patrones, materia— está en \`effects/effects.css\`, sin un color propio.
+ *
+ *   * Un contexto con intensidad 0 (pago) no lleva capas decorativas; y mientras esté en
+ *     pantalla, tampoco las de página (\`data-fx-scope='page'\`: el fondo y las cabeceras).
+ *   * El marcado de un patrón trae los cuatro motivos; cada identidad deja ver el suyo.
+ */`
+
 function declarations(values: ThemeValues, indent = '  '): string {
   const lines: string[] = []
   for (const [role, properties] of Object.entries(ROLE_TO_PROPERTIES) as [
@@ -175,6 +185,18 @@ export function generateBrandThemesCss(registry: BrandRegistry): string {
     return `[data-context='${context}'] {\n  --ds-effect-intensity: ${intensity};\n}`
   }).join('\n\n')
 
+  // B04.2 (D-295): un contexto con intensidad 0 (pago) no lleva ninguna capa decorativa, ni
+  // las suyas ni las de página (fondo y cabeceras) mientras esté en pantalla.
+  const silent = BRAND_CONTEXTS.filter((context) => registry.foundations.effects[context] === 0)
+  const silentRule = silent.length
+    ? `${silent
+        .flatMap((context) => [
+          `[data-context='${context}'] .brand-fx`,
+          `:root:has([data-context='${context}']) .brand-fx[data-fx-scope='page']`,
+        ])
+        .join(',\n')} {\n  display: none;\n}`
+    : ''
+
   const sceneExports = Object.keys(ROLE_TO_PROPERTIES)
     .filter((role) => role.startsWith('scene-'))
     .map((role) => `  --color-${role}: var(--ds-${role});`)
@@ -193,12 +215,23 @@ export function generateBrandThemesCss(registry: BrandRegistry): string {
     })
     .join('\n\n')
 
+  // B04.2 (D-295): de los cuatro motivos que trae el marcado, solo el de la identidad activa.
+  const patterns = expected
+    .map((id) => {
+      const slug = patternSlug(registry.themes[id]!.pattern)
+      return `:root[data-brand='${id}'] .brand-fx [data-pattern]:not([data-pattern='${slug}']) {\n  display: none;\n}`
+    })
+    .join('\n')
+
+  const effects = [EFFECTS_HEADER, silentRule, patterns].filter(Boolean).join('\n\n')
+
   return [
     HEADER,
     STATIC_RULES.replace('__MOTION__', () => motion)
       .replace('__CONTEXTS__', () => contexts)
       .replace('__SCENE_EXPORTS__', () => sceneExports),
     themes,
+    effects,
   ]
     .join('\n\n')
     .concat('\n')

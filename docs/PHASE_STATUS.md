@@ -3,7 +3,20 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-06: **B04.1 — Brand Theme Engine, `READY_FOR_REVIEW`, solo en local y apagado por
+- **Actualizado:** 2026-12-06, más tarde: **B04.2 — Brand Effects Engine, `READY_FOR_REVIEW`, solo en local y
+  apagado por omisión** (Rifas UX Evolution / Design System; **D-295**; rama `feature/b04-2-brand-effects-engine`, desde
+  `992571f`; sin push, merge ni despliegue). (1) **Funcionalidades:** efectos de marca reutilizables para las cuatro
+  identidades —neón de cuatro capas, el motivo de cada identidad y un campo de puntos, luz ambiental y materia
+  decorativa, y un progreso luminoso—, sin un color propio y con la intensidad del contexto (catálogo 1, cliente 0,55,
+  panel 0,25, pago 0: nada); el catálogo sustituye el brillo y las estrellas violetas por la escena; una franja en las
+  cabeceras del cliente y del panel; galería solo de laboratorio en `/laboratorio/efectos`. Además, las referencias
+  locales a la aprobación de B03-T, corregidas (aprobado el 2026-12-06, Notion B03-T.2). (2) **Pruebas:** `verify:fast` 2.704/2.704; con el motor apagado (como producción), `qa:affected -- --run` sobre los archivos de la fase: unitarias 679/679 y E2E completa **1.185 ✅, 1 ❌** (`cabecera-contextual` :101, intermitente de la prueba: aislada 36/36, I-243); sin `test:db` (ninguna alcanzada); laboratorio: `brand-effects.spec.ts` **13/13** tras corregir un defecto del producto (el núcleo del neón en oscuro) y tres de la prueba, y `brand-theme` con la esencial **148/148**; `on`: rendimiento sin cambios en CLS, LCP ni desplazamiento (+19 ms de hilo principal, CPU ×4); contraste sobre la escena, peor caso 8,25.
+  (3) **Migraciones:** ninguna; la base habitual sigue en la `0100` y la de QA en la `0104`. (4) **Variables:** las de
+  B04.1 (`RIFAS_BRAND_ENGINE`, `RIFAS_BRAND_THEME`); ninguna nueva. (5) **Pendiente:** I-242 sin su punto (2), para
+  B05; medir en un teléfono real antes de encender el motor fuera de local. (6) **Antes de seguir:** leer
+  `ux-evolution/B04.2_BRAND_EFFECTS_ENGINE.md` §4 y §6; B05 y U01.1 no están autorizadas. Detalle: ese documento y
+  `TEST_RESULTS`, «B04.2».
+- **Antes, ese mismo día:** **B04.1 — Brand Theme Engine, `READY_FOR_REVIEW`, solo en local y apagado por
   omisión** (Rifas UX Evolution / Design System; **D-294**; rama `feature/b04-1-brand-theme-engine`; sin push, merge ni
   despliegue). (1) **Funcionalidades:** cuatro identidades de B03-T (03C principal y repuesto, 02A, 02B, 03A) en claro
   y en oscuro, con identidad, apariencia y contexto independientes, pintadas por el servidor en `<html>`; registro
@@ -13,8 +26,8 @@ las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican 
   esencial 133/133 tras pasar el selector a una franja (flotando tapaba dos botones); `verify` final ✅. (3) **Migraciones:** ninguna; la base habitual sigue en la `0100` y la de QA en la `0104`.
   (4) **Variables:** `RIFAS_BRAND_ENGINE` (`off` por omisión, `on`, `lab`) y `RIFAS_BRAND_THEME`, ambas opcionales;
   sin ellas, la aplicación de siempre. (5) **Pendiente:** I-242 (lo que todavía no sigue la identidad: catálogo siempre
-  oscuro, capas violetas, `THEME_COLOR`, imágenes compuestas); el JSON de B03-T se describe como «propuesta pendiente
-  de aprobación». (6) **Antes de seguir:** leer `ux-evolution/B04.1_BRAND_THEME_ENGINE.md` §5–§7 y §11; B04.2 no está
+  oscuro, capas violetas, `THEME_COLOR`, imágenes compuestas); B03-T (Master, JSON y Playground) lo aprobó el dueño
+  el 2026-12-06 (Notion, B03-T.2). (6) **Antes de seguir:** leer `ux-evolution/B04.1_BRAND_THEME_ENGINE.md` §5–§7 y §11; B04.2 no está
   autorizada. Detalle: ese documento y `TEST_RESULTS`, «B04.1».
 - **Antes:** 2026-12-03, por la tarde: **conciliación de pendientes de P04**, sin migraciones ni código. I-228,
   I-229, I-232 e I-233 tenían descripciones **desactualizadas**: la `0098` (abono con clave de reintento), la `0099`

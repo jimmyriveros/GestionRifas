@@ -22,8 +22,8 @@ contra la pila de QA** (`npm run qa:start`, D-271,
 `TESTING.md` §2.a).
 
 **Rifas UX Evolution, 2026-12-06:** U00 (auditoría) y U01.1 (brief de la venta manual) son documentos, en
-[`ux-evolution/`](ux-evolution/U00_AUDIT.md). **B04.1 —motor de identidad de marca, D-294— está en `READY_FOR_REVIEW`,
-solo en local y apagado por omisión, sin migraciones** (§1.a).
+[`ux-evolution/`](ux-evolution/U00_AUDIT.md). **B04.1 —motor de identidad de marca, D-294— y B04.2 —efectos de marca,
+D-295— están en `READY_FOR_REVIEW`, solo en local y apagados por omisión, sin migraciones** (§1.a).
 
 ## 0. Cómo entregar el relevo
 
@@ -244,7 +244,20 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — B04.1 Brand Theme Engine: cuatro identidades de marca, SOLO EN LOCAL y apagado por omisión (2026-12-06, D-294, sin migraciones)
+## 1.a Último relevo significativo — B04.2 Brand Effects Engine: luz, patrones y materia de marca, SOLO EN LOCAL y apagado por omisión (2026-12-06, D-295, sin migraciones)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo «B04.2 — Brand Effects Engine» (Rifas UX Evolution / Design System), sobre B04.1. Infraestructura de **efectos de marca** reutilizable para las cuatro identidades: **Neon Engine** (la misma curva en cuatro capas: halo ambiental, halo cercano, núcleo y reflejo), **Organic Patterns** (el motivo de cada identidad y un campo de puntos), **Ambient Lighting** y **Organic Surfaces** (materia decorativa, no un isotipo), más un progreso luminoso. **Sin un color propio**: todo sale de `--ds-scene-*`. La intensidad la pone el contexto: catálogo 1, cliente 0,55, panel 0,25, **pago 0 (nada)**. Aplicado: el catálogo sustituye el brillo y las estrellas violetas por la escena (I-242, punto 2), y las cabeceras del cliente y del panel llevan una franja. Galería de laboratorio en `/laboratorio/efectos`. **Apagado por omisión**: sin `RIFAS_BRAND_ENGINE`, ni un nodo. Además, las referencias locales a la aprobación de B03-T quedaron corregidas (aprobado por el dueño el 2026-12-06, Notion B03-T.2). Fuera, a propósito: la adaptación del catálogo y el resto de I-242 (B05), U01.1, base de datos |
+| Archivos | `src/features/brand-theme/effects/` (nuevo: `geometry.ts`, `effects.css`, `primitives.tsx`, `BrandScene.tsx`); `resolve.ts` (`brandEngineMode`, `brandEngineEnabled`), `generate-css.ts` y `brand-themes.css` regenerado (reglas de pago y de motivo), `themes.ts` (`BRAND_CONTEXT_LABELS`), `BrandLab.tsx` (enlace a la galería); `globals.css` (importa `effects.css`); `CatalogBackdrop`, `AppShell`, `BuyerHeader` (prop `decoration`) y el layout del portal del cliente; `src/app/laboratorio/efectos/page.tsx` (nueva); `scripts/qa/test-map.ts`. Pruebas: `tests/unit/brand-effects.test.tsx` y `tests/e2e/brand-effects.spec.ts` (nuevas). Documentos: `ux-evolution/B04.2_BRAND_EFFECTS_ENGINE.md` (nuevo) y `B04.2_evidencias/`, `B04.1_BRAND_THEME_ENGINE.md` (§2, §10, §11), `ARCHITECTURE` §8.36, `DECISIONS` (D-294 corregida y D-295), `KNOWN_ISSUES` (I-242), `PHASE_STATUS`, `TEST_RESULTS`, `NOTION_SYNC` |
+| Reutilización | Los tokens de escena, la intensidad por contexto y las duraciones de B04.1; el generador de `brand-themes.css` (amplía, no duplica); `data-context` de los armazones y `SurfaceContext`; en la E2E, `loginAs`, `montarCatalogo`, `prepararPago`, `ingresarComprador` y `abrirSinSesion` |
+| Decisiones | D-295 (diez puntos; B42-1 a B42-10 en el documento de la fase) |
+| Verificación | `verify:fast` ✅ (2.703 → 2.704). **Laboratorio** (`RIFAS_BRAND_ENGINE=lab`, compilación optimizada): `brand-effects.spec.ts` encontró 1 defecto del producto —en oscuro, el núcleo del neón perdía su color por especificidad; corregido, con una unitaria que falla sin el arreglo— y 3 de la prueba → **13/13**; `brand-theme.spec.ts` y la esencial, **148/148**. Contraste sobre la escena, peor caso 8,25 (mínimo 3). **`on`**: con la CPU ×4, CLS, LCP y desplazamiento sin cambios; +19 ms de hilo principal. **Motor apagado**: `qa:affected -- --run` con los archivos de la fase (STANDARD; la E2E completa la pide el alcance: `AppShell` y `globals.css` llegan a 127 de 131 archivos; todas las unitarias y las de base venían solo del `next.config.ts` del dueño): unitarias 679/679, E2E **1.185 ✅ y 1 ❌**, intermitente de la prueba (aislada 36/36, I-243). Detalle en `TEST_RESULTS.md` § B04.2 |
+| Pendiente del dueño | Revisar B04.1 y B04.2 con el laboratorio (`RIFAS_BRAND_ENGINE=lab`; la galería en `/laboratorio/efectos`) —**la revisión manual no se preparó**, por encargo— y decidir si y cuándo se enciende el motor fuera de local. Lo que queda de I-242, para B05 |
+| Advertencias | Un uso nuevo de los efectos se añade a la lista de la prueba `dónde se usan` (`tests/unit/brand-effects.test.tsx`): nunca detrás de dinero, estados, errores ni campos de pago. `BrandScene` es `server-only`: un componente de cliente la recibe por prop. Para medir rendimiento, `on`, no `lab` (con `lab` todas las rutas son dinámicas). Las capas del neón se nombran bajo `.brand-fx-neon >` a propósito (§d de `TEST_RESULTS`, «B04.2») |
+| Git | `feature/b04-2-brand-effects-engine` (desde `992571f`), commit local. Sin push, merge ni despliegue. `next.config.ts` y los archivos sueltos del dueño, **sin confirmar**, como estaban. La base habitual sigue en la `0100`, sin tocar |
+
+## 1.a.000 Relevo anterior — B04.1 Brand Theme Engine: cuatro identidades de marca, SOLO EN LOCAL y apagado por omisión (2026-12-06, D-294, sin migraciones)
 
 | Campo | Entrega |
 |---|---|
@@ -253,22 +266,9 @@ reales).
 | Reutilización | Las `--ds-*` y las variables de shadcn que ya consumen los componentes (el motor solo cambia sus valores); `.dark` y la variante `dark:`; `Popover`, `OptionList`, `Button` y `Notice` en el laboratorio; `CatalogBackdrop` y `AppShell` como armazones de contexto |
 | Decisiones | D-294 (B4-1 a B4-9 en el documento de la fase) |
 | Verificación | `verify:fast` de partida ✅ (2.658/2.658). Con el motor **apagado** (como producción), `qa:affected -- --run` (CRITICAL, regresión completa, 54 min): unitarias **2.686/2.686**, `test:db` **1.876 ✅ y 1 omitida**, E2E completa **1.183 ✅ y 2 ❌**; los dos, defectos de las pruebas (`brand-theme` :90 esperaba el hex largo y la compilación lo acorta; `paz-y-salvo` :341, intermitente: la precarga tras borrar la sesión), corregidos y repetidos **33/33**. Con el **laboratorio**: `brand-theme.spec.ts` **15/15**; reverso sin el CSS del motor, **10 ❌**; la E2E esencial dio 128 ✅ y 2 ❌ porque el selector flotante tapaba «Crear rifa» y «Crear cliente» (defecto del producto, solo con `lab`) → pasó a una franja en el flujo → **133/133**. Navegador a mano en escritorio y a 375 px. `verify` final ✅. Detalle en `TEST_RESULTS.md` § B04.1 |
-| Pendiente del dueño | Revisar B04.1 con el laboratorio (`ux-evolution/B04.1_BRAND_THEME_ENGINE.md` §6) y decidir si y cuándo se enciende el motor fuera de local; aprobar formalmente el JSON de B03-T, que se describe como «propuesta pendiente de aprobación»; autorizar B04.2. Lo que todavía no sigue la identidad, en **I-242** |
+| Pendiente del dueño | Revisar B04.1 con el laboratorio (`ux-evolution/B04.1_BRAND_THEME_ENGINE.md` §6) y decidir si y cuándo se enciende el motor fuera de local. B03-T está aprobado (2026-12-06, Notion B03-T.2) y B04.2 se autorizó el mismo día. Lo que todavía no sigue la identidad, en **I-242** |
 | Advertencias | No edites `brand-themes.css` a mano: se regenera desde `registry.json`. Con `lab`, el layout raíz lee una cookie y **todas las rutas pasan a dinámicas**; no lo uses para medir rendimiento. Un armazón nuevo declara su `data-context`. Los estados viven en `globals.css` y no se emiten por identidad. Las variables `RIFAS_BRAND_*` entran en la huella de `qa:e2e`: cambiarlas recompila |
 | Git | `feature/b04-1-brand-theme-engine` (desde `29ff7b8`), commit local. Sin push, merge ni despliegue. `next.config.ts` y los archivos sueltos del dueño, **sin confirmar**, como estaban. La base habitual sigue en la `0100`, sin tocar |
-
-## 1.a.000 Relevo anterior — P04 de V2: correcciones finales, seguridad y estabilización, SOLO EN QA (2026-12-03, D-293, migraciones `0102`–`0104`)
-
-| Campo | Entrega |
-|---|---|
-| Resultado | Encargo «RIFAS — P04 Correcciones finales, seguridad y estabilización», **solo en QA**, sin funciones ni reglas nuevas. (1) Un vendedor sin acceso ya no escribe nada con la sesión que tenía: vender, cambiar el cliente, liberar, cambiar el precio y corregir un abono exigen el acceso en la base, y un perfil desactivado no se reactiva por la API (**I-239**, `0102`). (2) Cada vendedor lee como suyo **solo lo que recibió él** en las boletas heredadas —panel, «Mis pagos», reportes y su CSV, «Mi equipo», ganancias y cierre—, con lo de antes en una nota; ninguna cifra de dinero cambia (**I-240**, `0103`). (3) Una pagada que ya tiene quién la atienda **no vuelve a pasar** en otro traspaso (**I-241**, `0104`; la encontró la E2E nueva). (4) Sin cuentas, el comprador ya no lee «Transfiere a una de las cuentas de…»; la marca de la boleta heredada cabe a 320 px; la suspensión dice que el Dueño resuelve lo pendiente desde la ficha. (5) **I-238** era de la prueba: PI-10 dejaba un abono de `vendedor2` |
-| Archivos | `supabase/migrations/0102_seller_access_guard.sql`, `0103_inherited_collected_figures.sql`, `0104_handover_attended_paid.sql` y sus reversos en `supabase/recovery/`; `src/features/` `commissions/queries`, `settlements/` (`queries`, `view`, `copy`), `dashboard/` (`seller-queries`, `CollectionStateCard`), `reports/` (`queries`, `export`, `ReportsView`), `raffles/queries`, `team/components/`, `sellers/handover/` (`copy`, `HandoverTask`, `InheritedTicketNote`), `users/deactivation`, `help/registry`; las páginas del panel, «Mis pagos», el cierre, la boleta del vendedor, el cierre del Dueño y el abono y el pago del comprador; `database.types.ts`. Pruebas: `tests/db/seller-suspended-writes.test.ts` (nueva, SA-01..SA-07), `seller-handover` (HO-50..HO-56), `payment-operations` (PI-10), `catalog` (I-078 y DB-15) y `payments` (D-013), `tests/e2e/traspaso.spec.ts` y `traspaso-escenario.ts` (nuevas), `portal-comprador-pago-helpers` (exporta `crearComprador`, con el dominio de cada suite), `ventas-por-fecha` (acotada a `main`, I-164) y `orden-personal-movil` (el foco de Radix), unitarias `seller-handover` y `settlements` |
-| Reutilización | `require_seller_access` se apoya en `acting_seller_role` (0101) y usa el mensaje de `create_payment`; `ticket_paid_before_handover` es la suma que ya daba `seller_inherited_tickets`; las notas, `INHERITED_COPY`; la E2E, `loginAs`, `ingresarComprador` y `crearComprador`, y copia tres ayudantes de `realtime-sync.spec` (`marcar`, `sigueSinRecargar`, `canalUnido`) |
-| Decisiones | D-293; aclaraciones en BR-TP03, BR-TP08, BR-TP12 y BR-TP15 (`BUSINESS_RULES` §12.l), sin reglas nuevas |
-| Verificación | Regresión única al final, sobre QA recién reiniciada: `test:db` **1.873 ✅ y 3 ❌, de las pruebas y corregidas; repetida sobre QA reiniciada, 1.876 ✅ y 1 omitida en 75 archivos**; `verify` en verde: tipos, lint 0 errores y 2 advertencias (las de siempre), 2.658/2.658 unitarias en 139 archivos y compilación; E2E completa (`qa:e2e`) **1.169 ✅, 7 ❌ y 8 sin correr en 45 min 11 s; los 7 eran de las pruebas: corregidos, los 8 archivos afectados repetidos sobre QA reiniciada (61/61) y la prueba del teclado tres veces seguidas (51/51)**. Al trabajar, cada arreglo con su prueba fallando antes y pasando después, y cada reverso ensayado (reverso, pruebas, reaplicación): SA 4 ❌ → 7/7; I-240 4 ❌ → 21/21; I-241 2 ❌ → 23/23 y 30/30; I-238 2 ❌ → 31/31; E2E `traspaso` 6/6 (cuatro sesiones). Ver `TEST_RESULTS`, «P04» |
-| Pendiente del dueño | Su revisión manual —**no preparada**, por encargo— y autorizar la `0101`–`0104` en la base habitual (respaldo, restauración comprobada y ensayo completo: tocan dinero y permisos, `CLAUDE.md` §38). **Conciliación (2026-12-03, por la tarde):** I-228, I-229 (1), I-232 e I-233 (1) **no son defectos abiertos**: la `0098`–`0101` ya los implementaron y están probados en QA; la `0098`–`0100` también en la base habitual. Les falta tu revisión y, al push del comprador, una entrega real en un teléfono. I-239: ningún camino de escritura quedó desprotegido. Tabla en `purchase-sales-v2/PHASE_STATUS.md`, «Conciliación». **Producción no autorizada** |
-| Advertencias | La `0101`–`0104` **no** están en la base habitual. Los reversos, en orden inverso (`0104_a_0103` → `0103_a_0102` → `0102_a_0101` → `0101_a_0100`). `ticket_paid_before_handover` depende de `auth.uid()`: para el personal vale 0 a propósito, porque sus reportes son recuentos (D-198) y su dinero sale del cierre. `report_payment_totals` cuenta también los pagos anulados: una prueba que necesite «un vendedor sin pagos» borra los suyos, no los anula (I-238). Una suite E2E que cree compradores usa **su propio dominio**: `limpiarPago` borra todas las cuentas de `@comprador-pago-e2e.test`, y las compras de un traspaso no se pueden borrar |
-| Git | `feature/portal-comprador`, commit local. Sin push, merge ni despliegue. `next.config.ts` y los archivos sueltos del dueño, **sin confirmar**, como estaban |
 
 > **Relevos anteriores (D-291):** los relevos anteriores, del 2026-08-10 a la metodología de D-291 (2026-12-02), se
 > mudaron sin cambios a [`history/HANDOFF_RELEVOS.md`](history/HANDOFF_RELEVOS.md). Aquí quedan el vigente y
@@ -455,7 +455,7 @@ credenciales de la instancia local y no toca producción.
 | `SUPABASE_DB_URL` | Solo para migraciones al remoto | **Session pooler**, no conexión directa (I-005) |
 | `NEXT_PUBLIC_SITE_URL` | Sí | Enlaces de recuperación de contraseña |
 | `TZ` | Sí (`UTC`) | La conversión a `America/Bogota` es explícita (D-022) |
-| `RIFAS_BRAND_ENGINE`, `RIFAS_BRAND_THEME` | No | Brand Theme Engine (D-294): sin definir, el aspecto de siempre (producción); `on` + `03C`/`02A`/`02B`/`03A` fija una identidad; `lab` añade el selector de prueba, nunca en producción. Ver `ux-evolution/B04.1_BRAND_THEME_ENGINE.md` §6 |
+| `RIFAS_BRAND_ENGINE`, `RIFAS_BRAND_THEME` | No | Brand Theme Engine (D-294): sin definir, el aspecto de siempre (producción); `on` + `03C`/`02A`/`02B`/`03A` fija una identidad; `lab` añade el selector de prueba y la galería de efectos (`/laboratorio/efectos`, D-295), nunca en producción. Ver `ux-evolution/B04.1_BRAND_THEME_ENGINE.md` §6 |
 
 ⚠️ **Trampa ya sufrida (I-010):** no generes valores de `.env` con redirecciones de shell en Windows.
 Un `\r` invisible dentro del valor rompe el login de forma desconcertante (funciona por API, falla en
@@ -1239,6 +1239,14 @@ lib/whatsapp.ts     normalizar un telefono y armar un `wa.me`. Lo comparten el c
 features/tour/      recorrido guiado: pasos y textos en tours.ts, nada disperso (D-074)
 features/reports/   ReportsView (los dos portales) · ReportTable · ReportNav · ReportFilters
                     ExportCsvButton
+features/brand-theme/  motor de marca (D-294): roles, no colores; un armazón declara su
+                    data-context y una parte de pago usa SurfaceContext. Efectos (effects/,
+                    D-295): BrandScene, de servidor (band para una cabecera, backdrop
+                    para un fondo; null con el motor apagado), y las piezas
+                    BrandFxLayer · AmbientLight · NeonCurve · OrganicPattern ·
+                    OrganicSurface · GlowProgress. Sin un color propio y nunca detrás
+                    de dinero, estados ni errores; un uso nuevo va a la lista de
+                    tests/unit/brand-effects.test.tsx
 lib/                action-result.ts · auth/guards.ts (authorizeAction, requireStaff)
                     csv.ts (toCsv, escapeCsvCell) · supabase/paginate.ts (fetchAllRows)
                     tickets.ts (ticketLabel: «1234 / 5678», BR-N11)
