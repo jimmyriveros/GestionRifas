@@ -203,7 +203,7 @@ Ninguna prueba se quitó ni se debilitó.
 | Pruebas de navegador | 43 min 0 s la completa; 12 min 20 s y 6 min 47 s la esencial con el laboratorio; 11–37 s cada pasada del laboratorio; ≈ 11 min a mano | Medido; lo hecho a mano, estimado |
 | Correcciones y repeticiones | ≈ 25 min: repeticiones aisladas y el reverso (11:20 → 11:31) y la franja con sus repeticiones (11:47 → 12:05) | Medido por marcas |
 | Documentación | ≈ 25 min, casi todo mientras corría la regresión | Estimado |
-| **Total** | **≈ 2 h 25 min** de reloj (09:50:33 → ≈ 12:15, el commit) | Medido por marcas; el final, aproximado |
+| **Total** | **2 h 20 min 34 s** de reloj (09:50:33 → 12:11:07, el commit `f36e70d`) | Medido por marcas |
 
 Presupuesto: CRITICAL 1,5–3 h, más 45–80 min de regresión completa. **Dentro** (hasta 4 h 20 min). Lo más largo, la E2E completa (43 min) y las dos pasadas de la esencial con el laboratorio, que no pedía el encargo y encontraron el defecto 8.
 
