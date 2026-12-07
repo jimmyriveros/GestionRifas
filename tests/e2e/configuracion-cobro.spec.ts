@@ -727,7 +727,7 @@ test.describe('lo que hay para enviar', () => {
     // La campanita es la fuente durable del aviso (BR-V01): sin este camino, el
     // recordatorio avisaria sin decir a donde ir.
     await page.getByRole('button', { name: /Novedades/ }).click()
-    const aviso = page.getByRole('link', { name: /Es hora de tu recordatorio/ })
+    const aviso = page.getByRole('menuitem', { name: /Es hora de tu recordatorio/ })
     await expect(aviso).toBeVisible()
     await aviso.click()
 

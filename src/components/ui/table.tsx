@@ -65,7 +65,9 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
         // Solo las filas seleccionables reciben el foco, asi que este contorno
         // nunca aparece donde no hay accion. `outline` y no `ring`: el navegador
         // lo dibuja alrededor de la fila sin depender del colapso de bordes.
-        'focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2',
+        // `outline-solid` (I-245, B05.6, D-301): `outline-none` deja el estilo en
+        // `none`, y `outline-2` solo pone el ancho; sin él, el contorno no se veía.
+        'focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid',
         // Fila marcada con la casilla: el hover la varia sin devolverla nunca al
         // aspecto de una fila sin marcar.
         'data-[state=selected]:bg-surface-muted data-[state=selected]:hover:bg-muted-foreground/20',

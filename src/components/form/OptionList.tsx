@@ -106,7 +106,10 @@ export function OptionListItem({
           // Alto comodo para el pulgar y sin saltos: entre estados solo cambia
           // el fondo, nunca el borde ni el tamano.
           'text-body-small flex w-full items-center gap-3 px-3 py-3 text-left transition-colors',
-          'focus-visible:outline-ring outline-none focus-visible:outline-2 focus-visible:-outline-offset-2',
+          // `outline-solid` (I-245, B05.6, D-301): con `outline-none` el estilo quedaba en
+          // `none` y el contorno no se veía. `ui-focus-inset`: con el motor, el de la
+          // identidad, por dentro, como la fila de una tabla.
+          'ui-focus-inset focus-visible:outline-ring outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid',
           'disabled:pointer-events-none disabled:opacity-60',
           isSelected
             ? 'bg-selection-surface text-text-brand'

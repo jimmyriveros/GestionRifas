@@ -2660,7 +2660,7 @@ reglas:
 | Estático: sin `@keyframes`; transiciones solo con `--ds-motion-duration-*`; capas fuera del flujo, con `pointer-events: none`, `contain: strict` y `aria-hidden` | Nada estorba, se mueve sin pedirlo ni hace saltar el diseño; con movimiento reducido, 0 ms |
 | Sin efectos al imprimir, con colores forzados ni con contraste alto | Quien pide más contraste no recibe decoración encima |
 
-### 8.37 Tokens de componente: los componentes compartidos y el registro de marca (B05.1, D-296; B05.2, D-297; B05.3, D-298; B05.4, D-299; B05.5, D-300)
+### 8.37 Tokens de componente: los componentes compartidos y el registro de marca (B05.1, D-296; B05.2, D-297; B05.3, D-298; B05.4, D-299; B05.5, D-300; B05.6, D-301)
 
 El detalle —inventario, tabla de tokens, estados que solo existen con el motor y lo que no cambia— vive en
 [`ux-evolution/B05.1_GLOBAL_UI_FOUNDATION.md`](ux-evolution/B05.1_GLOBAL_UI_FOUNDATION.md); las extensiones del
@@ -2668,7 +2668,9 @@ contrato y el portal del vendedor, en [`ux-evolution/B05.2_SELLER_EXPERIENCE.md`
 el catálogo, su apariencia clara y su vidrio, en [`ux-evolution/B05.3_CATALOG_EXPERIENCE.md`](ux-evolution/B05.3_CATALOG_EXPERIENCE.md);
 el portal del comprador, el foco de los controles propios y el velo de la portada, en
 [`ux-evolution/B05.4_BUYER_EXPERIENCE.md`](ux-evolution/B05.4_BUYER_EXPERIENCE.md); el portal del dueño y del
-administrador, en [`ux-evolution/B05.5_MANAGEMENT_EXPERIENCE.md`](ux-evolution/B05.5_MANAGEMENT_EXPERIENCE.md). Aquí,
+administrador, en [`ux-evolution/B05.5_MANAGEMENT_EXPERIENCE.md`](ux-evolution/B05.5_MANAGEMENT_EXPERIENCE.md); la
+conformidad entre portales y el foco con el teclado, en
+[`ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`](ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md). Aquí,
 las reglas:
 
 | Regla | Por qué |
@@ -2683,7 +2685,9 @@ las reglas:
 | Apariencia con el motor (D-298): (1) la de la cookie del laboratorio, solo con `lab`; (2) no hay otra fuente —ni variable, ni preferencia del usuario, ni `prefers-color-scheme`—; (3) por superficie: `.catalog-theme` (catálogo y portal del comprador) oscura, los portales internos claros. Un bloque oscuro nuevo del catálogo se escribe `.catalog-theme:where(:not([data-appearance='light'] *))` (misma especificidad que `.catalog-theme`), y un ámbito oscuro con motor excluye la raíz clara con `:not([data-appearance='light'])` **sobre `:root`**, nunca como ancestro suelto (`body` lo cumple siempre) | Lo decide el servidor en `<html>`: sin parpadeo ni cambios de hidratación, y sin un segundo mecanismo |
 | El vidrio (translucidez sobre la escena) es un papel de las extensiones (`glass.surface`, `glass.field`, `glass.border-brand` → `--ds-glass-*`), con un valor por apariencia y otro opaco para «más contraste» o «menos transparencia»; nunca un `bg-white/…` o un `bg-primary/…` en la pantalla. Sin desenfoque donde hay números o dinero | Legible sin `backdrop-filter`; una identidad nueva lo hereda |
 | Donde no hay escena detrás (el portal del comprador) y hay importes, formularios o textos legales, la superficie es la **tarjeta opaca** de la identidad (`--ui-buyer-*` → `--ds-surface-card`), no el vidrio. El velo de la portada del catálogo es un papel por apariencia de las extensiones (`foundations.heroVeil`), con su forma escrita una vez por el generador | D-299: legibilidad primero; la foto del premio no se toca |
-| `theme-color` con el motor: `brandViewport(surface)` (`resolve.ts`) en el `generateViewport` del layout; da el lienzo de la identidad en la apariencia que se ve. Hoy lo usan `(catalogo)` y `(comprador)`; la raíz y el manifiesto siguen con el blanco de `pwa.ts` | La barra del navegador del teléfono continúa la pantalla (I-242, punto 3) |
+| `theme-color` con el motor: `brandViewport(surface)` (`resolve.ts`) en el `generateViewport` del layout; da el lienzo de la identidad en la apariencia que se ve. Lo usan la raíz (`'app'`, B05.6), `(catalogo)` y `(comprador)`. El manifiesto, `brandManifestColor()`: el lienzo claro de la identidad **configurada**, nunca la cookie del laboratorio (se guarda en caché). Sin motor, el blanco de `pwa.ts` | La barra del navegador del teléfono continúa la pantalla (I-242, punto 3) |
+| Foco, con el motor y sin él (D-301): una pieza que dibuja su foco con `outline-none` y `focus-visible:outline-*` añade `focus-visible:outline-solid` (en Tailwind 4, `outline-none` deja el estilo en `none`). Lo enfocado con el teclado dentro de algo que se desplaza lo trae entero `FocusReveal` (`components/layout/`, montado una vez en el layout raíz): una pieza no añade su `scrollIntoView`. Solo un control pegado al borde de una fila **sin relleno** lleva su contorno por dentro | I-245 e I-246: el foco se ve y se ve entero |
+| Un menú con filas que se activan (la campana) hace de cada fila una opción de Radix (`DropdownMenuPrimitive.Item asChild`, o `DropdownMenuItem` si su aspecto lo admite); la lista y lo que no se activa, `role="none"` | I-244: las flechas, `Inicio`, `Fin`, `Intro` y `Escape` funcionan; Radix bloquea `Tab` en un menú |
 | Los estados de negocio y el color de error no dependen de la identidad; ningún componente compartido lleva efectos | B03-T §2.1 y §5 |
 | Una pantalla de un portal tampoco escribe sombras (`shadow-lg`, `shadow-[…]`): pide la de su papel (`shadow-(--ui-shadow-panel)`, `--ui-shadow-bar`…). Una ruta donde se registra dinero declara el contexto de pago en su **layout** (`SurfaceContext context="payment"`) | El vendedor (B05.2), el catálogo con su carrito (B05.3), el comprador —pago, abono y checkout— (B05.4) y el dueño —la cuenta de un vendedor, y su selector de modo por token— (B05.5) ya lo cumplen |
 

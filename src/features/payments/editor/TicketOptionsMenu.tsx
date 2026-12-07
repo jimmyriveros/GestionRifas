@@ -126,7 +126,9 @@ export function TicketOptionsMenu({
               disabled={option.disabled}
               onClick={() => choose(option.value)}
               className={cn(
-                'focus-visible:outline-focus-ring flex min-h-[3.625rem] w-full items-center gap-2.5 rounded-[9px] border p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+                // `ui-focus`: con el motor, el contorno de 3 px separado 3 (B05.6, D-301); cabe en el
+                // relleno del panel y de la hoja. Sin motor, el de siempre.
+                'ui-focus focus-visible:outline-focus-ring flex min-h-[3.625rem] w-full items-center gap-2.5 rounded-[9px] border p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
                 chosen ? 'bg-brand-subtle border-brand-default' : 'bg-card hover:bg-surface-muted',
               )}
               data-option={option.value}
@@ -148,7 +150,7 @@ export function TicketOptionsMenu({
               setOpen(false)
               onResolve()
             }}
-            className="focus-visible:outline-focus-ring bg-card hover:bg-surface-muted flex min-h-[3.625rem] w-full items-center gap-2.5 rounded-[9px] border p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="ui-focus focus-visible:outline-focus-ring bg-card hover:bg-surface-muted flex min-h-[3.625rem] w-full items-center gap-2.5 rounded-[9px] border p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
             data-option="resolve"
           >
             <span className="min-w-0 flex-1">

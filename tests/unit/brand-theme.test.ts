@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   ELEVATIONS,
@@ -237,6 +237,59 @@ describe('theme-color con el motor', () => {
       expect(brandThemeColor(lab, 'catalog')).toBe(canvas)
       expect(brandThemeColor(lab, 'app')).toBe(canvas)
     }
+  })
+})
+
+// B05.6 (D-301, I-242 punto 3): la raíz y el manifiesto, con la misma resolución.
+describe('theme-color de la raíz y color del manifiesto', () => {
+  const ENV = ['RIFAS_BRAND_ENGINE', 'RIFAS_BRAND_THEME', 'VERCEL_ENV'] as const
+  const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]))
+  const setEnv = (values: Partial<Record<(typeof ENV)[number], string>>) => {
+    for (const key of ENV) {
+      if (values[key] === undefined) delete process.env[key]
+      else process.env[key] = values[key]
+    }
+  }
+  afterEach(() => setEnv(saved as Record<string, string>))
+
+  it('sin motor el manifiesto no recibe color: se queda THEME_COLOR (#ffffff)', async () => {
+    const { brandManifestColor } = await import('@/features/brand-theme/resolve')
+    setEnv({ RIFAS_BRAND_THEME: '02A' })
+    expect(brandManifestColor()).toBeNull()
+    const manifest = (await import('@/app/manifest')).default()
+    expect([manifest.theme_color, manifest.background_color]).toEqual(['#ffffff', '#ffffff'])
+  })
+
+  it('con el motor, el lienzo claro de la identidad configurada; con `lab`, la misma (sin cookie)', async () => {
+    const { brandManifestColor } = await import('@/features/brand-theme/resolve')
+    for (const id of BRAND_THEME_IDS) {
+      const canvas = registry.themes[id]!.light['surface-canvas']!.toLowerCase()
+      for (const engine of ['on', 'lab']) {
+        setEnv({ RIFAS_BRAND_ENGINE: engine, RIFAS_BRAND_THEME: id })
+        expect(brandManifestColor(), `${engine} ${id}`).toBe(canvas)
+        const manifest = (await import('@/app/manifest')).default()
+        expect([manifest.theme_color, manifest.background_color], `${engine} ${id}`).toEqual([
+          canvas,
+          canvas,
+        ])
+      }
+    }
+    // Identidad desconocida: la principal (03C), como el resto del motor.
+    setEnv({ RIFAS_BRAND_ENGINE: 'on', RIFAS_BRAND_THEME: 'zz' })
+    expect(brandManifestColor()).toBe(
+      registry.themes['03C']!.light['surface-canvas']!.toLowerCase(),
+    )
+  })
+
+  it('la raíz reutiliza brandViewport("app") sobre el blanco de siempre; el manifiesto no lee cookies', () => {
+    const layout = readFileSync(resolve(ROOT, 'src/app/layout.tsx'), 'utf8')
+    expect(layout).toContain('export async function generateViewport(): Promise<Viewport>')
+    expect(layout).toContain('themeColor: THEME_COLOR,')
+    expect(layout).toContain("...(await brandViewport('app')),")
+    expect(layout).not.toContain('export const viewport')
+    const manifest = readFileSync(resolve(ROOT, 'src/app/manifest.ts'), 'utf8')
+    expect(manifest).toContain('const color = brandManifestColor() ?? THEME_COLOR')
+    expect(manifest).not.toMatch(/cookies\(|resolveBrandRoot\(/)
   })
 })
 

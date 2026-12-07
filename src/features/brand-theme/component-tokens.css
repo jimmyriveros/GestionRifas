@@ -282,8 +282,8 @@
  *     de un vendedor) lleva el contorno de fuera; la celda tiene relleno de sobra para él.
  *   · Una fila que se abre con el teclado lleva el de DENTRO (`DataTable` le pone
  *     `.ui-focus-inset`): va de borde a borde de un contenedor con desplazamiento horizontal.
- *     Sin motor su contorno sale con estilo `none` —`outline-none` y `outline-2` juntos, I-245—
- *     y no se ve; con el motor, la marca le da el de la identidad.
+ *     Sin motor, el contorno de 2 px de siempre (desde B05.6, `outline-solid`: antes salía con
+ *     estilo `none` y no se veía, I-245); con el motor, la marca le da el de la identidad.
  */
 :root[data-brand]
   :is(

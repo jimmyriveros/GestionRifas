@@ -138,6 +138,108 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## B05.6 — Design System Conformance (D-301, sin migraciones, solo en local) — 2026-12-07
+
+Modalidad: **CRITICAL** desde el arranque (toca el layout raíz —todas las pantallas—, dos piezas del recorrido de pago
+del vendedor y cambia producción en tres puntos autorizados: I-244, I-245, I-246). `qa:affected` con los archivos de la
+fase: **CRITICAL**, alcance **AMPLIADO** (esqueleto de la aplicación; también `next.config.ts`, un cambio del dueño
+anterior a la fase y sin confirmar): unitarias, base y E2E **todas**. Todo sobre la **pila de QA**; la base habitual,
+detenida sin borrar y sin tocar, en la `0100`. Registros en `build/qa-runs/2026-12-07T20-*` a `T2*-*` (UTC; hora local
+= UTC − 5) y en `build/b056/`.
+
+### a. Arranque (CRITICAL, D-291)
+
+| Comando | Resultado | Tiempo |
+|---|---|---|
+| `qa:start` (15:32:14) y `qa:reset` | ✅ la pila de QA; la habitual, detenida sin borrar | 41 s y 47 s |
+| `test:db` (todas) | ✅ **1.876, 1 omitida**, 75 archivos | 6 min 30 s (389 s de pruebas) |
+| `verify` | ✅ tipos, lint, unitarias y compilación | 1 min 31 s |
+
+### b. Al trabajar
+
+| Comando | Resultado |
+|---|---|
+| Huella nueva del motor apagado `motor-apagado-conformidad` (barra del sistema, manifiesto, pestañas, cuenta del vendedor, campana, opción de lista y fila de tabla), **antes de tocar el código** | Escrita y comparada: **estable 2/2** |
+| Bloque A, pasadas enfocadas del laboratorio (`qa:e2e -- brand-components.spec.ts -- -g …`) | ✅ la barra y el manifiesto en las ocho combinaciones, las pestañas, la cuenta en contexto de pago. **Hallazgo:** a 1440 × 844 el panel de opciones de una boleta se desplaza y «Asignar al cliente» quedaba con el contorno cortado abajo → I-246, bloque B |
+| Bloque B, `qa:e2e -- accesibilidad-teclado.spec.ts …` (motor apagado; con `configuracion-cobro`, `equipo`, `realtime-sync`, que buscaban la campana como `link`/`button`) | ✅ tras dos correcciones: «Boletas por rifa» y «Por vendedor» sin motor, pegadas al borde de una fila sin relleno → `ReportNav` con el contorno por dentro (§e 5); I-244 a 390, una carrera de la prueba (§e 6), luego **6/6** con `--repeat-each=3` |
+| **Reverso** (las correcciones del bloque B deshechas con `reverse-b056.mjs`, y restauradas comprobando su SHA-256, 5/5) | ❌ **4 unitarias** y **5 E2E** fallan sin las correcciones (I-244 a 1280, I-245 fila, I-245 `OptionList`, I-246 pestaña, I-246 recorrido); «Estado» pasa sin motor, como en B05.5 |
+| Laboratorio, los 4 archivos de marca y teclado, 1.ª pasada (16:11:37 → 16:23:18, 11 min 41 s; compilación 38 s) | ⚠️ **100 ✅, 4 ❌**, 18 omitidas (§e 1 a 4) |
+| Las 6 que fallaron o tocaban lo corregido, base recién sembrada (16:29:38, 2 min 1 s; compilación 37 s) | ✅ **6/6** |
+| La de los cuatro portales, con el botón principal (`--no-reset`) | ✅ **1/1** (33 s) |
+| `npm run verify:fast` (16:34:24) | ✅ tipos, lint, **2.779/2.779** unitarias en 143 archivos; 56 s |
+
+### c. Validación final
+
+| Comando | Resultado | Tiempo |
+|---|---|---|
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- accesibilidad-teclado brand-components brand-effects brand-theme` (16:34:56; base recién sembrada; compilación reutilizada) | ✅ **104 ✅, 0 ❌, 0 intermitentes**, 18 omitidas (motor apagado y `on`). Las ocho combinaciones de cada portal, la conformidad de B05.6, el foco a 390 y 1440 sin recortes (lo único anotado: filas más anchas que su tabla a 390 en `/owner/raffles` y `/owner/sellers`, que se ven desde su inicio) y sin desborde a cuatro anchos | 11 min 17 s |
+| `RIFAS_BRAND_ENGINE=on npm run qa:e2e -- <los mismos 4>` (16:46:18) | ✅ **10 ✅, 0 ❌**, 112 omitidas: I-244, I-245 e I-246 con la identidad configurada, el dueño en claro (B05.5) y el catálogo con la raíz nueva (B05.3) | 2 min 1 s (compilación 18 s) |
+| `npm run qa:e2e` (E2E completa, motor apagado), 1.ª (16:48:20) | ❌ **no llegó a las pruebas**: la siembra falló con `PGRST002` («Could not query the database for the schema cache») justo después del reinicio (§e 9) | 45 s |
+| La misma, 2.ª (16:49:15) | ⚠️ **1.205 ✅, 1 ❌, 0 intermitentes**, 100 omitidas de 1.306. El fallo, la huella nueva de B05.6, **por los datos de la suite** (§e 8). Las huellas de B05.1 a B05.5 y las de `brand-effects` y `brand-theme`: **idénticas**. I-243 (`cabecera-contextual` :101) e I-148 (`premios-ganados` :383 y :443): **pasaron** | 44 min 1 s (pruebas 42 min 54 s; compilación 16 s) |
+| La huella de §e 8, ya independiente de los datos, sobre la base que dejó la suite (`--no-reset`, `--repeat-each=2`, 17:34:47) y sobre una recién sembrada (17:35:05) | ✅ **2/2** y **2/2** | 14 s y 1 min 4 s |
+| Rutas estáticas con el motor apagado: la compilación de la huella inicial (antes de tocar nada, `build/qa-runs/2026-12-07T20-42-05-170Z`) frente a la de la regresión (`T21-49-16-353Z`) | ✅ **Idénticas**, 9 y 9: `generateViewport` en la raíz no lee ninguna cookie sin motor. Con `on`, también 9 | — |
+| `npm run verify` (17:36:14) | ✅ tipos; lint 0 errores y las 2 advertencias de siempre; **2.779/2.779** en 143 archivos; compilación | 1 min 26 s |
+| `npm run qa:affected` | **CRITICAL**, alcance **AMPLIADO** (configuración de la aplicación, esqueleto): unitarias, base y E2E **todas**. Cubierto con las pasadas de arriba y el `test:db` del arranque (la fase no toca la base, ni una consulta, RPC o API desde entonces) | ~1 min |
+| `npm run qa:stop` (17:38:14) | La pila de QA, detenida con su volumen; la habitual, arrancada: sigue en la `0100` (comprobado en `supabase_migrations`) | — |
+| Safari y Firefox | **No se ejecutaron** (§e 7) | — |
+
+El `next.config.ts` del dueño (sin confirmar) entra en cada compilación, como en las entregas anteriores.
+
+### d. Conformidad entre portales (lo que mide la prueba nueva)
+
+Los cuatro portales (vendedor, dueño, comprador, catálogo) en las ocho combinaciones, a 1440 px: identidad y apariencia
+de la raíz, barra del sistema = lienzo, contexto (operativo 0,25 · comprador 0,55 · catálogo 1), letra del cuerpo y del
+título iguales, y el botón principal («Crear boletas», «Nueva rifa», «Ingresar», el del catálogo) con el color de acción
+de la identidad, su texto, radio 8 px y peso 500 en los cuatro: **32/32 iguales**. Matriz en
+`docs/ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md` §4.
+
+### e. Errores encontrados y corregidos
+
+| # | Qué pasó | Causa | Arreglo |
+|---|---|---|---|
+| 1 | Laboratorio: la prueba de B05.3 «sin apariencia pedida…» esperaba la barra blanca en `/login` (`#ffffff`) y recibió `#f9fcfd` | **De la prueba**: B05.6 cambia la raíz a propósito (D-301, 1) | Espera el lienzo claro de la identidad; también la de `on` (B05.3), que esperaba el blanco |
+| 2 | Laboratorio, 1440 × 844: «Editar precio», arriba del panel de opciones desplazado, con el contorno cortado al volver a él con `Tab` | **Del producto** (I-246): `Button` anima su foco (`transition-all`); al recibirlo, el contorno todavía no medía 3 + 3 px y `FocusReveal` desplazaba de menos. Las opciones, que no animan, pasaban | `FocusReveal` mide otra vez al terminar la transición del indicador (`transitionend` de `outline-*` o `box-shadow`). La pasada anterior es el reverso |
+| 3 | Laboratorio: la prueba nueva entre portales leyó la intensidad como `.25` | **De la prueba**: el valor de la variable CSS, sin normalizar | Se compara como número |
+| 4 | Laboratorio: `brand-theme.spec.ts:232` no encontró «Abonada» ni «Pagada» en «Mis boletas» | **De la prueba nueva de B05.6**: creaba 8 boletas del vendedor 1 sin borrarlas y sacaban de la primera página las sembradas con abonos | Una sola boleta para las ocho combinaciones, borrada al final (`try/finally`) |
+| 5 | Bloque B, sin motor: «Boletas por rifa» y «Por vendedor» de reportes con el anillo cortado | **Del producto**: la primera y la última pestaña van pegadas al borde de una fila sin relleno; desplazar no basta para un contorno de fuera | `ReportNav`: contorno de 2 px por dentro también sin motor (autorizado, I-246) |
+| 6 | Bloque B: I-244 a 390 falló una vez | **De la prueba**: pulsaba `Fin` antes de que Radix pusiera el foco en la primera opción al abrir con el teclado | Espera el foco en «Marcar como leídas» antes de `Fin`; 6/6 |
+| 8 | Regresión: la huella nueva `motor-apagado-conformidad` cambió en «Mi cierre de cuentas»: un bloque más de 448 × 56 | **De la prueba**: con más de una rifa del vendedor la página muestra su selector (`raffles.length > 1`, `max-w-md`), y la suite ya había creado muchas; la huella se tomó con una sola. No es del contexto de pago | La medida omite el selector (`#settlement-raffle`) y guarda lado, ancho, alto y el espacio con el bloque anterior en lugar de posiciones absolutas. **El valor esperado se derivó, sin medir otra vez, de la huella tomada antes de los cambios** (mismos lados, anchos, altos y espacios de 0, 24 y 24). 2/2 con y sin selector |
+| 9 | Regresión, 1.ª: la siembra cayó con `PGRST002` | **Del entorno**: PostgREST todavía cargaba la caché del esquema tras el reinicio (de la misma familia que el Kong 502 tras un reinicio, `TESTING`) | Se relanzó una vez, sin cambios: pasó |
+| 7 | WebKit: `Protocol error (Page.overrideSetting): Unknown setting: PushAPIEnabled` | **Del entorno**: Playwright 1.62.1 espera WebKit 2336 y hay 2311; Firefox no está | No se instaló nada (descarga sin autorización): **sin Safari ni Firefox** |
+
+Ninguna prueba se quitó ni se relajó. Las pruebas nuevas se validaron con pasadas enfocadas de `qa:e2e` (compilación
+optimizada local), **no contra `next dev`** como pedía el encargo: ver §f.
+
+### f. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación (encargo, fuentes, Git, HANDOFF, el inventario de B05.5) | ≈ 1 min 20 s antes del arranque (15:30:54 → 15:32:14) y lo que se leyó durante él | Medido / estimado |
+| Arranque CRITICAL (`qa:start`, `qa:reset`, `test:db`, `verify`) | 9 min 29 s (15:32:14 → 15:41:43) | Medido |
+| Huella del motor apagado, antes de cambiar nada | ≈ 3 min 38 s (→ 15:45:21) | Medido por marcas |
+| **Bloque A** (presupuesto anunciado: 45 min) | **10 min 25 s** (15:45:21 → 15:55:46) | Medido |
+| **Bloque B** | **15 min 43 s** (15:55:46 → 16:11:29), incluido el reverso | Medido |
+| **Bloque C** | **22 min 3 s** (16:11:29 → 16:33:32): la 1.ª pasada del laboratorio (11 min 41 s), sus cuatro fallos y las dos pasadas de comprobación | Medido |
+| **Validación final** | **1 h 4 min 42 s** (16:33:32 → 17:38:14): `verify:fast` 56 s, laboratorio 11 min 17 s, `on` 2 min 1 s, la E2E completa 45 s + 44 min 1 s, la huella 1 min 18 s, `verify` 1 min 26 s | Medido |
+| Compilación | 38, 37, 18 y 16 s en las pasadas; las demás reutilizadas; la de `verify`, 6 s | Medido |
+| Pruebas unitarias | 27 s en `verify:fast`; 33 s en `verify` | Medido |
+| Pruebas de base de datos | 6 min 30 s (`test:db` del arranque, 389 s de pruebas) | Medido |
+| Pruebas de navegador | 44 min 1 s la E2E completa; 11 min 17 s y 11 min 41 s los laboratorios completos; 2 min 1 s `on`; ≈ 10 min las enfocadas de A y B | Medido / estimado (A y B) |
+| Correcciones y repeticiones | 2 min 1 s, 35 s y 1 min 18 s las repeticiones; 45 s la siembra fallida | Medido |
+| Documentación | ≈ 35 min, casi toda mientras corrían las pasadas, y ≈ 12 min al cierre | Estimado |
+| **Total** | **2 h 9 min 56 s de reloj (15:30:54 → 17:40:50, antes del commit de la fase)** | Medido por marcas |
+
+Las etapas se solapan (la documentación se escribió mientras corrían las pruebas): su suma pasa del total.
+
+**Presupuesto.** CRITICAL con regresión completa: 1,5–3 h + 45–80 min = 2 h 15 min – 4 h 20 min. **Dentro.** El
+bloque A cerró en 10 min 25 s de 45 anunciados. **Para B y C no se anunció un presupuesto propio al empezarlos** (solo el
+de A); no se fija ahora uno a posteriori: se miden contra el marco CRITICAL. La E2E completa fue la etapa más larga,
+como en B05.4 y B05.5. **Desviación del encargo:** las pruebas nuevas se validaron con pasadas enfocadas de `qa:e2e`
+(compilación optimizada local, base sembrada) y no contra `next dev`; la memoria del proyecto y B05.5 (§e 3) registran
+cuelgues y recompilaciones de `next dev` a mitad de una pasada, y la optimizada es la que pide D-291 para la regresión.
+
+---
+
 ## B05.5 — Management Experience & Design System Adoption (D-300, sin migraciones, solo en local) — 2026-12-07
 
 Modalidad: empezó y terminó **STANDARD** (D-291 y el encargo: «escalar solo por riesgo real»; presentación del portal

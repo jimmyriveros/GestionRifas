@@ -617,8 +617,8 @@ test.describe('Mi equipo', () => {
     // Y se pueden marcar como leídas. Se comprueba que la acción desaparece, no
     // el nombre del botón de la campanita: mientras el menú está abierto, Radix
     // deja el resto de la página fuera del árbol de accesibilidad.
-    await page.getByRole('button', { name: 'Marcar como leídas' }).click()
-    await expect(page.getByRole('button', { name: 'Marcar como leídas' })).toHaveCount(0)
+    await page.getByRole('menuitem', { name: 'Marcar como leídas' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Marcar como leídas' })).toHaveCount(0)
 
     // El aviso llegó también al personal: se limpia por la boleta, no por el
     // destinatario, para no dejar ninguna copia detrás (I-035).

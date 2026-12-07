@@ -28,6 +28,7 @@ import {
 import {
   createAssignedTicket,
   createClientFor,
+  createTicket,
   loadSeedRefs,
   raffleTicketPrice,
   serviceClient,
@@ -322,6 +323,11 @@ async function focusTour(page: Page, maxStops = 60) {
     cut: string[]
     /** B05.5: los que la cortan sin contar el lado de un contenedor que se desplaza de lado. */
     cutFixed: string[]
+    /**
+     * B05.6: más ancho, con su contorno, que lo visible de un contenedor que se desplaza de lado
+     * (una fila de tabla): no puede verse entero; `FocusReveal` alinea su inicio (I-246).
+     */
+    wide: boolean
     slot: boolean
     inset: boolean
   }[] = []
@@ -353,6 +359,19 @@ async function focusTour(page: Page, maxStops = 60) {
       outline: (await fingerprint(focused)).outline,
       cut: await clippedFocus(focused),
       cutFixed: await clippedFocus(focused, 'fixed'),
+      wide: await focused.evaluate((el) => {
+        const cs = getComputedStyle(el)
+        const extent = Math.max(0, parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset))
+        const width = el.getBoundingClientRect().width + 2 * extent
+        for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+          const s = getComputedStyle(a)
+          const sideways =
+            (s.overflowX === 'auto' || s.overflowX === 'scroll') &&
+            a.scrollWidth > a.clientWidth + 0.5
+          if (sideways && width > a.clientWidth + 0.5) return true
+        }
+        return false
+      }),
     })
   }
   return stops
@@ -1010,6 +1029,144 @@ test.describe('motor apagado: los componentes compartidos se ven como siempre', 
       'motor-apagado-dueno.json',
     )
   })
+
+  /*
+   * B05.6 (D-301): lo que la fase toca y que sin motor NO puede cambiar, medido ANTES del cambio:
+   * la barra del sistema y el manifiesto, las pestañas, la disposición de la cuenta del vendedor,
+   * la campana y sus filas en reposo, la fila de una tabla y la opción de una lista en reposo.
+   * Las diferencias autorizadas de I-244, I-245 e I-246 (foco y teclado) NO están aquí: las mide
+   * `accesibilidad-teclado.spec.ts`.
+   */
+  test('conformidad: barra del sistema, manifiesto, pestañas, cuenta del vendedor, campana y filas en reposo (B05.6)', async ({
+    page,
+  }) => {
+    const refs = await loadSeedRefs()
+    const svc = serviceClient()
+    await page.setViewportSize({ width: 1280, height: 800 })
+
+    const manifest = (await (await page.request.get('/manifest.webmanifest')).json()) as Record<
+      string,
+      unknown
+    >
+    const barra = {
+      ingreso: themeColors(await (await page.request.get('/login')).text()),
+      manifiesto: [manifest.theme_color, manifest.background_color],
+      portal: [] as string[],
+    }
+
+    await loginAs(page, ACCOUNTS.seller)
+    barra.portal = themeColors(await (await page.request.get('/seller/dashboard')).text())
+
+    // Las pestañas del diálogo de asignar (las únicas `TabsList` del producto con su sombra).
+    const numbers = randomTicketNumbers()
+    const ticket = await createTicket(refs, {
+      dailyNumber: numbers.daily,
+      weeklyNumber: numbers.weekly,
+      inventoryStatus: 'available',
+    })
+    await page.goto(`/seller/tickets/${ticket.id}`)
+    await page.getByRole('button', { name: 'Asignar a un cliente' }).click()
+    const dialogo = page.getByRole('dialog')
+    const activa = dialogo.getByRole('tab', { selected: true })
+    const inactiva = dialogo.getByRole('tab', { selected: false })
+    await expect(activa).toBeVisible()
+    await settle(activa)
+    const pestanas = {
+      lista: await fingerprint(dialogo.getByRole('tablist')),
+      activa: await fingerprint(activa),
+      inactiva: await fingerprint(inactiva),
+    }
+    await page.keyboard.press('Escape')
+    await expect(dialogo).toBeHidden()
+
+    // La cuenta del vendedor: la caja de la página y la de cada bloque (el contexto de pago
+    // envuelve con `display: contents` y no puede mover nada): su lado, su ancho, su alto y el
+    // espacio que lo separa del bloque anterior. El selector de rifa solo sale cuando el vendedor
+    // tiene más de una (`raffles.length > 1`), y eso depende de lo que hayan creado otras pruebas
+    // de la suite: no entra en la huella, que se tomó con una sola (B05.6).
+    await page.goto(`/seller/settlement?raffleId=${refs.raffleId}`)
+    await expect(page.locator('main h1').first()).toBeVisible()
+    const cuenta = await page.locator('main').evaluate((main) => {
+      let first: Element | null = main.firstElementChild
+      while (first?.classList.contains('contents')) first = first.firstElementChild
+      const box = first!.getBoundingClientRect()
+      const out = [`${first!.tagName.toLowerCase()} ${Math.round(box.x)} ${Math.round(box.width)}`]
+      let previousBottom = box.y
+      for (const el of Array.from(first!.children)) {
+        const r = el.getBoundingClientRect()
+        const gap = Math.round(r.y - previousBottom)
+        previousBottom = r.bottom
+        if (el.querySelector('#settlement-raffle')) continue
+        out.push(
+          `${el.tagName.toLowerCase()} ${Math.round(r.x)} ${Math.round(r.width)}×${Math.round(r.height)} +${gap}`,
+        )
+      }
+      return out
+    })
+
+    // La campana con dos avisos sin leer: uno que lleva a un sitio y otro que no.
+    await svc.from('notifications').delete().eq('recipient_profile_id', refs.sellerId)
+    const { error } = await svc.from('notifications').insert([
+      {
+        organization_id: refs.organizationId,
+        recipient_profile_id: refs.sellerId,
+        kind: 'team.member_added',
+        data: { parent_name: 'Huella B056', member_name: 'Integrante B056' },
+        created_at: '2026-12-01T15:00:00Z',
+      },
+      {
+        organization_id: refs.organizationId,
+        recipient_profile_id: refs.sellerId,
+        kind: 'seller.handover_received',
+        data: { from_name: 'Vendedor B056', tickets: 2, clients: 1 },
+        created_at: '2026-12-01T16:00:00Z',
+      },
+    ])
+    if (error) throw new Error(error.message)
+    let campana: Record<string, unknown>
+    try {
+      await page.goto('/seller/dashboard')
+      await page.mouse.move(0, 0)
+      await page.getByRole('button', { name: /^Novedades: 2 sin leer/ }).click()
+      const bandeja = page.getByRole('menu')
+      await expect(bandeja).toBeVisible()
+      await settle(bandeja)
+      const enlace = bandeja.locator('a[href="/seller/clients"]')
+      const informativa = bandeja.locator('li').filter({ hasText: 'Huella B056' }).locator('> div')
+      campana = {
+        bandeja: await fingerprint(bandeja),
+        marcar: await fingerprint(bandeja.getByText('Marcar como leídas')),
+        enlace: await fingerprint(enlace),
+        informativa: await fingerprint(informativa),
+        cajas: await bandeja.evaluate((el) =>
+          Array.from(el.querySelectorAll('li, a, button')).map((n) => {
+            const r = n.getBoundingClientRect()
+            return `${n.tagName.toLowerCase()} ${Math.round(r.width)}×${Math.round(r.height)}`
+          }),
+        ),
+      }
+      await page.keyboard.press('Escape')
+    } finally {
+      await svc.from('notifications').delete().eq('recipient_profile_id', refs.sellerId)
+    }
+
+    // La opción de una lista (`OptionList`): el cliente al registrar un abono.
+    await page.goto('/seller/payments/new')
+    const opcion = page.locator('[role="option"]').filter({ visible: true }).first()
+    const lista = (await opcion.count()) ? await fingerprint(opcion) : null
+
+    // La fila de una tabla que se abre con el teclado (`DataTable`), en reposo.
+    await page.context().clearCookies()
+    await loginAs(page, ACCOUNTS.owner)
+    await page.goto('/owner/raffles')
+    const fila = page.locator('main tr[tabindex="0"]').first()
+    await expect(fila).toBeVisible()
+    const tabla = { fila: await fingerprint(fila) }
+
+    expect(
+      JSON.stringify({ barra, pestanas, cuenta, campana, lista, tabla }, null, 2),
+    ).toMatchSnapshot('motor-apagado-conformidad.json')
+  })
 })
 
 /* ------------------------------------------------------------------------- */
@@ -1619,7 +1776,7 @@ test.describe('laboratorio: los componentes compartidos heredan la identidad', (
       })
     }
 
-    test('sin apariencia pedida, el catálogo es oscuro y los portales siguen con la barra de siempre (03A, B05.3)', async ({
+    test('sin apariencia pedida, el catálogo es oscuro y los portales, claros, con el lienzo de la identidad (03A, B05.3; raíz B05.6)', async ({
       page,
     }) => {
       const v = registry.themes['03A'].dark
@@ -1634,9 +1791,12 @@ test.describe('laboratorio: los componentes compartidos heredan la identidad', (
           () => getComputedStyle(document.querySelector('.catalog-theme')!).colorScheme,
         ),
       ).toBe('dark')
-      // Fuera del catálogo, la barra del sistema sigue siendo la de siempre (la raíz es de B05.6).
+      // Fuera del catálogo, la barra del sistema es el lienzo claro de la identidad: desde B05.6
+      // (D-301) la raíz deja el blanco fijo cuando hay motor.
       const login = await (await page.goto('/login'))!.text()
-      expect(themeColors(login)).toEqual(['#ffffff'])
+      expect(themeColors(login)).toEqual([
+        registry.themes['03A'].light['surface-canvas']!.toLowerCase(),
+      ])
     })
 
     for (const appearance of ['light', 'dark'] as const) {
@@ -2319,13 +2479,15 @@ test.describe('laboratorio: los componentes compartidos heredan la identidad', (
             })
             for (const stop of stops) {
               const name = `${appearance} ${width} ${where} ${stop.name}`
-              // De lado, dentro de algo que se desplaza de lado (una tabla o la fila de pestañas en
-              // el teléfono), lo que se ve depende del desplazamiento, y Chromium no lo ajusta al
-              // foco si el control ya se ve en parte (I-246: una fila más ancha que su tabla, una
-              // pestaña a medias, un botón de orden pegado al borde). Se anota en cada pasada.
-              // Cualquier otro recorte —arriba, abajo o de un contenedor que no se desplaza— falla.
+              // Arriba, abajo o en un contenedor que no se desplaza: nunca.
               expect(stop.cutFixed, name).toEqual([])
-              if (stop.cut.length) parciales.push(`${where} ${stop.name}`)
+              // De lado, dentro de algo que se desplaza de lado (una tabla, la fila de pestañas en
+              // el teléfono): desde B05.6, `FocusReveal` lo desplaza lo justo (I-246), así que
+              // tampoco. Solo lo más ancho que lo visible —una fila de tabla— no cabe entero: se
+              // anota (su inicio se ve; lo exige `accesibilidad-teclado.spec.ts`).
+              if (stop.wide) {
+                if (stop.cut.length) parciales.push(`${where} ${stop.name}`)
+              } else expect(stop.cut, name).toEqual([])
               if (stop.inset) expect(stop.outline, name).toBe(inset)
               else if (stop.slot) expect(stop.outline, name).toBe(ring)
             }
@@ -2374,11 +2536,11 @@ test.describe('laboratorio: los componentes compartidos heredan la identidad', (
           await focusTour(page, width === 390 ? 8 : 12)
           await saveEvidence(page, testInfo, `03C-${appearance}-dueno-foco-boletas-${width}`)
           testInfo.annotations.push({
-            type: 'foco parcial de lado',
+            type: 'foco de lado en lo más ancho que su contenedor',
             description: parciales.length ? [...new Set(parciales)].join(' · ') : 'ninguno',
           })
           console.log(
-            `[foco B05.5] ${appearance} ${width}: de lado, a medio desplazar: ${[...new Set(parciales)].join(' · ') || 'ninguno'}`,
+            `[foco B05.5] ${appearance} ${width}: más ancho que su contenedor: ${[...new Set(parciales)].join(' · ') || 'ninguno'}`,
           )
         })
       }
@@ -2401,6 +2563,347 @@ test.describe('laboratorio: los componentes compartidos heredan la identidad', (
         }
       })
     }
+  })
+
+  test.describe('conformidad (B05.6)', () => {
+    test.use({ actionTimeout: 15_000 })
+
+    const ELEVATION = {
+      light: 'rgba(0, 0, 0, 0.05) 0px 3px 12px 0px',
+      dark: 'rgba(0, 0, 0, 0.27) 0px 4px 18px 0px',
+    } as const
+
+    test('cuatro identidades, clara y oscura: la barra del sistema de la raíz y el manifiesto, las pestañas con el relieve segmentado y la cuenta del vendedor en contexto de pago', async ({
+      page,
+    }, testInfo) => {
+      test.setTimeout(300_000)
+      const refs = await loadSeedRefs()
+      await loginAs(page, ACCOUNTS.seller)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      // El manifiesto describe la aplicación instalada: la identidad configurada (sin
+      // `RIFAS_BRAND_THEME`, la principal), en claro, sea cual sea la cookie del laboratorio.
+      const configured = registry.themes['03C'].light['surface-canvas']!.toLowerCase()
+      // Una sola boleta disponible para las ocho combinaciones, y se borra al final: otras
+      // pruebas leen la primera página de «Mis boletas» de este vendedor.
+      const numbers = randomTicketNumbers()
+      const ticket = await createTicket(refs, {
+        dailyNumber: numbers.daily,
+        weeklyNumber: numbers.weekly,
+        inventoryStatus: 'available',
+      })
+      try {
+        for (const id of BRAND_IDS) {
+          for (const appearance of ['light', 'dark'] as const) {
+            const tag = `${id} ${appearance}`
+            const v = registry.themes[id][appearance]
+            const canvas = v['surface-canvas']!.toLowerCase()
+            await setLabCookie(page, `${id}.${appearance}`)
+
+            // La barra del sistema de los portales y del ingreso: el lienzo que se pinta.
+            expect(
+              themeColors(await (await page.request.get('/seller/dashboard')).text()),
+              `${tag} portal`,
+            ).toEqual([canvas])
+            expect(
+              themeColors(await (await page.request.get('/forgot-password')).text()),
+              `${tag} sin sesión`,
+            ).toEqual([canvas])
+            const manifest = (await (await page.request.get('/manifest.webmanifest')).json()) as {
+              theme_color: string
+              background_color: string
+            }
+            expect([manifest.theme_color, manifest.background_color], `${tag} manifiesto`).toEqual([
+              configured,
+              configured,
+            ])
+
+            // La pestaña activa se levanta con el relieve de la tarjeta, como el modo que se ve.
+            await page.goto(`/seller/tickets/${ticket.id}`)
+            await page.getByRole('button', { name: 'Asignar a un cliente' }).click()
+            const dialogo = page.getByRole('dialog')
+            const activa = dialogo.getByRole('tab', { selected: true })
+            await expect(activa).toBeVisible()
+            await settle(activa)
+            expect(visibleShadows((await fingerprint(activa)).shadow), `${tag} pestaña`).toEqual([
+              ELEVATION[appearance],
+            ])
+            expect(
+              visibleShadows(
+                (await fingerprint(dialogo.getByRole('tab', { selected: false }))).shadow,
+              ),
+              `${tag} pestaña sin elegir`,
+            ).toEqual([])
+            if (id === '03C')
+              await saveEvidence(page, testInfo, `${id}-${appearance}-pestanas-1440`)
+            await page.keyboard.press('Escape')
+            await expect(dialogo).toBeHidden()
+
+            // «Mi cierre de cuentas»: contexto de pago, sin luz, patrón ni franja; tarjetas opacas.
+            await page.goto(`/seller/settlement?raffleId=${refs.raffleId}`)
+            await expect(page.locator('main h1').first()).toBeVisible()
+            expect(await paymentContext(page), `${tag} cuenta del vendedor`).toEqual({
+              payment: true,
+              intensity: '0',
+              fx: true,
+            })
+            for (const tarjeta of await page.locator('main [data-slot="card"]').all()) {
+              expect(await background(tarjeta), `${tag} tarjeta`).toBe(rgb(v['surface-card']!))
+            }
+            if (id === '03C')
+              await saveEvidence(page, testInfo, `${id}-${appearance}-vendedor-cuenta-1440`)
+          }
+        }
+      } finally {
+        const { error } = await serviceClient().from('tickets').delete().eq('id', ticket.id)
+        if (error) throw new Error(error.message)
+      }
+    })
+
+    test.describe('opciones de una boleta en venta y «Resolver sin venta»', () => {
+      let ctx: PagoContext | undefined
+
+      test.beforeAll(async () => {
+        ctx = await prepararPago(2)
+        await crearCuentas(ctx)
+      })
+
+      test.afterAll(async () => {
+        await limpiarPago(ctx)
+      })
+
+      for (const [value, width] of [
+        ['03C.light', 1440],
+        ['02B.dark', 390],
+      ] as const) {
+        test(`el foco de 3 px de la identidad, sin recortes, en sus opciones (${value}, ${width} px)`, async ({
+          page,
+        }, testInfo) => {
+          test.setTimeout(180_000)
+          const [id, appearance] = value.split('.') as [BrandId, 'light' | 'dark']
+          const color = rgb(registry.themes[id][appearance]['focus-ring']!)
+          const diario = ctx!.diarios[width === 390 ? 1 : 0]!
+          const requestId = await crearSolicitud(ctx!.ana.email, [diario])
+          const buyer = await signedInClient(ctx!.ana.email, PASSWORD)
+          const { error } = await buyer.rpc('buyer_declare_payment', {
+            p_request_id: requestId,
+            p_report_key: crypto.randomUUID(),
+          })
+          if (error) throw new Error(error.message)
+
+          await loginAs(page, ACCOUNTS.otherSeller)
+          await setLabCookie(page, value)
+          await page.setViewportSize({ width, height: 844 })
+          await page.goto(`/seller/carritos/${requestId}`)
+          // El pago se atiende en contexto de pago (B05.2): sin decoración alrededor.
+          expect((await paymentContext(page)).intensity, value).toBe('0')
+
+          const abrir = page.getByRole('button', {
+            name: new RegExp(`^Opciones de la boleta ${diario} /`),
+          })
+          await abrir.focus()
+          await page.keyboard.press('Enter')
+          const menu = page.getByRole('dialog', { name: 'Opciones de la boleta' })
+          await expect(menu).toBeVisible()
+          // Cada opción que se puede elegir (el panel enfoca la primera al abrirse): el contorno
+          // de la identidad, separado, entero dentro del panel o de la hoja.
+          const opciones = await menu.locator('button[data-option]:not([disabled])').all()
+          expect(opciones.length, value).toBeGreaterThanOrEqual(2)
+          for (const opcion of opciones) {
+            await opcion.focus()
+            await settle(opcion)
+            const name = `${value} ${width} ${await opcion.getAttribute('data-option')}`
+            expect((await fingerprint(opcion)).outline, name).toBe(`3px solid ${color} 3px`)
+            expect(await clippedFocus(opcion), name).toEqual([])
+          }
+          // Y el recorrido con Tab por todo el panel: nada sin marca ni recortado.
+          await opciones[0]!.focus()
+          for (const stop of await focusTour(page, 10)) {
+            const name = `${value} ${width} menú ${stop.name}`
+            expect(stop.cut, name).toEqual([])
+            if (stop.inset) expect(stop.outline, name).toBe(`3px solid ${color} -3px`)
+            else expect(stop.outline, name).toBe(`3px solid ${color} 3px`)
+          }
+          await saveEvidence(page, testInfo, `${value}-opciones-boleta-${width}`)
+
+          // «Resolver sin venta»: sus opciones, por dentro (el cuerpo del diálogo se desplaza).
+          const resolver = menu.getByRole('button', { name: /^Resolver sin venta/ })
+          await resolver.focus()
+          await page.keyboard.press('Enter')
+          const dialogo = page.getByRole('dialog', { name: 'Resolver sin venta' })
+          await expect(dialogo).toBeVisible()
+          const radios = dialogo.getByRole('radio')
+          await expect(radios.first()).toBeVisible()
+          await radios.first().focus()
+          await page.keyboard.press('Tab')
+          await page.keyboard.press('Shift+Tab')
+          for (const radio of await radios.all()) {
+            await radio.focus()
+            await settle(radio)
+            expect((await fingerprint(radio)).outline, `${value} radio`).toBe(
+              `3px solid ${color} -3px`,
+            )
+            expect(await clippedFocus(radio), `${value} radio`).toEqual([])
+          }
+          await saveEvidence(page, testInfo, `${value}-resolver-sin-venta-${width}`)
+          await page.keyboard.press('Escape')
+        })
+      }
+    })
+  })
+  test.describe('conformidad entre portales (B05.6)', () => {
+    let ctx: PagoContext | undefined
+
+    test.beforeAll(async () => {
+      ctx = await prepararPago(1)
+      await crearCuentas(ctx)
+    })
+
+    test.afterAll(async () => {
+      await limpiarPago(ctx)
+    })
+
+    /**
+     * Lo que los cuatro portales comparten, medido en la página: la identidad y la apariencia de la
+     * raíz, la barra del sistema, la letra, el contexto de expresión y el botón principal.
+     */
+    function portalProbe(page: Page) {
+      return page.evaluate(() => {
+        const html = document.documentElement
+        const primary = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            'main [data-slot="button"][data-variant="default"]',
+          ),
+        ).find((b) => b.getBoundingClientRect().width > 0)
+        const context = document.querySelector<HTMLElement>('[data-context]')
+        const h1 = document.querySelector('main h1')
+        const button = primary ? getComputedStyle(primary) : null
+        return {
+          brand: html.dataset.brand ?? null,
+          appearance: html.dataset.appearance ?? null,
+          themeColor: Array.from(document.querySelectorAll('meta[name="theme-color"]')).map((m) =>
+            (m.getAttribute('content') ?? '').toLowerCase(),
+          ),
+          font: getComputedStyle(document.body).fontFamily,
+          heading: h1 ? getComputedStyle(h1).fontFamily : null,
+          context: context
+            ? `${context.dataset.context} ${Number(getComputedStyle(context).getPropertyValue('--ds-effect-intensity'))}`
+            : null,
+          primary: button
+            ? {
+                background: button.backgroundColor,
+                color: button.color,
+                radius: button.borderTopLeftRadius,
+                weight: button.fontWeight,
+              }
+            : null,
+        }
+      })
+    }
+
+    test('las ocho combinaciones en los cuatro portales: la misma identidad, la misma barra del sistema, la misma letra, el mismo botón principal y la expresión de cada contexto', async ({
+      page,
+    }, testInfo) => {
+      test.setTimeout(420_000)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      const portales = [
+        // `button`: una pantalla del portal con su botón principal a la vista («Crear boletas»,
+        // «Crear rifa», «Ingresar»; el catálogo, el suyo en la misma página).
+        {
+          name: 'vendedor',
+          path: '/seller/dashboard',
+          context: 'operational 0.25',
+          button: '/seller/tickets',
+        },
+        {
+          name: 'dueño',
+          path: '/owner/dashboard',
+          context: 'operational 0.25',
+          button: '/owner/raffles',
+        },
+        {
+          name: 'comprador',
+          path: '/comprador/boletas',
+          context: 'buyer 0.55',
+          button: '/comprador/ingresar',
+        },
+        { name: 'catálogo', path: `/catalogo/${SLUG}`, context: 'catalog 1', button: null },
+      ] as const
+      type Primary = Awaited<ReturnType<typeof portalProbe>>['primary']
+      const botones: Record<string, Record<string, Primary>> = {}
+      async function medirBoton(combo: string, portal: (typeof portales)[number]) {
+        if (!portal.button) return
+        await page.goto(portal.button)
+        await expect(page.locator('main').first()).toBeVisible()
+        ;(botones[combo] ??= {})[portal.name] = (await portalProbe(page)).primary
+      }
+      const matriz: Record<string, Record<string, Awaited<ReturnType<typeof portalProbe>>>> = {}
+      for (const [i, portal] of portales.entries()) {
+        await page.context().clearCookies()
+        if (portal.name === 'vendedor') await loginAs(page, ACCOUNTS.seller)
+        if (portal.name === 'dueño') await loginAs(page, ACCOUNTS.owner)
+        if (portal.name === 'comprador') {
+          for (const id of BRAND_IDS) {
+            for (const appearance of ['light', 'dark'] as const) {
+              await setLabCookie(page, `${id}.${appearance}`)
+              await medirBoton(`${id}.${appearance}`, portal)
+            }
+          }
+          await page.goto('/comprador/ingresar')
+          await ingresarComprador(page, ctx!.ana.email)
+          await page.waitForURL('**/comprador/boletas')
+        }
+        for (const [j, id] of BRAND_IDS.entries()) {
+          for (const appearance of ['light', 'dark'] as const) {
+            const combo = `${id}.${appearance}`
+            await setLabCookie(page, combo)
+            await page.goto(portal.path)
+            await expect(page.locator('main').first()).toBeVisible()
+            ;(matriz[combo] ??= {})[portal.name] = await portalProbe(page)
+            // Evidencia: 03C en los cuatro portales; de las otras, una por portal y apariencia.
+            if (id === '03C' || (j + i) % BRAND_IDS.length === 0) {
+              await page.mouse.move(0, 0)
+              await saveEvidence(page, testInfo, `${combo}-portal-${portal.name}-1440`)
+            }
+            if (portal.name === 'catálogo')
+              (botones[combo] ??= {})[portal.name] = matriz[combo]![portal.name]!.primary
+            else if (portal.name !== 'comprador') await medirBoton(combo, portal)
+          }
+        }
+      }
+      testInfo.annotations.push(
+        { type: 'matriz entre portales', description: JSON.stringify(matriz) },
+        { type: 'botón principal entre portales', description: JSON.stringify(botones) },
+      )
+      console.log(`[B05.6 entre portales] ${JSON.stringify(matriz)}`)
+      console.log(`[B05.6 botón principal] ${JSON.stringify(botones)}`)
+
+      for (const id of BRAND_IDS) {
+        for (const appearance of ['light', 'dark'] as const) {
+          const combo = `${id}.${appearance}`
+          const canvas = registry.themes[id][appearance]['surface-canvas']!.toLowerCase()
+          const fila = matriz[combo]!
+          const v = registry.themes[id][appearance]
+          const base = botones[combo]?.vendedor
+          expect(base, `${combo} botón del vendedor`).toBeTruthy()
+          for (const portal of portales) {
+            const m = fila[portal.name]!
+            expect([m.brand, m.appearance], `${combo} ${portal.name}`).toEqual([id, appearance])
+            expect(m.themeColor, `${combo} ${portal.name} barra`).toEqual([canvas])
+            expect(m.context, `${combo} ${portal.name} contexto`).toBe(portal.context)
+            expect(m.font, `${combo} ${portal.name} letra`).toBe(fila.vendedor!.font)
+            expect(m.heading, `${combo} ${portal.name} título`).toBe(fila.vendedor!.heading)
+            // El mismo `Button` principal: el color de acción de la identidad, su texto, su radio
+            // y su peso, iguales en los cuatro.
+            expect(botones[combo]?.[portal.name], `${combo} ${portal.name} botón`).toEqual({
+              background: rgb(v['action-primary']!),
+              color: rgb(v['action-on']!),
+              radius: base!.radius,
+              weight: base!.weight,
+            })
+          }
+        }
+      }
+    })
   })
 })
 
@@ -2443,7 +2946,7 @@ test.describe('motor encendido: el catálogo, oscuro por omisión (B05.3)', () =
     await desmontarCatalogo(fixture)
   })
 
-  test('la identidad configurada, en oscuro, con su barra del sistema; fuera, la de siempre', async ({
+  test('la identidad configurada, en oscuro, con su barra del sistema; fuera, su lienzo claro (raíz B05.6)', async ({
     page,
   }) => {
     const response = await page.goto(`/catalogo/${CATALOG_SLUG}`)
@@ -2460,7 +2963,8 @@ test.describe('motor encendido: el catálogo, oscuro por omisión (B05.3)', () =
           .trim(),
       ),
     ).toBe(v['surface-canvas']!.toLowerCase())
+    // Fuera del catálogo, el lienzo claro de la misma identidad (la raíz, B05.6, D-301).
     const login = await (await page.goto('/login'))!.text()
-    expect(themeColors(login)).toEqual(['#ffffff'])
+    expect(themeColors(login)).toEqual([registry.themes[id].light['surface-canvas']!.toLowerCase()])
   })
 })

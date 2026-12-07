@@ -773,7 +773,7 @@ test('avisos · la campana del comprador se actualiza sola, anuncia sin interrum
 
   // El enlace profundo lleva a la compra y el aviso queda leído.
   await campana(beto.page).click()
-  await beto.page.getByRole('link', { name: /¡Tu compra fue confirmada!/ }).click()
+  await beto.page.getByRole('menuitem', { name: /¡Tu compra fue confirmada!/ }).click()
   await beto.page.waitForURL(`**/comprador/solicitudes/${id}`)
   await expect(etapa(beto.page)).toHaveText('Compra confirmada')
   await expect(campana(beto.page)).toHaveAccessibleName('Novedades: no tienes avisos sin leer', {

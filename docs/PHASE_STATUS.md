@@ -3,7 +3,34 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-07: **B05.5 — Management Experience & Design System Adoption, `READY_FOR_REVIEW`, solo en
+- **Actualizado:** 2026-12-07: **B05.6 — Design System Conformance, `READY_FOR_REVIEW`, solo en local; el motor sigue
+  apagado por omisión** (Rifas UX Evolution / Design System; **D-301**; rama `feature/b05-6-design-system-conformance`,
+  desde `a11e7f5`; sin push, merge ni despliegue). (1) **Funcionalidades:** **A** — con el motor, la raíz lleva como
+  `theme-color` el lienzo de la identidad y el manifiesto, el lienzo claro de la identidad configurada (nunca la cookie
+  del laboratorio); «Mi cierre de cuentas» del vendedor y la cuenta de un integrante, en **contexto de pago**; la
+  pestaña activa de `Tabs` y las opciones de `TicketOptionsMenu` y `ResolveWithoutSaleDialog`, con tokens. **B**, con
+  el motor apagado **y** encendido, por autorización expresa del dueño — **I-244**: la campana se recorre con las
+  flechas, `Intro` y `Escape`; **I-245**: la fila de tabla que se abre con el teclado y la opción de una lista muestran
+  su contorno; **I-246**: lo enfocado con el teclado dentro de algo que se desplaza se trae entero (`FocusReveal`) y las
+  pestañas de reportes llevan su contorno por dentro. **C** — los cuatro portales en las ocho combinaciones de
+  identidad y apariencia, medidos: la misma identidad, barra del sistema, letra y botón principal, y la intensidad de
+  cada contexto; sin desborde a 320/390/768/1440; **ningún incumplimiento visual** que corregir. Sin cambios de flujos,
+  reglas, estados, cálculos, permisos, privacidad, textos, APIs, RPC ni datos. (2) **Pruebas:** arranque CRITICAL, `test:db` **1.876 ✅** (1 omitida) y `verify` ✅; motor apagado: la huella nueva
+  de B05.6, tomada **antes** del cambio, y las de B05.1 a B05.5, **idénticas**; rutas estáticas idénticas (9);
+  laboratorio: los 4 archivos de marca y teclado **104 ✅, 0 ❌** (antes, 4 ❌ corregidos: tres de la prueba y un recorte
+  de foco del producto, «Editar precio», por la transición de `Button`); `on` **10/10**; reverso: 4 unitarias y 5 E2E
+  fallan sin las correcciones; E2E completa con el motor apagado **1.205 ✅, 1 ❌** —la huella nueva, por los datos de la
+  suite (el selector de rifa); medida ya sin depender de ellos, 2/2 con y sin selector—, I-243 e I-148 pasaron;
+  `verify` final ✅, **2.779/2.779** unitarias. Solo Chromium.
+  (3) **Migraciones:** ninguna; la base habitual sigue en la `0100`, sin tocar. (4) **Variables:** las de B04.1
+  (`RIFAS_BRAND_ENGINE`, `RIFAS_BRAND_THEME`); ninguna nueva; la bandera del portal del comprador sigue independiente
+  del motor. (5) **Pendiente:** la revisión manual del dueño con la guía preparada (`B05.6_GUIA_REVISION_MANUAL.md`, no
+  ejecutada); **Safari y Firefox sin probar** (Playwright pide WebKit 2336 y Firefox 1538; no instalados, sin
+  autorización de descarga); las referencias HTML del vendedor B05 no están en `designs/`; I-242 (4), las plantillas
+  promocionales, aparte; I-243 e I-148 abiertas; publicar las tres correcciones de teclado y foco y encender el motor
+  fuera de local, decisiones del dueño. (6) **Antes de seguir:** leer `ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`
+  §1–§5 y §9; U01.1 y lo que siga a B05.6 no están autorizados. Detalle: ese documento y `TEST_RESULTS`, «B05.6».
+- **Antes, el mismo día:** **B05.5 — Management Experience & Design System Adoption, `READY_FOR_REVIEW`, solo en
   local y apagado por omisión** (Rifas UX Evolution / Design System; **D-300**; rama `feature/b05-5-management-experience`,
   desde `fa50b95`; sin push, merge ni despliegue). (1) **Funcionalidades:** casi todo el portal del dueño y del
   administrador ya cumplía por herencia (B05.1–B05.4); con el motor, el **selector de modo de creación**

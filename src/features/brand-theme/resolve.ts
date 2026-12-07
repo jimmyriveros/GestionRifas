@@ -67,3 +67,23 @@ export async function brandViewport(surface: 'app' | 'catalog'): Promise<Viewpor
   const themeColor = brandThemeColor(await resolveBrandRoot(), surface)
   return themeColor ? { themeColor } : {}
 }
+
+/**
+ * El color del manifiesto (B05.6, D-301; I-242 punto 3): el lienzo CLARO de la identidad
+ * configurada, el mismo que la raíz pinta en los portales (`brandViewport('app')`). Sin motor,
+ * `null`: el manifiesto se queda con `THEME_COLOR`, el blanco de siempre.
+ *
+ * Solo el entorno, NUNCA la cookie del laboratorio: el manifiesto es estático, lo guardan el
+ * navegador y el service worker, y describe la aplicación instalada, no lo que este navegador
+ * está probando. Con `lab`, la identidad configurada en `RIFAS_BRAND_THEME`, en claro.
+ */
+export function brandManifestColor(): string | null {
+  return brandThemeColor(
+    resolveBrandRootState({
+      engine: process.env.RIFAS_BRAND_ENGINE,
+      theme: process.env.RIFAS_BRAND_THEME,
+      deployment: process.env.VERCEL_ENV,
+    }),
+    'app',
+  )
+}

@@ -46,7 +46,10 @@ export function ReportNav({
                 className={cn(
                   // `ui-focus-inset`: con el motor, el contorno de foco por DENTRO; la
                   // fila se desplaza de lado y recortaba el de fuera (B05.5, D-300).
-                  'ui-focus-inset inline-flex rounded-md border px-3 py-1.5 text-sm whitespace-nowrap transition-colors',
+                  // Sin motor, también por dentro (I-246, B05.6, D-301): la primera y la
+                  // última pestaña van pegadas a los bordes de la fila, y el anillo del
+                  // navegador, de fuera, se cortaba aunque la fila se desplazara.
+                  'ui-focus-inset focus-visible:outline-ring inline-flex rounded-md border px-3 py-1.5 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid',
                   isCurrent
                     ? 'bg-navigation-selected text-text-brand border-border-brand font-medium'
                     : 'hover:bg-muted',

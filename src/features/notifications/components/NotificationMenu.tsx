@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
+import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -58,6 +59,18 @@ type NotificationMenuProps = {
  * anuncia además con un aviso discreto que no interrumpe ni redirige —nunca un
  * diálogo—. No se anuncia si la persona YA está en la pantalla a la que lleva:
  * esa pantalla acaba de cambiar delante de ella, y decirlo dos veces es ruido.
+ *
+ * CON EL TECLADO (I-244, B05.6, D-301). «Marcar como leídas» y cada aviso son
+ * OPCIONES del menú (`menuitem`): las flechas, Inicio y Fin los recorren, Intro
+ * los activa y Escape cierra y devuelve el foco a la campana. Se usa la opción
+ * de Radix sin la envoltura de `DropdownMenuItem`, para que el aspecto sea el de
+ * siempre. Lo que hace cada una no cambia:
+ *   · «Marcar como leídas» marca y deja el menú abierto. Va con `aria-disabled`
+ *     mientras marca, no con `disabled`: un botón desactivado con el foco lo
+ *     pierde. Al desaparecer, Radix devuelve el foco al menú.
+ *   · Un aviso con destino lleva a su pantalla, lo marca y cierra el menú.
+ *   · Un aviso sin destino se lee; Intro no hace nada y el menú sigue abierto.
+ * El anillo de foco de una fila va por DENTRO: la lista se desplaza y lo cortaba.
  */
 export function NotificationMenu({
   items,
@@ -139,14 +152,22 @@ export function NotificationMenu({
         <DropdownMenuLabel className="flex items-center justify-between gap-2">
           <span>{C.title}</span>
           {unreadCount > 0 ? (
-            <button
-              type="button"
-              onClick={markAll}
+            <DropdownMenuPrimitive.Item
+              asChild
               disabled={isPending}
-              className="ui-focus text-muted-foreground hover:text-foreground text-xs font-normal underline underline-offset-2 disabled:opacity-50"
+              onSelect={(event) => {
+                // Marcar no cierra el menú: se sigue leyendo lo que hay.
+                event.preventDefault()
+                markAll()
+              }}
             >
-              {C.markAll}
-            </button>
+              <button
+                type="button"
+                className="ui-focus text-muted-foreground hover:text-foreground text-xs font-normal underline underline-offset-2 data-disabled:opacity-50"
+              >
+                {C.markAll}
+              </button>
+            </DropdownMenuPrimitive.Item>
           ) : null}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -154,7 +175,8 @@ export function NotificationMenu({
         {items.length === 0 ? (
           <p className="text-muted-foreground px-2 py-3 text-sm">{emptyText}</p>
         ) : (
-          <ul className="max-h-80 overflow-y-auto">
+          // `role="none"`: dentro de un menú, la lista solo agrupa; lo que cuenta son las opciones.
+          <ul role="none" className="max-h-80 overflow-y-auto">
             {items.map((item) => {
               const content = (
                 <>
@@ -169,18 +191,28 @@ export function NotificationMenu({
               return (
                 <li
                   key={item.id}
+                  role="none"
                   className={`border-b last:border-0 ${item.isRead ? '' : 'bg-accent/50'}`}
                 >
                   {item.href === null ? (
-                    <div className="px-2 py-2">{content}</div>
-                  ) : (
-                    <Link
-                      href={item.href}
-                      onClick={() => openItem(item)}
-                      className="ui-focus-inset hover:bg-accent focus-visible:ring-ring block px-2 py-2 focus-visible:ring-2 focus-visible:outline-none"
+                    <DropdownMenuPrimitive.Item
+                      asChild
+                      // Sin destino: se lee y nada más; el menú no se cierra.
+                      onSelect={(event) => event.preventDefault()}
                     >
-                      {content}
-                    </Link>
+                      <div className="ui-focus-inset focus-visible:ring-ring px-2 py-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset">
+                        {content}
+                      </div>
+                    </DropdownMenuPrimitive.Item>
+                  ) : (
+                    <DropdownMenuPrimitive.Item asChild onSelect={() => openItem(item)}>
+                      <Link
+                        href={item.href}
+                        className="ui-focus-inset hover:bg-accent focus-visible:ring-ring block px-2 py-2 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+                      >
+                        {content}
+                      </Link>
+                    </DropdownMenuPrimitive.Item>
                   )}
                 </li>
               )

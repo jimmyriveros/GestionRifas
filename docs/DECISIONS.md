@@ -18346,3 +18346,38 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
   marca. Una ruta del dueño donde se registra dinero declara el contexto de pago en su layout. I-242 (5) queda
   resuelto; (3) y (4), I-243 e I-244 siguen; I-245 e I-246 son nuevas. La cuenta del vendedor con equipo (`/seller/settlement`)
   sigue operativa (B05.6). Detalle en `docs/ux-evolution/B05.5_MANAGEMENT_EXPERIENCE.md`. Sin push, merge ni despliegue.
+
+## D-301 — B05.6 Design System Conformance: la barra del sistema y el manifiesto con la identidad, la cuenta del vendedor en contexto de pago, y el teclado y el foco de la campana, las tablas, las listas y lo que se desplaza (2026-12-07)
+
+- **Contexto:** encargo «B05.6 — Design System Conformance» (Rifas UX Evolution / Design System), sobre B05.5 (D-300,
+  `a11e7f5`). Consolidar la infraestructura visual, no rediseñar: cerrar lo que B05.5 dejó inventariado (§13 de su
+  documento), corregir I-244, I-245 e I-246 —**el dueño autorizó expresamente corregirlas con el motor encendido y
+  apagado**, única excepción a la paridad con producción— y comparar los cuatro portales en las ocho combinaciones de
+  identidad y apariencia. Sin migraciones ni cambios de reglas, cálculos, permisos, privacidad, APIs ni RPC.
+- **Decisión:**
+
+| # | Qué | Decisión | Por qué |
+|---|---|---|---|
+| 1 | `theme-color` de la raíz | El layout raíz pasa de `export const viewport` a `generateViewport()` y añade `brandViewport('app')`: con el motor, el lienzo de la identidad en la apariencia que se pinta (en el laboratorio, la de su cookie); sin motor, `THEME_COLOR` como siempre. El catálogo conserva el suyo (B05.3) | La barra del sistema del teléfono era blanca sobre una página oscura. Reutiliza la resolución de B05.3 (`resolveBrandRootState`, `brandThemeColor`); sin motor no se lee ninguna cookie y las rutas estáticas siguen estáticas |
+| 2 | Manifiesto | `brandManifestColor()`: el lienzo **claro** de la identidad **configurada** (`RIFAS_BRAND_ENGINE` y `RIFAS_BRAND_THEME`; sin tema, la principal, 03C). **Nunca** la cookie del laboratorio. Sin motor, `THEME_COLOR` | El manifiesto es estático y lo guardan el navegador y el service worker: si dependiera de una cookie, la copia guardada no coincidiría con lo que se pinta. Un manifiesto no varía con la apariencia; la clara es la de partida |
+| 3 | Cuenta del vendedor con equipo | `/seller/settlement` (también la cuenta de un integrante, `team/[memberId]`) en **contexto de pago** con un layout, como la del dueño (D-300, 3) | Ahí se registra dinero (entregas y cierres); intensidad 0, sin luz, patrón ni franja. `display: contents`: la disposición no se mueve |
+| 4 | Pestañas (`Tabs`) | La pestaña activa pide `--ui-shadow-segmented` (B05.5) en lugar de `shadow-sm`. Sin motor, el mismo valor exacto; con motor, el relieve de la tarjeta | Era la última sombra a mano de `src/components/ui`; el selector de modo ya usa ese papel |
+| 5 | Opciones de una boleta y «Resolver sin venta» | `TicketOptionsMenu`: `.ui-focus` (fuera: cabe en el relleno del panel y de la hoja). `ResolveWithoutSaleDialog`: `.ui-focus-inset` (dentro: el cuerpo del diálogo se desplaza). Solo con motor | Tenían el contorno de 2 px de siempre con el motor (I-242, inventario de B05.5) |
+| 6 | I-244 (campana) | «Marcar como leídas» y cada aviso son **opciones del menú** con la opción de Radix **sin** la envoltura `DropdownMenuItem` (que añadiría su relleno, su fondo y su tamaño). Marcar: `aria-disabled` mientras marca, no `disabled` (un botón desactivado con el foco lo pierde), y el menú sigue abierto; al desaparecer la acción, Radix devuelve el foco al menú. Aviso con destino: lleva a su pantalla, lo marca y cierra. Aviso sin destino: se lee; `Intro` no hace nada. La lista, `role="none"`; el anillo de foco de una fila, por dentro | Lo que hace cada pieza no cambia; solo se puede alcanzar con el teclado. En reposo, nada cambia de aspecto (huella del motor apagado) |
+| 7 | I-245 (fila de tabla y opción de lista sin motor) | `focus-visible:outline-solid` en `TableRow` y en la opción de `OptionList`; `OptionList` gana además `.ui-focus-inset` | En Tailwind 4, `outline-none` deja el estilo en `none` y `outline-2` solo pone el ancho: el contorno no se pintaba. La misma causa en las dos piezas |
+| 8 | I-246 (lo enfocado dentro de algo que se desplaza) | `FocusReveal`, montado una vez en el layout raíz: cuando algo recibe el foco **con el teclado** (`:focus-visible`) dentro de un contenedor que se desplaza, lo desplaza **lo justo** para que se vea entero con su indicador, de lado y de arriba abajo; si es más ancho que lo visible, alinea su inicio. Mide al recibir el foco, en el cuadro siguiente y **cuando el indicador termina de crecer** (`transitionend` de `outline-*` o `box-shadow`: `Button` lo anima con `transition-all`, y al recibir el foco su contorno aún no mide 3 + 3 px). Sin animación, sin tomar teclas, sin tocar la página entera ni los contenedores que recortan sin desplazarse. La cuenta, pura y probada, en `lib/focus-reveal.ts`. Lo que el desplazamiento no arregla —un control pegado al borde de una fila sin relleno—: `ReportNav` lleva su contorno de 2 px **por dentro** también sin motor | Chromium no desplaza si el control ya se ve en parte, y cuando desplaza deja la caja pegada al borde: el contorno, que sale de ella, queda cortado. Medido: la pestaña «Boletas por rifa» a 390, el botón de orden «Estado» con motor y, en B05.6, la opción «Asignar al cliente» y el botón «Editar precio» en el panel de opciones de una boleta en una ventana de 844 px de alto (el segundo, por la transición) |
+| 9 | Diferencias con producción | Solo las de los puntos 6 a 8, autorizadas. El resto, con el motor apagado, idéntico (huellas de B05.1 a B05.5 y la nueva de B05.6, tomada antes de cambiar nada) | El encargo |
+| 10 | Lo que no cambia | Flujos, reglas, estados, cálculos, importes, textos, permisos, privacidad, D-198, V2, APIs, RPC, base de datos, avisos (qué se avisa y a quién), tipografía, las plantillas promocionales y los generadores de imágenes, la bandera del portal del comprador (independiente del motor) | Fuera del alcance |
+
+- **Alternativas descartadas:** un manifiesto por cookie o por apariencia (no coincide con su copia guardada); en la
+  campana, `DropdownMenuItem` con su envoltura (cambia el aspecto) o un `Popover` con tabulación normal (cambia la
+  semántica y el cierre de un menú que funciona con el puntero); para I-246, `scroll-margin` (medido en B05.5: Chromium
+  tampoco desplaza), un `scrollIntoView` en cada pieza (muchas, y las nuevas lo olvidarían) o el contorno por dentro en
+  las cabeceras de tabla (cambia el aspecto y no arregla la pestaña a medias); para I-245, quitar `outline-none` (cambia
+  el reposo en otros navegadores).
+- **Consecuencias:** sin migración, tabla, RPC ni persistencia. I-242 (3) queda resuelto; I-244, I-245 e I-246 quedan
+  **corregidas en local**, sin publicar. Un menú nuevo con filas pone sus filas como opciones de Radix; una pieza que
+  dibuja su foco con `outline-none` necesita `outline-solid` en el foco; lo enfocado con el teclado en un contenedor que
+  se desplaza ya se trae entero, sin código en la pieza. Detalle en
+  `docs/ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`; la guía de revisión del dueño, en
+  `B05.6_GUIA_REVISION_MANUAL.md`. Sin push, merge ni despliegue.

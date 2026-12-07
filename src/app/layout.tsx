@@ -2,10 +2,11 @@ import type { Metadata, Viewport } from 'next'
 import { Geist } from 'next/font/google'
 import { Suspense } from 'react'
 
+import { FocusReveal } from '@/components/layout/FocusReveal'
 import { NavigationHistoryTracker } from '@/components/layout/NavigationHistoryTracker'
 import { Toaster } from '@/components/ui/sonner'
 import { BrandLab } from '@/features/brand-theme/components/BrandLab'
-import { resolveBrandRoot } from '@/features/brand-theme/resolve'
+import { brandViewport, resolveBrandRoot } from '@/features/brand-theme/resolve'
 import { brandRootAttributes } from '@/features/brand-theme/themes'
 import { ServiceWorkerManager } from '@/features/pwa/components/ServiceWorkerManager'
 import { APP_DESCRIPTION, APP_NAME, APP_SHORT_NAME, THEME_COLOR } from '@/lib/pwa'
@@ -87,28 +88,39 @@ export const metadata: Metadata = {
   },
 }
 
-export const viewport: Viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  themeColor: THEME_COLOR,
-  /**
-   * `viewport-fit: cover` (D-119).
-   *
-   * Sin esto, un iPhone con la aplicación instalada deja franjas del color de
-   * fondo arriba y abajo y la pantalla no llega a los bordes. Con esto llega, y
-   * a cambio hay que apartar el contenido de la muesca y del indicador
-   * inferior. Ya estaba medio hecho: `globals.css` reservaba desde D-106 el
-   * `env(safe-area-inset-bottom)` de la barra de navegación con valor de
-   * repuesto 0 «por si algún día se activa esta opción». Es este día.
-   *
-   * NO se toca el zoom: ni `maximumScale` ni `userScalable`. Impedir ampliar
-   * rompe la accesibilidad de quien no ve bien, y el problema que suele
-   * empujar a prohibirlo —iOS amplía solo al enfocar un campo con letra menor
-   * de 16 px— aquí no existe: `Input` y `Textarea` ya son `text-base` (16 px)
-   * en el teléfono y bajan a `text-sm` solo desde `md`, y los desplegables no
-   * son `<select>` nativos, así que tampoco enfocan nada (D-119).
-   */
-  viewportFit: 'cover',
+/**
+ * El `viewport` de la raíz. Con el motor de marca, su `theme-color` es el lienzo de la identidad
+ * en la apariencia que se pinta (B05.6, D-301; I-242 punto 3): `brandViewport('app')`, la misma
+ * resolución que ya usan el catálogo y el portal del comprador para su superficie, que la pisan
+ * con la suya. Sin motor, `brandViewport` no devuelve nada y se queda `THEME_COLOR`, el blanco de
+ * siempre. Solo el laboratorio lee su cookie (`resolveBrandRoot`): con el motor apagado o en
+ * `on`, las rutas estáticas lo siguen siendo.
+ */
+export async function generateViewport(): Promise<Viewport> {
+  return {
+    width: 'device-width',
+    initialScale: 1,
+    themeColor: THEME_COLOR,
+    /**
+     * `viewport-fit: cover` (D-119).
+     *
+     * Sin esto, un iPhone con la aplicación instalada deja franjas del color de
+     * fondo arriba y abajo y la pantalla no llega a los bordes. Con esto llega, y
+     * a cambio hay que apartar el contenido de la muesca y del indicador
+     * inferior. Ya estaba medio hecho: `globals.css` reservaba desde D-106 el
+     * `env(safe-area-inset-bottom)` de la barra de navegación con valor de
+     * repuesto 0 «por si algún día se activa esta opción». Es este día.
+     *
+     * NO se toca el zoom: ni `maximumScale` ni `userScalable`. Impedir ampliar
+     * rompe la accesibilidad de quien no ve bien, y el problema que suele
+     * empujar a prohibirlo —iOS amplía solo al enfocar un campo con letra menor
+     * de 16 px— aquí no existe: `Input` y `Textarea` ya son `text-base` (16 px)
+     * en el teléfono y bajan a `text-sm` solo desde `md`, y los desplegables no
+     * son `<select>` nativos, así que tampoco enfocan nada (D-119).
+     */
+    viewportFit: 'cover',
+    ...(await brandViewport('app')),
+  }
 }
 
 /**
@@ -129,6 +141,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Suspense fallback={null}>
           <NavigationHistoryTracker />
         </Suspense>
+        {/* Lo enfocado con el teclado dentro de algo que se desplaza se ve entero (I-246). */}
+        <FocusReveal />
         {/* Solo local o QA: una franja arriba, en el flujo, para no tapar nada. */}
         {brand.mode === 'lab' ? (
           <BrandLab

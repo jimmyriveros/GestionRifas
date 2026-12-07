@@ -312,6 +312,25 @@ describe('con el motor: solo roles del registro', () => {
     expect(read('src/components/ui/table.tsx')).toContain('data-slot="table-cell"')
   })
 
+  it('B05.6: la pestaña activa pide el relieve segmentado y las opciones de pago llevan su marca de foco', () => {
+    // La última sombra de Tailwind de `src/components/ui/` (B05.1 la había dejado como excepción).
+    const tabs = read('src/components/ui/tabs.tsx')
+    expect(tabs).not.toMatch(/\bshadow-(?:xs|sm|md|lg|xl|2xl)\b(?!-)/)
+    expect(tabs).toContain('data-[state=active]:shadow-(--ui-shadow-segmented)')
+    for (const file of readdirSync(resolve(ROOT, 'src/components/ui'))) {
+      expect(read(`src/components/ui/${file}`), file).not.toMatch(
+        /\bshadow-(?:xs|sm|md|lg|xl|2xl)\b(?!-)/,
+      )
+    }
+    // «Resolver sin venta»: el cuerpo del diálogo se desplaza (por dentro, como el traspaso).
+    expect(read('src/features/buyer-requests/components/ResolveWithoutSaleDialog.tsx')).toContain(
+      "'ui-focus-inset focus-visible:outline-focus-ring",
+    )
+    // El menú de opciones de una boleta: el panel y la hoja tienen relleno (por fuera).
+    const menu = read('src/features/payments/editor/TicketOptionsMenu.tsx')
+    expect(menu.match(/['"]ui-focus focus-visible:outline-focus-ring/g)).toHaveLength(2)
+  })
+
   it('el selector de modo del dueño (B05.5): papeles de navegación, carril opaco y relieve', () => {
     const expected: Record<string, string> = {
       '--ui-segmented-track': 'var(--ds-surface-card)',

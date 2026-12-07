@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 
+import { brandManifestColor } from '@/features/brand-theme/resolve'
 import { APP_DESCRIPTION, APP_NAME, APP_SHORT_NAME, THEME_COLOR } from '@/lib/pwa'
 
 /**
@@ -28,6 +29,10 @@ import { APP_DESCRIPTION, APP_NAME, APP_SHORT_NAME, THEME_COLOR } from '@/lib/pw
  * el color real del encabezado, así que la barra de estado de Android y la
  * pantalla de arranque continúan la pantalla en vez de contradecirla.
  *
+ * Con el motor de marca (B05.6, D-301), el lienzo claro de la identidad configurada por el
+ * entorno (`brandManifestColor`), el mismo color que la raíz pinta en los portales; sin motor,
+ * el blanco de siempre. Nunca la cookie del laboratorio: este archivo es estático.
+ *
  * Sin `orientation` — La misma aplicación se usa en teléfono, tableta y
  * escritorio. Fijar `portrait` le quitaría el giro a una tableta sin ganar nada.
  *
@@ -38,6 +43,7 @@ import { APP_DESCRIPTION, APP_NAME, APP_SHORT_NAME, THEME_COLOR } from '@/lib/pw
  * mal en las dos.
  */
 export default function manifest(): MetadataRoute.Manifest {
+  const color = brandManifestColor() ?? THEME_COLOR
   return {
     id: '/',
     name: APP_NAME,
@@ -46,8 +52,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: THEME_COLOR,
-    theme_color: THEME_COLOR,
+    background_color: color,
+    theme_color: color,
     lang: 'es-CO',
     dir: 'ltr',
     categories: ['business', 'finance', 'productivity'],

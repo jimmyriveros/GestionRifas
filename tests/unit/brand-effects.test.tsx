@@ -298,6 +298,9 @@ describe('dónde se usan', () => {
       // B05.5 (D-300): la cuenta de un vendedor, donde el dueño registra entregas, premios
       // pagados y cierres. La lista de cuentas sigue en el contexto operativo.
       'src/app/(protected)/owner/settlements/[sellerId]/layout.tsx',
+      // B05.6 (D-301): «Mi cierre de cuentas» del vendedor y su cuenta con cada integrante,
+      // donde confirma devoluciones, registra premios pagados y entregas, y anula.
+      'src/app/(protected)/seller/settlement/layout.tsx',
     ]) {
       expect(readFileSync(resolve(ROOT, layout), 'utf8'), layout).toContain(
         '<SurfaceContext context="payment">{children}</SurfaceContext>',
