@@ -227,11 +227,11 @@ Ninguna prueba se quitó ni se debilitó.
 | Pruebas de navegador | 48 min 5 s la regresión; ≈ 18 min las pasadas enfocadas (huellas 1 min 46 s, 57 s, 11 s y 1 min 47 s; laboratorio 1 min 37 s, 1 min 56 s, 3 min 41 s, 2 min 6 s y 1 min 34 s; `on` 1 min 45 s; sondas 23 s) | Medido |
 | Correcciones y repeticiones | ≈ 1 min la 1.ª de laboratorio (19:49:23 → 19:50:21); ≈ 10 min las capturas a 1440, con la sonda (20:52:42 → 21:00:20) | Medido por marcas |
 | Documentación | ≈ 40 min, casi todo mientras corría la regresión | Estimado |
-| **Total** | **se anota en el commit de documentación que sigue al de la fase** | Medido por marcas |
+| **Total** | **1 h 49 min 31 s de reloj (19:16:17 → 21:05:48, el commit `8ca7649`)** | Medido por marcas |
 
 Las etapas se solapan (la documentación se escribió mientras corría la regresión): su suma pasa del total.
-Presupuesto: STANDARD (45–90 min). Se pasó por la **E2E completa** que pidió `qa:affected` (48 min 5 s, la mayor
-parte del tiempo); sin ella, la fase cabe en el presupuesto. No llegó al +50 % que obliga a detenerse (135 min).
+Presupuesto: STANDARD (45–90 min). Se pasó un 22 % (1 h 49 min 31 s frente a 90 min) por la **E2E completa** que pidió `qa:affected`
+(48 min 5 s); sin ella, la fase cabe en el presupuesto. No llegó al +50 % que obliga a detenerse (135 min).
 
 ---
 
