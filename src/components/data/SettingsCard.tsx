@@ -24,9 +24,10 @@ export function SettingsCard({
   status: string
 }) {
   return (
-    <Card className="py-0 transition-colors hover:bg-accent/50">
+    <Card className="hover:bg-accent/50 py-0 transition-colors">
       <CardContent className="p-0">
-        <Link href={href} className="flex items-center gap-3 p-4">
+        {/* `ui-focus`: con el motor, el contorno de foco de la identidad (B05.5, D-300). */}
+        <Link href={href} className="ui-focus flex items-center gap-3 p-4">
           <span className="bg-muted text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-full">
             <Icon className="size-5" aria-hidden />
           </span>

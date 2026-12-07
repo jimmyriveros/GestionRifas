@@ -285,7 +285,7 @@ describe('dónde se usan', () => {
 
   // B05.2 (D-297): las rutas donde el vendedor registra dinero declaran el contexto de pago,
   // como las del cliente (B04.1): intensidad 0 y sin las capas de la página mientras se vean.
-  it('las rutas de pago del vendedor y del cliente declaran el contexto de pago', () => {
+  it('las rutas de pago del vendedor, del cliente y la cuenta que lleva el dueño declaran el contexto de pago', () => {
     for (const layout of [
       'src/app/(protected)/seller/payments/new/layout.tsx',
       'src/app/(protected)/seller/carritos/[requestId]/layout.tsx',
@@ -295,6 +295,9 @@ describe('dónde se usan', () => {
       // B05.4 (D-299): el checkout del portal, como el carrito del catálogo (Notion: «Checkout
       // y operaciones de pago», expresión baja).
       'src/app/(comprador)/comprador/(portal)/carritos/[cartId]/layout.tsx',
+      // B05.5 (D-300): la cuenta de un vendedor, donde el dueño registra entregas, premios
+      // pagados y cierres. La lista de cuentas sigue en el contexto operativo.
+      'src/app/(protected)/owner/settlements/[sellerId]/layout.tsx',
     ]) {
       expect(readFileSync(resolve(ROOT, layout), 'utf8'), layout).toContain(
         '<SurfaceContext context="payment">{children}</SurfaceContext>',

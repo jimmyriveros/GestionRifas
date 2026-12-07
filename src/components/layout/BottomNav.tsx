@@ -89,6 +89,9 @@ export function BottomNav({ items }: BottomNavProps) {
                 className={cn(
                   'relative flex size-full flex-col items-center justify-center gap-1 px-1',
                   'active:bg-accent/60 transition-colors',
+                  // Con el motor, el contorno de foco por DENTRO: la celda llena la
+                  // barra de borde a borde (B05.5, D-300).
+                  'ui-focus-inset',
                   isActive ? 'text-text-brand' : 'text-muted-foreground',
                 )}
               >

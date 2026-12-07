@@ -111,7 +111,8 @@ export function RecordLinkCard({
     <Link
       href={href}
       className={cn(
-        'bg-muted/40 hover:bg-accent focus-visible:ring-ring flex items-center justify-between gap-3 rounded-lg border p-3 transition-colors focus-visible:ring-2 focus-visible:outline-none',
+        // `ui-focus`: con el motor, el contorno de foco de la identidad (B05.5, D-300).
+        'ui-focus bg-muted/40 hover:bg-accent focus-visible:ring-ring flex items-center justify-between gap-3 rounded-lg border p-3 transition-colors focus-visible:ring-2 focus-visible:outline-none',
         // Sola, la fila ocupa toda la altura de su columna: es la diana mas
         // grande posible. Con una accion debajo, la altura la reparte el
         // contenedor y `h-full` la haria desbordar.

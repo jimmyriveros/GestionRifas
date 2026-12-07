@@ -270,7 +270,7 @@ export function DataTable<TData, TValue>({
                             ? () => onSortToggle(header.column.id)
                             : header.column.getToggleSortingHandler()
                         }
-                        className="hover:text-foreground inline-flex items-center gap-1"
+                        className="hover:text-foreground ui-focus inline-flex items-center gap-1"
                       >
                         {flexRender(header.column.columnDef.header, header.getContext())}
                         {sorted === 'asc' ? (
@@ -310,6 +310,9 @@ export function DataTable<TData, TValue>({
                   key={row.id}
                   data-state={row.getIsSelected() ? 'selected' : undefined}
                   data-clickable={clickable ? 'true' : undefined}
+                  // Con el motor, el contorno de la identidad por DENTRO de la fila (B05.5,
+                  // D-300): va de borde a borde de un contenedor con desplazamiento.
+                  className={clickable ? 'ui-focus-inset' : undefined}
                   aria-selected={rowSelection ? row.getIsSelected() : undefined}
                   tabIndex={clickable ? 0 : undefined}
                   onClick={

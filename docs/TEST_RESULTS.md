@@ -138,6 +138,131 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## B05.5 — Management Experience & Design System Adoption (D-300, sin migraciones, solo en local) — 2026-12-07
+
+Modalidad: empezó y terminó **STANDARD** (D-291 y el encargo: «escalar solo por riesgo real»; presentación del portal
+del dueño, sin migración, dinero, permisos ni estados). `qa:affected` con **los 16 archivos de la fase** sugiere
+**CRITICAL** por la ruta de cuatro archivos (`inventory/CreationModeSwitch`, `inventory/GenerationRunsList`,
+`sellers/handover/HandoverResolveDialog`, `settlements/SettlementAccountsList`: «dinero, ganancias, inventario o
+permisos»), **0 pruebas de base** y la **E2E completa** (el cambio alcanza 124 de 133 archivos: `DataTable`, `NavLinks`,
+`BottomNav` y la regla de foco son compartidos). **No se subió el nivel**: el diff de esos cuatro archivos es solo de
+clases y comentarios (ni una condición, consulta, importe o permiso; `git diff -U0` en §a), y el encargo pide escalar
+solo por riesgo real. Se corrió lo que `qa:affected` pide: las unitarias (todas, en `verify:fast` y `verify`) y la E2E
+completa con el motor apagado (`qa:e2e`); **ninguna prueba de base** (pide 0). Todo sobre la **pila de QA**; la base
+habitual, detenida sin borrar y sin tocar, en la `0100`. Registros en `build/qa-runs/2026-12-07T17-*` a `T20-*` (UTC;
+hora local = UTC − 5) y en `build/b055/`.
+
+### a. Al trabajar
+
+| Comando | Resultado |
+|---|---|
+| `npm run qa:e2e -- brand-components.spec.ts -- -g "<la prueba nueva>"` **antes de tocar el código** (motor apagado; 12:48:54, 2 min 21 s: reinicio 47 s, compilación 82,5 s) | Escribe la **huella nueva** `motor-apagado-dueno` (selector de modo a 1280 y 390, el enlace «Revisar» de la lista de cuentas y la disposición de la cuenta de un vendedor); Playwright marca ❌ la prueba que escribe una huella que no existía |
+| La misma, **todavía antes** del cambio, con la huella borrada y `--repeat-each=2` (12:51:36, 14 s, compilación reutilizada) | La 1.ª repetición la vuelve a escribir (❌ por lo mismo) y la 2.ª la compara: ✅ **estable** |
+| Sondas temporales de foco (`sonda-owner.json`, `sonda2-owner.json`, `sonda2-admin.json` en `build/b055/`; contra `next dev` del laboratorio, borradas) | Las paradas de Tab sin la regla de foco del motor en 19 pantallas del dueño y 5 del administrador (§4 del documento); ningún control inalcanzable |
+| `npm run verify:fast` (12:57:26) | ✅ tipos, lint de lo cambiado (0 errores), unitarias relacionadas; 59 s |
+| `npm run qa:affected` con los 16 archivos de la fase | Sugiere **CRITICAL** por la ruta (ver arriba), **0 pruebas de base**, **E2E completa** (124 de 133 archivos) |
+| Laboratorio contra `next dev` (`RIFAS_BRAND_ENGINE=lab npm run dev:local` y Playwright sobre él; las pruebas nuevas de B05.5), 1.ª (13:01, 7 min) | 3 ✅, **3 ❌** (§e 1 y 2), 2 omitidas |
+| La misma, 2.ª (13:08:30, 17 min 54 s) | 2 ✅ (sin desborde), **2 ❌** (§e 3 y 4), 1 omitida (`on`) |
+| Sonda temporal de las pestañas de reportes a 390 (`zz-probe-reportnav.spec.ts`, borrada; ≈ 13:27) | Con Tab, el desplazamiento de la fila sigue en 0 y la pestaña queda a medias; `scrollIntoView` la muestra entera → **I-246** (anterior a la fase) |
+| Laboratorio optimizado, los tres archivos de marca, 1.ª (`RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- <los tres>`; 13:29:48, reinicio 48 s, compilación 60 s; **detenida** a las 13:57:40) | 58 ✅ y **3 ❌** hasta detenerla (§e 5 y 6); entre las ✅, las ocho combinaciones del dueño, la paridad con el administrador y el foco a 390 en oscuro |
+| Experimento A: la prueba del vendedor aislada, `--repeat-each=3`, y la sonda de `/owner/users` (13:57:58, 4 min 56 s, compilación reutilizada) | **3/3 ❌**, las tres por «Close context» (§e 6); la sonda, 3/3 |
+| Experimento B: la misma con `--trace=off`, `--repeat-each=2` (14:02:58, 49 s) | ✅ **2/2** |
+| Experimento C: la misma con la traza sin capturas, `--repeat-each=3` (14:04:57, 1 min 29 s) | ✅ **3/3** |
+| Experimento D: la sonda de `/owner/users` con y sin `scroll-margin` inyectado (14:07:22) | Igual en los dos: «Estado» entero, desplazamiento 0, contorno cortado 4,7 px (§e 5) |
+
+### b. Con el motor en laboratorio (`RIFAS_BRAND_ENGINE=lab`) y encendido (`on`), compilación optimizada
+
+| Comando | Resultado |
+|---|---|
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- brand-components.spec.ts brand-effects.spec.ts brand-theme.spec.ts`, 2.ª pasada completa, tras §e 5 y 6 (14:08:56, 10 min 15 s: reinicio 47 s, compilación reutilizada) | ✅ **93, 0 ❌, 0 intermitentes**, 17 omitidas (motor apagado y `on`), en 9 min 24 s. Entre las 93, todas las de B04.1 a B05.4 con las marcas nuevas en las piezas compartidas —la del vendedor de B05.4 incluida— y las de B05.5: las ocho combinaciones del dueño, la paridad con el administrador, el foco a 390 y 1440 en claro y oscuro y sin desborde (03C claro, 02B oscuro). Registros en `build/qa-runs/2026-12-07T19-08-56-505Z` |
+| Paradas anotadas de lado dentro de algo que se desplaza de lado (I-246), en esa pasada | 390 claro: las filas de `/owner/raffles` y `/owner/sellers` (más anchas que su tabla), «Boletas por rifa» y el botón de orden «Estado»; 390 oscuro: «Boletas por rifa»; 1440: ninguna |
+| `RIFAS_BRAND_ENGINE=on npm run qa:e2e -- <los tres>` (14:19:46, 1 min 47 s, compilación 21 s) | ✅ **3/3**: el portal del dueño con la identidad configurada en claro (selector por token, cuenta en contexto de pago), el catálogo oscuro por omisión y el rendimiento del catálogo con la CPU ×4; 107 omitidas (laboratorio y motor apagado) |
+
+Contraste del selector de modo, del registro en las ocho combinaciones (mínimo 4,5): el modo que se ve **5,07**–6,62
+(texto de marca sobre la navegación seleccionada), el otro en reposo **7,04**–9,04 (texto secundario sobre la tarjeta),
+al pasar **8,93**–16,70 (texto principal sobre la superficie de acento); la E2E comprueba ≥ 4,5 sobre los colores
+calculados en la página.
+
+### c. Reverso (las unitarias nuevas fallan con el código anterior; restaura cada archivo)
+
+| Arreglo deshecho | Pruebas | Resultado sin el arreglo |
+|---|---|---|
+| Los 12 archivos de `src` de la fase, en su versión de `fa50b95`, y el layout nuevo de la cuenta, apartado (15:12:12) | `brand-components.test.ts`, `brand-effects.test.tsx`, `brand-theme.test.ts` | ❌ **5 fallan**, las nuevas o ampliadas de B05.5: las marcas de foco desde la pieza de origen y la regla de la celda, los tokens del selector con motor y sin él, el selector sin sus clases a mano y la cuenta del dueño en contexto de pago; 101 ✅ |
+
+Restaurados, comprobados con SHA-256 contra el respaldo: **13/13**. Para el motor apagado, la huella se tomó **antes** del
+cambio; el reverso de las E2E del laboratorio no se ensayó (pide otra compilación).
+
+### d. Regresión con el motor apagado (como producción) y cierre
+
+| Comando | Resultado |
+|---|---|
+| `npm run qa:e2e` (suite completa, sin `RIFAS_BRAND_ENGINE` ni `RIFAS_BRAND_THEME`; 45 min 33 s, de 14:21:39 a 15:07:12; reinicio 46 s, compilación 15 s) | **1.200 ✅, 2 ❌, 0 intermitentes, 96 omitidas** en 44 min 27 s (las omitidas: laboratorio y `on`). Los dos fallos, §e 7 y 8: ninguno es un cambio de apariencia. Registros en `build/qa-runs/2026-12-07T19-21-39-375Z` |
+| Huellas del motor apagado (dentro de la regresión) | ✅ Las de B05.1 a B05.4 de `brand-components` (incluida la del comprador) y las de `brand-effects` y `brand-theme`: **idénticas**. La nueva de B05.5 cayó por los datos (§e 7) |
+| La huella de B05.5 con la rifa fijada y la de I-148, sobre la base que dejó la regresión (`--no-reset`, `--repeat-each=3`; 15:08:01, 52 s) | ✅ **3/3** la huella —**idéntica** a la tomada antes del cambio— y ✅ **3/3** `premios-ganados:383` |
+| Las del laboratorio y `on` que abren las cuentas, con la rifa fijada, sobre esa misma base (15:09:33 y 15:10:03; compilaciones 15 y 13 s) | ✅ `on` 1/1; laboratorio **4/4** (ocho combinaciones, paridad del administrador, sin desborde × 2). Las cuatro de foco no se repitieron: recorren las mismas pantallas, que en la pasada de §b ya abrían esa rifa |
+| Sondas del motor apagado (temporales, dentro de la regresión) | **I-245**: la fila seleccionable de `/owner/raffles` con el foco (`:focus-visible`) tiene el contorno `2px none … -2px` y ninguna sombra: no se ve. **I-246**: «Boletas por rifa» en 285–404 px con la fila en 16–374 y el desplazamiento en 0, también 600 ms después: igual que con el motor |
+| Unitarias (todas, las que pide `qa:affected`) | En `verify:fast` y en `verify`: **2.764/2.764** en 142 archivos |
+| Base de datos | **No se corrió**: `qa:affected` no pide ninguna (la fase no toca la base, ni una consulta, RPC o API) |
+| I-243 (`cabecera-contextual` :101) | **Pasó** en esta pasada (1,9 s). Sigue abierta: un verde no prueba que la intermitencia se fue |
+| `npm run verify` (final, con las sondas ya borradas; 15:12:23 → 15:13:46, 1 min 23 s) | ✅ tipos, lint 0 errores y las 2 advertencias de siempre (`DataTable`, `BulkTicketCreator`), **2.764/2.764** unitarias en 142 archivos y la compilación (6,4 s) |
+| `npm run qa:stop` (15:13:51) | La pila de QA, detenida con su volumen; la habitual, arrancada: sigue en la `0100` (comprobado en `supabase_migrations`) |
+
+El `next.config.ts` del dueño (sin confirmar) entra en cada compilación, como en las entregas anteriores: solo añade
+`allowedDevOrigins` para `next dev` cuando existe `RIFAS_DEV_LAN_HOSTS`.
+
+### e. Errores encontrados y corregidos (todos de la prueba o de la herramienta; **ninguno del producto**)
+
+| # | Qué pasó | Causa | Arreglo |
+|---|---|---|---|
+| 1 | Foco a 390: la fila seleccionable de `/owner/raffles` salía «recortada» por `div.relative w-full overflow-x-auto` y su contenedor | De la prueba: la fila es más ancha que su tabla, que se desplaza de lado en el teléfono; no puede verse entera por definición. Su contorno va por dentro y se ve arriba y abajo | `clippedFocus` mide también solo arriba y abajo (`cutY`); una marca interior exige `cutY` vacío y **anota** lo que quede a medias de lado (§e 4) |
+| 2 | 1.ª pasada: dos pruebas de desborde cayeron con «Target crashed» y la salida inesperada del proceso de Playwright (código 3221225794) | **Causa no comprobada.** Coincidió con una edición de la prueba durante la pasada, que hizo recompilar `next dev` (`✓ Compiled in 1063ms`); el navegador del sistema de pruebas, no la aplicación, fue el que terminó | No editar archivos del proyecto mientras corre una E2E contra `next dev` (advertencia en `HANDOFF`). En la 2.ª pasada y en la optimizada, sin repetirse |
+| 3 | Foco a 1440: «Tearing down context exceeded the test timeout of 600000ms» | Se atribuyó primero a la lentitud de `next dev` y **era otra cosa**: la traza prueba que el cuerpo terminó a los 134 s con todas las comprobaciones bien y que «Close context» esperó los 600 s restantes. Es el cuelgue de §e 6 | Una prueba por ancho y apariencia (se queda: cada una con su límite) y, desde §e 6, la traza sin capturas |
+| 4 | Foco a 390: «Boletas por rifa» de `/owner/reports`, recortada por `ul.flex w-full gap-2 overflow-x-auto pb-1` | **No es de B05.5**: Chromium no trae a la vista con Tab una pestaña que se ve a medias en una fila con desplazamiento lateral (sonda, a), con o sin motor → **I-246** | Registrada (`KNOWN_ISSUES`, D-300 punto 4); la marca interior se ve entera arriba y abajo y la prueba anota la parada a medias. Corregirla cambia el comportamiento: B05.6 o aparte |
+| 5 | Laboratorio optimizado, 1.ª pasada: foco a 390 en claro, el botón de orden «Estado» de `/owner/users` cortado por la tabla (la pantalla no se había alcanzado en `next dev`: las dos pasadas cayeron antes) | **No es de B05.5**: sonda (a): la caja del botón se ve entera (313–372 px; la zona visible, 17–373) y el desplazamiento sigue en 0, así que el contorno de fuera se corta 4,7 px a la derecha; `scroll-margin` inyectado no lo cambia → **I-246**, segundo caso | La regla de la prueba, precisada (`clippedFocus(…, 'fixed')`): lo cortado **de lado por algo que se desplaza de lado** se anota; cualquier otro recorte —arriba, abajo o de un contenedor que no se desplaza— falla, para las marcas de fuera y las de dentro. Más estricta que la de §e 1 para las de dentro |
+| 6 | Laboratorio optimizado, 1.ª pasada: la prueba de B05.4 «vendedor: los botones que abren menús y diálogos…» y el foco del dueño a 1440 en claro, «Tearing down context exceeded the test timeout» (60 s y 600 s) | **Del sistema de pruebas, no del producto.** En las dos trazas el cuerpo terminó (26,9 s y ≈ 1,3 min) con todas las comprobaciones bien, y «Close context» no volvió nunca, con el navegador y Node en reposo. Aislada, la del vendedor: **3/3** se cuelgan con la traza de siempre; con `--trace=off`, **2/2** ✅ en ≈ 20 s; con la traza sin capturas de pantalla, **3/3** ✅ en ≈ 28 s. Solo los recorridos largos con Tab a 1440 px; los de 390, con tantos pasos, cierran bien. **Hipótesis, no comprobada:** el volumen de capturas de la traza a 1440 bloquea el cierre del contexto en Windows. B05.4 pasó con un paso menos por parada | `test.use({ trace: { mode: 'retain-on-failure', screenshots: false } })` al principio de `brand-components.spec.ts` (Playwright no lo deja en un `describe`): la traza conserva el DOM de cada paso. La pasada se detuvo a mano tras el segundo cuelgue (13:29:48 → 13:57:40), sin esperar otros 10 min sin evidencia nueva |
+| 7 | Regresión: la huella nueva del motor apagado no encontró «Revisar» en `/owner/settlements` | **De la prueba, no de la apariencia:** sin `raffleId` la lista abre la rifa más reciente, y en la suite completa otras pruebas crean rifas sin cuentas («Rifa revision … · R029»). La huella se tomó con la base recién sembrada, donde la única rifa del dueño es la de `refs.raffleId` | La rifa, fijada en todas las direcciones de cuentas de las pruebas de B05.5 (huella, pantallas recorridas, ocho combinaciones, paridad y `on`). La huella guardada no se tocó: con la rifa fijada da **idéntica** sobre la base sucia, 3/3 (§d) |
+| 8 | Regresión: `premios-ganados.spec.ts:383`, una página trajo «Todos los vendedores» en el desplegable y la otra no | **I-148**, anterior y conocida: el valor de un `Select` de Radix se pinta al hidratar y la prueba lee en cuanto ve el título. B05.5 no toca esa pantalla | Aislada, `--repeat-each=3`: **3/3** ✅ (§d). Anotada en I-148; no se toca (es de D-208) |
+
+Ninguna prueba se quitó. Una comprobación nueva de B05.5 se **precisó**, no se relajó en lo que mide la fase: una marca
+interior no sale de su caja, así que lo que se ve cortado de lado es la caja misma a medio desplazar (§e 1 y 4); la
+prueba exige que se vea entera arriba y abajo y **anota** cada parada a medias de lado en cada pasada. Las marcas de
+fuera se siguen exigiendo enteras.
+
+### f. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación (encargo, fuentes pertinentes, sondas de foco del dueño y del administrador) y la huella del motor apagado escrita y tomada **antes** de tocar `src/` | 16 min 39 s | Medido (12:35:12, la primera marca → 12:51:51, la huella estable) |
+| Implementación (cinco tokens, once componentes, el layout de pago, unitarias y E2E nuevas) | ≈ 9 min | Medido por marcas (12:51:51 → ≈ 13:01, la 1.ª pasada contra `next dev`); `verify:fast` a las 12:57:26 |
+| Compilación | 82,5 s (huella), 60 s (laboratorio), 21 s (`on`), 15 s (regresión), 20, 15 y 13 s (repeticiones); las demás, reutilizadas; la de `verify`, 6,4 s dentro de su tiempo | Medido (`tiempos.json` y la salida de `next build`) |
+| Pruebas unitarias | 59 s `verify:fast`; 4 s el reverso; 1 min 23 s `verify` entero | Medido |
+| Pruebas de base de datos | 0: `qa:affected` no pide ninguna | — |
+| Pruebas de navegador | 45 min 33 s la regresión; 10 min 15 s el laboratorio completo; 1 min 47 s `on`; 3 min 35 s las repeticiones finales sobre la base sucia | Medido |
+| Correcciones y repeticiones | 7 min y 17 min 54 s las dos pasadas contra `next dev` (≈ 10 min de ellas, el cuelgue de §e 3); 27 min 52 s la 1.ª pasada optimizada, detenida (≈ 11 min de cuelgues, §e 6); 7 min 34 s los experimentos A a D; ≈ 5 min la huella con la rifa fijada (§e 7) | Medido por marcas |
+| Documentación | ≈ 45 min, casi todo mientras corrían el laboratorio y la regresión | Estimado |
+| **Total** | **2 h 41 min 52 s de reloj (12:35:12 → 15:17:04, el commit de la fase)** | Medido por marcas |
+
+Las etapas se solapan (la documentación se escribió mientras corrían las pruebas): su suma pasa del total.
+
+**Presupuesto, separado como pide el encargo.** STANDARD, 45–90 min, para la implementación y sus pruebas; la regresión
+completa, aparte (en B05.4, 44 min 14 s). **Sin la regresión: 1 h 56 min 19 s** (+29 % sobre 90 min); **la regresión: 45 min
+33 s**. Contado todo junto, 2 h 41 min 52 s, un +80 % sobre 90 min: por eso va el diagnóstico de abajo. Frente a B05.4 (2 h 21 min 28 s en total; 1 h 37 min 14 s sin su regresión): +20 min 24 s en total y +19 min 5 s sin la regresión. La regresión costó lo mismo (45 min 33 s frente a 44 min 14 s); la diferencia es el cuelgue de §e 3 y 6 (≈ 28 min entre esperas y experimentos).
+
+**Diagnóstico (§37.6).** Qué consumió el tiempo fuera de la implementación, con su evidencia: (1) el **cuelgue de
+Playwright al cerrar el contexto** tras los recorridos largos con Tab a 1440 px (§e 3 y 6): ≈ 21 min esperando límites
+(10 min en `next dev`, 60 s y 10 min en la 1.ª optimizada) y 7 min 34 s de experimentos que lo aislaron (A: 3/3 se
+cuelgan; B: sin traza, 2/2; C: sin capturas, 3/3); la primera vez se atribuyó a la lentitud de `next dev`, sin leer la
+traza: ese error de diagnóstico costó la segunda vez; (2) la **E2E completa** que pide `qa:affected` (la regla de foco y
+`DataTable` alcanzan 124 de 133 archivos), 45 min 33 s; (3) la prueba nueva dependiente del orden de la suite (§e 7),
+≈ 5 min. Ninguna repetición se hizo sin evidencia nueva; el producto no tuvo ningún defecto. Lo que funcionó de la
+propuesta de B05.4: la huella antes del código, las pruebas pequeñas contra `next dev` antes de la optimizada,
+`qa:affected` para elegir, el `actionTimeout` corto desde el principio y una sola regresión. **Propuesta** para B05.6:
+ante «Tearing down context exceeded», leer `test.trace` (¿terminó el cuerpo?, ¿«Close context» sin final?) antes de
+volver a correr; fijar en las pruebas nuevas los datos que la página elige por omisión (la rifa, el vendedor) para que no
+dependan del orden de la suite.
+
+---
+
 ## B05.4 — Buyer Experience & Design System Adoption (D-299, sin migraciones, solo en local) — 2026-12-07
 
 Modalidad: empezó y terminó **STANDARD** (D-291: presentación del portal del comprador, sin migración, dinero,

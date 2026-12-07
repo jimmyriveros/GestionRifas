@@ -30,6 +30,7 @@ import {
   createClientFor,
   loadSeedRefs,
   raffleTicketPrice,
+  serviceClient,
   setBuyerPortalFlag,
   signedInClient,
 } from './db-setup'
@@ -245,16 +246,24 @@ async function systemAppearanceProbe(page: Page) {
 /**
  * Los contenedores con desplazamiento o recorte que cortarían el contorno de foco del
  * elemento (su ancho más su separación, alrededor de la caja). Vacío: se ve entero.
+ * `mode: 'fixed'` (B05.5) no cuenta lo que corta de lado un contenedor que SÍ se desplaza de lado
+ * (una tabla o una fila de pestañas en el teléfono): ahí lo que se ve depende del desplazamiento, y
+ * el navegador no lo ajusta al foco si el control ya se ve en parte (I-246).
  */
-async function clippedFocus(target: Locator): Promise<string[]> {
-  return target.evaluate((el) => {
+async function clippedFocus(target: Locator, mode: 'all' | 'fixed' = 'all'): Promise<string[]> {
+  return target.evaluate((el, mode) => {
     const cs = getComputedStyle(el)
     const extent = parseFloat(cs.outlineWidth) + parseFloat(cs.outlineOffset)
     const r = el.getBoundingClientRect()
     const cut: string[] = []
+    // Desde el primer contenedor que se desplaza de lado hacia fuera, el lado depende del
+    // desplazamiento (una tabla envuelve su desplazamiento en otra caja que también recorta).
+    let sideScroll = false
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
       const s = getComputedStyle(a)
-      const x = s.overflowX !== 'visible'
+      sideScroll ||=
+        (s.overflowX === 'auto' || s.overflowX === 'scroll') && a.scrollWidth > a.clientWidth + 0.5
+      const x = s.overflowX !== 'visible' && !(mode === 'fixed' && sideScroll)
       const y = s.overflowY !== 'visible'
       if (!x && !y) continue
       const b = a.getBoundingClientRect()
@@ -268,7 +277,7 @@ async function clippedFocus(target: Locator): Promise<string[]> {
       if (!inside) cut.push(`${a.tagName.toLowerCase()}.${String(a.className).slice(0, 60)}`)
     }
     return cut
-  })
+  }, mode)
 }
 
 async function saveEvidence(page: Page, testInfo: TestInfo, name: string) {
@@ -307,8 +316,15 @@ const FOCUS_SLOTS = [
  */
 async function focusTour(page: Page, maxStops = 60) {
   await page.mouse.move(0, 0)
-  const stops: { name: string; outline: string; cut: string[]; slot: boolean; inset: boolean }[] =
-    []
+  const stops: {
+    name: string
+    outline: string
+    cut: string[]
+    /** B05.5: los que la cortan sin contar el lado de un contenedor que se desplaza de lado. */
+    cutFixed: string[]
+    slot: boolean
+    inset: boolean
+  }[] = []
   for (let i = 0; i < maxStops; i++) {
     await page.keyboard.press('Tab')
     const focused = page.locator(':focus')
@@ -336,6 +352,7 @@ async function focusTour(page: Page, maxStops = 60) {
       ...info,
       outline: (await fingerprint(focused)).outline,
       cut: await clippedFocus(focused),
+      cutFixed: await clippedFocus(focused, 'fixed'),
     })
   }
   return stops
@@ -466,6 +483,12 @@ async function abrirCarrito(email: string, daily: string): Promise<string> {
 }
 
 /* ------------------------------------------------------------------------- */
+
+// La traza de este archivo, sin capturas de pantalla: solo el DOM de cada paso (B05.5). Con ellas,
+// cerrar el contexto tras un recorrido largo con Tab a 1440 px no terminaba nunca en Windows
+// (medido: la prueba pasaba entera y «Close context» esperaba hasta el límite, 3/3; sin traza,
+// 2/2 en ≈ 20 s). Playwright solo deja cambiar la traza aquí o en la configuración.
+test.use({ trace: { mode: 'retain-on-failure', screenshots: false } })
 
 test.describe('motor apagado: los componentes compartidos se ven como siempre', () => {
   test.skip(!ENGINE_OFF, 'Solo sin RIFAS_BRAND_ENGINE (como producción).')
@@ -920,6 +943,72 @@ test.describe('motor apagado: los componentes compartidos se ven como siempre', 
         ),
       ).toMatchSnapshot('motor-apagado-comprador.json')
     })
+  })
+
+  /*
+   * B05.5 (D-300): el portal del dueño y del administrador. La huella se tomó ANTES de tocar el
+   * código: el selector del modo de creación (`CreationModeSwitch`, I-242), los enlaces con foco
+   * propio que ganan la marca del motor y la cuenta de un vendedor, que pasa al contexto de pago
+   * (su disposición no puede moverse).
+   */
+  test('dueño: modo de creación, enlaces con foco propio y la cuenta de un vendedor (B05.5)', async ({
+    page,
+  }) => {
+    const refs = await loadSeedRefs()
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await loginAs(page, ACCOUNTS.owner)
+
+    await page.goto(`/owner/tickets/bulk?raffleId=${refs.raffleId}`)
+    const modos = page.getByRole('navigation', { name: 'Cómo quieres crear las boletas' })
+    const actual = modos.locator('a[aria-current="page"]')
+    const otro = modos.locator('a:not([aria-current])')
+    await expect(actual).toBeVisible()
+    const modo = {
+      lista: await fingerprint(modos.locator('ul')),
+      actual: await fingerprint(actual),
+      otro: await states(page, otro, actual),
+    }
+
+    // Desde dónde se llega con el teclado (`states`): el menú de usuario, en los dos anchos.
+    const desde = page.getByRole('button', { name: /Menú de usuario/ }).filter({ visible: true })
+
+    // La rifa, fijada: sin ella la lista abre la más reciente, y en la E2E completa otras pruebas
+    // crean rifas sin cuentas (falló así en la regresión de B05.5).
+    await page.goto(`/owner/settlements?raffleId=${refs.raffleId}`)
+    const revisar = page.locator('main table a[href^="/owner/settlements/"]').first()
+    await expect(revisar).toBeVisible()
+    const cuentas = { revisar: await states(page, revisar, desde.first()) }
+
+    await page.goto(`/owner/settlements/${refs.sellerId}?raffleId=${refs.raffleId}`)
+    await expect(page.locator('main h1').first()).toBeVisible()
+    // La disposición de la cuenta: la caja de la página y la de cada bloque suyo (el contexto de
+    // pago envuelve con `display: contents` y no puede mover nada).
+    const cuenta = await page.locator('main').evaluate((main) => {
+      let page: Element | null = main.firstElementChild
+      while (page?.classList.contains('contents')) page = page.firstElementChild
+      return [page!, ...Array.from(page!.children)].map((el) => {
+        const r = el.getBoundingClientRect()
+        return `${el.tagName.toLowerCase()} ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}×${Math.round(r.height)}`
+      })
+    })
+
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto(`/owner/tickets/generate?raffleId=${refs.raffleId}`)
+    const modosMovil = page.getByRole('navigation', { name: 'Cómo quieres crear las boletas' })
+    await expect(modosMovil.locator('a[aria-current="page"]')).toBeVisible()
+    const modoMovil = {
+      lista: await fingerprint(modosMovil.locator('ul')),
+      actual: await fingerprint(modosMovil.locator('a[aria-current="page"]')),
+      otro: await fingerprint(modosMovil.locator('a:not([aria-current])')),
+    }
+    const fila = page.locator('main ul a[href^="/owner/settlements/"]')
+    await page.goto(`/owner/settlements?raffleId=${refs.raffleId}`)
+    await expect(fila.first()).toBeVisible()
+    const movil = { modo: modoMovil, cuenta: await states(page, fila.first(), desde.first()) }
+
+    expect(JSON.stringify({ modo, cuentas, cuenta, movil }, null, 2)).toMatchSnapshot(
+      'motor-apagado-dueno.json',
+    )
   })
 })
 
@@ -2030,6 +2119,315 @@ test.describe('laboratorio: los componentes compartidos heredan la identidad', (
         }
       }
     }
+  })
+
+  /* ---- B05.5 (D-300): el portal del dueño y del administrador ---------------------------- */
+
+  test.describe('dueño y administrador (B05.5)', () => {
+    // Una pieza que falte falla en segundos, no al acabarse el tiempo de la prueba.
+    test.use({ actionTimeout: 15_000 })
+
+    const ELEVATION = {
+      light: 'rgba(0, 0, 0, 0.05) 0px 3px 12px 0px',
+      dark: 'rgba(0, 0, 0, 0.27) 0px 4px 18px 0px',
+    } as const
+
+    /**
+     * Las pantallas del dueño que se recorren: panel, rifas (lista, detalle, edición, alta y
+     * premios), inventario y boleta, las dos formas de crear boletas, vendedores, premios,
+     * cuentas (lista y cuenta), reportes, configuración, ganancias y equipo. El generador
+     * promocional queda fuera (B05.6).
+     */
+    async function pantallas() {
+      const refs = await loadSeedRefs()
+      const { data: ticket, error } = await serviceClient()
+        .from('tickets')
+        .select('id')
+        .eq('raffle_id', refs.raffleId)
+        .limit(1)
+        .single()
+      if (error) throw new Error(error.message)
+      return [
+        '/owner/dashboard',
+        '/owner/raffles',
+        `/owner/raffles/${refs.raffleId}`,
+        `/owner/raffles/${refs.raffleId}/edit`,
+        `/owner/raffles/${refs.raffleId}/prizes`,
+        '/owner/raffles/new',
+        '/owner/tickets',
+        `/owner/tickets/${ticket!.id}`,
+        `/owner/tickets/bulk?raffleId=${refs.raffleId}`,
+        `/owner/tickets/generate?raffleId=${refs.raffleId}`,
+        '/owner/sellers',
+        `/owner/sellers/${refs.sellerId}`,
+        '/owner/prizes',
+        `/owner/settlements?raffleId=${refs.raffleId}`,
+        `/owner/settlements/${refs.sellerId}?raffleId=${refs.raffleId}`,
+        '/owner/reports',
+        '/owner/settings',
+        '/owner/settings/earnings',
+        '/owner/users',
+      ]
+    }
+    /** En oscuro, una muestra: el contorno cambia de color, no de sitio. */
+    const MUESTRA = ['/owner/dashboard', '/owner/tickets', 'bulk', 'settlements/', '/owner/reports']
+
+    /** El selector de modo: carril, modo actual y el otro, en sus estados. */
+    async function selectorDeModo(page: Page) {
+      const modos = page.getByRole('navigation', { name: 'Cómo quieres crear las boletas' })
+      const actual = modos.locator('a[aria-current="page"]')
+      const otro = modos.locator('a:not([aria-current])')
+      await expect(actual).toBeVisible()
+      return {
+        carril: await background(modos.locator('ul')),
+        actual: await fingerprint(actual),
+        seleccion: await tokenBackground(actual, '--ds-navigation-selected'),
+        otro: await states(page, otro, actual),
+      }
+    }
+
+    test('cuatro identidades, clara y oscura: el selector de modo con los papeles de navegación, el portal al 0,25 y la cuenta de un vendedor en contexto de pago', async ({
+      page,
+    }, testInfo) => {
+      test.setTimeout(300_000)
+      const refs = await loadSeedRefs()
+      await loginAs(page, ACCOUNTS.owner)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      for (const id of BRAND_IDS) {
+        for (const appearance of ['light', 'dark'] as const) {
+          const tag = `${id} ${appearance}`
+          const v = registry.themes[id][appearance]
+          const card = rgb(v['surface-card']!)
+          await setLabCookie(page, `${id}.${appearance}`)
+
+          // El selector de modo (I-242): navegación. Carril de tarjeta opaca; el modo que se ve,
+          // la selección de navegación con el texto de marca y el relieve de la tarjeta (la señal
+          // que no es color); el otro, texto secundario y, al pasar por encima, la superficie de
+          // acento del menú lateral. El foco, el contorno de 3 px de la identidad.
+          await page.goto(`/owner/tickets/bulk?raffleId=${refs.raffleId}`)
+          const modo = await selectorDeModo(page)
+          expect(modo.carril, `${tag} carril`).toBe(card)
+          expect(modo.actual.background, `${tag} modo actual`).toBe(modo.seleccion)
+          expect(modo.actual.color, `${tag} modo actual`).toBe(rgb(v['action-link']!))
+          expect(
+            contrast(modo.actual.color, modo.actual.background),
+            `${tag} modo actual`,
+          ).toBeGreaterThanOrEqual(4.5)
+          expect(visibleShadows(modo.actual.shadow), `${tag} relieve`).toEqual([
+            ELEVATION[appearance],
+          ])
+          expect(contrast(modo.otro.rest.color, card), `${tag} otro modo`).toBeGreaterThanOrEqual(
+            4.5,
+          )
+          expect(modo.otro.hover.background, `${tag} otro modo encima`).toBe(
+            rgb(v['surface-muted']!),
+          )
+          expect(modo.otro.hover.color, `${tag} otro modo encima`).toBe(rgb(v['text-primary']!))
+          expect(
+            contrast(modo.otro.hover.color, modo.otro.hover.background),
+            `${tag} otro modo encima`,
+          ).toBeGreaterThanOrEqual(4.5)
+          expect(modo.otro.focus.outline, `${tag} foco`).toBe(
+            `3px solid ${rgb(v['focus-ring']!)} 3px`,
+          )
+          expect(visibleShadows(modo.otro.focus.shadow), `${tag} foco sin anillo`).toEqual([])
+          // El portal es contexto operativo: la franja, al 0,25.
+          expect(
+            await page
+              .locator('[data-context="operational"]')
+              .first()
+              .evaluate((el) =>
+                Number(getComputedStyle(el).getPropertyValue('--ds-effect-intensity')),
+              ),
+            tag,
+          ).toBe(0.25)
+          await page.mouse.move(0, 0)
+          await saveEvidence(page, testInfo, `${id}-${appearance}-dueno-modo-1440`)
+
+          // La lista de cuentas sigue en el contexto operativo; la cuenta de un vendedor (donde
+          // se registran entregas, premios pagados y cierres) es contexto de pago: sin luz,
+          // patrón ni franja, y sus tarjetas opacas.
+          await page.goto(`/owner/settlements?raffleId=${refs.raffleId}`)
+          expect((await paymentContext(page)).payment, `${tag} lista de cuentas`).toBe(false)
+          await page.goto(`/owner/settlements/${refs.sellerId}?raffleId=${refs.raffleId}`)
+          await expect(page.locator('main h1').first()).toBeVisible()
+          expect(await paymentContext(page), `${tag} cuenta`).toEqual({
+            payment: true,
+            intensity: '0',
+            fx: true,
+          })
+          const tarjetas = page.locator('main [data-slot="card"]')
+          for (const tarjeta of await tarjetas.all()) {
+            expect(await background(tarjeta), `${tag} tarjeta de la cuenta`).toBe(card)
+          }
+          if (id === '03C')
+            await saveEvidence(page, testInfo, `${id}-${appearance}-dueno-cuenta-1440`)
+        }
+      }
+    })
+
+    test('el administrador ve el mismo diseño que el dueño: selector de modo y cuenta (03C claro, 02B oscuro)', async ({
+      browser,
+    }, testInfo) => {
+      test.setTimeout(180_000)
+      const refs = await loadSeedRefs()
+      const medir = async (account: string) => {
+        const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+        const page = await context.newPage()
+        try {
+          await loginAs(page, account)
+          const result: Record<string, unknown> = {}
+          for (const value of ['03C.light', '02B.dark']) {
+            await setLabCookie(page, value)
+            await page.goto(`/owner/tickets/bulk?raffleId=${refs.raffleId}`)
+            const modo = await selectorDeModo(page)
+            await page.goto(`/owner/settlements/${refs.sellerId}?raffleId=${refs.raffleId}`)
+            await expect(page.locator('main h1').first()).toBeVisible()
+            result[value] = { modo, cuenta: await paymentContext(page) }
+            if (account === ACCOUNTS.admin)
+              await saveEvidence(page, testInfo, `${value}-administrador-cuenta-1440`)
+          }
+          return result
+        } finally {
+          await context.close()
+        }
+      }
+      const dueno = await medir(ACCOUNTS.owner)
+      const administrador = await medir(ACCOUNTS.admin)
+      expect(administrador).toEqual(dueno)
+    })
+
+    for (const width of [390, 1440]) {
+      for (const appearance of ['light', 'dark'] as const) {
+        test(`foco de 3 px sin recortes en el portal del dueño a ${width} px, con un diálogo y el menú de usuario (03C ${appearance})`, async ({
+          page,
+        }, testInfo) => {
+          test.setTimeout(600_000)
+          const refs = await loadSeedRefs()
+          const todas = await pantallas()
+          await loginAs(page, ACCOUNTS.owner)
+          await page.setViewportSize({ width, height: 900 })
+          const parciales: string[] = []
+          const color = rgb(registry.themes['03C'][appearance]['focus-ring']!)
+          const ring = `3px solid ${color} 3px`
+          const inset = `3px solid ${color} -3px`
+          await setLabCookie(page, `03C.${appearance}`)
+          const check = (where: string, stops: Awaited<ReturnType<typeof focusTour>>) => {
+            testInfo.annotations.push({
+              type: 'foco',
+              description: `${appearance} ${width} ${where}: ${stops.map((s) => `${s.name} ${s.outline}`).join(' · ')}`,
+            })
+            for (const stop of stops) {
+              const name = `${appearance} ${width} ${where} ${stop.name}`
+              // De lado, dentro de algo que se desplaza de lado (una tabla o la fila de pestañas en
+              // el teléfono), lo que se ve depende del desplazamiento, y Chromium no lo ajusta al
+              // foco si el control ya se ve en parte (I-246: una fila más ancha que su tabla, una
+              // pestaña a medias, un botón de orden pegado al borde). Se anota en cada pasada.
+              // Cualquier otro recorte —arriba, abajo o de un contenedor que no se desplaza— falla.
+              expect(stop.cutFixed, name).toEqual([])
+              if (stop.cut.length) parciales.push(`${where} ${stop.name}`)
+              if (stop.inset) expect(stop.outline, name).toBe(inset)
+              else if (stop.slot) expect(stop.outline, name).toBe(ring)
+            }
+          }
+          const lista =
+            appearance === 'light' ? todas : todas.filter((t) => MUESTRA.some((m) => t.includes(m)))
+          for (const target of lista) {
+            await page.goto(target)
+            const stops = await focusTour(page)
+            expect(stops.length, target).toBeGreaterThan(0)
+            check(target, stops)
+          }
+
+          // Un diálogo abierto con el teclado: lo que tiene dentro.
+          await page.goto(`/owner/sellers/${refs.sellerId}`)
+          const abrir = page.getByRole('button', { name: 'Configurar catálogo' })
+          await abrir.focus()
+          await page.keyboard.press('Enter')
+          await expect(page.getByRole('dialog')).toBeVisible()
+          check('diálogo Configurar catálogo', await focusTour(page, 15))
+          await saveEvidence(page, testInfo, `03C-${appearance}-dueno-foco-dialogo-${width}`)
+          await page.keyboard.press('Escape')
+          await expect(page.getByRole('dialog')).toBeHidden()
+
+          // El menú de usuario: se abre y se recorre con el teclado, y al cerrarlo el foco vuelve
+          // a su botón. (Sus opciones se resaltan con el fondo, como siempre: Radix las mueve con
+          // las flechas, no con Tab.)
+          await page.goto('/owner/dashboard')
+          const usuario = page
+            .getByRole('button', { name: /Menú de usuario/ })
+            .filter({ visible: true })
+            .first()
+          await usuario.focus()
+          await page.keyboard.press('Enter')
+          const menu = page.getByRole('menu')
+          await expect(menu).toBeVisible()
+          await page.keyboard.press('ArrowDown')
+          await expect(menu.getByRole('menuitem').and(page.locator(':focus'))).toHaveCount(1)
+          await page.keyboard.press('Escape')
+          await expect(menu).toBeHidden()
+          await expect(usuario).toBeFocused()
+
+          // La captura del recorrido en la lista de boletas, en la parada donde termina («Filtros» en el
+          // teléfono, el menú de usuario en escritorio).
+          await page.goto('/owner/tickets')
+          await focusTour(page, width === 390 ? 8 : 12)
+          await saveEvidence(page, testInfo, `03C-${appearance}-dueno-foco-boletas-${width}`)
+          testInfo.annotations.push({
+            type: 'foco parcial de lado',
+            description: parciales.length ? [...new Set(parciales)].join(' · ') : 'ninguno',
+          })
+          console.log(
+            `[foco B05.5] ${appearance} ${width}: de lado, a medio desplazar: ${[...new Set(parciales)].join(' · ') || 'ninguno'}`,
+          )
+        })
+      }
+    }
+
+    for (const value of ['03C.light', '02B.dark']) {
+      test(`sin desborde a 320, 390, 768 y 1440 px en el portal del dueño (${value})`, async ({
+        page,
+      }) => {
+        test.setTimeout(300_000)
+        const todas = await pantallas()
+        await loginAs(page, ACCOUNTS.owner)
+        await setLabCookie(page, value)
+        for (const width of [320, 390, 768, 1440]) {
+          await page.setViewportSize({ width, height: 844 })
+          for (const target of todas) {
+            await page.goto(target)
+            expect(await overflow(page), `${value} ${width} ${target}`).toBeLessThanOrEqual(0)
+          }
+        }
+      })
+    }
+  })
+})
+
+/* ------------------------------------------------------------------------- */
+
+test.describe('motor encendido: el portal del dueño, en claro (B05.5)', () => {
+  test.skip(ENGINE !== 'on', 'Solo con RIFAS_BRAND_ENGINE=on.')
+
+  test('la identidad configurada en claro: el selector de modo por token y la cuenta en contexto de pago', async ({
+    page,
+  }) => {
+    const refs = await loadSeedRefs()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await loginAs(page, ACCOUNTS.owner)
+    await page.goto(`/owner/tickets/bulk?raffleId=${refs.raffleId}`)
+    const id = (await page.evaluate(() => document.documentElement.dataset.brand)) as BrandId
+    expect(BRAND_IDS).toContain(id)
+    const v = registry.themes[id].light
+    const main = page.locator('main').first()
+    expect(await tokenBackground(main, '--background')).toBe(rgb(v['surface-canvas']!))
+    const modos = page.getByRole('navigation', { name: 'Cómo quieres crear las boletas' })
+    const actual = modos.locator('a[aria-current="page"]')
+    expect(await background(modos.locator('ul'))).toBe(rgb(v['surface-card']!))
+    expect(await background(actual)).toBe(await tokenBackground(actual, '--ds-navigation-selected'))
+    expect((await fingerprint(actual)).color).toBe(rgb(v['action-link']!))
+    await page.goto(`/owner/settlements/${refs.sellerId}?raffleId=${refs.raffleId}`)
+    expect(await paymentContext(page)).toEqual({ payment: true, intensity: '0', fx: true })
   })
 })
 

@@ -114,6 +114,18 @@
   --ui-buyer-nav-ring: color-mix(in oklab, var(--primary) 40%, transparent);
   --ui-buyer-nav-hover: var(--ds-surface-glass-strong);
 
+  /*
+   * B05.5 (D-300): el selector de modo del dueño («Escribir los números» / «Generar por
+   * rangos», `CreationModeSwitch`). Sus valores de siempre: `bg-muted/50` (el carril),
+   * `bg-background` y `text-foreground` con `shadow-sm` (el modo que se ve) y
+   * `hover:bg-background/60` (el otro, al pasar por encima).
+   */
+  --ui-segmented-track: color-mix(in oklab, var(--muted) 50%, transparent);
+  --ui-segmented-selected: var(--background);
+  --ui-segmented-selected-text: var(--foreground);
+  --ui-segmented-hover: color-mix(in oklab, var(--background) 60%, transparent);
+  --ui-shadow-segmented: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+
   /* Diálogo: superficie del lienzo y radio `rounded-lg` (10 px). */
   --ui-dialog-surface: var(--ds-background-default);
   --ui-dialog-radius: var(--radius);
@@ -211,6 +223,20 @@
   --ui-buyer-nav-ring: var(--ds-glass-border-brand);
   --ui-buyer-nav-hover: var(--ds-surface-accent);
 
+  /*
+   * B05.5 (D-300): el selector de modo del dueño es NAVEGACIÓN (dos páginas, `aria-current`),
+   * así que toma los papeles del menú lateral: el modo que se ve, la navegación seleccionada
+   * con el texto de marca; el otro, al pasar por encima, la superficie de acento. El carril es
+   * la tarjeta opaca —sobre la superficie atenuada, la seleccionada casi no se distinguía en
+   * claro— y el modo que se ve conserva su relieve con la elevación de la tarjeta: es lo que lo
+   * distingue sin depender del color (CLAUDE.md §27).
+   */
+  --ui-segmented-track: var(--ds-surface-card);
+  --ui-segmented-selected: var(--ds-navigation-selected);
+  --ui-segmented-selected-text: var(--ds-text-brand);
+  --ui-segmented-hover: var(--ds-surface-accent);
+  --ui-shadow-segmented: var(--ds-elevation-raised);
+
   /* El diálogo es una tarjeta elevada sobre el velo, con el radio xl de Figma (14 px). */
   --ui-dialog-surface: var(--ds-surface-card);
   --ui-dialog-radius: var(--ds-radius-xl);
@@ -249,6 +275,15 @@
  * una lista con desplazamiento (un aviso en la campana, una ayuda en su panel) y para la X de
  * un diálogo o de una hoja, pegada al borde de un contenido con desplazamiento: ahí la
  * separación hacia fuera la cortaría el contenedor.
+ *
+ * B05.5 (D-300), las tablas de `src/components/ui/table.tsx`, desde la pieza:
+ *
+ *   · Un enlace dentro de una celda (`[data-slot='table-cell'] a`: «Ver la boleta…», el nombre
+ *     de un vendedor) lleva el contorno de fuera; la celda tiene relleno de sobra para él.
+ *   · Una fila que se abre con el teclado lleva el de DENTRO (`DataTable` le pone
+ *     `.ui-focus-inset`): va de borde a borde de un contenedor con desplazamiento horizontal.
+ *     Sin motor su contorno sale con estilo `none` —`outline-none` y `outline-2` juntos, I-245—
+ *     y no se ve; con el motor, la marca le da el de la identidad.
  */
 :root[data-brand]
   :is(
@@ -262,6 +297,7 @@
     [data-slot='switch'],
     [data-slot='tabs-trigger'],
     [data-slot][data-variant][data-size],
+    [data-slot='table-cell'] a,
     .ui-focus
   ):focus-visible {
   outline: var(--ds-focus-outline-width) solid var(--ds-focus-ring);

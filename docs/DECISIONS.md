@@ -18317,3 +18317,32 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
   velo se cambia en `registry-extensions.json` y se regenera con `npm run design:brand-themes`. Las filas del menú de
   la campana siguen sin alcanzarse con el teclado (comportamiento anterior a la fase, no apariencia: I-244). I-242 (3), (4) y (5) y
   I-243 siguen abiertos. Detalle en `docs/ux-evolution/B05.4_BUYER_EXPERIENCE.md`. Sin push, merge ni despliegue.
+
+## D-300 — B05.5 Management Experience: el portal del dueño y del administrador con el selector de modo por token, el foco desde la pieza de origen y la cuenta de un vendedor en contexto de pago (2026-12-07)
+
+- **Contexto:** encargo «B05.5 — Management Experience & Design System Adoption» (Rifas UX Evolution / Design System),
+  sobre B05.4 (D-299, `fa50b95`). Completar la adaptación visual del portal del dueño y del administrador reutilizando
+  B04.1–B05.4, sin rediseño funcional: resolver `CreationModeSwitch` (I-242, punto 5) y los valores fijos del alcance
+  administrativo, recorrer con el teclado menús, diálogos, tablas y controles, y aplicar el contexto operativo (0,25) y
+  el de pago (0). Con el motor apagado, nada cambia. Sin una biblioteca propia del dueño ni del administrador.
+- **Decisión:**
+
+| # | Qué | Decisión | Por qué |
+|---|---|---|---|
+| 1 | Selector de modo de creación | Cinco `--ui-segmented-*` en los dos bloques de `component-tokens.css`. Sin motor, el valor exacto de la clase sustituida (`bg-muted/50`, `bg-background`, `text-foreground`, `shadow-sm`, `hover:bg-background/60`). Con motor, los papeles de **navegación** del menú lateral: carril de **tarjeta opaca**, modo que se ve en `--ds-navigation-selected` con el texto de marca y el relieve de la tarjeta (`--ds-elevation-raised`), el otro al pasar en la superficie de acento; foco `.ui-focus` | Son dos enlaces, cada uno su pantalla (D-257): es navegación, no una acción. Sobre la superficie atenuada la selección casi no se distinguía en claro; sobre la tarjeta se reconoce por la superficie, el texto de marca (≥ 5,07:1) y el relieve, que no depende del color |
+| 2 | Foco | Desde la pieza de origen, con las marcas de B05.4. La regla con motor alcanza `[data-slot='table-cell'] a` (todo enlace de celda, sin marcar cada tabla). **Fuera** (`.ui-focus`): botón de orden de `DataTable`, `SettingsCard`, `RecordLinkCard`, `GenerationRunsList`, `SettlementAccountsList` y `CreationModeSwitch`. **Dentro** (`.ui-focus-inset`): la fila seleccionable de `DataTable`, `NavLinks`, `BottomNav`, `TicketCardList`, `ReportNav` y las opciones de `HandoverResolveDialog`. Solo con motor | Una sonda midió las paradas sin la regla (menú lateral con 1 px, filas con contorno invisible, pestañas de reportes recortadas); ningún control quedó inalcanzable. Las piezas son compartidas: el portal del vendedor gana el mismo foco con el motor |
+| 3 | Contexto de pago | La cuenta de un vendedor (`/owner/settlements/[sellerId]`: entregas, premios pagados, cierres) pasa a **pago** con un layout, como el abono del vendedor. La lista de cuentas sigue operativa | Ahí se registra dinero; el encargo pide pago a 0 y sin decoración alrededor. La disposición no se mueve (`display: contents`; huella de las cajas antes y después) |
+| 4 | I-245 e I-246 | Sin motor, la fila seleccionable de una tabla no muestra su foco (`outline-none` + `focus-visible:outline-2` en Tailwind 4). En el teléfono, dentro de algo que se desplaza de lado, Chromium no ajusta el desplazamiento al foco si el control ya se ve en parte: una pestaña de reportes queda a medias y el contorno del botón de orden «Estado» se corta 4,7 px (medido a 390 px). **Se registran, no se arreglan aquí**; la E2E exige que nada se corte arriba, abajo ni por un contenedor que no se desplaza, y anota lo cortado de lado dentro de algo que se desplaza de lado | Arreglar I-245 cambia producción; I-246 es un cambio de comportamiento (desplazar al recibir el foco). El encargo pide el motor apagado intacto y no cambiar comportamientos. Con el motor, la marca interior ya da el foco visible a la fila |
+| 5 | Dueño y administrador | Las mismas piezas, sin variantes por rol; la E2E compara sus estilos calculados en la misma pantalla. No se habilita ninguna acción ni se muestra ningún dato nuevo | Las diferencias entre roles son de capacidad (servidor y base), no de diseño |
+| 6 | Lo que no cambia | Flujos, reglas, estados, cálculos, importes, textos, permisos, privacidad, D-198, V2, APIs, RPC, base de datos, notificaciones (I-244), tipografía (Geist Sans), el foco sin motor, el `THEME_COLOR` de la raíz y el manifiesto (B05.6), las plantillas promocionales (aparte), la familia de diálogos V2.1 y las sombras de `Tabs` | Fuera del alcance |
+
+- **Alternativas descartadas:** el carril en la superficie atenuada (la selección no se distinguía en claro); pintar
+  el modo que se ve como un botón principal (es navegación, no una acción, y competiría con la acción de la pantalla); un
+  contorno exterior en filas, menú lateral y pestañas (lo corta el `overflow`, medido); arreglar I-245 aquí (cambia
+  producción); marcar cada tabla del dueño una a una (la regla de la celda las alcanza todas); el contexto de pago en
+  la lista de cuentas (no registra dinero); componentes del dueño separados de los del vendedor.
+- **Consecuencias:** sin migración, tabla, RPC ni persistencia. Un control propio con foco se marca con `.ui-focus` (o
+  `.ui-focus-inset` si va de borde a borde de algo que se desplaza); un enlace dentro de una celda de tabla no necesita
+  marca. Una ruta del dueño donde se registra dinero declara el contexto de pago en su layout. I-242 (5) queda
+  resuelto; (3) y (4), I-243 e I-244 siguen; I-245 e I-246 son nuevas. La cuenta del vendedor con equipo (`/seller/settlement`)
+  sigue operativa (B05.6). Detalle en `docs/ux-evolution/B05.5_MANAGEMENT_EXPERIENCE.md`. Sin push, merge ni despliegue.

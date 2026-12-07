@@ -12,6 +12,11 @@ import { INVENTORY_COPY } from '../copy'
  * modo es su propia pantalla, con su propia direccion y su boton Atras.
  *
  * La que se esta viendo lleva `aria-current="page"` y no parece pulsable.
+ *
+ * Carril, modo actual, el otro al pasar por encima y el relieve piden un token
+ * (`--ui-segmented-*`, B05.5, D-300): sin el motor de marca valen lo de
+ * siempre; con el motor, los papeles de navegacion del registro. `ui-focus`: el
+ * contorno de foco de la identidad (sin motor, el anillo de siempre).
  */
 export function CreationModeSwitch({
   current,
@@ -38,7 +43,7 @@ export function CreationModeSwitch({
 
   return (
     <nav aria-label={INVENTORY_COPY.generator.modeLabel}>
-      <ul className="bg-muted/50 inline-flex w-full gap-1 rounded-lg border p-1 sm:w-auto">
+      <ul className="inline-flex w-full gap-1 rounded-lg border bg-(--ui-segmented-track) p-1 sm:w-auto">
         {items.map((item) => {
           const active = item.key === current
           return (
@@ -47,10 +52,10 @@ export function CreationModeSwitch({
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'focus-visible:ring-ring flex h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none sm:h-9',
+                  'focus-visible:ring-ring ui-focus flex h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none sm:h-9',
                   active
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:bg-background/60 hover:text-foreground',
+                    ? 'bg-(--ui-segmented-selected) text-(--ui-segmented-selected-text) shadow-(--ui-shadow-segmented)'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-(--ui-segmented-hover)',
                 )}
               >
                 {item.icon}

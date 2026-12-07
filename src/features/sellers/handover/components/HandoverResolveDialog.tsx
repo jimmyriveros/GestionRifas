@@ -237,7 +237,9 @@ export function HandoverResolveDialog({
                     aria-checked={selected}
                     onClick={() => choose(option)}
                     className={cn(
-                      'focus-visible:outline-focus-ring flex min-h-11 w-full items-center gap-2.5 rounded-[9px] border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2',
+                      // `ui-focus-inset`: con el motor, el contorno de foco por DENTRO; el
+                      // cuerpo del diálogo se desplaza y cortaba el de fuera (B05.5, D-300).
+                      'ui-focus-inset focus-visible:outline-focus-ring flex min-h-11 w-full items-center gap-2.5 rounded-[9px] border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2',
                       selected
                         ? 'bg-brand-subtle border-brand-default'
                         : 'bg-card hover:bg-surface-muted',

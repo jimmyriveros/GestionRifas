@@ -48,7 +48,7 @@ export function SettlementAccountsList({
             <RowLink
               href={hrefFor(row.sellerId)}
               aria-label={COPY.reviewAria(displayName(row))}
-              className="hover:bg-surface-accent focus-visible:ring-focus-ring has-[[data-link-pending=true]]:bg-surface-accent flex items-start gap-3 rounded-md px-2 py-4 focus-visible:ring-2 focus-visible:outline-none"
+              className="ui-focus hover:bg-surface-accent focus-visible:ring-focus-ring has-[[data-link-pending=true]]:bg-surface-accent flex items-start gap-3 rounded-md px-2 py-4 focus-visible:ring-2 focus-visible:outline-none"
             >
               <div className="min-w-0 flex-1 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -128,7 +128,9 @@ export function SettlementAccountsList({
                   <RowLink
                     href={hrefFor(row.sellerId)}
                     aria-label={COPY.reviewAria(displayName(row))}
-                    className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+                    // Un enlace con aspecto de botón no lleva `data-slot`: `ui-focus` le da,
+                    // con el motor, el contorno de foco de la identidad (B05.5, D-300).
+                    className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'ui-focus')}
                   >
                     <RowLinkPendingLabel
                       label={row.status === 'closed' ? COPY.viewClosed : COPY.review}

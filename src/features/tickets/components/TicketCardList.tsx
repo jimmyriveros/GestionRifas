@@ -234,7 +234,9 @@ function TicketCards<T extends CardRow>({
                valido y `aria-current` significa otra cosa. */
               className={cn(
                 'flex flex-col transition-colors',
-                'focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+                // `ui-focus-inset`: con el motor, el contorno de la identidad por
+                // dentro, como el anillo de siempre (B05.5, D-300).
+                'ui-focus-inset focus-visible:ring-ring focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
                 selected ? 'bg-muted' : 'hover:bg-muted/50',
               )}
               onClick={(event) => handleClick(event, ticket)}

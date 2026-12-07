@@ -3,7 +3,35 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-07: **B05.4 — Buyer Experience & Design System Adoption, `READY_FOR_REVIEW`, solo en local
+- **Actualizado:** 2026-12-07: **B05.5 — Management Experience & Design System Adoption, `READY_FOR_REVIEW`, solo en
+  local y apagado por omisión** (Rifas UX Evolution / Design System; **D-300**; rama `feature/b05-5-management-experience`,
+  desde `fa50b95`; sin push, merge ni despliegue). (1) **Funcionalidades:** casi todo el portal del dueño y del
+  administrador ya cumplía por herencia (B05.1–B05.4); con el motor, el **selector de modo de creación**
+  (`CreationModeSwitch`, I-242 punto 5) toma los papeles de navegación —carril de tarjeta opaca, el modo que se ve en
+  la navegación seleccionada con el texto de marca y el relieve— con cinco tokens `--ui-segmented-*` que retiran 5
+  valores a mano; la **cuenta de un vendedor** (`/owner/settlements/[sellerId]`) pasa a **contexto de pago**
+  (intensidad 0, sin luz, patrón ni franja) y el resto del portal sigue operativo (0,25); el **foco** de 3 px llega
+  desde la pieza de origen a los enlaces de celda, los botones de orden, las filas seleccionables, el menú lateral, la
+  barra inferior, las tarjetas de boleta, las pestañas de reportes, las opciones del traspaso, las tarjetas de
+  configuración, las fichas enlazadas, las ejecuciones y la lista de cuentas —**por dentro** donde un borde con
+  desplazamiento lo recortaría—; son piezas compartidas, así que el vendedor gana el mismo foco con el motor. Dueño y
+  administrador, mismo diseño. Sin cambios de flujos, reglas, estados, cálculos, permisos, textos, notificaciones ni
+  datos. (2) **Pruebas:** motor apagado: la huella nueva del portal del dueño, tomada antes del cambio, y las
+  anteriores, **idénticas**; laboratorio: los tres archivos de marca **93 ✅, 0 ❌** (ocho combinaciones, paridad con el
+  administrador, foco a 390 y 1440 en claro y oscuro, sin desborde a cuatro anchos); `on` **3/3**; las unitarias nuevas
+  fallan con el código anterior (5); E2E completa con el motor apagado **1.200 ✅, 2 ❌**, 96 omitidas —I-148 (3/3 aislada)
+  y la huella nueva por los datos de la suite (la prueba ya fija la rifa; 3/3)—; sin pruebas de base; `verify` final ✅,
+  **2.764/2.764** unitarias. Corregidos, de la prueba y del sistema de pruebas: un cuelgue de Playwright al cerrar el
+  contexto con capturas en la traza y una prueba que dependía del orden de la suite. (3) **Migraciones:** ninguna; la base habitual sigue en la `0100`, sin tocar.
+  (4) **Variables:** las de B04.1 (`RIFAS_BRAND_ENGINE`, `RIFAS_BRAND_THEME`); ninguna nueva. (5) **Pendiente:** I-242
+  (el `theme-color` de la raíz y el manifiesto —B05.6— y las plantillas promocionales —aparte—); I-243 abierta; I-244;
+  **I-245**, nueva y anterior a la fase: sin motor, la fila seleccionable de una tabla no muestra su foco; **I-246**,
+  nueva y anterior: en el teléfono, Chromium no trae a la vista con Tab una pestaña de reportes a medias; la cuenta del
+  vendedor con equipo, todavía operativa (B05.6); el selector de modo y la cuenta como pantalla de pago, decisiones del
+  dueño; un teléfono real antes de encender el motor. (6) **Antes de seguir:** leer
+  `ux-evolution/B05.5_MANAGEMENT_EXPERIENCE.md` §2–§5 y §11–§13; B05.6 y U01.1 no están autorizadas. Detalle: ese
+  documento y `TEST_RESULTS`, «B05.5».
+- **Antes, el mismo día:** **B05.4 — Buyer Experience & Design System Adoption, `READY_FOR_REVIEW`, solo en local
   y apagado por omisión** (Rifas UX Evolution / Design System; **D-299**; rama `feature/b05-4-buyer-experience`, desde
   `9ba886a`; sin push, merge ni despliegue). (1) **Funcionalidades:** con el motor, el portal del comprador va sobre la
   **tarjeta opaca de la identidad** (no vidrio: importes, formularios y textos legales; sin escena detrás); ocho tokens

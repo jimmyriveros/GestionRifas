@@ -1,0 +1,178 @@
+{
+  "modo": {
+    "lista": {
+      "background": "oklab(0.969998 -0.00000968575 0.0000226498 / 0.5)",
+      "color": "lab(2.75381 0 0)",
+      "border": "1px solid lab(90.952 -0.0000596046 0)",
+      "radius": "10px",
+      "shadow": "none",
+      "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+      "transition": "all 0s"
+    },
+    "actual": {
+      "background": "lab(100 0 0)",
+      "color": "lab(2.75381 0 0)",
+      "border": "0px solid lab(90.952 -0.0000596046 0)",
+      "radius": "8px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
+      "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+      "transition": "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to 0.15s"
+    },
+    "otro": {
+      "rest": {
+        "background": "rgba(0, 0, 0, 0)",
+        "color": "rgb(82, 82, 82)",
+        "border": "0px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "none",
+        "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+        "transition": "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to 0.15s"
+      },
+      "hover": {
+        "background": "oklab(0.999998 -0.00000980496 0.0000234246 / 0.6)",
+        "color": "lab(2.75381 0 0)",
+        "border": "0px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "none",
+        "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+        "transition": "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to 0.15s"
+      },
+      "pressed": {
+        "background": "oklab(0.999998 -0.00000980496 0.0000234246 / 0.6)",
+        "color": "lab(2.75381 0 0)",
+        "border": "0px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "none",
+        "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+        "transition": "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to 0.15s"
+      },
+      "focus": {
+        "background": "rgba(0, 0, 0, 0)",
+        "color": "rgb(82, 82, 82)",
+        "border": "0px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, lab(66.128 -0.0000298023 0.0000119209) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "1px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 1px",
+        "transition": "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to 0.15s"
+      }
+    }
+  },
+  "cuentas": {
+    "revisar": {
+      "rest": {
+        "background": "rgb(255, 255, 255)",
+        "color": "lab(2.75381 0 0)",
+        "border": "1px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+        "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+        "transition": "all 0.15s"
+      },
+      "hover": {
+        "background": "rgb(245, 245, 245)",
+        "color": "rgb(23, 23, 23)",
+        "border": "1px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+        "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+        "transition": "all 0.15s"
+      },
+      "pressed": {
+        "background": "rgb(245, 245, 245)",
+        "color": "rgb(23, 23, 23)",
+        "border": "1px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+        "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+        "transition": "all 0.15s"
+      },
+      "focus": {
+        "background": "rgb(255, 255, 255)",
+        "color": "lab(2.75381 0 0)",
+        "border": "1px solid rgb(13, 125, 45)",
+        "radius": "8px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0.515295 -0.124739 0.0816019 / 0.5) 0px 0px 0px 3px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+        "outline": "1px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 1px",
+        "transition": "all 0.15s"
+      }
+    }
+  },
+  "cuenta": [
+    "div 80,80 1176×820",
+    "div 80,80 1176×56",
+    "div 80,160 1176×126",
+    "div 80,310 1176×278",
+    "div 80,612 1176×114",
+    "div 80,750 1176×110",
+    "p 80,884 1176×16"
+  ],
+  "movil": {
+    "modo": {
+      "lista": {
+        "background": "oklab(0.969998 -0.00000968575 0.0000226498 / 0.5)",
+        "color": "lab(2.75381 0 0)",
+        "border": "1px solid lab(90.952 -0.0000596046 0)",
+        "radius": "10px",
+        "shadow": "none",
+        "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+        "transition": "all 0s"
+      },
+      "actual": {
+        "background": "lab(100 0 0)",
+        "color": "lab(2.75381 0 0)",
+        "border": "0px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.1) 0px 1px 2px -1px",
+        "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+        "transition": "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to 0.15s"
+      },
+      "otro": {
+        "background": "rgba(0, 0, 0, 0)",
+        "color": "rgb(82, 82, 82)",
+        "border": "0px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "none",
+        "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+        "transition": "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to 0.15s"
+      }
+    },
+    "cuenta": {
+      "rest": {
+        "background": "rgba(0, 0, 0, 0)",
+        "color": "lab(2.75381 0 0)",
+        "border": "0px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "none",
+        "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+        "transition": "all 0s"
+      },
+      "hover": {
+        "background": "rgb(245, 245, 245)",
+        "color": "lab(2.75381 0 0)",
+        "border": "0px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "none",
+        "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+        "transition": "all 0s"
+      },
+      "pressed": {
+        "background": "rgb(245, 245, 245)",
+        "color": "lab(2.75381 0 0)",
+        "border": "0px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "none",
+        "outline": "3px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 0px",
+        "transition": "all 0s"
+      },
+      "focus": {
+        "background": "rgba(0, 0, 0, 0)",
+        "color": "lab(2.75381 0 0)",
+        "border": "0px solid lab(90.952 -0.0000596046 0)",
+        "radius": "8px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgb(13, 125, 45) 0px 0px 0px 2px, rgba(0, 0, 0, 0) 0px 0px 0px 0px",
+        "outline": "1px none oklab(0.707999 -0.00000712276 0.0000166297 / 0.5) 1px",
+        "transition": "all 0s"
+      }
+    }
+  }
+}

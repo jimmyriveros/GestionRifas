@@ -89,6 +89,9 @@ export function NavLinks({ items, onNavigate, collapsed = false }: NavLinksProps
               'relative flex min-h-11 items-center [justify-content:var(--sidebar-content-justify)]',
               'gap-[var(--sidebar-item-gap)] rounded-md px-[var(--sidebar-item-px)] py-2',
               'text-label-medium transition-colors',
+              // Con el motor de marca, el contorno de foco de la identidad va por
+              // DENTRO: la lista se desplaza y recortaria el de fuera (B05.5, D-300).
+              'ui-focus-inset',
               // Estados excluyentes: el enlace de la pantalla actual trae su
               // propio hover, para que pasar por encima no lo devuelva nunca al
               // aspecto de un enlace cualquiera (misma regla que `OptionList`).

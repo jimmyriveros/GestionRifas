@@ -44,7 +44,9 @@ export function ReportNav({
                 href={hrefFor(report)}
                 aria-current={isCurrent ? 'page' : undefined}
                 className={cn(
-                  'inline-flex rounded-md border px-3 py-1.5 text-sm whitespace-nowrap transition-colors',
+                  // `ui-focus-inset`: con el motor, el contorno de foco por DENTRO; la
+                  // fila se desplaza de lado y recortaba el de fuera (B05.5, D-300).
+                  'ui-focus-inset inline-flex rounded-md border px-3 py-1.5 text-sm whitespace-nowrap transition-colors',
                   isCurrent
                     ? 'bg-navigation-selected text-text-brand border-border-brand font-medium'
                     : 'hover:bg-muted',

@@ -27,7 +27,7 @@ export function GenerationRunsList({ runs }: { runs: GenerationRun[] }) {
         <li key={run.id}>
           <Link
             href={`/owner/tickets/generate/${run.id}`}
-            className="hover:bg-accent focus-visible:ring-ring flex items-center justify-between gap-3 p-3 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            className="ui-focus hover:bg-accent focus-visible:ring-ring flex items-center justify-between gap-3 p-3 transition-colors focus-visible:ring-2 focus-visible:outline-none"
           >
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">

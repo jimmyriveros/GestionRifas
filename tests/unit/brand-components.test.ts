@@ -85,11 +85,14 @@ const BUYER_CONSUMERS = [
   'src/features/buyers/components/PurchaseHome.tsx',
   'src/features/buyers/components/PurchaseStatus.tsx',
 ]
+/** B05.5 (D-300): el selector de modo del dueño, que escribía el carril, el relieve y el blanco. */
+const OWNER_CONSUMERS = ['src/features/inventory/components/CreationModeSwitch.tsx']
 const CONSUMER_SOURCE = [
   UI_SOURCE,
   ...SELLER_CONSUMERS.map(read),
   ...CATALOG_CONSUMERS.map(read),
   ...BUYER_CONSUMERS.map(read),
+  ...OWNER_CONSUMERS.map(read),
 ].join('\n')
 
 /** Cada bloque plano (sin llaves dentro) con su selector, sin lo que lo precede. */
@@ -278,6 +281,48 @@ describe('con el motor: solo roles del registro', () => {
     expect(read('src/features/help/components/HelpButton.tsx')).toContain('ui-focus-inset')
   })
 
+  it('las piezas del dueño y del administrador llevan la marca de foco desde su origen (B05.5)', () => {
+    // Fuera: un enlace propio con relleno o margen de sobra.
+    for (const file of [
+      'src/features/inventory/components/CreationModeSwitch.tsx',
+      'src/components/data/DataTable.tsx', // el botón de orden de una columna
+      'src/components/data/SettingsCard.tsx',
+      'src/components/data/RecordLinkCard.tsx',
+      'src/features/inventory/components/GenerationRunsList.tsx',
+      'src/features/settlements/components/SettlementAccountsList.tsx',
+    ]) {
+      expect(read(file), file).toMatch(/['" ]ui-focus['" ]/)
+    }
+    // Dentro: lo que va de borde a borde de un contenedor que se desplaza o recorta.
+    for (const file of [
+      'src/components/data/DataTable.tsx', // la fila que se abre con el teclado
+      'src/components/layout/NavLinks.tsx',
+      'src/components/layout/BottomNav.tsx',
+      'src/features/tickets/components/TicketCardList.tsx',
+      'src/features/reports/components/ReportNav.tsx',
+      'src/features/sellers/handover/components/HandoverResolveDialog.tsx',
+    ]) {
+      expect(read(file), file).toContain('ui-focus-inset')
+    }
+    // Un enlace dentro de una celda de tabla lo alcanza la regla, sin marcar cada tabla.
+    const rule = TOKENS_CSS.replace(/\s+/g, ' ').match(
+      /:root\[data-brand\] :is\(([^)]*)\):focus-visible/,
+    )
+    expect(rule![1]).toContain("[data-slot='table-cell'] a")
+    expect(read('src/components/ui/table.tsx')).toContain('data-slot="table-cell"')
+  })
+
+  it('el selector de modo del dueño (B05.5): papeles de navegación, carril opaco y relieve', () => {
+    const expected: Record<string, string> = {
+      '--ui-segmented-track': 'var(--ds-surface-card)',
+      '--ui-segmented-selected': 'var(--ds-navigation-selected)',
+      '--ui-segmented-selected-text': 'var(--ds-text-brand)',
+      '--ui-segmented-hover': 'var(--ds-surface-accent)',
+      '--ui-shadow-segmented': 'var(--ds-elevation-raised)',
+    }
+    for (const [name, value] of Object.entries(expected)) expect(ENGINE.get(name), name).toBe(value)
+  })
+
   it('el contorno de foco mide lo del Playground (3 px, separado 3) y se lee de las extensiones', () => {
     const flat = TOKENS_CSS.replace(/\s+/g, ' ')
     expect(flat).toContain('outline: var(--ds-focus-outline-width) solid var(--ds-focus-ring);')
@@ -385,6 +430,12 @@ describe('sin motor: los valores de siempre', () => {
     '--ui-buyer-nav-selected-strong': 'color-mix(in oklab, var(--primary) 20%, transparent)', // bg-primary/20
     '--ui-buyer-nav-ring': 'color-mix(in oklab, var(--primary) 40%, transparent)', // ring-primary/40
     '--ui-buyer-nav-hover': 'var(--ds-surface-glass-strong)', // hover:bg-surface-glass-strong
+    // B05.5 (D-300): el selector de modo del dueño.
+    '--ui-segmented-track': 'color-mix(in oklab, var(--muted) 50%, transparent)', // bg-muted/50
+    '--ui-segmented-selected': 'var(--background)', // bg-background
+    '--ui-segmented-selected-text': 'var(--foreground)', // text-foreground
+    '--ui-segmented-hover': 'color-mix(in oklab, var(--background) 60%, transparent)', // hover:bg-background/60
+    '--ui-shadow-segmented': '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)', // shadow-sm
     '--ui-dialog-surface': 'var(--ds-background-default)', // bg-background-default
     '--ui-dialog-radius': 'var(--radius)', // rounded-lg
     '--ui-motion-feedback': '150ms', // --default-transition-duration
@@ -442,6 +493,15 @@ describe('los componentes compartidos piden tokens, no valores', () => {
       expect(source, file).not.toMatch(/\b(?:bg|border)-primary\/[\d[]/)
       expect(source, file).not.toMatch(/\bshadow-\[/)
       expect(source, file).toMatch(/\((--ui-buyer-[a-z-]+)\)/)
+    }
+  })
+
+  it('el selector de modo del dueño tampoco (B05.5): ni el carril, ni el blanco, ni la sombra', () => {
+    for (const file of OWNER_CONSUMERS) {
+      const source = read(file)
+      expect(source, file).not.toMatch(/\bshadow-(?:xs|sm|md|lg|xl|2xl)\b(?!-)/)
+      expect(source, file).not.toMatch(/\bbg-(?:muted|background)\b/)
+      expect(source, file).toMatch(/\((--ui-segmented-[a-z-]+)\)/)
     }
   })
 
@@ -532,6 +592,10 @@ describe('contraste de lo que pinta el motor, en las ocho combinaciones', () => 
     // principal y secundario, ya arriba); la sección activa y el círculo del vendedor son
     // `surface-selected` (`--ds-navigation-selected` y `--ds-brand-subtle`, token-map.ts), con el
     // texto principal encima, también arriba.
+    // B05.5 (D-300): el selector de modo del dueño. El modo que se ve es texto de marca sobre la
+    // selección (arriba); el otro, texto secundario sobre la tarjeta (arriba) y, al pasar por
+    // encima, texto principal sobre la superficie de acento, como el menú lateral.
+    ['text-primary', 'surface-muted', 4.5],
   ]
 
   it.each(PAIRS)('%s sobre %s ≥ %s:1', (fg, bg, minimum) => {

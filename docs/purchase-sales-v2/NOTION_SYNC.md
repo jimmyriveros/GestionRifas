@@ -722,6 +722,42 @@ Experience». El documento completo es `docs/ux-evolution/B05.4_BUYER_EXPERIENCE
 > **Para el dueño.** Aprobar o corregir las tarjetas opacas del comprador y el velo de la portada en claro. Queda
 > anotado que las filas de la campana no se alcanzan con el teclado (comportamiento de antes, no de esta fase).
 
+## 2.ab Texto para Rifas UX Evolution — B05.5, Management Experience, 07/12/2026
+
+Destino: la página «Rifas — Sistema de diseño y referencias visuales por portal», después de «B05.4 — Buyer
+Experience». El documento completo es `docs/ux-evolution/B05.5_MANAGEMENT_EXPERIENCE.md`; la decisión, D-300.
+
+> **B05.5 — Management Experience & Design System Adoption (07/12/2026). READY_FOR_REVIEW, solo en local.** El portal
+> del dueño y del administrador —panel, rifas, inventario y creación de boletas, vendedores y equipo, premios, cuentas,
+> reportes y configuración— termina de adoptar el sistema de diseño aprobado, sin cambiar un proceso, permiso, texto ni
+> dato. Casi todo ya cumplía por las entregas anteriores; esta cierra lo que faltaba.
+>
+> **El selector de modo de creación.** «Escribir los números» y «Generar por rangos» son navegación: con el motor
+> encendido, el modo que se ve usa el color de navegación seleccionada de la identidad, con su texto de marca y un
+> ligero relieve que lo distingue sin depender del color; el carril es la tarjeta opaca. Era el último color escrito a
+> mano conocido del dueño.
+>
+> **Cuentas.** La cuenta de un vendedor, donde se registran entregas de dinero, premios pagados y cierres, es ahora una
+> pantalla de pago: sin luz, patrón ni franja decorativa, en todas las identidades. La lista de cuentas y el resto del
+> portal siguen con la expresión baja del trabajo diario.
+>
+> **Foco.** El contorno de 3 px de la identidad llega al menú lateral, la barra inferior del teléfono, las tablas (filas,
+> enlaces y botones de orden), las tarjetas de boleta, las pestañas de reportes y las opciones del traspaso; donde un
+> borde con desplazamiento lo cortaría, va por dentro. Ningún control estaba fuera del alcance del teclado. Como son
+> piezas compartidas, el portal del vendedor gana el mismo foco.
+>
+> **Dueño y administrador.** Ven el mismo diseño; lo que cambia entre ellos es lo que cada uno puede hacer, y eso no se
+> tocó.
+>
+> **Lo que no cambia.** Con el motor apagado, todo se ve igual que antes (huellas tomadas antes del cambio). Queda
+> anotado, de antes y fuera de esta entrega: sin el motor, la fila de una tabla que se abre con el teclado no muestra su
+> foco (I-245); las filas de la campana no se alcanzan con el teclado (I-244), y en el teléfono una pestaña de reportes
+> que se ve a medias no se desplaza a la vista al llegar a ella con el teclado (I-246). Siguen pendientes el color de la
+> barra del navegador fuera del catálogo y el comprador (B05.6) y las imágenes promocionales (entrega aparte).
+>
+> **Para el dueño.** Aprobar o corregir el selector de modo y la cuenta de un vendedor como pantalla de pago, y decidir
+> cuándo se corrigen I-244, I-245 e I-246, que cambian lo que se ve o hace hoy producción.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -755,3 +791,4 @@ Experience». El documento completo es `docs/ux-evolution/B05.4_BUYER_EXPERIENCE
 | 2026-12-06 | Rifas UX Evolution, B05.2 Seller Experience, texto de §2.y (para la página del sistema de diseño). Notion se leyó por enlace: la recomendación para B05.2 de la página del sistema de diseño coincide con lo hecho. Las fuentes fueron el encargo, los archivos de B03-T y los documentos de B04.1, B04.2 y B05.1 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-06 | Rifas UX Evolution, B05.3 Catalog Experience, texto de §2.z (para la página del sistema de diseño). Notion se leyó por enlace: sin sesión solo cargó el «Norte estratégico permanente» y la tabla de expresión por contexto (catálogo alta, comprador media, pago baja, sin urgencia artificial); el resto quedó en «Cargando…». Lo hecho coincide con esa tabla. Las fuentes fueron el encargo, el registro B03-T.1 y los documentos de B05.2 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-07 | Rifas UX Evolution, B05.4 Buyer Experience, texto de §2.aa (para la página del sistema de diseño). Notion se leyó por enlace solo en lo pertinente: la tabla de expresión por contexto (comprador media, checkout y pago baja) y Purchase & Sales Experience V2. Las fuentes fueron el encargo, los archivos de B03-T y los documentos de B05.3 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-07 | Rifas UX Evolution, B05.5 Management Experience, texto de §2.ab (para la página del sistema de diseño). Notion se consultó solo en lo pertinente (sistema de diseño: expresión por contexto; Purchase & Sales Experience V2); las fuentes fueron el encargo, `designs/DesignSystem/` y B05.4 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
