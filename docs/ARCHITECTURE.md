@@ -2660,13 +2660,14 @@ reglas:
 | Estático: sin `@keyframes`; transiciones solo con `--ds-motion-duration-*`; capas fuera del flujo, con `pointer-events: none`, `contain: strict` y `aria-hidden` | Nada estorba, se mueve sin pedirlo ni hace saltar el diseño; con movimiento reducido, 0 ms |
 | Sin efectos al imprimir, con colores forzados ni con contraste alto | Quien pide más contraste no recibe decoración encima |
 
-### 8.37 Tokens de componente: los componentes compartidos y el registro de marca (B05.1, D-296; B05.2, D-297; B05.3, D-298)
+### 8.37 Tokens de componente: los componentes compartidos y el registro de marca (B05.1, D-296; B05.2, D-297; B05.3, D-298; B05.4, D-299)
 
 El detalle —inventario, tabla de tokens, estados que solo existen con el motor y lo que no cambia— vive en
 [`ux-evolution/B05.1_GLOBAL_UI_FOUNDATION.md`](ux-evolution/B05.1_GLOBAL_UI_FOUNDATION.md); las extensiones del
 contrato y el portal del vendedor, en [`ux-evolution/B05.2_SELLER_EXPERIENCE.md`](ux-evolution/B05.2_SELLER_EXPERIENCE.md);
-el catálogo, su apariencia clara y su vidrio, en [`ux-evolution/B05.3_CATALOG_EXPERIENCE.md`](ux-evolution/B05.3_CATALOG_EXPERIENCE.md).
-Aquí, las reglas:
+el catálogo, su apariencia clara y su vidrio, en [`ux-evolution/B05.3_CATALOG_EXPERIENCE.md`](ux-evolution/B05.3_CATALOG_EXPERIENCE.md);
+el portal del comprador, el foco de los controles propios y el velo de la portada, en
+[`ux-evolution/B05.4_BUYER_EXPERIENCE.md`](ux-evolution/B05.4_BUYER_EXPERIENCE.md). Aquí, las reglas:
 
 | Regla | Por qué |
 |---|---|
@@ -2674,13 +2675,15 @@ Aquí, las reglas:
 | Cada token tiene dos valores con el mismo nombre: sin motor, el exacto de la clase que sustituyó; con el motor (`:root[data-brand]`), **solo** `var(--ds-…)` —un adaptador, nunca un valor propio; la única excepción es el plano de los controles, `0 0 #0000`—. Los dos se declaran en la raíz, `.dark` y `.catalog-theme` | Apagado no cambia un píxel; una variable con `var()` se resuelve en el elemento que la declara; ni el registro, ni `--ds-*`, ni `--ui-*` repiten un valor |
 | Los valores técnicos que el registro aprobado (`registry.json`, B03-T.1, intocable) no trae —elevaciones `raised`, `floating` y `bar` y el contorno de foco— viven, versionados, en `src/features/brand-theme/registry-extensions.json` (`extends` = la versión del registro). El generador los escribe como `--ds-elevation-*` y `--ds-focus-outline-*`; se regenera con `npm run design:brand-themes` | Una ampliación se ve y se revisa en un solo archivo, y puede llevarse a una versión nueva del registro sin buscarla en el código (D-297) |
 | El foco (contorno de 3 px del color de foco, separado 3, desde `--ds-focus-outline-*`) y el pulsado son **reglas solo con el motor**, por `data-slot`. Un control nuevo añade el suyo a la regla; un campo dentro de `FormControl` lleva `form-control`, que pisa el del campo | Nadie puede quitar el foco desde fuera; sin `form-control`, ningún campo de formulario lo recibía |
+| Foco con el motor, además (D-299): el `Button` dentro de un disparador o un cierre `asChild` (Radix le pisa el `data-slot`) entra por `[data-slot][data-variant][data-size]` —solo `Button` pone las dos—; un control propio que no es una pieza de `ui/` lleva la marca `.ui-focus`; uno pegado a un borde con desplazamiento (filas de un menú, la X de un diálogo) lleva `.ui-focus-inset`, el mismo contorno por dentro. Nunca un contorno a mano | Las dos marcas no hacen nada sin motor; el contorno de fuera se corta dentro de un `overflow` |
 | Lo que pasa quien llama (`className`) sigue ganando: `cn` reconoce `bg-(--ui-…)`, `shadow-(--ui-…)`, `rounded-(--ui-…)` y `duration-(--ui-…)` como su utilidad | Las pantallas conservan sus excepciones (los diálogos de pago y venta, `rounded-2xl`) |
 | La variante `dark:` es la apariencia oscura del motor: `.dark` y, con el motor, la página del catálogo **salvo que la raíz traiga `data-appearance="light"`**. Sin motor no aplica en ningún sitio | Un solo significado de «oscuro» |
 | Apariencia con el motor (D-298): (1) la de la cookie del laboratorio, solo con `lab`; (2) no hay otra fuente —ni variable, ni preferencia del usuario, ni `prefers-color-scheme`—; (3) por superficie: `.catalog-theme` (catálogo y portal del comprador) oscura, los portales internos claros. Un bloque oscuro nuevo del catálogo se escribe `.catalog-theme:where(:not([data-appearance='light'] *))` (misma especificidad que `.catalog-theme`), y un ámbito oscuro con motor excluye la raíz clara con `:not([data-appearance='light'])` **sobre `:root`**, nunca como ancestro suelto (`body` lo cumple siempre) | Lo decide el servidor en `<html>`: sin parpadeo ni cambios de hidratación, y sin un segundo mecanismo |
 | El vidrio (translucidez sobre la escena) es un papel de las extensiones (`glass.surface`, `glass.field`, `glass.border-brand` → `--ds-glass-*`), con un valor por apariencia y otro opaco para «más contraste» o «menos transparencia»; nunca un `bg-white/…` o un `bg-primary/…` en la pantalla. Sin desenfoque donde hay números o dinero | Legible sin `backdrop-filter`; una identidad nueva lo hereda |
+| Donde no hay escena detrás (el portal del comprador) y hay importes, formularios o textos legales, la superficie es la **tarjeta opaca** de la identidad (`--ui-buyer-*` → `--ds-surface-card`), no el vidrio. El velo de la portada del catálogo es un papel por apariencia de las extensiones (`foundations.heroVeil`), con su forma escrita una vez por el generador | D-299: legibilidad primero; la foto del premio no se toca |
 | `theme-color` con el motor: `brandViewport(surface)` (`resolve.ts`) en el `generateViewport` del layout; da el lienzo de la identidad en la apariencia que se ve. Hoy lo usan `(catalogo)` y `(comprador)`; la raíz y el manifiesto siguen con el blanco de `pwa.ts` | La barra del navegador del teléfono continúa la pantalla (I-242, punto 3) |
 | Los estados de negocio y el color de error no dependen de la identidad; ningún componente compartido lleva efectos | B03-T §2.1 y §5 |
-| Una pantalla de un portal tampoco escribe sombras (`shadow-lg`, `shadow-[…]`): pide la de su papel (`shadow-(--ui-shadow-panel)`, `--ui-shadow-bar`…). Una ruta donde se registra dinero declara el contexto de pago en su **layout** (`SurfaceContext context="payment"`) | El vendedor (B05.2) y el catálogo con su carrito (B05.3) ya lo cumplen; el dueño, en su entrega (I-242) |
+| Una pantalla de un portal tampoco escribe sombras (`shadow-lg`, `shadow-[…]`): pide la de su papel (`shadow-(--ui-shadow-panel)`, `--ui-shadow-bar`…). Una ruta donde se registra dinero declara el contexto de pago en su **layout** (`SurfaceContext context="payment"`) | El vendedor (B05.2), el catálogo con su carrito (B05.3) y el comprador —pago, abono y checkout— (B05.4) ya lo cumplen; el dueño, en su entrega (I-242) |
 
 ## 9. Configuración regional
 

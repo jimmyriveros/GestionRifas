@@ -23,7 +23,7 @@ export function LegalDraftPage({
 }) {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-10">
-      <Card className="border-border-glass bg-surface-glass-subtle backdrop-blur-md">
+      <Card className="border-border-glass bg-(--ui-buyer-panel-surface) backdrop-blur-md">
         <CardHeader>
           <CardTitle>
             <h1 className="text-xl font-semibold">{title}</h1>

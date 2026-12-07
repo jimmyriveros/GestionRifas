@@ -1,7 +1,7 @@
 {
-  "version": "B05.3-X.2",
+  "version": "B05.4-X.3",
   "extends": "B03-T.1",
-  "decision": "D-298",
+  "decision": "D-299",
   "history": [
     {
       "version": "B05.2-X.1",
@@ -12,6 +12,11 @@
       "version": "B05.3-X.2",
       "decision": "D-298",
       "adds": "El vidrio del catálogo: superficie, campo y borde de marca, cada uno con su valor opaco para más contraste o menos transparencia."
+    },
+    {
+      "version": "B05.4-X.3",
+      "decision": "D-299",
+      "adds": "El velo de la portada del catálogo por apariencia: la fuerza de cada parada y el foco de escritorio. Oscura, los valores de B04.1; clara, ceñido al texto en escritorio para que la foto del premio no se lave, y cubriendo el subtítulo en el teléfono."
     }
   ],
   "notes": [
@@ -61,6 +66,39 @@
         "contrast": "var(--ds-border-brand)",
         "source": "B05.3 (D-298): el borde de una boleta libre y de la etiqueta de la portada: el borde de marca de la identidad al 45 %, la proporción que el catálogo ya usaba con su violeta."
       }
+    },
+    "heroVeil": {
+      "dark": {
+        "top": "88%",
+        "text": "82%",
+        "fade": "55%",
+        "fade-at": "58%",
+        "tail": "12%",
+        "tail-at": "74%",
+        "focus": "44rem 26rem",
+        "core": "94%",
+        "ring": "88%",
+        "ring-at": "38%",
+        "edge": "50%",
+        "edge-at": "70%",
+        "band": "45%"
+      },
+      "light": {
+        "top": "90%",
+        "text": "88%",
+        "fade": "84%",
+        "fade-at": "60%",
+        "tail": "0%",
+        "tail-at": "78%",
+        "focus": "38rem 17rem",
+        "core": "94%",
+        "ring": "91%",
+        "ring-at": "60%",
+        "edge": "30%",
+        "edge-at": "78%",
+        "band": "0%"
+      },
+      "source": "B05.4 (D-299): el velo que separa el texto de la foto del premio en la portada del catálogo, con el lienzo de la identidad al N %. Oscura: los valores que el generador escribía desde B04.1. Clara: la foto está compuesta para un fondo oscuro y el lienzo claro al 88–94 % sobre casi toda ella la lavaba (B05.3 §12, punto 7); en escritorio el foco radial se ciñe al bloque del texto y cae rápido hacia los lados (la foto conserva cerca del 62 % de su color, frente al 42 % de B05.3); en el teléfono, donde el coche queda detrás del subtítulo, el velo vertical cubre hasta el pie del subtítulo (con los valores de la oscura el subtítulo quedaba entre 1,8:1 y 2,8:1) y deja la foto entera desde el buscador hacia abajo. El contraste del texto y el color que conserva la foto los mide la E2E del laboratorio."
     }
   }
 }

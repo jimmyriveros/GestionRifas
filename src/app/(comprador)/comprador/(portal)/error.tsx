@@ -23,7 +23,7 @@ export default function BuyerPortalError({
   return (
     <div
       role="alert"
-      className="border-border-glass bg-surface-glass-subtle flex flex-col items-center gap-3 rounded-xl border p-6 text-center"
+      className="border-border-glass flex flex-col items-center gap-3 rounded-xl border bg-(--ui-buyer-panel-surface) p-6 text-center"
     >
       <h1 className="text-xl font-semibold">{C.errorTitle}</h1>
       <p className="text-muted-foreground text-sm">{C.errorDescription}</p>

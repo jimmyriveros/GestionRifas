@@ -51,7 +51,7 @@ export function HelpToggle({
         aria-label={HELP_COPY.toggleAria(topic ?? entry?.title ?? '')}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          'text-muted-foreground hover:text-foreground focus-visible:outline-focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
+          'ui-focus text-muted-foreground hover:text-foreground focus-visible:outline-focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
         )}
         data-help-toggle={id}
       >

@@ -150,7 +150,7 @@ export function Inside({ children, className }: { children: ReactNode; className
  * dan las clases, para que los dos sean el mismo botón.
  */
 export const CHECKOUT_REMOVE_CLASSES =
-  'bg-card text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold outline-none focus-visible:ring-[3px] disabled:opacity-50'
+  'ui-focus bg-card text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold outline-none focus-visible:ring-[3px] disabled:opacity-50'
 
 /**
  * Los formularios de autenticación de siempre, con las medidas de V2.2 dentro
@@ -162,4 +162,4 @@ export const CHECKOUT_FORM_CLASSES =
 
 /** Un enlace de texto del checkout, en el violeta claro del catálogo. */
 export const CHECKOUT_LINK_CLASSES =
-  'focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-sm font-semibold text-[var(--catalog-link)] underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]'
+  'ui-focus focus-visible:ring-ring/50 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-sm font-semibold text-[var(--catalog-link)] underline-offset-4 outline-none hover:underline focus-visible:ring-[3px]'

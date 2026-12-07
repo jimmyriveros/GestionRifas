@@ -91,7 +91,7 @@ export function PaymentAccountCard({
       className={
         plain
           ? 'space-y-3'
-          : 'border-border-glass bg-surface-glass-default space-y-3 rounded-xl border p-4'
+          : 'border-border-glass space-y-3 rounded-xl border bg-(--ui-buyer-account-surface) p-4'
       }
     >
       <h3 id={headingId} className="text-base font-semibold break-words">

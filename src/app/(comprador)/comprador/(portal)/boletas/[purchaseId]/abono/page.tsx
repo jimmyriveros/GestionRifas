@@ -90,7 +90,7 @@ export default async function BuyerTicketInstallmentPage({
       </div>
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] md:grid-rows-[auto_1fr] md:items-start lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <Card className="border-border-glass bg-surface-glass-subtle order-1 md:col-start-2 md:row-start-1">
+        <Card className="border-border-glass order-1 bg-(--ui-buyer-panel-surface) md:col-start-2 md:row-start-1">
           <CardContent className="space-y-2 pt-6 text-sm">
             <p className="text-muted-foreground text-xs">{C.balanceLabel}</p>
             <p className="text-3xl font-semibold tabular-nums">{formatCOP(pending)}</p>

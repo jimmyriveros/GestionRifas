@@ -248,17 +248,70 @@ describe('CSS generado desde el registro', () => {
   // B05.2 (D-297): las extensiones versionadas son la única fuente de elevaciones y foco.
   it('las extensiones amplían ESTE registro, que sigue idéntico al entregable aprobado', () => {
     expect(extensions.extends).toBe(registry.version)
-    // B05.3 (D-298) añade el vidrio; la versión anterior queda anotada en la historia.
-    expect(extensions.version).toBe('B05.3-X.2')
-    expect(extensions.decision).toBe('D-298')
+    // B05.3 (D-298) añade el vidrio y B05.4 (D-299), el velo de la portada; las versiones
+    // anteriores quedan anotadas en la historia.
+    expect(extensions.version).toBe('B05.4-X.3')
+    expect(extensions.decision).toBe('D-299')
     expect(extensions.history?.map((entry) => `${entry.version} ${entry.decision}`)).toEqual([
       'B05.2-X.1 D-297',
       'B05.3-X.2 D-298',
+      'B05.4-X.3 D-299',
     ])
     // Huella del registro tal como se aprobó (`Rifas_B03_T_Tokens.json`, B03-T.1; comprobada
     // contra el entregable en B05.2). Si cambia, es un registro nuevo: se aprueba y se anota.
     const approved = createHash('sha256').update(JSON.stringify(registryJson)).digest('hex')
     expect(approved).toBe('f8bcffaba1e064d4fcfaa5f72b02331e617f18e91d224e2debee923eba961bb7')
+  })
+
+  // B05.4 (D-299): el velo de la portada del catálogo pasa a las extensiones, por apariencia.
+  it('el velo de la portada: la oscura es exactamente el de B04.1–B05.3 y la clara va aparte', () => {
+    const flat = (css: string) => css.replace(/\s+/g, ' ').trim()
+    // El velo que el generador escribía hasta B05.3 (`9ba886a`), con sus porcentajes a mano.
+    const before = {
+      phone:
+        flat(`linear-gradient( to bottom, color-mix(in oklab, var(--background) 88%, transparent) 0%,
+        color-mix(in oklab, var(--background) 82%, transparent) 40%,
+        color-mix(in oklab, var(--background) 55%, transparent) 58%,
+        color-mix(in oklab, var(--background) 12%, transparent) 74%, transparent 100% ),
+        linear-gradient(to top, var(--background) 2%, transparent 26%)`),
+      desktop: flat(`radial-gradient( 44rem 26rem at 50% 48%,
+        color-mix(in oklab, var(--background) 94%, transparent) 0%,
+        color-mix(in oklab, var(--background) 88%, transparent) 38%,
+        color-mix(in oklab, var(--background) 50%, transparent) 70%, transparent 100% ),
+        linear-gradient(to top, var(--background) 1%, transparent 24%),
+        linear-gradient(to bottom, color-mix(in oklab, var(--background) 45%, transparent) 0%, transparent 30%)`),
+    }
+    const css = flat(GENERATED)
+    const image = (from: number) =>
+      css
+        .slice(css.indexOf('background-image:', from) + 17)
+        .split(';')[0]!
+        .trim()
+    const phoneAt = css.indexOf(':root[data-brand] .catalog-hero-veil {')
+    const desktopAt = css.indexOf(':root[data-brand] .catalog-hero-veil {', phoneAt + 1)
+    expect(phoneAt).toBeGreaterThan(-1)
+    expect(desktopAt).toBeGreaterThan(phoneAt)
+    const fill = (rule: string, values: Record<string, string>) =>
+      rule.replace(/var\(--hero-veil-([a-z-]+)\)/g, (_, name: string) => values[name]!)
+    const { dark, light } = extensions.foundations.heroVeil
+    // La forma no escribe ningún porcentaje del velo: los toma de las variables.
+    expect(image(phoneAt)).toContain('var(--hero-veil-fade)')
+    expect(image(desktopAt)).toContain('var(--hero-veil-focus) at 50% 48%')
+    expect(fill(image(phoneAt), dark)).toBe(before.phone)
+    expect(fill(image(desktopAt), dark)).toBe(before.desktop)
+    // Cada apariencia, una vez y con todas sus paradas: la oscura en la regla del velo; la clara,
+    // solo bajo `data-appearance='light'`.
+    const darkRule = css.slice(phoneAt, css.indexOf('}', phoneAt))
+    const lightAt = css.indexOf(":root[data-brand][data-appearance='light'] .catalog-hero-veil {")
+    const lightRule = css.slice(lightAt, css.indexOf('}', lightAt))
+    expect(lightAt).toBeGreaterThan(-1)
+    expect(Object.keys(light).sort()).toEqual(Object.keys(dark).sort())
+    for (const [name, value] of Object.entries(dark))
+      expect(darkRule).toContain(`--hero-veil-${name}: ${value};`)
+    for (const [name, value] of Object.entries(light))
+      expect(lightRule).toContain(`--hero-veil-${name}: ${value};`)
+    expect(lightRule).not.toContain('background-image')
+    expect(css.match(/--hero-veil-top:/g)).toHaveLength(2)
   })
 
   it('cada elevación y el foco se escriben una vez por apariencia, con el valor de las extensiones', () => {
@@ -330,9 +383,9 @@ describe('CSS generado desde el registro', () => {
   })
 
   it('unas extensiones de otro registro no se aceptan', () => {
-    expect(() =>
-      generateBrandThemesCss(registry, { ...extensions, extends: 'B03-T.0' }),
-    ).toThrow(/amplían el registro B03-T.0/)
+    expect(() => generateBrandThemesCss(registry, { ...extensions, extends: 'B03-T.0' })).toThrow(
+      /amplían el registro B03-T.0/,
+    )
   })
 
   it('cada rol del registro se emite o está excluido con su razón, y ninguno sobra', () => {

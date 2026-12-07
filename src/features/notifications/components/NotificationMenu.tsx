@@ -143,7 +143,7 @@ export function NotificationMenu({
               type="button"
               onClick={markAll}
               disabled={isPending}
-              className="text-muted-foreground hover:text-foreground text-xs font-normal underline underline-offset-2 disabled:opacity-50"
+              className="ui-focus text-muted-foreground hover:text-foreground text-xs font-normal underline underline-offset-2 disabled:opacity-50"
             >
               {C.markAll}
             </button>
@@ -177,7 +177,7 @@ export function NotificationMenu({
                     <Link
                       href={item.href}
                       onClick={() => openItem(item)}
-                      className="hover:bg-accent focus-visible:ring-ring block px-2 py-2 focus-visible:ring-2 focus-visible:outline-none"
+                      className="ui-focus-inset hover:bg-accent focus-visible:ring-ring block px-2 py-2 focus-visible:ring-2 focus-visible:outline-none"
                     >
                       {content}
                     </Link>

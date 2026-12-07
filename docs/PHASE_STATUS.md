@@ -3,7 +3,31 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-06, por la noche: **B05.3 — Catalog Experience & Design System Adoption, `READY_FOR_REVIEW`,
+- **Actualizado:** 2026-12-07: **B05.4 — Buyer Experience & Design System Adoption, `READY_FOR_REVIEW`, solo en local
+  y apagado por omisión** (Rifas UX Evolution / Design System; **D-299**; rama `feature/b05-4-buyer-experience`, desde
+  `9ba886a`; sin push, merge ni despliegue). (1) **Funcionalidades:** con el motor, el portal del comprador va sobre la
+  **tarjeta opaca de la identidad** (no vidrio: importes, formularios y textos legales; sin escena detrás); ocho tokens
+  `--ui-buyer-*` retiran 28 valores a mano en 13 archivos; la sección activa usa la navegación seleccionada del
+  registro; el checkout del portal pasa a **contexto de pago** (con el pago y el abono: intensidad 0 y sin la franja de
+  la cabecera); el foco de 3 px separado 3 llega a los `Button` dentro de disparadores, a la ayuda, a la campana y a los
+  controles propios del comprador, **por dentro** donde un borde con desplazamiento lo recortaría; el velo de la
+  portada clara del catálogo pasa a las extensiones por apariencia (`B05.4-X.3`): la oscura, exacta a la de B05.3; la
+  clara deja de lavar la foto en escritorio y cubre el subtítulo en el teléfono. Sin cambios de flujos, reglas, estados,
+  cálculos, permisos, textos, reservas, plazos, WhatsApp ni datos. (2) **Pruebas:** motor apagado: la huella nueva del portal del comprador, tomada antes del cambio, y las anteriores,
+  **idénticas**; laboratorio: los tres archivos de marca **84 ✅, 1 ❌** de la prueba → las dos corregidas **3/3** (cuatro
+  identidades × dos apariencias, portada clara a cuatro anchos, foco sin recortes a 390 y 1440, sin desborde, la
+  bandera del portal en sus dos valores); `on` **2/2**; las unitarias nuevas fallan con el código anterior (9); E2E
+  completa con el motor apagado **1.197 ✅, 0 ❌, 0 intermitentes**, 87 omitidas (laboratorio y `on`); sin pruebas de
+  base (`qa:affected` no pide ninguna); `verify` final ✅ tipos, lint 0 errores y las 2 advertencias de siempre,
+  **2.760/2.760** unitarias en 142 archivos y la compilación.
+  (3) **Migraciones:** ninguna; la base habitual sigue en la `0100`, sin tocar. (4) **Variables:** las de B04.1
+  (`RIFAS_BRAND_ENGINE`, `RIFAS_BRAND_THEME`); ninguna nueva. (5) **Pendiente:** I-242 (el `theme-color` de la raíz y el
+  manifiesto —B05.6—, las plantillas promocionales —aparte— y `CreationModeSwitch` —B05.5—); I-243 abierta; **I-244**,
+  nueva y anterior a la fase: las filas del menú de la campana no se alcanzan con el teclado; el foco de los demás
+  portales fuera de las piezas tocadas (B05.6); la tarjeta opaca, el foco interior y el velo claro, decisiones del dueño;
+  un teléfono real antes de encender el motor. (6) **Antes de seguir:** leer `ux-evolution/B05.4_BUYER_EXPERIENCE.md`
+  §2–§5 y §11–§13; B05.5, B05.6 y U01.1 no están autorizadas. Detalle: ese documento y `TEST_RESULTS`, «B05.4».
+- **Antes, el día anterior, por la noche:** **B05.3 — Catalog Experience & Design System Adoption, `READY_FOR_REVIEW`,
   solo en local y apagado por omisión** (Rifas UX Evolution / Design System; **D-298**; rama
   `feature/b05-3-catalog-experience`, desde `05c3824`; sin push, merge ni despliegue). (1) **Funcionalidades:** con el
   motor, el catálogo y el portal del comprador son **oscuros por omisión y claros** cuando la raíz pide la apariencia

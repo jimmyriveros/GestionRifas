@@ -106,7 +106,7 @@ export default async function BuyerTicketDetailPage({
             numberFormat={ticket.numberFormat}
           />
 
-          <Card className="border-border-glass bg-surface-glass-subtle">
+          <Card className="border-border-glass bg-(--ui-buyer-panel-surface)">
             <CardHeader>
               <CardTitle>
                 <h2 className="text-base font-semibold">{ticket.raffleName}</h2>
@@ -149,7 +149,7 @@ export default async function BuyerTicketDetailPage({
         </div>
 
         {ticket.isCurrent && ticket.paymentStatus ? (
-          <Card className="border-border-glass bg-surface-glass-subtle md:col-start-2 md:row-span-2 md:row-start-1">
+          <Card className="border-border-glass bg-(--ui-buyer-panel-surface) md:col-start-2 md:row-span-2 md:row-start-1">
             <CardHeader>
               <CardTitle>
                 <h2 className="text-base font-semibold">{T.paymentState}</h2>
@@ -233,7 +233,7 @@ export default async function BuyerTicketDetailPage({
         {ticket.isCurrent ? (
           <Card
             className={cn(
-              'border-border-glass bg-surface-glass-subtle',
+              'border-border-glass bg-(--ui-buyer-panel-surface)',
               hasPaymentCard && 'md:col-start-1 md:row-start-2',
             )}
           >

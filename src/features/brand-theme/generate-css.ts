@@ -39,6 +39,28 @@ type GlassValue = { light: string; dark: string; contrast: string; source: strin
 export const GLASS = ['surface', 'field', 'border-brand'] as const
 
 /**
+ * El velo de la portada del catálogo (B05.4, D-299): la fuerza de cada parada y, en escritorio,
+ * el tamaño de su foco, por apariencia. Se escriben como `--hero-veil-<nombre>` en el propio velo.
+ */
+export const HERO_VEIL = [
+  'top',
+  'text',
+  'fade',
+  'fade-at',
+  'tail',
+  'tail-at',
+  'focus',
+  'core',
+  'ring',
+  'ring-at',
+  'edge',
+  'edge-at',
+  'band',
+] as const
+
+type HeroVeilValue = Record<(typeof HERO_VEIL)[number], string>
+
+/**
  * Extensiones versionadas del contrato (B05.2, D-297; B05.3, D-298): `registry-extensions.json`.
  * Lo que el registro aprobado no trae —elevaciones, medidas del foco y vidrio— y que no se
  * escribe en otro sitio.
@@ -52,6 +74,7 @@ export type BrandRegistryExtensions = {
     elevation: Record<'raised' | 'floating' | 'bar', ElevationValue>
     focus: { outlineWidth: string; outlineOffset: string; source: string }
     glass: Record<(typeof GLASS)[number], GlassValue>
+    heroVeil: { light: HeroVeilValue; dark: HeroVeilValue; source: string }
   }
 }
 
@@ -161,31 +184,45 @@ __CONTEXTS__
   color: var(--ds-text-brand);
 }
 
+/*
+ * El velo, en tokens (B05.4, D-299): la forma es la de siempre y lo que cambia por apariencia es
+ * cuánto cubre. \`--hero-veil-*\` son la fuerza de cada parada (el lienzo al N %) y, en
+ * escritorio, el tamaño del foco radial. Oscura: los valores de B04.1, sin un cambio. Clara: la
+ * foto del premio está compuesta para un fondo oscuro, y el lienzo claro al 88–94 % encima de
+ * casi toda ella la lavaba (B05.3 §12, punto 7); el velo se concentra detrás del texto y deja la
+ * foto con su color alrededor. El contraste del texto sobre la foto lo mide la E2E del
+ * laboratorio. La foto no se toca.
+ */
 :root[data-brand] .catalog-hero-veil {
+__HERO_VEIL_DARK__
   background-image:
     linear-gradient(
       to bottom,
-      color-mix(in oklab, var(--background) 88%, transparent) 0%,
-      color-mix(in oklab, var(--background) 82%, transparent) 40%,
-      color-mix(in oklab, var(--background) 55%, transparent) 58%,
-      color-mix(in oklab, var(--background) 12%, transparent) 74%,
+      color-mix(in oklab, var(--background) var(--hero-veil-top), transparent) 0%,
+      color-mix(in oklab, var(--background) var(--hero-veil-text), transparent) 40%,
+      color-mix(in oklab, var(--background) var(--hero-veil-fade), transparent) var(--hero-veil-fade-at),
+      color-mix(in oklab, var(--background) var(--hero-veil-tail), transparent) var(--hero-veil-tail-at),
       transparent 100%
     ),
     linear-gradient(to top, var(--background) 2%, transparent 26%);
+}
+
+:root[data-brand][data-appearance='light'] .catalog-hero-veil {
+__HERO_VEIL_LIGHT__
 }
 
 @media (min-width: 768px) {
   :root[data-brand] .catalog-hero-veil {
     background-image:
       radial-gradient(
-        44rem 26rem at 50% 48%,
-        color-mix(in oklab, var(--background) 94%, transparent) 0%,
-        color-mix(in oklab, var(--background) 88%, transparent) 38%,
-        color-mix(in oklab, var(--background) 50%, transparent) 70%,
+        var(--hero-veil-focus) at 50% 48%,
+        color-mix(in oklab, var(--background) var(--hero-veil-core), transparent) 0%,
+        color-mix(in oklab, var(--background) var(--hero-veil-ring), transparent) var(--hero-veil-ring-at),
+        color-mix(in oklab, var(--background) var(--hero-veil-edge), transparent) var(--hero-veil-edge-at),
         transparent 100%
       ),
       linear-gradient(to top, var(--background) 1%, transparent 24%),
-      linear-gradient(to bottom, color-mix(in oklab, var(--background) 45%, transparent) 0%, transparent 30%);
+      linear-gradient(to bottom, color-mix(in oklab, var(--background) var(--hero-veil-band), transparent) 0%, transparent 30%);
   }
 }
 
@@ -250,6 +287,18 @@ function foundationDeclarations(
     )
   }
   return lines.join('\n')
+}
+
+/** El velo de la portada en una apariencia (B05.4, D-299). */
+function heroVeilDeclarations(
+  extensions: BrandRegistryExtensions,
+  appearance: 'light' | 'dark',
+): string {
+  return HERO_VEIL.map((name) => {
+    const value = extensions.foundations.heroVeil?.[appearance]?.[name]
+    if (!value) throw new Error(`Las extensiones no traen el velo «${name}» (${appearance}).`)
+    return `  --hero-veil-${name}: ${value};`
+  }).join('\n')
 }
 
 /** El vidrio opaco, para `prefers-contrast: more` y `prefers-reduced-transparency: reduce`. */
@@ -334,6 +383,8 @@ export function generateBrandThemesCss(
       .replace('__FOUNDATIONS_LIGHT__', () => foundationDeclarations(extensions, 'light'))
       .replace('__FOUNDATIONS_DARK__', () => foundationDeclarations(extensions, 'dark'))
       .replace('__GLASS_CONTRAST__', () => glassContrastDeclarations(extensions))
+      .replace('__HERO_VEIL_DARK__', () => heroVeilDeclarations(extensions, 'dark'))
+      .replace('__HERO_VEIL_LIGHT__', () => heroVeilDeclarations(extensions, 'light'))
       .replace('__CONTEXTS__', () => contexts)
       .replace('__SCENE_EXPORTS__', () => sceneExports),
     themes,

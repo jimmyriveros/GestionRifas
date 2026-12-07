@@ -58,7 +58,7 @@ export default async function BuyerAccountPage() {
         </p>
       </div>
 
-      <Card className="border-border-glass bg-surface-glass-subtle">
+      <Card className="border-border-glass bg-(--ui-buyer-panel-surface)">
         <CardHeader>
           <CardTitle>
             <h2 className="text-base font-semibold">{C.dataTitle}</h2>
@@ -77,7 +77,7 @@ export default async function BuyerAccountPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-border-glass bg-surface-glass-subtle">
+      <Card className="border-border-glass bg-(--ui-buyer-panel-surface)">
         <CardHeader>
           <CardTitle>
             <h2 className="text-base font-semibold">{C.securityTitle}</h2>
@@ -92,7 +92,7 @@ export default async function BuyerAccountPage() {
       {/* V2-P-19: los avisos en este dispositivo, pedidos aquí y nunca solos. */}
       <PushNotificationsCard endpoints={pushEndpoints} audience="buyer" />
 
-      <Card className="border-border-glass bg-surface-glass-subtle">
+      <Card className="border-border-glass bg-(--ui-buyer-panel-surface)">
         <CardHeader>
           <CardTitle>
             <h2 className="text-base font-semibold">{C.privacyTitle}</h2>

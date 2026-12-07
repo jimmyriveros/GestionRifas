@@ -142,7 +142,7 @@ export function BuyerLoginForm({
                   <button
                     type="button"
                     onClick={onForgotPassword}
-                    className="focus-visible:ring-ring/50 -my-2 inline-flex min-h-11 items-center rounded-md px-1 text-sm font-semibold text-[var(--catalog-link)] underline-offset-2 outline-none hover:underline focus-visible:ring-[3px]"
+                    className="ui-focus focus-visible:ring-ring/50 -my-2 inline-flex min-h-11 items-center rounded-md px-1 text-sm font-semibold text-[var(--catalog-link)] underline-offset-2 outline-none hover:underline focus-visible:ring-[3px]"
                   >
                     {forgotLabel}
                   </button>

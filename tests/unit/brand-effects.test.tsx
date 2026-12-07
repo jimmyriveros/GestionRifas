@@ -292,6 +292,9 @@ describe('dónde se usan', () => {
       'src/app/(catalogo)/catalogo/[slug]/carrito/layout.tsx',
       'src/app/(comprador)/comprador/(portal)/boletas/[purchaseId]/abono/layout.tsx',
       'src/app/(comprador)/comprador/(portal)/solicitudes/[requestId]/pago/layout.tsx',
+      // B05.4 (D-299): el checkout del portal, como el carrito del catálogo (Notion: «Checkout
+      // y operaciones de pago», expresión baja).
+      'src/app/(comprador)/comprador/(portal)/carritos/[cartId]/layout.tsx',
     ]) {
       expect(readFileSync(resolve(ROOT, layout), 'utf8'), layout).toContain(
         '<SurfaceContext context="payment">{children}</SurfaceContext>',

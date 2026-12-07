@@ -98,6 +98,22 @@
   --ui-catalog-ticket-highlight: inset 0 1px 0 var(--ds-surface-glass-default);
   --ui-shadow-catalog-bar: none;
 
+  /*
+   * B05.4 (D-299): el portal del comprador. Cada token conserva lo que escribía su clase: el
+   * vidrio de Figma de sus tarjetas (`bg-surface-glass-subtle`; `-default` en la cuenta de pago;
+   * `-strong` en el círculo con la inicial del vendedor) y el violeta de `--primary` en la
+   * navegación activa (15 % arriba, 20 % abajo, anillo al 40 %) y en el borde de una tarjeta al
+   * pasar por encima (50 %); al pasar por encima de una sección no activa, el vidrio fuerte.
+   */
+  --ui-buyer-panel-surface: var(--ds-surface-glass-subtle);
+  --ui-buyer-account-surface: var(--ds-surface-glass-default);
+  --ui-buyer-avatar-surface: var(--ds-surface-glass-strong);
+  --ui-buyer-card-border-hover: color-mix(in oklab, var(--primary) 50%, transparent);
+  --ui-buyer-nav-selected: color-mix(in oklab, var(--primary) 15%, transparent);
+  --ui-buyer-nav-selected-strong: color-mix(in oklab, var(--primary) 20%, transparent);
+  --ui-buyer-nav-ring: color-mix(in oklab, var(--primary) 40%, transparent);
+  --ui-buyer-nav-hover: var(--ds-surface-glass-strong);
+
   /* Diálogo: superficie del lienzo y radio `rounded-lg` (10 px). */
   --ui-dialog-surface: var(--ds-background-default);
   --ui-dialog-radius: var(--radius);
@@ -171,6 +187,30 @@
   --ui-catalog-ticket-highlight: 0 0 #0000;
   --ui-shadow-catalog-bar: var(--ds-elevation-bar);
 
+  /*
+   * B05.4 (D-299): el portal del comprador, en claro y en oscuro.
+   *
+   *   · Sus tarjetas —seguimiento, boletas, cuenta, ingreso, textos legales, cuentas de pago—
+   *     son la tarjeta OPACA de la identidad, sin vidrio: detrás no hay escena (el portal la
+   *     lleva solo en la cabecera) y casi todas muestran importes, formularios o textos legales.
+   *     La translucidez se queda donde separa planos sobre la escena: el catálogo (B05.3).
+   *   · El círculo con la inicial del vendedor: la superficie sutil de marca (en claro, el vidrio
+   *     fuerte era blanco sobre la tarjeta blanca y no se veía).
+   *   · Una tarjeta enlazada, al pasar por encima: el borde de marca entero.
+   *   · La sección activa: el papel de navegación seleccionada del registro, el mismo del menú
+   *     del personal, con el borde de marca del vidrio; arriba y abajo, igual. Una sección no
+   *     activa, al pasar por encima: la superficie de acento (el vidrio fuerte, blanco en claro,
+   *     no se veía sobre la cabecera clara).
+   */
+  --ui-buyer-panel-surface: var(--ds-surface-card);
+  --ui-buyer-account-surface: var(--ds-surface-card);
+  --ui-buyer-avatar-surface: var(--ds-brand-subtle);
+  --ui-buyer-card-border-hover: var(--ds-border-brand);
+  --ui-buyer-nav-selected: var(--ds-navigation-selected);
+  --ui-buyer-nav-selected-strong: var(--ds-navigation-selected);
+  --ui-buyer-nav-ring: var(--ds-glass-border-brand);
+  --ui-buyer-nav-hover: var(--ds-surface-accent);
+
   /* El diálogo es una tarjeta elevada sobre el velo, con el radio xl de Figma (14 px). */
   --ui-dialog-surface: var(--ds-surface-card);
   --ui-dialog-radius: var(--ds-radius-xl);
@@ -193,6 +233,22 @@
  * `form-control`: dentro de un formulario, `FormControl` de shadcn le pone ese `data-slot` al
  * campo y pisa el suyo (`input`, `select-trigger`…). Sin él, ningún campo de formulario
  * recibía el contorno (lo encontró la E2E de B05.1).
+ *
+ * B05.4 (D-299), dos casos más con la misma regla:
+ *
+ *   · Un `Button` dentro de un disparador o de un cierre (`<DropdownMenuTrigger asChild>`,
+ *     `PopoverTrigger`, `SheetTrigger`, `TooltipTrigger`, `DialogClose`…): el envoltorio le pone
+ *     su `data-slot` (`dropdown-menu-trigger`…) y pisa `button`, pero `Button` conserva
+ *     `data-variant` y `data-size`, y es la única pieza de `src/components/ui/` que lleva los
+ *     dos. Así se reconoce sin tocar ninguno de los lugares que lo usan.
+ *   · `.ui-focus`: la marca de un control propio que no es una pieza de `src/components/ui/`
+ *     (las ayudas del Help Engine, los enlaces de texto del checkout, el enlace de una tarjeta).
+ *     Sin motor no hace nada: cada uno conserva su foco de siempre.
+ *
+ * `.ui-focus-inset` es el mismo contorno DENTRO de la caja: para una fila de ancho completo en
+ * una lista con desplazamiento (un aviso en la campana, una ayuda en su panel) y para la X de
+ * un diálogo o de una hoja, pegada al borde de un contenido con desplazamiento: ahí la
+ * separación hacia fuera la cortaría el contenedor.
  */
 :root[data-brand]
   :is(
@@ -204,10 +260,18 @@
     [data-slot='select-trigger'],
     [data-slot='checkbox'],
     [data-slot='switch'],
-    [data-slot='tabs-trigger']
+    [data-slot='tabs-trigger'],
+    [data-slot][data-variant][data-size],
+    .ui-focus
   ):focus-visible {
   outline: var(--ds-focus-outline-width) solid var(--ds-focus-ring);
   outline-offset: var(--ds-focus-outline-offset);
+  --tw-ring-color: transparent;
+}
+
+:root[data-brand] .ui-focus-inset:focus-visible {
+  outline: var(--ds-focus-outline-width) solid var(--ds-focus-ring);
+  outline-offset: calc(-1 * var(--ds-focus-outline-width));
   --tw-ring-color: transparent;
 }
 

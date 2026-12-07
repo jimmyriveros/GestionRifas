@@ -75,7 +75,7 @@ function SheetContent({
           una diana de 16 px es exactamente el peor sitio para tenerla.
         */}
         {showCloseButton && (
-          <SheetPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-action-secondary absolute top-0.5 right-0.5 inline-flex size-11 items-center justify-center rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none sm:top-4 sm:right-4 sm:size-4">
+          <SheetPrimitive.Close className="ui-focus-inset ring-offset-background focus:ring-ring data-[state=open]:bg-action-secondary absolute top-0.5 right-0.5 inline-flex size-11 items-center justify-center rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none sm:top-4 sm:right-4 sm:size-4">
             <XIcon className="size-4" />
             <span className="sr-only">Cerrar</span>
           </SheetPrimitive.Close>

@@ -28,10 +28,10 @@ import {
 import { HelpContent } from './HelpContent'
 
 const BUTTON_CLASS =
-  'text-muted-foreground hover:text-foreground focus-visible:outline-focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2'
+  'ui-focus text-muted-foreground hover:text-foreground focus-visible:outline-focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2'
 
 const LINK_CLASS =
-  'text-link focus-visible:outline-focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2'
+  'ui-focus text-link focus-visible:outline-focus-ring inline-flex min-h-11 items-center rounded-md text-sm font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2'
 
 /**
  * Niveles 2 y 4 — ayuda bajo demanda y guías (BR-Y106): abre un panel con UNA
@@ -111,7 +111,7 @@ export function HelpButton({
           {entries.map((entry, index) => (
             <li key={entry.id}>
               <details className="group" open={index === 0}>
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-1 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                <summary className="ui-focus-inset flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-1 text-sm font-semibold [&::-webkit-details-marker]:hidden">
                   {entry.title}
                   <span
                     aria-hidden

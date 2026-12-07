@@ -112,8 +112,8 @@ export function BuyerHeader({
                       className={cn(
                         'inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm transition-colors',
                         active
-                          ? 'bg-primary/15 text-foreground ring-primary/40 font-semibold ring-1'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-surface-glass-strong',
+                          ? 'text-foreground bg-(--ui-buyer-nav-selected) font-semibold ring-1 ring-(--ui-buyer-nav-ring)'
+                          : 'text-muted-foreground hover:text-foreground hover:bg-(--ui-buyer-nav-hover)',
                       )}
                     >
                       <item.icon className="size-4" aria-hidden />
@@ -166,7 +166,8 @@ export function BuyerHeader({
                   <span
                     className={cn(
                       'flex h-7 w-12 items-center justify-center rounded-full',
-                      active && 'bg-primary/20 ring-primary/40 ring-1',
+                      active &&
+                        'bg-(--ui-buyer-nav-selected-strong) ring-1 ring-(--ui-buyer-nav-ring)',
                     )}
                   >
                     <item.icon className="size-4" aria-hidden />

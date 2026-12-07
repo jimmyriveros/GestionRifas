@@ -173,8 +173,8 @@ export function PurchaseNextStep({ sellerName }: { sellerName: string }) {
  */
 export function PurchaseHelp() {
   return (
-    <details className="border-border-glass bg-surface-glass-subtle group rounded-xl border text-sm">
-      <summary className="text-link flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 font-medium [&::-webkit-details-marker]:hidden">
+    <details className="border-border-glass group rounded-xl border bg-(--ui-buyer-panel-surface) text-sm">
+      <summary className="ui-focus text-link flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 font-medium [&::-webkit-details-marker]:hidden">
         <CircleAlertIcon className="size-4 shrink-0" aria-hidden />
         {C.help.toggle}
       </summary>

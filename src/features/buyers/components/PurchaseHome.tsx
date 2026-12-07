@@ -26,7 +26,7 @@ export function TicketsSummaryCards({ summary }: { summary: TicketsSummary }) {
       ].map(([label, value]) => (
         <div
           key={label}
-          className="border-border-glass bg-surface-glass-subtle rounded-xl border p-4"
+          className="border-border-glass rounded-xl border bg-(--ui-buyer-panel-surface) p-4"
         >
           <dt className="text-muted-foreground text-xs">{label}</dt>
           <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
@@ -49,14 +49,14 @@ export function PurchaseProcessCard({ purchase }: { purchase: PurchaseInProcess 
   return (
     <li
       className={cn(
-        'border-border-glass bg-surface-glass-subtle hover:border-primary/50 relative rounded-xl border p-4 transition-colors',
+        'border-border-glass relative rounded-xl border bg-(--ui-buyer-panel-surface) p-4 transition-colors hover:border-(--ui-buyer-card-border-hover)',
         !open && 'opacity-80',
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <Link
           href={`/comprador/solicitudes/${purchase.requestId}`}
-          className="text-base font-semibold after:absolute after:inset-0 hover:underline"
+          className="ui-focus text-base font-semibold after:absolute after:inset-0 hover:underline"
           aria-label={C.openAria(stageLabel, purchase.sellerName)}
         >
           {stageLabel}
@@ -101,7 +101,7 @@ export function ConfirmedTicketGroups({ tickets }: { tickets: BuyerTicket[] }) {
           <div className="flex items-center gap-3">
             <span
               aria-hidden
-              className="bg-surface-glass-strong text-foreground flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+              className="text-foreground flex size-10 shrink-0 items-center justify-center rounded-full bg-(--ui-buyer-avatar-surface) text-sm font-semibold"
             >
               {initialsOf(group.sellerName)}
             </span>

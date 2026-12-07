@@ -18287,3 +18287,33 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
   Un papel de vidrio nuevo se añade en `registry-extensions.json`, se regenera con `npm run design:brand-themes` y se
   pide con un `--ui-*` que solo diga `var(--ds-…)`. Detalle en `docs/ux-evolution/B05.3_CATALOG_EXPERIENCE.md`. Sin
   push, merge ni despliegue.
+
+## D-299 — B05.4 Buyer Experience: el portal del comprador con la tarjeta opaca de la identidad, el foco de 3 px en sus controles y la portada clara sin lavar la foto (2026-12-07)
+
+- **Contexto:** encargo «B05.4 — Buyer Experience & Design System Adoption» (Rifas UX Evolution / Design System),
+  sobre B05.3 (D-298, `9ba886a`). Adaptar visualmente el portal del comprador al sistema aprobado (B03-T) reutilizando
+  los motores, los tokens y las extensiones hasta B05.3, sin rediseñar los procesos de Purchase & Sales Experience V2.
+  Resolver dos observaciones heredadas: la foto del premio lavada en claro (B05.3 §12, 7) y el foco de los botones
+  dentro de menús y de `HelpButton` (B05.3 §12, 3 y 4). Con el motor apagado, nada cambia.
+- **Decisión:**
+
+| # | Qué | Decisión | Por qué |
+|---|---|---|---|
+| 1 | Superficies del portal | Ocho `--ui-buyer-*` en los dos bloques de `component-tokens.css`. Sin motor, el valor exacto de la clase sustituida (28 valores en 13 archivos). Con motor: tarjetas y cuentas para pagar, **la tarjeta opaca** (`--ds-surface-card`); círculo del vendedor, la superficie sutil de marca; borde al pasar, el de marca; sección activa (arriba y abajo), `--ds-navigation-selected` con el borde de marca del vidrio; sección al pasar, la superficie de acento | Detrás de esas tarjetas no hay escena y casi todas muestran importes, formularios o textos legales: el encargo pide superficies suficientemente opacas. El vidrio de B05.3 ya es la tarjeta en claro; en oscuro (84 %) no aportaría nada sin escena. El vidrio fuerte es blanco en claro y no se veía sobre la tarjeta ni la cabecera |
+| 2 | Contexto de pago | El checkout del portal (`/comprador/carritos/[cartId]`) pasa a **pago** con un layout, como el carrito del catálogo; pago y abono ya lo estaban. En pago no se pinta la franja de la cabecera (regla del generador) | «Checkout y operaciones de pago — Baja» (Notion); el encargo: si una pantalla muestra una operación de pago, también se apaga la decoración que la envuelve |
+| 3 | Foco | La regla con motor reconoce `[data-slot][data-variant][data-size]` (el `Button` dentro de un disparador o un cierre `asChild`; solo `Button` pone las dos) y la marca `.ui-focus` (controles propios: ayuda, campana, checkout, «¿Olvidaste…?», tarjetas enlazadas, desplegables). `.ui-focus-inset` lleva el mismo contorno **dentro** de la caja en filas de listas con desplazamiento y en la X de diálogos y hojas. Todo bajo `:root[data-brand]` | Un solo arreglo en la fuente para todos los portales, sin tocar el foco sin motor; el contorno de fuera se cortaba en contenidos con `overflow` |
+| 4 | Portada del catálogo en claro | El velo pasa a las extensiones (`B05.4-X.3`, `foundations.heroVeil`, por apariencia) y el generador escribe su forma una vez con `var(--hero-veil-*)`. Oscura: los valores de B04.1, exactos. Clara: en escritorio, foco radial `38rem 17rem` ceñido al texto; en el teléfono, cubre hasta el pie del subtítulo. La foto no se toca | Medido en cuatro identidades: en escritorio la foto conserva 0,62–0,66 de su color (0,40–0,44 en B05.3) con el texto ≥ 4,5:1; en el teléfono el subtítulo pasa de 1,75–2,77:1 a ≥ 4,60:1 |
+| 5 | Bandera del portal | La bandera de la base decide si el portal existe (apagada: «Página no encontrada» en cada pantalla); el motor, solo cómo se ve. Comprobado con el laboratorio en los dos valores | El encargo pide probar la bandera activada y desactivada, independiente del motor |
+| 6 | Lo que no cambia | Reservas, vencimientos, validaciones, disponibilidad, agrupaciones, cálculos, importes, estados, textos (una declaración de pago no se presenta como dinero recibido), WhatsApp, permisos, privacidad, APIs, RPC, base de datos, tipografía (Geist Sans), el foco sin motor, el `THEME_COLOR` de la raíz y el manifiesto (B05.6), `CreationModeSwitch` (B05.5) y las plantillas promocionales (entrega aparte) | Fuera del alcance |
+
+- **Alternativas descartadas:** el vidrio de B05.3 en las tarjetas del portal (en oscuro, translucidez sin nada detrás,
+  y menos opacidad donde hay importes y textos legales); un violeta propio del comprador para la sección activa (el
+  registro ya tiene la navegación seleccionada); ampliar la regla de foco a `[data-slot$='-trigger']` (no alcanza el
+  `Button` dentro de un `*Close asChild` ni los controles propios); un contorno exterior para las filas del menú (lo
+  corta su `overflow`); una foto clara o una por apariencia (prohibido por el encargo); un velo uniforme más débil en
+  claro (en el teléfono el subtítulo queda encima del coche y no se leería).
+- **Consecuencias:** sin migración, tabla, RPC ni persistencia. Un control propio con foco se marca con `.ui-focus`
+  (o `.ui-focus-inset` si va pegado a un borde con desplazamiento), nunca con un contorno a mano. Un valor nuevo del
+  velo se cambia en `registry-extensions.json` y se regenera con `npm run design:brand-themes`. Las filas del menú de
+  la campana siguen sin alcanzarse con el teclado (comportamiento anterior a la fase, no apariencia: I-244). I-242 (3), (4) y (5) y
+  I-243 siguen abiertos. Detalle en `docs/ux-evolution/B05.4_BUYER_EXPERIENCE.md`. Sin push, merge ni despliegue.

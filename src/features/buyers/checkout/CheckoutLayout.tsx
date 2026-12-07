@@ -53,7 +53,7 @@ export function CheckoutLayout({
     <div className="mx-auto w-full max-w-[66rem]" data-checkout data-checkout-step={step}>
       <Link
         href={back.href}
-        className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -ms-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-[0.8125rem] outline-none focus-visible:ring-[3px]"
+        className="ui-focus text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -ms-1 inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-[0.8125rem] outline-none focus-visible:ring-[3px]"
       >
         <ArrowLeftIcon className="size-5" strokeWidth={1.7} aria-hidden />
         {back.label}

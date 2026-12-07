@@ -3,7 +3,15 @@ import path from 'node:path'
 
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test'
 
-import { BRAND_IDS, effectsKeepContrast, rgb, setLabCookie, type BrandId } from './brand-helpers'
+import {
+  BRAND_IDS,
+  effectsKeepContrast,
+  rgb,
+  setLabCookie,
+  threshold,
+  worstContrast,
+  type BrandId,
+} from './brand-helpers'
 import {
   CATALOG_SLUG,
   abrirSinSesion,
@@ -22,9 +30,22 @@ import {
   createClientFor,
   loadSeedRefs,
   raffleTicketPrice,
+  setBuyerPortalFlag,
+  signedInClient,
 } from './db-setup'
 import { ACCOUNTS, loginAs, randomTicketNumbers, unique } from './fixtures'
 import { deleteFixtures, insertResult, insertSchedule, todayBogota } from './lottery-fixtures'
+import {
+  PASSWORD,
+  SLUG,
+  atender,
+  crearCuentas,
+  crearSolicitud,
+  ingresarComprador,
+  limpiarPago,
+  prepararPago,
+  type PagoContext,
+} from './portal-comprador-pago-helpers'
 
 /**
  * B05.1 — Fundamentos y componentes compartidos sobre el motor de marca (D-296).
@@ -53,6 +74,16 @@ const LAB = ENGINE === 'lab'
 const registry = JSON.parse(
   readFileSync(path.join(process.cwd(), 'src/features/brand-theme/registry.json'), 'utf8'),
 ) as { themes: Record<BrandId, Record<'light' | 'dark', Record<string, string>>> }
+
+/** El velo de la portada en el registro de extensiones (B05.4): la oscura es el de B04.1–B05.3. */
+const heroVeil = (
+  JSON.parse(
+    readFileSync(
+      path.join(process.cwd(), 'src/features/brand-theme/registry-extensions.json'),
+      'utf8',
+    ),
+  ) as { foundations: { heroVeil: Record<'light' | 'dark', Record<string, string>> } }
+).foundations.heroVeil
 
 /**
  * Las variables que resuelve el catálogo (B05.3): su apariencia —clara u oscura— y sus valores
@@ -269,11 +300,15 @@ const FOCUS_SLOTS = [
 /**
  * Recorre con Tab todo lo enfocable de una página recién abierta (B05.3) y devuelve, de cada
  * parada, su contorno y los contenedores que lo recortarían. Para al volver a una parada ya
- * vista o al salir de la página. `slot`: es una pieza compartida con el contorno de 3 px.
+ * vista o al salir de la página. `slot`: es una pieza compartida con el contorno de 3 px —desde
+ * B05.4 (D-299), también un `Button` envuelto por un disparador o un cierre (`data-variant` y
+ * `data-size`) y un control propio con `.ui-focus`—. `inset`: lleva el contorno por dentro
+ * (`.ui-focus-inset`).
  */
 async function focusTour(page: Page, maxStops = 60) {
   await page.mouse.move(0, 0)
-  const stops: { name: string; outline: string; cut: string[]; slot: boolean }[] = []
+  const stops: { name: string; outline: string; cut: string[]; slot: boolean; inset: boolean }[] =
+    []
   for (let i = 0; i < maxStops; i++) {
     await page.keyboard.press('Tab')
     const focused = page.locator(':focus')
@@ -288,7 +323,11 @@ async function focusTour(page: Page, maxStops = 60) {
         .slice(0, 48)
       return {
         name: `${node.tagName.toLowerCase()} «${label}»`,
-        slot: slots.includes(node.dataset.slot ?? ''),
+        slot:
+          slots.includes(node.dataset.slot ?? '') ||
+          (node.dataset.variant !== undefined && node.dataset.size !== undefined) ||
+          node.classList.contains('ui-focus'),
+        inset: node.classList.contains('ui-focus-inset'),
       }
     }, FOCUS_SLOTS)
     if (!info) break
@@ -300,6 +339,130 @@ async function focusTour(page: Page, maxStops = 60) {
     })
   }
   return stops
+}
+
+/**
+ * Cuánto color de la foto del premio deja ver el velo de la portada (B05.4, D-299): la suma del
+ * croma de cada píxel con el velo, dividida por la misma suma sin él, fuera de las cajas del
+ * texto y solo donde hay foto (croma sin velo > 40). 1: el velo no la toca; 0: la tapa entera.
+ */
+async function photoColorKept(page: Page, hero: Locator, text: Locator[]): Promise<number> {
+  const box = (await hero.boundingBox())!
+  const clip = { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 900) }
+  const holes = (await Promise.all(text.map((t) => t.boundingBox())))
+    .filter((r): r is NonNullable<typeof r> => r !== null)
+    .map((r) => ({ x: r.x - clip.x, y: r.y - clip.y, w: r.width, h: r.height }))
+  const veil = hero.locator('.catalog-hero-veil')
+  const veiled = (await page.screenshot({ clip, animations: 'disabled' })).toString('base64')
+  await veil.evaluate((el) => ((el as HTMLElement).style.visibility = 'hidden'))
+  const bare = (await page.screenshot({ clip, animations: 'disabled' })).toString('base64')
+  await veil.evaluate((el) => ((el as HTMLElement).style.visibility = ''))
+  return page.evaluate(
+    async ({ a, b, holes, width }) => {
+      const load = async (b64: string) => {
+        const img = new Image()
+        img.src = `data:image/png;base64,${b64}`
+        await img.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = img.width
+        canvas.height = img.height
+        const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+        ctx.drawImage(img, 0, 0)
+        return {
+          d: ctx.getImageData(0, 0, img.width, img.height).data,
+          w: img.width,
+          h: img.height,
+        }
+      }
+      const [v, n] = [await load(a), await load(b)]
+      const scale = v.w / width
+      let kept = 0
+      let total = 0
+      for (let y = 0; y < v.h; y++) {
+        for (let x = 0; x < v.w; x++) {
+          const [cx, cy] = [x / scale, y / scale]
+          if (holes.some((r) => cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h))
+            continue
+          const i = (y * v.w + x) * 4
+          const bareChroma =
+            Math.max(n.d[i]!, n.d[i + 1]!, n.d[i + 2]!) -
+            Math.min(n.d[i]!, n.d[i + 1]!, n.d[i + 2]!)
+          if (bareChroma <= 40) continue
+          kept +=
+            Math.max(v.d[i]!, v.d[i + 1]!, v.d[i + 2]!) -
+            Math.min(v.d[i]!, v.d[i + 1]!, v.d[i + 2]!)
+          total += bareChroma
+        }
+      }
+      return total === 0 ? 1 : Math.round((kept / total) * 100) / 100
+    },
+    { a: veiled, b: bare, holes, width: clip.width },
+  )
+}
+
+/**
+ * Envuelve el texto de cada elemento en un `<span>` en línea y lo devuelve: una línea `block`
+ * ocupa todo el ancho, y medir el contraste en su caja mediría también la foto que hay a los
+ * lados del texto, donde no hay letras (B05.4).
+ */
+async function textOnly(targets: Locator): Promise<Locator> {
+  await targets.evaluateAll((els) => {
+    for (const el of els) {
+      if (el.querySelector(':scope > [data-text-only]')) continue
+      const span = document.createElement('span')
+      span.dataset.textOnly = ''
+      while (el.firstChild) span.appendChild(el.firstChild)
+      el.appendChild(span)
+    }
+  })
+  return targets.locator(':scope > [data-text-only]')
+}
+
+/** El fondo calculado de un elemento. */
+function background(target: Locator): Promise<string> {
+  return target.evaluate((el) => getComputedStyle(el).backgroundColor)
+}
+
+/** El fondo que da un token donde está `scope`: una sonda dentro, pintada con `var(token)`. */
+function tokenBackground(scope: Locator, token: string): Promise<string> {
+  return scope.evaluate((el, token) => {
+    const probe = document.createElement('span')
+    probe.style.background = `var(${token})`
+    el.appendChild(probe)
+    const color = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return color
+  }, token)
+}
+
+/** Si la página es contexto de pago, su intensidad y si alguna capa decorativa se pinta. */
+function paymentContext(page: Page) {
+  return page.evaluate(() => {
+    const payment = document.querySelector('[data-context="payment"]')
+    return {
+      payment: payment !== null,
+      intensity: payment
+        ? getComputedStyle(payment).getPropertyValue('--ds-effect-intensity').trim()
+        : null,
+      fx: [...document.querySelectorAll('.brand-fx')].every(
+        (el) => getComputedStyle(el).display === 'none',
+      ),
+    }
+  })
+}
+
+/** Un carrito abierto del comprador, con una boleta del vendedor del pago (B05.4). */
+async function abrirCarrito(email: string, daily: string): Promise<string> {
+  const buyer = await signedInClient(email, PASSWORD)
+  const { data, error } = await buyer.rpc('buyer_cart_add', {
+    p_slug: SLUG,
+    p_daily: daily,
+    p_weekly: '9401',
+  })
+  if (error) throw new Error(error.message)
+  const row = data![0]!
+  if (row.outcome !== 'added') throw new Error(`No se agregó ${daily}: ${row.outcome}`)
+  return row.cart_id
 }
 
 /* ------------------------------------------------------------------------- */
@@ -453,7 +616,9 @@ test.describe('motor apagado: los componentes compartidos se ven como siempre', 
   // B05.2: la variante `dark:` de B05.1 se redefinió (`.dark *` o el catálogo bajo el motor). Sin
   // motor ningún elemento lleva `.dark` ni `data-brand`, el CSS no tiene reglas por la apariencia
   // del sistema ni selectores `:not(.dark)`, y pedir la apariencia oscura al sistema no cambia nada.
-  test('la apariencia oscura del sistema y la variante `dark:` no cambian nada', async ({ page }) => {
+  test('la apariencia oscura del sistema y la variante `dark:` no cambian nada', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await loginAs(page, ACCOUNTS.seller)
     for (const route of ['/login', '/seller/dashboard', '/seller/payments']) {
@@ -639,6 +804,121 @@ test.describe('motor apagado: los componentes compartidos se ven como siempre', 
       expect(JSON.stringify({ catalogo, carrito }, null, 2)).toMatchSnapshot(
         'motor-apagado-carrito.json',
       )
+    })
+  })
+
+  /*
+   * B05.4 (D-299): el portal del comprador. La huella se tomó ANTES de tocar el código; las
+   * piezas que la fase pasa a tokens (tarjetas, cabecera, navegación, ayudas, cuentas de pago)
+   * tienen que salir idénticas sin el motor.
+   */
+  test.describe('portal del comprador (B05.4)', () => {
+    let pago: PagoContext
+    let enProceso: string
+    test.beforeAll(async () => {
+      pago = await prepararPago(2)
+      await crearCuentas(pago)
+      const confirmada = await crearSolicitud(pago.ana.email, pago.diarios.slice(0, 1))
+      await atender(confirmada, ['assign'])
+      enProceso = await crearSolicitud(pago.ana.email, pago.diarios.slice(1, 2))
+    })
+    test.afterAll(async () => {
+      await limpiarPago(pago)
+    })
+
+    test('ingreso, textos legales, Mis boletas, la compra, su pago y la navegación', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.context().clearCookies()
+
+      await page.goto('/comprador/terminos')
+      const legal = { tarjeta: await fingerprint(page.locator('[data-slot="card"]').first()) }
+
+      await page.goto('/comprador/ingresar')
+      const entrada = { tarjeta: await fingerprint(page.locator('[data-slot="card"]').first()) }
+      await ingresarComprador(page, pago.ana.email)
+      await page.waitForURL('**/comprador/boletas')
+
+      const header = page.locator('header').first()
+      const activa = header.locator('nav a[aria-current="page"]')
+      await expect(activa).toBeVisible()
+      const boleta = page
+        .locator('li')
+        .filter({ has: page.locator('a[href^="/comprador/boletas/"]') })
+      const compra = page
+        .locator('li')
+        .filter({ has: page.locator(`a[href="/comprador/solicitudes/${enProceso}"]`) })
+      await expect(boleta.first()).toBeVisible()
+      await expect(compra.first()).toBeVisible()
+      await page.mouse.move(0, 0)
+      const campana = page.locator('[data-notification-bell]').first()
+      await page.keyboard.press('Tab')
+      await campana.focus()
+      // El anillo de foco de `Button` tiene transición: se mide al terminar.
+      await settle(campana)
+      await settle(activa)
+      const boletas = {
+        cabecera: await fingerprint(header),
+        navegacionActiva: await fingerprint(activa),
+        boleta: await fingerprint(boleta.first()),
+        compra: await fingerprint(compra.first()),
+        campanaFoco: await fingerprint(campana),
+      }
+
+      const detalle = boleta.first().locator('a[href^="/comprador/boletas/"]')
+      await detalle.click()
+      await page.waitForURL('**/comprador/boletas/*')
+      const boletaDetalle = {
+        tarjeta: await fingerprint(page.locator('main [data-slot="card"]').first()),
+      }
+
+      await page.goto(`/comprador/solicitudes/${enProceso}`)
+      const ayuda = page.locator('main details').first()
+      await ayuda.locator('summary').click()
+      const masAyuda = ayuda.locator('[data-help-button]')
+      await expect(masAyuda).toBeVisible()
+      await page.keyboard.press('Tab')
+      await masAyuda.focus()
+      await settle(masAyuda)
+      const solicitud = {
+        tarjeta: await fingerprint(page.locator('main [data-slot="card"]').first()),
+        ayuda: await fingerprint(ayuda),
+        masAyudaFoco: await fingerprint(masAyuda),
+      }
+
+      await page.goto(`/comprador/solicitudes/${enProceso}/pago`)
+      const cuentas = page.locator('section[aria-labelledby="cuentas-para-pagar"]').first()
+      const cuenta = cuentas.locator('article').first()
+      await expect(cuenta).toBeVisible()
+      const botonAyuda = page.locator('[data-help-button="buyer.payment.how"]').first()
+      await page.mouse.move(0, 0)
+      await page.keyboard.press('Tab')
+      await botonAyuda.focus()
+      await settle(botonAyuda)
+      const pagoHuella = {
+        cuentas: await fingerprint(cuentas),
+        cuenta: await fingerprint(cuenta),
+        ayudaFoco: await fingerprint(botonAyuda),
+      }
+
+      await page.setViewportSize({ width: 390, height: 800 })
+      await page.goto('/comprador/cuenta')
+      const abajo = page.locator('nav.fixed a[aria-current="page"] > span')
+      await expect(abajo).toBeVisible()
+      const movil = {
+        navegacionAbajo: await fingerprint(page.locator('nav.fixed').first()),
+        activaAbajo: await fingerprint(abajo),
+        cuenta: await fingerprint(page.locator('main [data-slot="card"]').first()),
+      }
+
+      expect(
+        JSON.stringify(
+          { legal, entrada, boletas, boletaDetalle, solicitud, pago: pagoHuella, movil },
+          null,
+          2,
+        ),
+      ).toMatchSnapshot('motor-apagado-comprador.json')
     })
   })
 })
@@ -1176,6 +1456,80 @@ test.describe('laboratorio: los componentes compartidos heredan la identidad', (
       }
     }
 
+    /* ---- B05.4 (D-299): la foto del premio en la clara --------------------------------- */
+
+    for (const width of [320, 390, 768, 1440]) {
+      test(`clara a ${width} px: el texto de la portada se lee sobre la foto y la foto conserva su color (B05.4)`, async ({
+        page,
+      }, testInfo) => {
+        test.setTimeout(120_000)
+        await abrirSinSesion(page, '/login')
+        await page.setViewportSize({ width, height: width < 768 ? 844 : 900 })
+        for (const id of BRAND_IDS) {
+          await setLabCookie(page, `${id}.light`)
+          await page.goto(`/catalogo/${CATALOG_SLUG}`)
+          const premio = page.locator('section picture img')
+          await expect
+            .poll(() => premio.evaluate((el) => (el as HTMLImageElement).currentSrc))
+            .toContain(width < 768 ? 'mobile' : 'desktop')
+          await premio.evaluate((el) => (el as HTMLImageElement).decode())
+          await page.evaluate(() => window.scrollTo(0, 0))
+          const hero = page.locator('main section').first()
+          const chip = hero.locator('p').first()
+          const [titulo, rifa, intro] = await Promise.all([
+            textOnly(hero.locator('h1 > span').first()),
+            textOnly(hero.locator('h1 > span').nth(1)),
+            textOnly(hero.locator('h1 + p')),
+          ])
+          const buscador = hero.locator('h1 + p + div')
+          // La etiqueta se mide sin su borde ni su punto, que no son texto (como en B05.3).
+          await chip.evaluate((el) => {
+            ;(el as HTMLElement).style.setProperty('border-color', 'transparent', 'important')
+            ;(el.firstElementChild as HTMLElement).style.visibility = 'hidden'
+          })
+          const medidas: string[] = []
+          for (const [nombre, texto] of [
+            ['etiqueta', chip],
+            ['título', titulo],
+            ['rifa', rifa],
+            ['subtítulo', intro],
+          ] as const) {
+            const medida = await worstContrast(page, texto)
+            medidas.push(`${nombre} ${medida.toFixed(2)}`)
+            expect(medida, `${id} ${width} ${nombre}`).toBeGreaterThanOrEqual(
+              await threshold(texto),
+            )
+          }
+          await chip.evaluate((el) => {
+            ;(el as HTMLElement).style.removeProperty('border-color')
+            ;(el.firstElementChild as HTMLElement).style.visibility = ''
+          })
+          await page.evaluate(() => window.scrollTo(0, 0))
+          const texto = [chip, titulo, rifa, intro, buscador]
+          const color = await photoColorKept(page, hero, texto)
+          // El velo de B05.3 en la clara era el de la oscura: se pone en línea para compararlo.
+          const veil = hero.locator('.catalog-hero-veil')
+          await veil.evaluate((el, values) => {
+            for (const [name, value] of Object.entries(values))
+              (el as HTMLElement).style.setProperty(`--hero-veil-${name}`, value)
+          }, heroVeil.dark)
+          const antes = await photoColorKept(page, hero, texto)
+          await veil.evaluate((el) => el.removeAttribute('style'))
+          testInfo.annotations.push({
+            type: 'portada clara',
+            description: `${id} ${width}: ${medidas.join(' · ')} · color de la foto ${color} (B05.3: ${antes})`,
+          })
+          console.log(
+            `[portada B05.4] ${id} ${width}: ${medidas.join(' · ')} · color ${color} (B05.3 ${antes})`,
+          )
+          // En escritorio, donde la foto rodea el texto, conserva claramente más color que en B05.3.
+          if (width === 1440) expect(color, `${id} ${width}`).toBeGreaterThan(antes + 0.1)
+          if (width === 390 || width === 1440)
+            await saveEvidence(page, testInfo, `${id}-light-portada-${width}`)
+        }
+      })
+    }
+
     test('sin apariencia pedida, el catálogo es oscuro y los portales siguen con la barra de siempre (03A, B05.3)', async ({
       page,
     }) => {
@@ -1351,6 +1705,330 @@ test.describe('laboratorio: los componentes compartidos heredan la identidad', (
         await page.evaluate(() => window.scrollTo(0, 0))
         await saveEvidence(page, testInfo, `02A-${appearance}-carrito-390`)
       })
+    }
+  })
+
+  /* ---- B05.4 (D-299): el portal del comprador -------------------------------------------- */
+
+  test.describe('portal del comprador (B05.4)', () => {
+    // Una pieza que falte falla en segundos, no al acabarse el tiempo de la prueba.
+    test.use({ actionTimeout: 15_000 })
+    let ctx: PagoContext | undefined
+    let confirmada = ''
+    let enProceso = ''
+    let carrito = ''
+    test.beforeAll(async () => {
+      ctx = await prepararPago(3)
+      await crearCuentas(ctx)
+      confirmada = await crearSolicitud(ctx.ana.email, [ctx.diarios[0]!])
+      await atender(confirmada, ['assign'])
+      enProceso = await crearSolicitud(ctx.ana.email, [ctx.diarios[1]!])
+      carrito = await abrirCarrito(ctx.ana.email, ctx.diarios[2]!)
+    })
+    test.afterAll(async () => {
+      await limpiarPago(ctx)
+    })
+
+    const entrar = async (page: Page) => {
+      await page.goto('/comprador/ingresar')
+      await ingresarComprador(page, ctx!.ana.email)
+      await page.waitForURL('**/comprador/boletas')
+    }
+
+    /** Las pantallas del portal que se recorren: inicio, compra, pago, checkout, cuenta. */
+    const pantallas = () => [
+      '/comprador/boletas',
+      `/comprador/solicitudes/${enProceso}`,
+      `/comprador/solicitudes/${enProceso}/pago`,
+      `/comprador/carritos/${carrito}`,
+      '/comprador/cuenta',
+      '/comprador/terminos',
+    ]
+
+    test('cuatro identidades, clara y oscura: tarjetas opacas de la identidad, navegación y avatar por token, franja al 0,55 y el pago sin decoración', async ({
+      page,
+    }, testInfo) => {
+      test.setTimeout(300_000)
+      await entrar(page)
+      const main = page.locator('main')
+      for (const id of BRAND_IDS) {
+        for (const appearance of ['light', 'dark'] as const) {
+          const tag = `${id} ${appearance}`
+          const v = registry.themes[id][appearance]
+          const card = rgb(v['surface-card']!)
+          await setLabCookie(page, `${id}.${appearance}`)
+          await page.setViewportSize({ width: 1440, height: 900 })
+
+          // Mis boletas: la boleta confirmada y la compra en proceso, sobre la tarjeta de la
+          // identidad (opaca: no hay escena detrás que ver), y la pestaña activa con su token.
+          await page.goto('/comprador/boletas')
+          const boleta = main
+            .locator('.rounded-xl')
+            .filter({ has: page.locator('a[href^="/comprador/boletas/"]') })
+            .first()
+          const compra = main
+            .locator('.rounded-xl')
+            .filter({ has: page.locator(`a[href="/comprador/solicitudes/${enProceso}"]`) })
+            .first()
+          expect(await background(boleta), `${tag} boleta`).toBe(card)
+          const detalle = await boleta
+            .locator('a[href^="/comprador/boletas/"]')
+            .first()
+            .getAttribute('href')
+          expect(await background(compra), `${tag} compra`).toBe(card)
+          const activa = page.locator('header nav a[aria-current="page"]')
+          expect(await background(activa), `${tag} pestaña`).toBe(
+            await tokenBackground(activa, '--ds-navigation-selected'),
+          )
+          expect(
+            await page
+              .locator('[data-context="buyer"]')
+              .first()
+              .evaluate((el) =>
+                Number(getComputedStyle(el).getPropertyValue('--ds-effect-intensity')),
+              ),
+            tag,
+          ).toBe(0.55)
+          for (const [nombre, texto] of [
+            ['número de la boleta', boleta.locator('a').first()],
+            ['título de la compra', compra.locator('a').first()],
+          ] as const) {
+            const medida = await effectsKeepContrast(
+              page,
+              texto,
+              `${tag} ${nombre}`,
+              testInfo,
+              'B05.4',
+            )
+            expect(medida.withFx, `${tag} ${nombre}`).toBeGreaterThanOrEqual(medida.min)
+          }
+          await page.evaluate(() => window.scrollTo(0, 0))
+          await saveEvidence(page, testInfo, `${id}-${appearance}-comprador-boletas-1440`)
+
+          // La compra: tarjeta y avatar del vendedor con el tono de marca suave.
+          await page.goto(`/comprador/solicitudes/${enProceso}`)
+          expect(
+            await background(main.locator('[data-slot="card"]').first()),
+            `${tag} compra`,
+          ).toBe(card)
+          const avatar = main.locator('span.size-10.rounded-full').first()
+          expect(await background(avatar), `${tag} avatar`).toBe(
+            await tokenBackground(avatar, '--ds-brand-subtle'),
+          )
+
+          // El pago y el checkout: contexto de pago, sin luz, patrón ni franja; las cuentas,
+          // sobre la tarjeta opaca, y sus datos legibles.
+          await page.goto(`/comprador/solicitudes/${enProceso}/pago`)
+          expect(await paymentContext(page), `${tag} pago`).toEqual({
+            payment: true,
+            intensity: '0',
+            fx: true,
+          })
+          // Aquí las cuentas van en la variante del checkout: la tarjeta es la sección (`bg-card`,
+          // heredada de B05.1) y cada cuenta va dentro, sin superficie propia.
+          const cuentas = page.locator('section[aria-labelledby="cuentas-para-pagar"]')
+          expect(await background(cuentas), `${tag} cuentas`).toBe(card)
+          // El dato que se copia y la etiqueta apagada que lo nombra (el texto más claro).
+          const cuenta = cuentas.locator('article').first()
+          for (const [nombre, texto] of [
+            ['dato de la cuenta', cuenta.locator('dd.font-mono')],
+            ['etiqueta de la cuenta', cuenta.locator('dt').first()],
+          ] as const) {
+            const dato = await effectsKeepContrast(
+              page,
+              texto,
+              `${tag} ${nombre}`,
+              testInfo,
+              'B05.4',
+            )
+            expect(dato.withFx, `${tag} ${nombre}`).toBeGreaterThanOrEqual(dato.min)
+          }
+          await page.evaluate(() => window.scrollTo(0, 0))
+          if (id === '03C')
+            await saveEvidence(page, testInfo, `${id}-${appearance}-comprador-pago-1440`)
+          await page.goto(`/comprador/carritos/${carrito}`)
+          expect(await paymentContext(page), `${tag} checkout`).toEqual({
+            payment: true,
+            intensity: '0',
+            fx: true,
+          })
+          if (id === '03C')
+            await saveEvidence(page, testInfo, `${id}-${appearance}-comprador-checkout-1440`)
+
+          // El abono de la boleta confirmada: contexto de pago y cada cuenta, con su tarjeta opaca.
+          await page.goto(`${detalle}/abono`)
+          expect(await paymentContext(page), `${tag} abono`).toEqual({
+            payment: true,
+            intensity: '0',
+            fx: true,
+          })
+          expect(
+            await background(
+              page.locator('section[aria-labelledby="cuentas-para-pagar"] article').first(),
+            ),
+            `${tag} cuenta del abono`,
+          ).toBe(card)
+
+          // Los textos legales: la misma tarjeta opaca.
+          await page.goto('/comprador/terminos')
+          expect(await background(main.locator('[data-slot="card"]').first()), `${tag} legal`).toBe(
+            card,
+          )
+        }
+      }
+    })
+
+    for (const width of [390, 1440]) {
+      test(`foco de 3 px sin recortes en el portal a ${width} px, con la campana y la ayuda abiertas (03C claro y oscuro)`, async ({
+        page,
+      }, testInfo) => {
+        test.setTimeout(300_000)
+        await entrar(page)
+        await page.setViewportSize({ width, height: 900 })
+        for (const appearance of ['light', 'dark'] as const) {
+          const color = rgb(registry.themes['03C'][appearance]['focus-ring']!)
+          const ring = `3px solid ${color} 3px`
+          const inset = `3px solid ${color} -3px`
+          await setLabCookie(page, `03C.${appearance}`)
+          const check = (where: string, stops: Awaited<ReturnType<typeof focusTour>>) => {
+            testInfo.annotations.push({
+              type: 'foco',
+              description: `${appearance} ${width} ${where}: ${stops.map((s) => `${s.name} ${s.outline}`).join(' · ')}`,
+            })
+            for (const stop of stops) {
+              const name = `${appearance} ${width} ${where} ${stop.name}`
+              expect(stop.cut, name).toEqual([])
+              if (stop.inset) expect(stop.outline, name).toBe(inset)
+              else if (stop.slot) expect(stop.outline, name).toBe(ring)
+            }
+          }
+          for (const target of pantallas()) {
+            await page.goto(target)
+            const stops = await focusTour(page)
+            expect(stops.length, target).toBeGreaterThan(0)
+            check(target, stops)
+            // La ayuda de la pantalla, abierta con el teclado: el panel (o la hoja, en el
+            // teléfono) y lo que tiene dentro.
+            // (La de «Más ayuda» del seguimiento va dentro de un desplegable cerrado: se abre la
+            // primera que se ve.)
+            const ayuda = page.locator('main [data-help-button]').filter({ visible: true }).first()
+            if (await ayuda.count()) {
+              await ayuda.press('Enter')
+              await expect(page.locator('[role="dialog"]').last()).toBeVisible()
+              check(`${target} ayuda`, await focusTour(page, 12))
+              await page.keyboard.press('Escape')
+            }
+          }
+
+          // La campana: el botón para marcar todo y las filas del menú, con el contorno dentro de
+          // la fila para que la lista con desplazamiento no lo corte.
+          await page.goto('/comprador/boletas')
+          const campana = page.locator('[data-notification-bell]').filter({ visible: true }).first()
+          await campana.focus()
+          await page.keyboard.press('Enter')
+          const menu = page.locator('[data-slot="dropdown-menu-content"]')
+          await expect(menu).toBeVisible()
+          const filas = menu.locator('a')
+          const marcar = menu.locator('button.ui-focus:not([disabled])')
+          const enMenu = [...(await filas.all()), ...(await marcar.all())]
+          console.log(
+            `[foco B05.4] ${appearance} ${width}: campana con ${await filas.count()} filas`,
+          )
+          expect(enMenu.length).toBeGreaterThan(0)
+          for (const item of enMenu) {
+            await page.keyboard.press('Shift')
+            await item.focus()
+            await settle(item)
+            const isInset = await item.evaluate((el) => el.classList.contains('ui-focus-inset'))
+            const name = `${appearance} ${width} campana ${await item.innerText()}`
+            expect((await fingerprint(item)).outline, name).toBe(isInset ? inset : ring)
+            expect(await clippedFocus(item), name).toEqual([])
+          }
+          // La captura, con el menú abierto y el foco en su último control: tras `Escape` saldría
+          // a mitad del fundido de cierre (translúcido).
+          await saveEvidence(page, testInfo, `03C-${appearance}-comprador-foco-${width}`)
+          await page.keyboard.press('Escape')
+        }
+      })
+    }
+
+    for (const value of ['03C.light', '02B.dark']) {
+      test(`sin desborde a 320, 390, 768 y 1440 px en el portal (${value})`, async ({ page }) => {
+        test.setTimeout(180_000)
+        await entrar(page)
+        await setLabCookie(page, value)
+        for (const width of [320, 390, 768, 1440]) {
+          await page.setViewportSize({ width, height: 844 })
+          for (const target of pantallas()) {
+            await page.goto(target)
+            expect(await overflow(page), `${value} ${width} ${target}`).toBeLessThanOrEqual(0)
+          }
+        }
+      })
+    }
+
+    test('la bandera de la base decide si el portal existe y el motor, solo cómo se ve (02A claro)', async ({
+      page,
+    }) => {
+      // Apagada: cada pantalla del portal es «Página no encontrada», como sin motor (lo prueba
+      // `compra-v2.spec.ts` en la suite completa). Encendida: la pantalla, con la identidad.
+      await entrar(page)
+      await setLabCookie(page, '02A.light')
+      const portal = pantallas().filter((target) => target !== '/comprador/terminos')
+      const raiz = () =>
+        page.evaluate(() => [
+          document.documentElement.dataset.brand,
+          document.documentElement.dataset.appearance,
+        ])
+      const antes = await setBuyerPortalFlag(false)
+      try {
+        for (const target of portal) {
+          await page.goto(target)
+          await expect(
+            page.getByRole('heading', { name: 'Página no encontrada' }),
+            target,
+          ).toBeVisible()
+          await expect(page.locator('header nav a[aria-current="page"]'), target).toHaveCount(0)
+          expect(await raiz(), target).toEqual(['02A', 'light'])
+        }
+        await setBuyerPortalFlag(true)
+        for (const target of portal) {
+          await page.goto(target)
+          await expect(page.locator('main').first(), target).toBeVisible()
+          await expect(
+            page.getByRole('heading', { name: 'Página no encontrada' }),
+            target,
+          ).toHaveCount(0)
+          expect(await raiz(), target).toEqual(['02A', 'light'])
+        }
+      } finally {
+        await setBuyerPortalFlag(antes)
+      }
+    })
+  })
+
+  test('vendedor: los botones que abren menús y diálogos llevan el foco de 3 px sin recortes (03C claro, B05.4)', async ({
+    page,
+  }, testInfo) => {
+    const ring = `3px solid ${rgb(registry.themes['03C'].light['focus-ring']!)} 3px`
+    await loginAs(page, ACCOUNTS.seller)
+    await setLabCookie(page, '03C.light')
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const target of ['/seller/tickets', '/seller/dashboard']) {
+        await page.goto(target)
+        const stops = (await focusTour(page)).filter((s) => s.slot || s.inset)
+        testInfo.annotations.push({
+          type: 'foco',
+          description: `${width} ${target}: ${stops.map((s) => `${s.name} ${s.outline}`).join(' · ')}`,
+        })
+        expect(stops.length, `${width} ${target}`).toBeGreaterThan(0)
+        for (const stop of stops) {
+          const name = `${width} ${target} ${stop.name}`
+          expect(stop.cut, name).toEqual([])
+          if (!stop.inset) expect(stop.outline, name).toBe(ring)
+        }
+      }
     }
   })
 })

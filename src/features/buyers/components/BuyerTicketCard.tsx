@@ -37,7 +37,7 @@ export function BuyerTicketCard({ ticket }: { ticket: BuyerTicket }) {
 
   return (
     <li
-      className="border-border-glass bg-surface-glass-subtle hover:border-primary/50 relative rounded-xl border p-4 transition-colors"
+      className="border-border-glass relative rounded-xl border bg-(--ui-buyer-panel-surface) p-4 transition-colors hover:border-(--ui-buyer-card-border-hover)"
       data-ticket-state={status ?? 'ended'}
     >
       <p className="text-muted-foreground truncate text-xs">{ticket.raffleName}</p>
@@ -45,7 +45,7 @@ export function BuyerTicketCard({ ticket }: { ticket: BuyerTicket }) {
         <div className="min-w-0">
           <Link
             href={`/comprador/boletas/${ticket.purchaseId}`}
-            className="font-mono text-xl font-semibold tabular-nums after:absolute after:inset-0 hover:underline"
+            className="ui-focus font-mono text-xl font-semibold tabular-nums after:absolute after:inset-0 hover:underline"
             aria-label={C.openAria(label, ticket.raffleName)}
           >
             {label}

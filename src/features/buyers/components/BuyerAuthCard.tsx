@@ -34,7 +34,7 @@ export function BuyerAuthCard({
         </span>
         Rifas
       </Link>
-      <Card className="border-border-glass bg-surface-glass-subtle backdrop-blur-md">
+      <Card className="border-border-glass bg-(--ui-buyer-panel-surface) backdrop-blur-md">
         <CardHeader>
           <CardTitle>
             <h1 className="text-xl font-semibold">{title}</h1>

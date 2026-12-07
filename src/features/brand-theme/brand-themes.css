@@ -132,31 +132,69 @@
   color: var(--ds-text-brand);
 }
 
+/*
+ * El velo, en tokens (B05.4, D-299): la forma es la de siempre y lo que cambia por apariencia es
+ * cuánto cubre. `--hero-veil-*` son la fuerza de cada parada (el lienzo al N %) y, en
+ * escritorio, el tamaño del foco radial. Oscura: los valores de B04.1, sin un cambio. Clara: la
+ * foto del premio está compuesta para un fondo oscuro, y el lienzo claro al 88–94 % encima de
+ * casi toda ella la lavaba (B05.3 §12, punto 7); el velo se concentra detrás del texto y deja la
+ * foto con su color alrededor. El contraste del texto sobre la foto lo mide la E2E del
+ * laboratorio. La foto no se toca.
+ */
 :root[data-brand] .catalog-hero-veil {
+  --hero-veil-top: 88%;
+  --hero-veil-text: 82%;
+  --hero-veil-fade: 55%;
+  --hero-veil-fade-at: 58%;
+  --hero-veil-tail: 12%;
+  --hero-veil-tail-at: 74%;
+  --hero-veil-focus: 44rem 26rem;
+  --hero-veil-core: 94%;
+  --hero-veil-ring: 88%;
+  --hero-veil-ring-at: 38%;
+  --hero-veil-edge: 50%;
+  --hero-veil-edge-at: 70%;
+  --hero-veil-band: 45%;
   background-image:
     linear-gradient(
       to bottom,
-      color-mix(in oklab, var(--background) 88%, transparent) 0%,
-      color-mix(in oklab, var(--background) 82%, transparent) 40%,
-      color-mix(in oklab, var(--background) 55%, transparent) 58%,
-      color-mix(in oklab, var(--background) 12%, transparent) 74%,
+      color-mix(in oklab, var(--background) var(--hero-veil-top), transparent) 0%,
+      color-mix(in oklab, var(--background) var(--hero-veil-text), transparent) 40%,
+      color-mix(in oklab, var(--background) var(--hero-veil-fade), transparent) var(--hero-veil-fade-at),
+      color-mix(in oklab, var(--background) var(--hero-veil-tail), transparent) var(--hero-veil-tail-at),
       transparent 100%
     ),
     linear-gradient(to top, var(--background) 2%, transparent 26%);
+}
+
+:root[data-brand][data-appearance='light'] .catalog-hero-veil {
+  --hero-veil-top: 90%;
+  --hero-veil-text: 88%;
+  --hero-veil-fade: 84%;
+  --hero-veil-fade-at: 60%;
+  --hero-veil-tail: 0%;
+  --hero-veil-tail-at: 78%;
+  --hero-veil-focus: 38rem 17rem;
+  --hero-veil-core: 94%;
+  --hero-veil-ring: 91%;
+  --hero-veil-ring-at: 60%;
+  --hero-veil-edge: 30%;
+  --hero-veil-edge-at: 78%;
+  --hero-veil-band: 0%;
 }
 
 @media (min-width: 768px) {
   :root[data-brand] .catalog-hero-veil {
     background-image:
       radial-gradient(
-        44rem 26rem at 50% 48%,
-        color-mix(in oklab, var(--background) 94%, transparent) 0%,
-        color-mix(in oklab, var(--background) 88%, transparent) 38%,
-        color-mix(in oklab, var(--background) 50%, transparent) 70%,
+        var(--hero-veil-focus) at 50% 48%,
+        color-mix(in oklab, var(--background) var(--hero-veil-core), transparent) 0%,
+        color-mix(in oklab, var(--background) var(--hero-veil-ring), transparent) var(--hero-veil-ring-at),
+        color-mix(in oklab, var(--background) var(--hero-veil-edge), transparent) var(--hero-veil-edge-at),
         transparent 100%
       ),
       linear-gradient(to top, var(--background) 1%, transparent 24%),
-      linear-gradient(to bottom, color-mix(in oklab, var(--background) 45%, transparent) 0%, transparent 30%);
+      linear-gradient(to bottom, color-mix(in oklab, var(--background) var(--hero-veil-band), transparent) 0%, transparent 30%);
   }
 }
 

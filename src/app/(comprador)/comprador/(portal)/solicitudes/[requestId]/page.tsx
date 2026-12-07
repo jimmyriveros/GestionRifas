@@ -183,12 +183,12 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
         </div>
 
         <div className="space-y-4">
-          <Card className="border-border-glass bg-surface-glass-subtle">
+          <Card className="border-border-glass bg-(--ui-buyer-panel-surface)">
             <CardContent className="space-y-4 pt-6 text-sm">
               <div className="flex items-center gap-3">
                 <span
                   aria-hidden
-                  className="bg-surface-glass-strong flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full bg-(--ui-buyer-avatar-surface) text-sm font-semibold"
                 >
                   {initialsOf(request.sellerName)}
                 </span>
@@ -280,7 +280,7 @@ export default async function BuyerPurchasePage({ params, searchParams }: Props)
               ) : null}
 
               <details className="group">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-medium underline-offset-2 hover:underline [&::-webkit-details-marker]:hidden">
+                <summary className="ui-focus flex min-h-11 cursor-pointer list-none items-center text-sm font-medium underline-offset-2 hover:underline [&::-webkit-details-marker]:hidden">
                   {D.info}
                 </summary>
                 <p className="text-muted-foreground">

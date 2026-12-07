@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -69,10 +69,27 @@ const CATALOG_CONSUMERS = [
   'src/features/buyers/components/CatalogCart.tsx',
   'src/features/buyers/components/AnonymousCartView.tsx',
 ]
+/** B05.4 (D-299): el portal del comprador, que escribía el vidrio y el violeta de Figma. */
+const BUYER_CONSUMERS = [
+  'src/app/(comprador)/comprador/(portal)/boletas/[purchaseId]/abono/page.tsx',
+  'src/app/(comprador)/comprador/(portal)/boletas/[purchaseId]/page.tsx',
+  'src/app/(comprador)/comprador/(portal)/carritos/page.tsx',
+  'src/app/(comprador)/comprador/(portal)/cuenta/page.tsx',
+  'src/app/(comprador)/comprador/(portal)/error.tsx',
+  'src/app/(comprador)/comprador/(portal)/solicitudes/[requestId]/page.tsx',
+  'src/features/buyers/components/BuyerAuthCard.tsx',
+  'src/features/buyers/components/BuyerHeader.tsx',
+  'src/features/buyers/components/BuyerTicketCard.tsx',
+  'src/features/buyers/components/LegalDraftPage.tsx',
+  'src/features/buyers/components/PaymentAccountCard.tsx',
+  'src/features/buyers/components/PurchaseHome.tsx',
+  'src/features/buyers/components/PurchaseStatus.tsx',
+]
 const CONSUMER_SOURCE = [
   UI_SOURCE,
   ...SELLER_CONSUMERS.map(read),
   ...CATALOG_CONSUMERS.map(read),
+  ...BUYER_CONSUMERS.map(read),
 ].join('\n')
 
 /** Cada bloque plano (sin llaves dentro) con su selector, sin lo que lo precede. */
@@ -208,6 +225,57 @@ describe('con el motor: solo roles del registro', () => {
     }
     // El `data-slot` que pone `FormControl`, el que la regla nombra.
     expect(read('src/components/ui/form.tsx')).toContain('data-slot="form-control"')
+    // B05.4 (D-299): el `Button` envuelto por un disparador (`asChild` le pisa el `data-slot`;
+    // conserva variante y tamaño, que solo él pone) y la marca `.ui-focus` de un control propio.
+    expect(rule![1]).toContain('[data-slot][data-variant][data-size]')
+    expect(rule![1]).toMatch(/(?:^|,)\s*\.ui-focus\s*(?:,|$)/)
+    const button = read('src/components/ui/button.tsx')
+    expect(button).toContain('data-variant={variant}')
+    expect(button).toContain('data-size={size}')
+    // Y solo él: si otra pieza pusiera los dos, el contorno la alcanzaría sin pedirlo.
+    const both = readdirSync(resolve(ROOT, 'src/components/ui'))
+      .map((name) => `src/components/ui/${name}`)
+      .filter((file) => {
+        const source = read(file)
+        return source.includes('data-variant=') && source.includes('data-size=')
+      })
+    expect(both).toEqual(['src/components/ui/button.tsx'])
+  })
+
+  it('el contorno dentro de la caja (B05.4): las filas de una lista con desplazamiento y la X', () => {
+    const flat = TOKENS_CSS.replace(/\s+/g, ' ')
+    expect(flat).toContain(
+      ':root[data-brand] .ui-focus-inset:focus-visible { outline: var(--ds-focus-outline-width) solid var(--ds-focus-ring); outline-offset: calc(-1 * var(--ds-focus-outline-width));',
+    )
+    for (const file of ['src/components/ui/dialog.tsx', 'src/components/ui/sheet.tsx']) {
+      expect(read(file), file).toContain('ui-focus-inset')
+    }
+    // Las marcas no hacen nada sin motor: las dos reglas cuelgan de `:root[data-brand]`.
+    for (const { selector } of blocks(TOKENS_CSS)) {
+      if (/\.ui-focus/.test(selector)) expect(selector.trim()).toMatch(/^:root\[data-brand\]/)
+    }
+  })
+
+  it('los controles propios del comprador y de la ayuda llevan la marca de foco (B05.4)', () => {
+    for (const file of [
+      'src/features/help/components/HelpButton.tsx',
+      'src/features/help/components/HelpToggle.tsx',
+      'src/features/notifications/components/NotificationMenu.tsx',
+      'src/features/buyers/checkout/CheckoutLayout.tsx',
+      'src/features/buyers/checkout/CheckoutSelection.tsx',
+      'src/features/buyers/components/BuyerLoginForm.tsx',
+      'src/features/buyers/components/BuyerTicketCard.tsx',
+      'src/features/buyers/components/PurchaseHome.tsx',
+      'src/features/buyers/components/PurchaseStatus.tsx',
+      'src/app/(comprador)/comprador/(portal)/solicitudes/[requestId]/page.tsx',
+    ]) {
+      expect(read(file), file).toMatch(/['" ]ui-focus /)
+    }
+    // Las filas del menú de la campana y las ayudas de varias entradas, por dentro.
+    expect(read('src/features/notifications/components/NotificationMenu.tsx')).toContain(
+      'ui-focus-inset',
+    )
+    expect(read('src/features/help/components/HelpButton.tsx')).toContain('ui-focus-inset')
   })
 
   it('el contorno de foco mide lo del Playground (3 px, separado 3) y se lee de las extensiones', () => {
@@ -245,6 +313,20 @@ describe('con el motor: solo roles del registro', () => {
     }
   })
 
+  it('el portal del comprador (B05.4): tarjeta opaca de la identidad, navegación seleccionada y marca', () => {
+    const expected: Record<string, string> = {
+      '--ui-buyer-panel-surface': 'var(--ds-surface-card)',
+      '--ui-buyer-account-surface': 'var(--ds-surface-card)',
+      '--ui-buyer-avatar-surface': 'var(--ds-brand-subtle)',
+      '--ui-buyer-card-border-hover': 'var(--ds-border-brand)',
+      '--ui-buyer-nav-selected': 'var(--ds-navigation-selected)',
+      '--ui-buyer-nav-selected-strong': 'var(--ds-navigation-selected)',
+      '--ui-buyer-nav-ring': 'var(--ds-glass-border-brand)',
+      '--ui-buyer-nav-hover': 'var(--ds-surface-accent)',
+    }
+    for (const [name, value] of Object.entries(expected)) expect(ENGINE.get(name), name).toBe(value)
+  })
+
   it('las identidades no cambian el color de error: sale de los tokens de acción destructiva', () => {
     expect(ENGINE.get('--ui-danger')).toBe('var(--ds-action-destructive)')
     expect(ENGINE.get('--ui-danger-text')).toBe('var(--ds-text-on-destructive)')
@@ -273,7 +355,8 @@ describe('sin motor: los valores de siempre', () => {
       '0 20px 25px -5px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent), 0 8px 10px -6px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent)',
     '--ui-shadow-panel':
       '0 10px 15px -3px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent), 0 4px 6px -4px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent)',
-    '--ui-shadow-selection-bar': '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)', // shadow-lg
+    '--ui-shadow-selection-bar':
+      '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)', // shadow-lg
     '--ui-shadow-bar': '0 -3px 14px #0000000a', // shadow-[0_-3px_14px_#0000000a]
     // B05.3 (D-298): el catálogo y su carrito. Tailwind escribe `bg-primary/[0.07]` con `7.0%`,
     // que es el mismo valor (Prettier lo deja en `7%`).
@@ -293,6 +376,15 @@ describe('sin motor: los valores de siempre', () => {
     '--ui-catalog-ticket-border-hover': 'color-mix(in oklab, var(--primary) 70%, transparent)', // hover:border-primary/70
     '--ui-catalog-ticket-highlight': 'inset 0 1px 0 var(--ds-surface-glass-default)', // shadow-[inset_0_1px_0_var(--ds-surface-glass-default)]
     '--ui-shadow-catalog-bar': 'none', // la barra del carrito del catálogo no tenía sombra
+    // B05.4 (D-299): el portal del comprador.
+    '--ui-buyer-panel-surface': 'var(--ds-surface-glass-subtle)', // bg-surface-glass-subtle
+    '--ui-buyer-account-surface': 'var(--ds-surface-glass-default)', // bg-surface-glass-default
+    '--ui-buyer-avatar-surface': 'var(--ds-surface-glass-strong)', // bg-surface-glass-strong
+    '--ui-buyer-card-border-hover': 'color-mix(in oklab, var(--primary) 50%, transparent)', // hover:border-primary/50
+    '--ui-buyer-nav-selected': 'color-mix(in oklab, var(--primary) 15%, transparent)', // bg-primary/15
+    '--ui-buyer-nav-selected-strong': 'color-mix(in oklab, var(--primary) 20%, transparent)', // bg-primary/20
+    '--ui-buyer-nav-ring': 'color-mix(in oklab, var(--primary) 40%, transparent)', // ring-primary/40
+    '--ui-buyer-nav-hover': 'var(--ds-surface-glass-strong)', // hover:bg-surface-glass-strong
     '--ui-dialog-surface': 'var(--ds-background-default)', // bg-background-default
     '--ui-dialog-radius': 'var(--radius)', // rounded-lg
     '--ui-motion-feedback': '150ms', // --default-transition-duration
@@ -341,6 +433,16 @@ describe('los componentes compartidos piden tokens, no valores', () => {
     expect(read('src/features/buyers/components/CatalogCart.tsx')).toContain(
       '[box-shadow:var(--ui-shadow-catalog-bar)]',
     )
+  })
+
+  it('el portal del comprador tampoco (B05.4): ni el vidrio ni el violeta de Figma a mano', () => {
+    for (const file of BUYER_CONSUMERS) {
+      const source = read(file)
+      expect(source, file).not.toMatch(/\bbg-surface-glass-[a-z]+\b/)
+      expect(source, file).not.toMatch(/\b(?:bg|border)-primary\/[\d[]/)
+      expect(source, file).not.toMatch(/\bshadow-\[/)
+      expect(source, file).toMatch(/\((--ui-buyer-[a-z-]+)\)/)
+    }
   })
 
   it('cada token se usa y cada token usado existe', () => {
@@ -426,6 +528,10 @@ describe('contraste de lo que pinta el motor, en las ocho combinaciones', () => 
     ['text-secondary', 'surface-card', 4.5],
     ['text-secondary', 'surface-selected', 4.5],
     ['action-primary', 'surface-card', 3],
+    // B05.4 (D-299): el portal del comprador no añade pares. Sus tarjetas son la tarjeta (texto
+    // principal y secundario, ya arriba); la sección activa y el círculo del vendedor son
+    // `surface-selected` (`--ds-navigation-selected` y `--ds-brand-subtle`, token-map.ts), con el
+    // texto principal encima, también arriba.
   ]
 
   it.each(PAIRS)('%s sobre %s ≥ %s:1', (fg, bg, minimum) => {

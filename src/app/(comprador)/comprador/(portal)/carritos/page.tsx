@@ -71,7 +71,7 @@ export default async function BuyerBuyPage({ searchParams }: Props) {
             {carts.map((cart) => (
               <li
                 key={cart.id}
-                className="border-border-glass bg-surface-glass-subtle hover:border-primary/50 relative rounded-xl border p-4 transition-colors"
+                className="border-border-glass relative rounded-xl border bg-(--ui-buyer-panel-surface) p-4 transition-colors hover:border-(--ui-buyer-card-border-hover)"
               >
                 <Link
                   href={withReady(cart.id)}
@@ -105,7 +105,7 @@ export default async function BuyerBuyPage({ searchParams }: Props) {
             {catalogs.map((catalog) => (
               <li
                 key={catalog.catalogSlug}
-                className="border-border-glass bg-surface-glass-subtle flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4"
+                className="border-border-glass flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-(--ui-buyer-panel-surface) p-4"
               >
                 <div className="min-w-0">
                   <p className="truncate text-base font-semibold">{catalog.raffleName}</p>
