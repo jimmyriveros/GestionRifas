@@ -128,7 +128,8 @@ type Scope = 'light' | 'dark' | 'catalog'
 const SELECTORS: Record<Scope, string> = {
   light: ':root',
   dark: '.dark',
-  catalog: '.catalog-theme',
+  // B05.3 (D-298): `:where()` no suma especificidad; sin motor aplica como siempre.
+  catalog: ".catalog-theme:where(:not([data-appearance='light'] *))",
 }
 
 /** El valor que le toca a un rol en un ámbito: el de su primitiva. */
@@ -144,11 +145,11 @@ function expected(token: string, scope: Scope): string {
  * declara colores del sistema.
  *
  * Un bloque puede llevar más selectores en las líneas siguientes: desde B04.1 los
- * tres `.dark` dicen también `:root:where([data-brand]:has(.catalog-theme))`
+ * tres `.dark` dicen también `:root:where([data-brand]:not([data-appearance='light']):has(.catalog-theme))`
  * (D-294), que no suma especificidad y con el motor apagado no coincide nunca.
  */
 function scopeTokens(scope: Scope): Map<string, string> {
-  const selector = SELECTORS[scope].replace('.', '\\.')
+  const selector = SELECTORS[scope].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const blocks = new RegExp(`^${selector}(?:,\\s*\\n[^{\\n]*)? \\{([\\s\\S]*?)^\\}`, 'gm')
   const found = new Map<string, string>()
   for (const block of CSS.matchAll(blocks)) {

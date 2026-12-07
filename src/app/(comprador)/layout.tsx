@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
+import { brandViewport } from '@/features/brand-theme/resolve'
 import { CatalogBackdrop } from '@/features/catalog/components/CatalogBackdrop'
 import { buyerPortalEnabled } from '@/lib/buyer-portal'
 
@@ -20,6 +21,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   title: { default: 'Tu cuenta', template: '%s · Rifas' },
 }
+
+/** La barra del sistema con el motor: la del catálogo, del que viene (B05.3, D-298). */
+export const generateViewport = () => brandViewport('catalog')
 
 export default function BuyerLayout({ children }: { children: React.ReactNode }) {
   if (!buyerPortalEnabled()) notFound()

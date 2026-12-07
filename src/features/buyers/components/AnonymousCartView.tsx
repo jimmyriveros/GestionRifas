@@ -301,7 +301,7 @@ export function AnonymousCartView({
       {showBar ? (
         <div
           data-testid="carrito-barra"
-          className="bg-card fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom,0px)] shadow-[0_-3px_14px_#0000000a] min-[901px]:hidden"
+          className="bg-card fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom,0px)] shadow-(--ui-shadow-bar) min-[901px]:hidden"
         >
           <div className="mx-auto flex w-full max-w-5xl items-center gap-2.5 px-4 py-2.5">
             <p className="min-w-0 flex-1 tabular-nums">

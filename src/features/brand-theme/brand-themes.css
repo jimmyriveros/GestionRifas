@@ -13,15 +13,16 @@
  * (`RIFAS_BRAND_ENGINE` sin definir, como en produccion) `<html>` no lleva `data-brand`
  * y nada de esto aplica: la aplicacion se ve exactamente como antes.
  *
- * ESPECIFICIDAD. Cada bloque pesa (0,2,0) o (0,3,0) y gana a los bloques heredados de
+ * ESPECIFICIDAD. Cada bloque pesa de (0,2,0) a (0,4,0) y gana a los bloques heredados de
  * `globals.css` (`:root`, `.dark`, `.catalog-theme`, todos (0,1,0)) sin depender del
  * orden de los archivos.
  *
  * APARIENCIA. Claro en `<html>`. Oscuro cuando `<html>` lleva `.dark` (apariencia
  * forzada), cuando la pagina contiene el catalogo (`:has(.catalog-theme)`, que se ve en
- * oscuro como siempre) y dentro de cualquier `.dark` o `.catalog-theme`. Asi los paneles
+ * oscuro por omision) y dentro de cualquier `.dark` o `.catalog-theme`. Asi los paneles
  * que Radix pinta en `body` —dialogos, menus, popovers— reciben la misma resolucion que la
- * pagina que los abre.
+ * pagina que los abre. El catalogo deja de ser oscuro solo cuando la raiz pide la apariencia
+ * clara (`data-appearance="light"`, B05.3, D-298); entonces hereda la clara de `<html>`.
  *
  * LOS ESTADOS NO ESTAN AQUI. Exito, informacion, advertencia, error y neutral son iguales en
  * las cuatro identidades y siguen en `globals.css`: cambiar de identidad no cambia un
@@ -47,6 +48,9 @@
   --ds-elevation-raised: 0 3px 12px rgb(0 0 0 / 0.05);
   --ds-elevation-floating: 0 12px 32px var(--ds-elevation-shadow-strong);
   --ds-elevation-bar: 0 -3px 12px rgb(0 0 0 / 0.05);
+  --ds-glass-surface: var(--ds-surface-card);
+  --ds-glass-field: var(--ds-surface-card);
+  --ds-glass-border-brand: color-mix(in oklab, var(--ds-border-brand) 45%, transparent);
   /* Foco del Playground de B03-T: contorno y separacion. */
   --ds-focus-outline-width: 3px;
   --ds-focus-outline-offset: 3px;
@@ -57,11 +61,30 @@
  * resuelve donde se declara: por eso se repite en cada ambito oscuro.
  */
 .dark,
-:root:where([data-brand]:has(.catalog-theme)),
-:root[data-brand] .catalog-theme {
+:root:where([data-brand]:not([data-appearance='light']):has(.catalog-theme)),
+:root[data-brand]:not([data-appearance='light']) .catalog-theme {
   --ds-elevation-raised: 0 4px 18px rgb(0 0 0 / 0.27);
   --ds-elevation-floating: 0 12px 32px var(--ds-elevation-shadow-strong);
   --ds-elevation-bar: 0 -4px 18px rgb(0 0 0 / 0.27);
+  --ds-glass-surface: color-mix(in oklab, var(--ds-surface-card) 84%, transparent);
+  --ds-glass-field: var(--ds-overlay-scrim);
+  --ds-glass-border-brand: color-mix(in oklab, var(--ds-border-brand) 45%, transparent);
+}
+
+/*
+ * Vidrio sin transparencia (B05.3, D-298). Si el sistema pide mas contraste o menos
+ * transparencia, la superficie y el campo de vidrio son opacos y el borde de marca, entero.
+ * Mismos ambitos que arriba, para que cada valor se resuelva donde se declara.
+ */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root,
+  .dark,
+  :root:where([data-brand]:not([data-appearance='light']):has(.catalog-theme)),
+  :root[data-brand]:not([data-appearance='light']) .catalog-theme {
+    --ds-glass-surface: var(--ds-surface-card);
+    --ds-glass-field: var(--ds-surface-card);
+    --ds-glass-border-brand: var(--ds-border-brand);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -221,8 +244,9 @@
   --ds-scene-action-on: #151515;
 }
 /* 03C · Negro piano y turquesa surf — oscuro */
-:root[data-brand='03C']:is(.dark, :has(.catalog-theme)),
-:root[data-brand='03C'] :is(.dark, .catalog-theme) {
+:root[data-brand='03C']:is(.dark, :not([data-appearance='light']):has(.catalog-theme)),
+:root[data-brand='03C'] .dark,
+:root[data-brand='03C']:not([data-appearance='light']) .catalog-theme {
   color-scheme: dark;
   --ds-background-default: #151515;
   --ds-focus-ring-offset: #151515;
@@ -357,8 +381,9 @@
   --ds-scene-action-on: #142341;
 }
 /* 02A · Azul eléctrico y mandarina — oscuro */
-:root[data-brand='02A']:is(.dark, :has(.catalog-theme)),
-:root[data-brand='02A'] :is(.dark, .catalog-theme) {
+:root[data-brand='02A']:is(.dark, :not([data-appearance='light']):has(.catalog-theme)),
+:root[data-brand='02A'] .dark,
+:root[data-brand='02A']:not([data-appearance='light']) .catalog-theme {
   color-scheme: dark;
   --ds-background-default: #142341;
   --ds-focus-ring-offset: #142341;
@@ -493,8 +518,9 @@
   --ds-scene-action-on: #21163f;
 }
 /* 02B · Violeta intenso y coral — oscuro */
-:root[data-brand='02B']:is(.dark, :has(.catalog-theme)),
-:root[data-brand='02B'] :is(.dark, .catalog-theme) {
+:root[data-brand='02B']:is(.dark, :not([data-appearance='light']):has(.catalog-theme)),
+:root[data-brand='02B'] .dark,
+:root[data-brand='02B']:not([data-appearance='light']) .catalog-theme {
   color-scheme: dark;
   --ds-background-default: #21163f;
   --ds-focus-ring-offset: #21163f;
@@ -629,8 +655,9 @@
   --ds-scene-action-on: #0b1013;
 }
 /* 03A · Basalto y glaciar — oscuro */
-:root[data-brand='03A']:is(.dark, :has(.catalog-theme)),
-:root[data-brand='03A'] :is(.dark, .catalog-theme) {
+:root[data-brand='03A']:is(.dark, :not([data-appearance='light']):has(.catalog-theme)),
+:root[data-brand='03A'] .dark,
+:root[data-brand='03A']:not([data-appearance='light']) .catalog-theme {
   color-scheme: dark;
   --ds-background-default: #0b1013;
   --ds-focus-ring-offset: #0b1013;

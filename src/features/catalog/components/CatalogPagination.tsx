@@ -52,7 +52,7 @@ export function CatalogPagination({
             asChild
             variant="outline"
             size="touch"
-            className="border-border-glass bg-surface-glass-default hover:bg-surface-glass-strong"
+            className="border-border-glass bg-(--ui-catalog-control-surface) hover:bg-(--ui-catalog-control-surface-hover)"
           >
             <CatalogPageLink page={page - 1} href={pageHref(page - 1, search)} prefetch={false}>
               <ChevronLeftIcon className="size-4" aria-hidden />
@@ -73,7 +73,7 @@ export function CatalogPagination({
             asChild
             variant="outline"
             size="touch"
-            className="border-border-glass bg-surface-glass-default hover:bg-surface-glass-strong"
+            className="border-border-glass bg-(--ui-catalog-control-surface) hover:bg-(--ui-catalog-control-surface-hover)"
           >
             <CatalogPageLink page={page + 1} href={pageHref(page + 1, search)} prefetch={false}>
               Siguiente

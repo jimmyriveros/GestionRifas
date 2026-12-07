@@ -3,7 +3,28 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-06, por la noche: **B05.2 — Seller Experience & Design System Adoption, `READY_FOR_REVIEW`,
+- **Actualizado:** 2026-12-06, por la noche: **B05.3 — Catalog Experience & Design System Adoption, `READY_FOR_REVIEW`,
+  solo en local y apagado por omisión** (Rifas UX Evolution / Design System; **D-298**; rama
+  `feature/b05-3-catalog-experience`, desde `05c3824`; sin push, merge ni despliegue). (1) **Funcionalidades:** con el
+  motor, el catálogo y el portal del comprador son **oscuros por omisión y claros** cuando la raíz pide la apariencia
+  clara (hoy, el laboratorio), con la precedencia documentada y sin selector, preferencia guardada ni segundo motor;
+  vidrio versionado en las extensiones (`B05.3-X.2`), opaco con «más contraste» y sin desenfoque en las boletas; el
+  lima, el violeta y el vidrio a mano del catálogo y su carrito pasan a 16 tokens (`--ui-catalog-*` y la sombra de su
+  barra); `AnonymousCartView` pide la sombra de barra de B05.2; `theme-color` del catálogo y del portal del comprador,
+  el lienzo de la identidad. Sin cambios de flujos, reglas, estados, cálculos, permisos, textos, reservas ni datos.
+  (2) **Pruebas:** motor apagado: dos huellas nuevas tomadas antes del cambio y las ocho anteriores, **idénticas**
+  después (**10/10**); laboratorio: los tres archivos de marca **74/74** (6 errores de la prueba en la 1.ª pasada,
+  corregidos); `on` **2/2**; las unitarias nuevas fallan con el código anterior (47); E2E completa con el motor apagado **1.196 ✅, 0 ❌, 0 intermitentes**, 76 omitidas (laboratorio y `on`); sin
+  pruebas de base, por encargo (la fase no toca la base); `verify` final ✅ tipos, lint 0 errores y las 2 advertencias
+  de siempre, **2.755/2.755** unitarias en 142 archivos y la compilación.
+  (3) **Migraciones:** ninguna; la base habitual sigue en la `0100`, sin tocar. (4) **Variables:** las de B04.1
+  (`RIFAS_BRAND_ENGINE`, `RIFAS_BRAND_THEME`); ninguna nueva. (5) **Pendiente:** I-242 (el `theme-color` de la raíz y el
+  manifiesto —B05.6—, las plantillas promocionales —tratamiento aparte— y `CreationModeSwitch` —B05.5—); I-243
+  abierta; el foco de los botones dentro de disparadores y el de `HelpButton`; la apariencia clara del catálogo y el
+  vidrio, decisiones del dueño; un teléfono real antes de encender el motor. (6) **Antes de seguir:** leer
+  `ux-evolution/B05.3_CATALOG_EXPERIENCE.md` §2, §3, §11–§13; B05.4, B05.5, B05.6 y U01.1 no están autorizadas.
+  Detalle: ese documento y `TEST_RESULTS`, «B05.3».
+- **Antes, ese mismo día, por la noche:** **B05.2 — Seller Experience & Design System Adoption, `READY_FOR_REVIEW`,
   solo en local y apagado por omisión** (Rifas UX Evolution / Design System; **D-297**; rama
   `feature/b05-2-seller-experience`, desde `086ca93`; sin push, merge ni despliegue). (1) **Funcionalidades:** las
   extensiones del contrato (elevaciones elevada, flotante y **de barra**, y el foco) viven versionadas en

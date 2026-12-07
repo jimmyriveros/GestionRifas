@@ -6,11 +6,13 @@ import { describe, expect, it } from 'vitest'
 
 import {
   ELEVATIONS,
+  GLASS,
   generateBrandThemesCss,
   type BrandRegistry,
   type BrandRegistryExtensions,
 } from '@/features/brand-theme/generate-css'
 import registryExtensionsJson from '@/features/brand-theme/registry-extensions.json'
+import { brandThemeColor } from '@/features/brand-theme/theme-color'
 import registryJson from '@/features/brand-theme/registry.json'
 import {
   BRAND_CONTEXTS,
@@ -206,6 +208,38 @@ describe('interruptor del motor y laboratorio', () => {
   })
 })
 
+// B05.3 (D-298, I-242): la barra del sistema continúa la pantalla que se pinta.
+describe('theme-color con el motor', () => {
+  it('sin motor no da color: se queda THEME_COLOR, el de siempre', () => {
+    const off = resolveBrandRootState({ engine: undefined, theme: '02A', deployment: undefined })
+    expect(brandThemeColor(off, 'catalog')).toBeNull()
+    expect(brandThemeColor(off, 'app')).toBeNull()
+  })
+
+  it('con el motor: el lienzo del registro, oscuro en el catálogo y claro en los portales', () => {
+    for (const id of BRAND_THEME_IDS) {
+      const on = resolveBrandRootState({ engine: 'on', theme: id, deployment: undefined })
+      const { light, dark } = registry.themes[id]!
+      expect(brandThemeColor(on, 'catalog')).toBe(dark['surface-canvas']!.toLowerCase())
+      expect(brandThemeColor(on, 'app')).toBe(light['surface-canvas']!.toLowerCase())
+    }
+  })
+
+  it('la apariencia que pide el laboratorio manda, también en el catálogo', () => {
+    for (const appearance of ['light', 'dark'] as const) {
+      const lab = resolveBrandRootState({
+        engine: 'lab',
+        theme: undefined,
+        deployment: undefined,
+        labCookie: `02B.${appearance}`,
+      })
+      const canvas = registry.themes['02B']![appearance]['surface-canvas']!.toLowerCase()
+      expect(brandThemeColor(lab, 'catalog')).toBe(canvas)
+      expect(brandThemeColor(lab, 'app')).toBe(canvas)
+    }
+  })
+})
+
 describe('CSS generado desde el registro', () => {
   it('el archivo es exactamente lo que genera el registro (corre `npm run design:brand-themes`)', () => {
     expect(GENERATED).toBe(generateBrandThemesCss(registry, extensions))
@@ -214,7 +248,13 @@ describe('CSS generado desde el registro', () => {
   // B05.2 (D-297): las extensiones versionadas son la única fuente de elevaciones y foco.
   it('las extensiones amplían ESTE registro, que sigue idéntico al entregable aprobado', () => {
     expect(extensions.extends).toBe(registry.version)
-    expect(extensions.decision).toBe('D-297')
+    // B05.3 (D-298) añade el vidrio; la versión anterior queda anotada en la historia.
+    expect(extensions.version).toBe('B05.3-X.2')
+    expect(extensions.decision).toBe('D-298')
+    expect(extensions.history?.map((entry) => `${entry.version} ${entry.decision}`)).toEqual([
+      'B05.2-X.1 D-297',
+      'B05.3-X.2 D-298',
+    ])
     // Huella del registro tal como se aprobó (`Rifas_B03_T_Tokens.json`, B03-T.1; comprobada
     // contra el entregable en B05.2). Si cambia, es un registro nuevo: se aprueba y se anota.
     const approved = createHash('sha256').update(JSON.stringify(registryJson)).digest('hex')
@@ -224,7 +264,9 @@ describe('CSS generado desde el registro', () => {
   it('cada elevación y el foco se escriben una vez por apariencia, con el valor de las extensiones', () => {
     const rootStart = GENERATED.indexOf(':root {')
     const rootBlock = GENERATED.slice(rootStart, GENERATED.indexOf('}', rootStart))
-    const darkStart = GENERATED.search(/\.dark,\s+:root:where\(\[data-brand\]:has\(\.catalog-theme\)\)/)
+    const darkStart = GENERATED.search(
+      /\.dark,\s+:root:where\(\[data-brand\]:not\(\[data-appearance='light'\]\):has\(\.catalog-theme\)\)/,
+    )
     expect(darkStart).toBeGreaterThan(rootStart)
     const darkBlock = GENERATED.slice(darkStart, GENERATED.indexOf('}', darkStart))
     for (const name of ELEVATIONS) {
@@ -240,6 +282,51 @@ describe('CSS generado desde el registro', () => {
       light: '0 3px 12px rgb(0 0 0 / 0.05)',
       dark: '0 4px 18px rgb(0 0 0 / 0.27)',
     })
+  })
+
+  // B05.3 (D-298): el vidrio del catálogo, en claro, en oscuro y opaco cuando el sistema lo pide.
+  it('el vidrio se escribe una vez por apariencia y otra, opaco, para más contraste', () => {
+    const rootStart = GENERATED.indexOf(':root {')
+    const rootBlock = GENERATED.slice(rootStart, GENERATED.indexOf('}', rootStart))
+    const darkStart = GENERATED.search(/\.dark,\s+:root:where\(/)
+    const darkBlock = GENERATED.slice(darkStart, GENERATED.indexOf('}', darkStart))
+    const mediaStart = GENERATED.indexOf(
+      '@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {',
+    )
+    expect(mediaStart).toBeGreaterThan(darkStart)
+    const mediaBlock = GENERATED.slice(mediaStart, GENERATED.indexOf('}', mediaStart))
+    for (const name of GLASS) {
+      const { light, dark, contrast } = extensions.foundations.glass[name]
+      expect(rootBlock).toContain(`--ds-glass-${name}: ${light};`)
+      expect(darkBlock).toContain(`--ds-glass-${name}: ${dark};`)
+      expect(mediaBlock).toContain(`--ds-glass-${name}: ${contrast};`)
+      expect(GENERATED.match(new RegExp(`--ds-glass-${name}:`, 'g'))).toHaveLength(3)
+      // Nombra roles de la identidad: ni un color escrito a mano.
+      for (const value of [light, dark, contrast]) expect(value).not.toMatch(/#[0-9a-f]{3,8}\b/i)
+    }
+    // El opaco declara los mismos ámbitos que el oscuro, más la raíz.
+    expect(mediaBlock).toContain(
+      ":root[data-brand]:not([data-appearance='light']) .catalog-theme {",
+    )
+  })
+
+  // B05.3 (D-298): el catálogo es oscuro por omisión y claro solo si la raíz lo pide.
+  it('el catálogo deja de ser oscuro solo cuando la raíz pide la apariencia clara', () => {
+    for (const id of BRAND_THEME_IDS) {
+      const root = `:root[data-brand='${id}']`
+      expect(GENERATED).toContain(
+        [
+          `${root}:is(.dark, :not([data-appearance='light']):has(.catalog-theme)),`,
+          `${root} .dark,`,
+          `${root}:not([data-appearance='light']) .catalog-theme {`,
+        ].join('\n'),
+      )
+    }
+    // En globals.css ningún bloque `.catalog-theme` aplica con la apariencia clara pedida.
+    expect(GLOBALS).not.toMatch(/^\.catalog-theme \{/m)
+    expect(
+      GLOBALS.match(/^\.catalog-theme:where\(:not\(\[data-appearance='light'\] \*\)\) \{/gm),
+    ).toHaveLength(3)
   })
 
   it('unas extensiones de otro registro no se aceptan', () => {
@@ -270,11 +357,13 @@ describe('CSS generado desde el registro', () => {
 
   it('globals.css solo cambia los bloques oscuros, y solo para la raíz con motor y catálogo', () => {
     expect(GLOBALS).toContain(`@import '../features/brand-theme/brand-themes.css';`)
-    const extension = `.dark,\n:root:where([data-brand]:has(.catalog-theme)) {`
+    const extension = `.dark,\n:root:where([data-brand]:not([data-appearance='light']):has(.catalog-theme)) {`
     expect(GLOBALS.split(extension).length - 1).toBe(3)
     // B05.1 (D-296): la cuarta es la variante `dark:`, que aplica donde el motor pinta oscuro
     // (también en la página del catálogo). Sin motor no hay `data-brand` y no cambia nada.
-    const variant = '@custom-variant dark (&:is(.dark *, :root[data-brand]:has(.catalog-theme) *));'
+    // B05.3 (D-298): salvo que la raíz pida la apariencia clara.
+    const variant =
+      "@custom-variant dark (&:is(.dark *, :root[data-brand]:not([data-appearance='light']):has(.catalog-theme) *));"
     expect(GLOBALS).toContain(variant)
     expect(withoutComments(GLOBALS).match(/\[data-brand/g)?.length).toBe(4)
   })

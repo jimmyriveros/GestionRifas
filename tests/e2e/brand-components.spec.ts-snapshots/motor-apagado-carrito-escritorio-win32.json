@@ -1,0 +1,61 @@
+{
+  "catalogo": {
+    "enTuCarrito": {
+      "background": "rgb(11, 7, 23)",
+      "color": "lab(96.4257 1.2157 -3.54993)",
+      "border": "1px solid oklab(0.88 -0.111676 0.153721 / 0.6)",
+      "radius": "8px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px",
+      "outline": "3px none oklab(0.919997 0.0299878 -0.0519369 / 0.5) 0px",
+      "transition": "all 0.15s"
+    },
+    "enTuCarritoIcono": {
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "lab(87.875 -33.8498 66.9764)",
+      "border": "0px solid lab(70.3223 9.68191 -20.0792 / 0.18)",
+      "radius": "0px",
+      "shadow": "none",
+      "outline": "3px none oklab(0.919997 0.0299878 -0.0519369 / 0.5) 0px",
+      "transition": "all 0s"
+    },
+    "barra": {
+      "background": "oklab(0.144999 0.0131082 -0.0324465 / 0.94)",
+      "color": "lab(96.4257 1.2157 -3.54993)",
+      "border": "1px solid rgba(255, 255, 255, 0.15)",
+      "radius": "0px",
+      "shadow": "none",
+      "outline": "3px none oklab(0.919997 0.0299878 -0.0519369 / 0.5) 0px",
+      "transition": "all 0s"
+    },
+    "barraIcono": {
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "lab(43.3101 57.838 -78.2221)",
+      "border": "0px solid lab(70.3223 9.68191 -20.0792 / 0.18)",
+      "radius": "0px",
+      "shadow": "none",
+      "outline": "3px none oklab(0.919997 0.0299878 -0.0519369 / 0.5) 0px",
+      "transition": "all 0s"
+    }
+  },
+  "carrito": {
+    "barra": {
+      "background": "lab(7.92424 5.92018 -11.6732)",
+      "color": "lab(96.4257 1.2157 -3.54993)",
+      "border": "1px solid lab(70.3223 9.68191 -20.0792 / 0.18)",
+      "radius": "0px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.04) 0px -3px 14px 0px",
+      "outline": "3px none oklab(0.919997 0.0299878 -0.0519369 / 0.5) 0px",
+      "transition": "all 0s"
+    },
+    "continuar": {
+      "background": "rgb(132, 59, 236)",
+      "color": "lab(98.7933 0.602245 -1.77877)",
+      "border": "0px solid lab(70.3223 9.68191 -20.0792 / 0.18)",
+      "radius": "8px",
+      "shadow": "none",
+      "outline": "3px none oklab(0.919997 0.0299878 -0.0519369 / 0.5) 0px",
+      "transition": "all 0.15s"
+    },
+    "fondo": "lab(2.52468 3.2041 -7.92711)"
+  }
+}

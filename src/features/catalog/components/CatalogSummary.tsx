@@ -63,7 +63,9 @@ function Stat({
       <span
         className={cn(
           'ring-primary/25 flex shrink-0 items-center justify-center rounded-full ring-1',
-          principal ? 'bg-secondary/15 text-secondary size-9' : 'bg-primary/15 text-primary-foreground size-8',
+          principal
+            ? 'size-9 bg-(--ui-catalog-accent-surface) text-(--ui-catalog-accent)'
+            : 'size-8 bg-(--ui-catalog-chip-surface) text-(--ui-catalog-chip-text)',
         )}
         aria-hidden
       >
@@ -74,7 +76,7 @@ function Stat({
           data-testid="catalog-stat-value"
           className={cn(
             'leading-tight font-semibold tabular-nums',
-            principal ? 'text-secondary text-2xl' : 'text-lg',
+            principal ? 'text-2xl text-(--ui-catalog-accent)' : 'text-lg',
           )}
         >
           {value}
@@ -93,7 +95,7 @@ export function CatalogSummary({ stats }: { stats: CatalogStats }) {
   return (
     <section
       aria-label="Resumen del catálogo"
-      className="border-border-glass bg-surface-glass-subtle mx-auto w-full max-w-3xl rounded-2xl border px-3 py-3 backdrop-blur-sm"
+      className="border-border-glass mx-auto w-full max-w-3xl rounded-2xl border bg-(--ui-catalog-panel-surface) px-3 py-3 backdrop-blur-sm"
     >
       <div className="grid grid-cols-2 gap-x-3 gap-y-3 sm:grid-cols-3 sm:gap-y-0">
         <Stat
@@ -137,7 +139,7 @@ export function CatalogSummary({ stats }: { stats: CatalogStats }) {
 
       {/* Cuando calla no reserva sitio: no hay una linea vacia esperando. */}
       {reservado >= POCOS_DESDE ? (
-        <p className="text-secondary mt-2 flex items-center justify-center gap-1.5 text-center text-xs font-medium">
+        <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-xs font-medium text-(--ui-catalog-accent)">
           <ZapIcon className="size-3.5 shrink-0" aria-hidden />
           ¡Quedan pocos números!
         </p>

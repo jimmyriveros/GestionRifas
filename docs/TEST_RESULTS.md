@@ -138,6 +138,103 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## B05.3 — Catalog Experience & Design System Adoption (D-298, sin migraciones, solo en local) — 2026-12-06
+
+Modalidad: empezó **STANDARD** (D-291: presentación del catálogo y su carrito, sin migración, dinero, permisos ni
+estados). `qa:affected` con **solo los archivos de la fase** (25, separados por comas) mantiene **STANDARD** pero
+**amplía el alcance** («esqueleto de un portal»: los layouts de `(catalogo)` y `(comprador)` ganan `generateViewport`)
+y pide todas las unitarias, **todas las de base** y la **E2E completa** (129 de 132 archivos; se suma la esencial). Se
+corrió lo que pide salvo la base: **ninguna prueba de base**, por encargo («no ejecutar pruebas de base de datos
+generales sin justificación»): la fase no toca la base, ni una consulta, RPC o API; el «todas» sale de la regla del
+esqueleto, no de una dependencia. `qa:affected -- --run` no permite omitir un paso, así que sus pasos se corrieron
+por separado: las unitarias (todas, en `verify:fast`) y la E2E completa (`qa:e2e`). Todo sobre la **pila de QA**; la
+base habitual, detenida sin borrar y sin tocar, en la `0100`. Registros en `build/qa-runs/2026-12-07T00-*` y `T01-*`
+(UTC; hora local = UTC − 5).
+
+### a. Al trabajar
+
+| Comando | Resultado |
+|---|---|
+| `npm run qa:e2e -- brand-components.spec.ts -- --update-snapshots=missing` **antes de tocar el código** (motor apagado; 19:27:42, 1 min 46 s, compilación 29 s) | Escribe las **dos huellas nuevas** (`motor-apagado-catalogo-piezas`, `motor-apagado-carrito`: la primera vez «fallan» al escribirse, 2 ❌); las demás, 8 ✅ |
+| La del carrito, rehecha (`--grep B05.3`, 19:29:50, 57 s) y repetida (`--no-reset --repeat-each=2`, 11 s) | 1 ✅ 1 ❌ (se escribe otra vez, §e 3) → **4/4** estable |
+| `npm run design:brand-themes` | Escribe `brand-themes.css` desde `B03-T.1` y sus extensiones `B05.3-X.2` |
+| Unitarias de marca al trabajar (`brand-components`, `brand-theme`, `color-system-v2`, `brand-effects`) | 1 ❌ de la prueba (§e 4) → **225/225** |
+| `npm run qa:e2e -- brand-components.spec.ts` **después** (motor apagado; 19:45:51, 1 min 47 s, compilación 28 s) | ✅ **10/10**: las ocho huellas anteriores y las dos nuevas, **idénticas**, y la paridad `dark:` |
+| `npm run verify:fast` (20:03:03) | ✅ tipos 4 s, lint 28 s (0 errores, las 2 advertencias de siempre), **2.755/2.755** unitarias en 142 archivos (34 s); 67 s |
+
+### b. Con el motor en laboratorio (`RIFAS_BRAND_ENGINE=lab`) y encendido (`on`), compilación optimizada
+
+| Comando | Resultado |
+|---|---|
+| `RIFAS_BRAND_ENGINE=lab npm run qa:e2e -- brand-components.spec.ts -- --grep B05.3` (1.ª, 19:47:45, 1 min 37 s) | **4 ✅, 6 ❌**, de la prueba (§e 6) |
+| La misma (2.ª, 19:50:21, 1 min 56 s) | ✅ **16/16**: cuatro identidades × dos apariencias (HTML del servidor, `theme-color`, `color-scheme`, fondo, sonda `dark:`, contraste sobre el fondo compuesto, vidrio), oscuro por omisión, sin desborde a 320/390/768/1440, más contraste, foco a 390 y 1440 (15 paradas sin recorte en cada caso), carrito en claro y oscuro |
+| Los tres archivos de marca, enteros (`brand-components`, `brand-theme`, `brand-effects`; 19:56:55, 3 min 41 s, compilación reutilizada) | ✅ **74/74** (14 omitidas: las del motor apagado y `on`) |
+| `RIFAS_BRAND_ENGINE=on npm run qa:e2e -- <los tres de marca>` (20:01:03, 1 min 45 s, compilación 21 s) | ✅ **2/2**: el catálogo oscuro por omisión con el `theme-color` de la identidad; fuera, el de siempre |
+| Laboratorio, `--grep B05.3`, tras corregir las capturas (20:53:01, 2 min 6 s, compilación 30 s; y 20:58:47, 1 min 34 s, reutilizada) | ✅ **16/16** las dos. Solo para rehacer las capturas (§e 7 y 8) |
+| Sonda temporal (`tests/e2e/zz-b053-sonda.spec.ts`, borrada; tres pasadas de 6 a 10 s, `--no-reset`) | La foto del premio a 1440 **está** en la página (cargada, opaca, solo el velo encima) y la captura de la página llegaba antes de pintarla (§e 8). Sin defecto del producto |
+
+Contraste medido sobre el fondo compuesto real (escena incluida), mínimo 4,5: etiqueta de la portada **5,07** (02A
+oscuro)–6,62; aviso 7,43–9,46; cifra principal 6,26–7,97; número de la boleta 11,97–19,13.
+
+### c. Reversos (las pruebas nuevas fallan con el código anterior; `scratchpad/reverse-b053.sh`, restaura cada archivo)
+
+| Arreglo deshecho | Pruebas | Resultado sin el arreglo |
+|---|---|---|
+| Los 17 archivos de `src` de la fase, en su versión de `HEAD`, y `theme-color.ts` devolviendo siempre `null` | `brand-components.test.ts`, `brand-theme.test.ts`, `color-system-v2.test.ts` | ❌ **47 fallan**: entre ellas, todas las nuevas de B05.3 (tokens y valores apagados, el catálogo sin lima, violeta ni vidrio a mano, vidrio por apariencia y su bloque de contraste, la excepción clara en cada identidad, los tres bloques de `globals.css`, `theme-color` con el motor) y las de contraste del catálogo que leen los bloques nuevos |
+
+Restaurados, comprobados byte a byte contra el respaldo: **209/209**. La unitaria del foco sobre el vidrio mide el
+registro (no tiene arreglo que deshacer). El reverso de las E2E de laboratorio no se ensayó (pide otra compilación);
+para el motor apagado, las huellas se tomaron **antes** del cambio.
+
+### d. Regresión con el motor apagado (como producción) y cierre
+
+| Comando | Resultado |
+|---|---|
+| `npm run qa:e2e` (suite completa, sin `RIFAS_BRAND_ENGINE` ni `RIFAS_BRAND_THEME`; 48 min 5 s, de 20:04:31 a 20:52:36; compilación 18 s) | **1.196 ✅, 0 ❌, 0 intermitentes, 76 omitidas** en 46 min 53 s. Las omitidas son las del laboratorio y de `on`: `brand-components` 46, `brand-effects` 15, `brand-theme` 15. Registros en `build/qa-runs/2026-12-07T01-04-31-086Z` |
+| Unitarias (todas, las que pide `qa:affected`) | En `verify:fast` y en `verify`: **2.755/2.755** |
+| Base de datos | **No se corrió**, por encargo (arriba) |
+| I-243 (`cabecera-contextual` :101) | **Pasó** en esta pasada (2,3 s). Sigue abierta: un verde no prueba que la intermitencia se fue |
+| `npm run verify` (final; 21:00:33 → 21:03:02, 2 min 29 s) | ✅ tipos, lint 0 errores y las 2 advertencias de siempre (`DataTable`, `BulkTicketCreator`), **2.755/2.755** unitarias en 142 archivos y la compilación (41 s) |
+| `npm run qa:stop` | La pila de QA, detenida con su volumen; la habitual, arrancada: sigue en la `0100` |
+
+El `next.config.ts` del dueño (sin confirmar) entra en cada compilación, como en las entregas anteriores: solo añade
+`allowedDevOrigins` para `next dev` cuando existe `RIFAS_DEV_LAN_HOSTS`.
+
+### e. Errores encontrados y corregidos
+
+| # | Error | Causa | Arreglo |
+|---|---|---|---|
+| 1 | `prettier --write` reformateó líneas que no eran de la fase (un `import`, el título de una prueba, una línea de `CatalogTicketCard`) | De la herramienta: esas líneas ya no estaban formateadas | Se devolvieron a su forma; solo quedan las líneas propias |
+| 2 | Las dos huellas nuevas «fallan» la primera vez | Esperado: se escriben | — |
+| 3 | La huella de «En tu carrito» se tomó a mitad de la transición (borde con alfa 0,47) | De la prueba: el botón se hidrata desde «Agregar» con `transition` | `settle()` antes de leer; huella rehecha **antes** de tocar el código y repetida 4/4 |
+| 4 | La unitaria que busca el bloque oscuro (`darkStart`) dejó de encontrarlo | De la prueba: el selector cambió y la expresión escapaba mal (Git Bash) | Expresión con `String.raw`, escrita con un script aparte |
+| 5 | El lector del CSS compilado buscaba `.next/static/css` | De la herramienta del agente: esta versión lo deja en `.next/static/chunks/` | Leer `chunks/` |
+| 6 | Laboratorio, 1.ª: 6 ❌ en `theme-color` | De la prueba: el registro trae algunos hex en mayúsculas y el CSS generado, en minúsculas. Cuatro pruebas no llevaban «B05.3» en el nombre y el `--grep` no las corría | `brandThemeColor` devuelve minúsculas, como el generador; las pruebas comparan en minúsculas; los cuatro nombres, con «B05.3» |
+| 7 | La captura «boletas» repetía la de la portada | De la prueba: `scrollIntoViewIfNeeded` no desplaza si la primera boleta ya se ve | `scrollIntoView({ block: 'start' })` |
+| 8 | Las capturas a 1440 salían sin la foto del premio | De la prueba. Primero se esperó a que la imagen estuviera cargada (`complete`) y siguió saliendo sin ella; una sonda midió que la foto estaba en la página, cargada y opaca, con solo el velo encima, y que la captura de un elemento sí la mostraba: la captura de la página llegaba antes de que se pintara | Esperar a que `currentSrc` sea la de escritorio y a `decode()`; capturas rehechas y miradas. Comparadas con las de B05.1, iguales |
+
+Ninguna prueba se quitó ni se debilitó.
+
+### f. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación (encargo, B05.2 §12–§13, inventario del catálogo, mecanismo de apariencia) y las huellas del motor apagado escritas y tomadas **antes** de tocar el código | 14 min 51 s | Medido (19:16:17, la rama → 19:31:08, el primer cambio; incluye las tres pasadas de huellas) |
+| Implementación (apariencia clara, vidrio en las extensiones, generador, 16 tokens, ocho componentes, `theme-color`, unitarias y E2E nuevas) | 14 min 43 s | Medido (19:31:08 → 19:45:51, la pasada de huellas posterior) |
+| Compilación | 29 s, 28 s, 21 s, 19 s, 21 s, 18 s y 30 s; cinco reutilizadas; la de `verify`, 41 s dentro de su tiempo | Medido (`tiempos.json` y la salida de `next build`) |
+| Pruebas unitarias | 67 s `verify:fast`; 7 s el reverso (19:56:23 → 19:56:30); 2 min 29 s `verify` entero | Medido |
+| Pruebas de base de datos | 0: ninguna, por encargo | — |
+| Pruebas de navegador | 48 min 5 s la regresión; ≈ 18 min las pasadas enfocadas (huellas 1 min 46 s, 57 s, 11 s y 1 min 47 s; laboratorio 1 min 37 s, 1 min 56 s, 3 min 41 s, 2 min 6 s y 1 min 34 s; `on` 1 min 45 s; sondas 23 s) | Medido |
+| Correcciones y repeticiones | ≈ 1 min la 1.ª de laboratorio (19:49:23 → 19:50:21); ≈ 10 min las capturas a 1440, con la sonda (20:52:42 → 21:00:20) | Medido por marcas |
+| Documentación | ≈ 40 min, casi todo mientras corría la regresión | Estimado |
+| **Total** | **se anota en el commit de documentación que sigue al de la fase** | Medido por marcas |
+
+Las etapas se solapan (la documentación se escribió mientras corría la regresión): su suma pasa del total.
+Presupuesto: STANDARD (45–90 min). Se pasó por la **E2E completa** que pidió `qa:affected` (48 min 5 s, la mayor
+parte del tiempo); sin ella, la fase cabe en el presupuesto. No llegó al +50 % que obliga a detenerse (135 min).
+
+---
+
 ## B05.2 — Seller Experience & Design System Adoption (D-297, sin migraciones, solo en local) — 2026-12-06
 
 Modalidad: empezó **STANDARD** (D-291: presentación del portal del vendedor, sin migración, dinero, permisos ni

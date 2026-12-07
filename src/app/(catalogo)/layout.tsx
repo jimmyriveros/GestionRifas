@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+import { brandViewport } from '@/features/brand-theme/resolve'
 import { CatalogBackdrop } from '@/features/catalog/components/CatalogBackdrop'
 
 /**
@@ -15,7 +16,8 @@ import { CatalogBackdrop } from '@/features/catalog/components/CatalogBackdrop'
  * NO LLEVA `AppShell`: no hay menu lateral, ni barra inferior, ni menu de
  * usuario. No hay usuario.
  *
- * EL TEMA OSCURO ES DE ESTE GRUPO Y DE NADIE MAS (D-163). `catalog-theme`
+ * EL TEMA OSCURO ES DE ESTE GRUPO Y DE NADIE MAS (D-163). Con el motor de marca, oscuro por
+ * omision y claro solo si la raiz pide la apariencia clara (B05.3, D-298). `catalog-theme`
  * redefine los tokens de color —fondo, tarjeta, primario, borde— dentro de este
  * arbol, asi que los componentes compartidos (`Button`, `Badge`, `Input`,
  * `EmptyState`) se pintan violeta sin que exista una segunda version de
@@ -35,6 +37,9 @@ import { CatalogBackdrop } from '@/features/catalog/components/CatalogBackdrop'
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
+
+/** La barra del sistema con el motor: el lienzo del catálogo (B05.3, D-298). Sin motor, nada. */
+export const generateViewport = () => brandViewport('catalog')
 
 export default function CatalogLayout({ children }: { children: React.ReactNode }) {
   return <CatalogBackdrop>{children}</CatalogBackdrop>

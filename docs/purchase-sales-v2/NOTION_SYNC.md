@@ -660,6 +660,35 @@ Foundation». El documento completo es `docs/ux-evolution/B05.2_SELLER_EXPERIENC
 > tipografía, y decidir cuándo se enciende el motor fuera de local. **Para B05.3:** el carrito del catálogo puede usar
 > la misma sombra de barra sin cambiar nada con el motor apagado.
 
+## 2.z Texto para Rifas UX Evolution — B05.3, Catalog Experience, 06/12/2026
+
+Destino: la página «Rifas — Sistema de diseño y referencias visuales por portal», después de «B05.2 — Seller
+Experience». El documento completo es `docs/ux-evolution/B05.3_CATALOG_EXPERIENCE.md`; la decisión, D-298.
+
+> **B05.3 — Catalog Experience & Design System Adoption (06/12/2026). READY_FOR_REVIEW, solo en local.** El catálogo
+> público y su carrito adoptan el sistema de diseño aprobado, sin cambiar una función, regla, texto ni dato.
+>
+> **Claro y oscuro.** Con el motor encendido, el catálogo y el portal del comprador ya no dependen del modo oscuro:
+> **oscuros por omisión**, como su carácter comercial, y **claros** cuando se pide la apariencia clara (hoy, en el
+> laboratorio). No hay selector para el comprador ni una preferencia guardada: lo decide el servidor, sin parpadeo.
+>
+> **Vidrio y colores.** El lima y el violeta que el catálogo escribía a mano pasan a los papeles de cada identidad
+> (texto de marca, superficie sutil, borde de marca). Las boletas, el resumen, el aviso y los buscadores usan un
+> vidrio con versión propia (B05.3-X.2): opaco en claro, al 84 % en oscuro, sin desenfoque sobre los números, y opaco
+> del todo cuando el teléfono pide más contraste o menos transparencia.
+>
+> **Carrito y pago.** «En tu carrito» y las barras del catálogo y del carrito usan el borde de marca y la sombra de
+> barra de B05.2; el carrito sigue siendo pantalla de pago, sin efectos. La barra del navegador del teléfono toma el
+> color de fondo de la identidad en el catálogo y en el portal del comprador.
+>
+> **Lo que no cambia.** Con el motor apagado, todo se ve igual que antes (huellas tomadas antes del cambio). La foto
+> del premio, los estados, los importes, los ceros iniciales y los textos siguen iguales. Las imágenes promocionales
+> (pósteres y resultados semanales) no se tocaron: se propone tratarlas aparte.
+>
+> **Para el dueño.** Aprobar o corregir la apariencia clara del catálogo, el vidrio (B05.3-X.2) y que el catálogo sea
+> oscuro por omisión. **Para B05.4:** el portal del comprador ya tiene resuelta la apariencia; quedan dos tarjetas con
+> el vidrio anterior y el foco de la ayuda.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -691,3 +720,4 @@ Foundation». El documento completo es `docs/ux-evolution/B05.2_SELLER_EXPERIENC
 | 2026-12-06 | Rifas UX Evolution, B04.2 Brand Effects Engine, texto de §2.w (para la página del sistema de diseño). La aprobación de B03-T (sección B03-T.2) la dio el encargo; las referencias locales que la daban por pendiente se corrigieron. Las fuentes fueron los tres archivos de B03-T y el documento de B04.1 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-06 | Rifas UX Evolution, B05.1 Global UI Foundation, texto de §2.x (para la página del sistema de diseño). Notion se leyó por enlace: la página raíz y la primera sección de la del sistema de diseño, sin contenido de B05. Las fuentes fueron los archivos de B03-T y los documentos de B04.1 y B04.2 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-06 | Rifas UX Evolution, B05.2 Seller Experience, texto de §2.y (para la página del sistema de diseño). Notion se leyó por enlace: la recomendación para B05.2 de la página del sistema de diseño coincide con lo hecho. Las fuentes fueron el encargo, los archivos de B03-T y los documentos de B04.1, B04.2 y B05.1 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-06 | Rifas UX Evolution, B05.3 Catalog Experience, texto de §2.z (para la página del sistema de diseño). Notion se leyó por enlace: sin sesión solo cargó el «Norte estratégico permanente» y la tabla de expresión por contexto (catálogo alta, comprador media, pago baja, sin urgencia artificial); el resto quedó en «Cargando…». Lo hecho coincide con esa tabla. Las fuentes fueron el encargo, el registro B03-T.1 y los documentos de B05.2 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

@@ -77,7 +77,7 @@ export function CatalogTicketCard({
   const message = catalogWhatsappMessage({ sellerShortName, dailyNumber, weeklyNumber, numberFormat })
 
   return (
-    <li className="border-primary/45 bg-primary/[0.07] hover:border-primary/70 hover:bg-primary/[0.12] relative flex flex-col gap-1.5 rounded-xl border p-3 shadow-[inset_0_1px_0_var(--ds-surface-glass-default)] transition-colors">
+    <li className="relative flex flex-col gap-1.5 rounded-xl border border-(--ui-catalog-ticket-border) bg-(--ui-catalog-ticket-surface) p-3 shadow-(--ui-catalog-ticket-highlight) transition-colors hover:border-(--ui-catalog-ticket-border-hover) hover:bg-(--ui-catalog-ticket-surface-hover)">
       {/*
         `flex-wrap` + `ms-auto` NO es decoracion: a 320 px la tarjeta mide unos
         138 px y «0000» junto a «Disponible» no cabe en una linea. Sin el

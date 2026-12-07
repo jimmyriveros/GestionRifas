@@ -12,6 +12,12 @@ import {
   type CatalogFixture,
 } from './catalogo-helpers'
 import {
+  mountCartCatalogs,
+  seedLocalCart,
+  unmountCartCatalogs,
+  type CartFixture,
+} from './carrito-anonimo-helpers'
+import {
   createAssignedTicket,
   createClientFor,
   loadSeedRefs,
@@ -47,6 +53,32 @@ const LAB = ENGINE === 'lab'
 const registry = JSON.parse(
   readFileSync(path.join(process.cwd(), 'src/features/brand-theme/registry.json'), 'utf8'),
 ) as { themes: Record<BrandId, Record<'light' | 'dark', Record<string, string>>> }
+
+/**
+ * Las variables que resuelve el catálogo (B05.3): su apariencia —clara u oscura— y sus valores
+ * de siempre dependen de ellas. Con el motor apagado no se mueve ninguna.
+ */
+const CATALOG_VARS = [
+  '--background',
+  '--foreground',
+  '--card',
+  '--primary',
+  '--primary-foreground',
+  '--secondary',
+  '--muted-foreground',
+  '--border',
+  '--ring',
+  '--catalog-link',
+  '--ds-background-default',
+  '--ds-surface-glass-default',
+  '--ds-surface-glass-strong',
+  '--ds-surface-glass-subtle',
+  '--ds-border-glass',
+  '--ds-border-glass-strong',
+  '--ds-overlay-scrim',
+  '--ds-text-brand',
+  '--ds-brand-default',
+]
 
 type Fingerprint = {
   background: string
@@ -214,6 +246,60 @@ async function saveEvidence(page: Page, testInfo: TestInfo, name: string) {
     type: 'jpeg',
     quality: 72,
   })
+}
+
+/** Las etiquetas `theme-color` del HTML que manda el servidor (B05.3). */
+function themeColors(html: string): string[] {
+  return [...html.matchAll(/<meta name="theme-color" content="([^"]+)"/g)].map((m) => m[1]!)
+}
+
+/** Las piezas compartidas que llevan el contorno de foco del motor (`component-tokens.css`). */
+const FOCUS_SLOTS = [
+  'form-control',
+  'button',
+  'badge',
+  'input',
+  'textarea',
+  'select-trigger',
+  'checkbox',
+  'switch',
+  'tabs-trigger',
+]
+
+/**
+ * Recorre con Tab todo lo enfocable de una página recién abierta (B05.3) y devuelve, de cada
+ * parada, su contorno y los contenedores que lo recortarían. Para al volver a una parada ya
+ * vista o al salir de la página. `slot`: es una pieza compartida con el contorno de 3 px.
+ */
+async function focusTour(page: Page, maxStops = 60) {
+  await page.mouse.move(0, 0)
+  const stops: { name: string; outline: string; cut: string[]; slot: boolean }[] = []
+  for (let i = 0; i < maxStops; i++) {
+    await page.keyboard.press('Tab')
+    const focused = page.locator(':focus')
+    if ((await focused.count()) !== 1) break
+    const info = await focused.evaluate((el, slots) => {
+      const node = el as HTMLElement
+      if (node.dataset.focusTour) return null
+      node.dataset.focusTour = '1'
+      const label = (node.getAttribute('aria-label') ?? node.innerText ?? '')
+        .trim()
+        .replace(/\s+/g, ' ')
+        .slice(0, 48)
+      return {
+        name: `${node.tagName.toLowerCase()} «${label}»`,
+        slot: slots.includes(node.dataset.slot ?? ''),
+      }
+    }, FOCUS_SLOTS)
+    if (!info) break
+    await settle(focused)
+    stops.push({
+      ...info,
+      outline: (await fingerprint(focused)).outline,
+      cut: await clippedFocus(focused),
+    })
+  }
+  return stops
 }
 
 /* ------------------------------------------------------------------------- */
@@ -439,6 +525,120 @@ test.describe('motor apagado: los componentes compartidos se ven como siempre', 
         varianteOscura: probe,
       }
       expect(JSON.stringify(huella, null, 2)).toMatchSnapshot('motor-apagado-catalogo.json')
+    })
+
+    test('cabecera, portada, resumen, boletas, buscadores y aviso, con sus valores de siempre (B05.3)', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await abrirSinSesion(page, `/catalogo/${CATALOG_SLUG}`)
+      await page.mouse.move(0, 0)
+      const main = page.locator('main')
+      const header = page.locator('header').first()
+      const pill = main.getByText('Catálogo público', { exact: true }).first()
+      const summary = page.getByRole('region', { name: 'Resumen del catálogo' })
+      const card = main
+        .locator('li')
+        .filter({ has: page.getByRole('link', { name: /^Solicitar por WhatsApp/ }) })
+        .first()
+      const notice = main.locator('p').filter({ hasText: 'no aparta el número' })
+      await expect(card).toBeVisible()
+      await settle(card)
+      const cardRest = await fingerprint(card)
+      await card.hover()
+      await settle(card)
+      const cardHover = await fingerprint(card)
+      await page.mouse.move(0, 0)
+      await settle(card)
+      const variables = await page.evaluate((names) => {
+        const cs = getComputedStyle(document.querySelector('.catalog-theme')!)
+        const body = getComputedStyle(document.body)
+        return {
+          esquema: cs.colorScheme,
+          fondo: `${body.backgroundColor} ${body.backgroundImage}`,
+          ...Object.fromEntries(names.map((n) => [n, cs.getPropertyValue(n).trim()])),
+        }
+      }, CATALOG_VARS)
+      const arriba = {
+        variables,
+        cabecera: await fingerprint(header),
+        avatar: await fingerprint(header.locator('span[aria-hidden="true"]').first()),
+        etiqueta: await fingerprint(pill),
+        punto: await fingerprint(pill.locator('span').first()),
+        resumen: await fingerprint(summary),
+        burbujas: await Promise.all(
+          (await summary.locator('span[aria-hidden="true"]').all()).map((b) => fingerprint(b)),
+        ),
+        cifraPrincipal: await fingerprint(summary.getByTestId('catalog-stat-value').first()),
+        boleta: { reposo: cardRest, encima: cardHover },
+        aviso: await fingerprint(notice),
+        avisoIcono: await fingerprint(notice.locator('svg').first()),
+        buscadorPortada: await fingerprint(main.locator('[data-slot="input"]').first()),
+      }
+      // El buscador de la cabecera solo existe cuando el de la portada se pierde de vista.
+      await page.setViewportSize({ width: 1280, height: 420 })
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+      const docked = header.locator('[data-slot="input"]')
+      await expect(docked).toBeVisible()
+      const huella = { ...arriba, buscadorCabecera: await fingerprint(docked) }
+      expect(JSON.stringify(huella, null, 2)).toMatchSnapshot('motor-apagado-catalogo-piezas.json')
+    })
+  })
+
+  test.describe('carrito del portal del comprador (B05.3)', () => {
+    let fx: CartFixture
+    test.beforeAll(async () => {
+      fx = await mountCartCatalogs(`h${Date.now().toString(36)}`)
+    })
+    test.afterAll(async () => {
+      if (fx) await unmountCartCatalogs(fx)
+    })
+
+    test('la barra del catálogo, «En tu carrito» y la barra del carrito a 390 px', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await page.context().clearCookies()
+      const weekly = fx.weeklies[0]!
+      await seedLocalCart(page, fx.slug, [{ daily: fx.daily, weekly }])
+      await page.goto(`/catalogo/${fx.slug}?q=${fx.daily}`)
+      const inCart = page.getByRole('button', {
+        name: `En tu carrito la boleta ${fx.daily} / ${weekly}`,
+      })
+      await expect(inCart).toBeVisible()
+      const bar = page
+        .locator('div.fixed')
+        .filter({ has: page.getByRole('link', { name: 'Ver carrito' }) })
+      await expect(bar).toBeVisible()
+      await page.mouse.move(0, 0)
+      // Se pinta «Agregar» y, al leer lo elegido, pasa a «En tu carrito»: se espera la transición.
+      await settle(inCart)
+      await settle(bar)
+      const catalogo = {
+        enTuCarrito: await fingerprint(inCart),
+        enTuCarritoIcono: await fingerprint(inCart.locator('svg').first()),
+        barra: await fingerprint(bar),
+        barraIcono: await fingerprint(bar.locator('svg').first()),
+      }
+
+      await seedLocalCart(
+        page,
+        fx.slug,
+        fx.weeklies.map((w) => ({ daily: fx.daily, weekly: w })),
+      )
+      await page.setViewportSize({ width: 390, height: 800 })
+      await page.goto(`/catalogo/${fx.slug}/carrito`)
+      const barra = page.getByTestId('carrito-barra')
+      await expect(barra).toBeVisible()
+      await settle(barra)
+      const carrito = {
+        barra: await fingerprint(barra),
+        continuar: await fingerprint(barra.getByRole('link', { name: 'Continuar', exact: true })),
+        fondo: await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
+      }
+      expect(JSON.stringify({ catalogo, carrito }, null, 2)).toMatchSnapshot(
+        'motor-apagado-carrito.json',
+      )
     })
   })
 })
@@ -853,5 +1053,338 @@ test.describe('laboratorio: los componentes compartidos heredan la identidad', (
         await saveEvidence(page, testInfo, `${id}-catalogo-cifras-1440`)
       })
     }
+
+    /* ---- B05.3 (D-298): claro y oscuro, vidrio, barra del sistema y foco ---------------- */
+
+    for (const id of BRAND_IDS) {
+      for (const appearance of ['light', 'dark'] as const) {
+        test(`${id} ${appearance}: el catálogo sigue la apariencia desde el HTML, con su barra del sistema y su contraste (B05.3)`, async ({
+          page,
+        }, testInfo) => {
+          const v = registry.themes[id][appearance]
+          await abrirSinSesion(page, '/login')
+          await setLabCookie(page, `${id}.${appearance}`)
+          await page.setViewportSize({ width: 390, height: 844 })
+          const response = await page.goto(`/catalogo/${CATALOG_SLUG}`)
+          // Sin parpadeo: la apariencia y la barra del sistema llegan en el HTML del servidor.
+          const html = await response!.text()
+          expect(html).toMatch(new RegExp(`<html[^>]*data-appearance="${appearance}"`))
+          const canvas = v['surface-canvas']!.toLowerCase()
+          expect(themeColors(html)).toEqual([canvas])
+          const resolved = await page.evaluate(() => {
+            const cs = getComputedStyle(document.querySelector('.catalog-theme')!)
+            const probe = document.createElement('span')
+            probe.className = 'text-foreground dark:text-muted-foreground'
+            document.querySelector('main')!.appendChild(probe)
+            const variant = getComputedStyle(probe).color
+            probe.remove()
+            return {
+              scheme: cs.colorScheme,
+              canvas: cs.getPropertyValue('--background').trim(),
+              body: getComputedStyle(document.body).backgroundColor,
+              variant,
+            }
+          })
+          expect(resolved.scheme).toBe(appearance)
+          expect(resolved.canvas).toBe(canvas)
+          expect(resolved.body).toBe(rgb(v['surface-canvas']!))
+          // `dark:` aplica en la oscura y no en la clara.
+          expect(resolved.variant).toBe(
+            rgb(appearance === 'dark' ? v['text-secondary']! : v['text-primary']!),
+          )
+
+          // Contraste sobre lo que hay detrás de verdad (escena, velo, foto del premio), con
+          // efectos y sin ellos. La etiqueta se mide sin su borde ni su punto, que no son texto.
+          const main = page.locator('main')
+          const pill = main.getByText('Catálogo público', { exact: true }).first()
+          await pill.evaluate((el) => {
+            ;(el as HTMLElement).style.setProperty('border-color', 'transparent', 'important')
+            ;(el.firstElementChild as HTMLElement).style.visibility = 'hidden'
+          })
+          const etiqueta = await effectsKeepContrast(
+            page,
+            pill,
+            `${id} ${appearance} etiqueta`,
+            testInfo,
+            'B05.3',
+          )
+          await pill.evaluate((el) => {
+            ;(el as HTMLElement).style.removeProperty('border-color')
+            ;(el.firstElementChild as HTMLElement).style.visibility = ''
+          })
+          const card = main
+            .locator('li')
+            .filter({ has: page.getByRole('link', { name: /^Solicitar por WhatsApp/ }) })
+            .first()
+          const numero = await effectsKeepContrast(
+            page,
+            card.locator('p').first(),
+            `${id} ${appearance} número de la boleta`,
+            testInfo,
+            'B05.3',
+          )
+          const cifra = await effectsKeepContrast(
+            page,
+            page.getByTestId('catalog-stat-value').first(),
+            `${id} ${appearance} cifra principal`,
+            testInfo,
+            'B05.3',
+          )
+          const aviso = await effectsKeepContrast(
+            page,
+            main.locator('p').filter({ hasText: 'no aparta el número' }).locator('span').first(),
+            `${id} ${appearance} aviso`,
+            testInfo,
+            'B05.3',
+          )
+          for (const medida of [etiqueta, numero, cifra, aviso]) {
+            expect(medida.withFx).toBeGreaterThanOrEqual(medida.min)
+          }
+
+          // Vidrio: la boleta es la tarjeta de la identidad (opaca en claro, al 84 % en oscuro),
+          // con el borde de marca al 45 % y sin desenfoque.
+          const glass = await card.evaluate((el) => {
+            const cs = getComputedStyle(el)
+            return {
+              background: cs.backgroundColor,
+              border: cs.borderTopColor,
+              blur: cs.backdropFilter,
+            }
+          })
+          if (appearance === 'light') expect(glass.background).toBe(rgb(v['surface-card']!))
+          else expect(glass.background).toMatch(/\/ 0\.84\)$/)
+          expect(glass.border).toMatch(/\/ 0\.45\)$/)
+          expect(glass.blur).toBe('none')
+
+          await page.evaluate(() => window.scrollTo(0, 0))
+          await saveEvidence(page, testInfo, `${id}-${appearance}-catalogo-390`)
+          // La rejilla arriba, para que la captura muestre las boletas y no repita la portada.
+          await card.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+          await saveEvidence(page, testInfo, `${id}-${appearance}-boletas-390`)
+          await page.setViewportSize({ width: 1440, height: 900 })
+          // Con el ancho nuevo, `<picture>` cambia a la foto de escritorio: sin esperar a que se
+          // cargue y se decodifique, la captura sale sin el premio (lo midió una sonda: la foto
+          // estaba en la página y la captura llegaba antes de pintarla).
+          const premio = page.locator('section picture img')
+          await expect
+            .poll(() => premio.evaluate((el) => (el as HTMLImageElement).currentSrc))
+            .toContain('desktop')
+          await premio.evaluate((el) => (el as HTMLImageElement).decode())
+          await page.evaluate(() => window.scrollTo(0, 0))
+          await saveEvidence(page, testInfo, `${id}-${appearance}-catalogo-1440`)
+        })
+      }
+    }
+
+    test('sin apariencia pedida, el catálogo es oscuro y los portales siguen con la barra de siempre (03A, B05.3)', async ({
+      page,
+    }) => {
+      const v = registry.themes['03A'].dark
+      await abrirSinSesion(page, '/login')
+      await setLabCookie(page, '03A.')
+      const response = await page.goto(`/catalogo/${CATALOG_SLUG}`)
+      const html = await response!.text()
+      expect(html).not.toMatch(/<html[^>]*data-appearance=/)
+      expect(themeColors(html)).toEqual([v['surface-canvas']!.toLowerCase()])
+      expect(
+        await page.evaluate(
+          () => getComputedStyle(document.querySelector('.catalog-theme')!).colorScheme,
+        ),
+      ).toBe('dark')
+      // Fuera del catálogo, la barra del sistema sigue siendo la de siempre (la raíz es de B05.6).
+      const login = await (await page.goto('/login'))!.text()
+      expect(themeColors(login)).toEqual(['#ffffff'])
+    })
+
+    for (const appearance of ['light', 'dark'] as const) {
+      test(`sin desborde a 320, 390, 768 y 1440 px en el catálogo, ${appearance} (02B, B05.3)`, async ({
+        page,
+      }) => {
+        await abrirSinSesion(page, '/login')
+        await setLabCookie(page, `02B.${appearance}`)
+        for (const width of [320, 390, 768, 1440]) {
+          await page.setViewportSize({ width, height: 900 })
+          await page.goto(`/catalogo/${CATALOG_SLUG}`)
+          expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+        }
+      })
+    }
+
+    test('más contraste: el vidrio se vuelve opaco y el borde de marca, entero (02A oscuro, B05.3)', async ({
+      page,
+    }) => {
+      const v = registry.themes['02A'].dark
+      await abrirSinSesion(page, '/login')
+      await setLabCookie(page, '02A.dark')
+      await page.emulateMedia({ contrast: 'more' })
+      await page.goto(`/catalogo/${CATALOG_SLUG}`)
+      const card = page
+        .locator('main li')
+        .filter({ has: page.getByRole('link', { name: /^Solicitar por WhatsApp/ }) })
+        .first()
+      const glass = await card.evaluate((el) => {
+        const cs = getComputedStyle(el)
+        return { background: cs.backgroundColor, border: cs.borderTopColor }
+      })
+      expect(glass.background).toBe(rgb(v['surface-card']!))
+      expect(glass.border).toBe(rgb(v['action-primary']!))
+      const resumen = page.getByRole('region', { name: 'Resumen del catálogo' })
+      expect(await resumen.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+        rgb(v['surface-card']!),
+      )
+      // Con más contraste tampoco hay escena (B04.2).
+      expect(
+        await page.evaluate(() =>
+          [...document.querySelectorAll('.brand-fx')].every(
+            (el) => getComputedStyle(el).display === 'none',
+          ),
+        ),
+      ).toBe(true)
+      await page.emulateMedia({ contrast: 'no-preference' })
+    })
+
+    for (const width of [390, 1440]) {
+      test(`foco de 3 px sin recortes en todo el catálogo a ${width} px (03C claro y oscuro, B05.3)`, async ({
+        page,
+      }, testInfo) => {
+        await abrirSinSesion(page, '/login')
+        for (const appearance of ['light', 'dark'] as const) {
+          const ring = `3px solid ${rgb(registry.themes['03C'][appearance]['focus-ring']!)} 3px`
+          await setLabCookie(page, `03C.${appearance}`)
+          await page.setViewportSize({ width, height: 900 })
+          await page.goto(`/catalogo/${CATALOG_SLUG}`)
+          const stops = await focusTour(page)
+          testInfo.annotations.push({
+            type: 'foco',
+            description: `${appearance} ${width}: ${stops.map((s) => `${s.name} ${s.outline}`).join(' · ')}`,
+          })
+          console.log(`[foco B05.3] ${appearance} ${width}: ${stops.length} paradas`)
+          expect(stops.length).toBeGreaterThan(3)
+          for (const stop of stops) {
+            expect(stop.cut, `${appearance} ${width} ${stop.name}`).toEqual([])
+            if (stop.slot) expect(stop.outline, `${appearance} ${width} ${stop.name}`).toBe(ring)
+          }
+        }
+      })
+    }
+  })
+
+  test.describe('carrito del portal del comprador (B05.3)', () => {
+    let fx: CartFixture
+    test.beforeAll(async () => {
+      fx = await mountCartCatalogs(`l${Date.now().toString(36)}`)
+    })
+    test.afterAll(async () => {
+      if (fx) await unmountCartCatalogs(fx)
+    })
+
+    for (const appearance of ['light', 'dark'] as const) {
+      test(`02A ${appearance}: «En tu carrito» y las dos barras con la elevación de barra; el carrito, sin efectos y sin recortes de foco`, async ({
+        page,
+      }, testInfo) => {
+        const v = registry.themes['02A'][appearance]
+        const bar =
+          appearance === 'light'
+            ? 'rgba(0, 0, 0, 0.05) 0px -3px 12px 0px'
+            : 'rgba(0, 0, 0, 0.27) 0px -4px 18px 0px'
+        await page.context().clearCookies()
+        await setLabCookie(page, `02A.${appearance}`)
+        await page.setViewportSize({ width: 390, height: 844 })
+        const weekly = fx.weeklies[0]!
+        await seedLocalCart(page, fx.slug, [{ daily: fx.daily, weekly }])
+        await page.goto(`/catalogo/${fx.slug}?q=${fx.daily}`)
+        const inCart = page.getByRole('button', {
+          name: `En tu carrito la boleta ${fx.daily} / ${weekly}`,
+        })
+        await expect(inCart).toBeVisible()
+        await settle(inCart)
+        expect(await inCart.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
+          rgb(v['action-primary']!),
+        )
+        expect(
+          await inCart
+            .locator('svg')
+            .first()
+            .evaluate((el) => getComputedStyle(el).color),
+        ).toBe(rgb(v['action-link']!))
+        const catalogBar = page
+          .locator('div.fixed')
+          .filter({ has: page.getByRole('link', { name: 'Ver carrito' }) })
+        expect(await catalogBar.evaluate((el) => getComputedStyle(el).boxShadow)).toBe(bar)
+        expect(await overflow(page)).toBeLessThanOrEqual(0)
+        await saveEvidence(page, testInfo, `02A-${appearance}-catalogo-carrito-390`)
+
+        await seedLocalCart(
+          page,
+          fx.slug,
+          fx.weeklies.map((w) => ({ daily: fx.daily, weekly: w })),
+        )
+        await page.goto(`/catalogo/${fx.slug}/carrito`)
+        const barra = page.getByTestId('carrito-barra')
+        await expect(barra).toBeVisible()
+        expect(await barra.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(bar)
+        // El carrito es contexto de pago: intensidad 0 y ninguna capa decorativa.
+        const contexto = await page.evaluate(() => {
+          const payment = document.querySelector('[data-context="payment"]')
+          return {
+            payment: payment !== null,
+            intensity: payment
+              ? getComputedStyle(payment).getPropertyValue('--ds-effect-intensity').trim()
+              : null,
+            fx: [...document.querySelectorAll('.brand-fx')].every(
+              (el) => getComputedStyle(el).display === 'none',
+            ),
+          }
+        })
+        expect(contexto).toEqual({ payment: true, intensity: '0', fx: true })
+        expect(await overflow(page)).toBeLessThanOrEqual(0)
+        const ring = `3px solid ${rgb(v['focus-ring']!)} 3px`
+        const stops = await focusTour(page)
+        testInfo.annotations.push({
+          type: 'foco',
+          description: stops.map((s) => `${s.name} ${s.outline}`).join(' · '),
+        })
+        for (const stop of stops) {
+          expect(stop.cut, stop.name).toEqual([])
+          if (stop.slot) expect(stop.outline, stop.name).toBe(ring)
+        }
+        await page.evaluate(() => window.scrollTo(0, 0))
+        await saveEvidence(page, testInfo, `02A-${appearance}-carrito-390`)
+      })
+    }
+  })
+})
+
+/* ------------------------------------------------------------------------- */
+
+test.describe('motor encendido: el catálogo, oscuro por omisión (B05.3)', () => {
+  test.skip(ENGINE !== 'on', 'Solo con RIFAS_BRAND_ENGINE=on.')
+  let fixture: CatalogFixture
+  test.beforeAll(async () => {
+    fixture = await montarCatalogo()
+  })
+  test.afterAll(async () => {
+    await desmontarCatalogo(fixture)
+  })
+
+  test('la identidad configurada, en oscuro, con su barra del sistema; fuera, la de siempre', async ({
+    page,
+  }) => {
+    const response = await page.goto(`/catalogo/${CATALOG_SLUG}`)
+    const html = await response!.text()
+    const id = html.match(/<html[^>]*data-brand="([^"]+)"/)?.[1] as BrandId
+    expect(BRAND_IDS).toContain(id)
+    expect(html).not.toMatch(/<html[^>]*data-appearance=/)
+    const v = registry.themes[id].dark
+    expect(themeColors(html)).toEqual([v['surface-canvas']!.toLowerCase()])
+    expect(
+      await page.evaluate(() =>
+        getComputedStyle(document.querySelector('.catalog-theme')!)
+          .getPropertyValue('--background')
+          .trim(),
+      ),
+    ).toBe(v['surface-canvas']!.toLowerCase())
+    const login = await (await page.goto('/login'))!.text()
+    expect(themeColors(login)).toEqual(['#ffffff'])
   })
 })

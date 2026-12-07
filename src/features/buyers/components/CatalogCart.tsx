@@ -179,10 +179,10 @@ export function CatalogCartToggle({
       aria-pressed={inCart}
       disabled={pending}
       onClick={() => cart.toggle({ daily, weekly })}
-      className={cn('mt-1 w-full gap-1.5', inCart && 'border-secondary/60')}
+      className={cn('mt-1 w-full gap-1.5', inCart && 'border-(--ui-catalog-accent-border)')}
     >
       {inCart ? (
-        <CheckIcon className="text-secondary size-4" aria-hidden />
+        <CheckIcon className="size-4 text-(--ui-catalog-accent)" aria-hidden />
       ) : (
         <PlusIcon className="size-4" aria-hidden />
       )}
@@ -202,7 +202,7 @@ export function CatalogCartBar() {
       : `/catalogo/${cart.slug}/carrito`
 
   return (
-    <div className="border-border-glass bg-background/94 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md">
+    <div className="border-border-glass bg-background/94 fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom,0px)] [box-shadow:var(--ui-shadow-catalog-bar)] backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-3">
         <p className="flex items-center gap-2 text-sm font-medium" aria-live="polite">
           <ShoppingCartIcon className="text-primary size-5" aria-hidden />

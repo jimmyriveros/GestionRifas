@@ -111,8 +111,8 @@ export function CatalogHero({ raffleName, intro }: { raffleName: string; intro: 
         y el resumen se reduce a la mitad sin perder el coche.
       */}
       <div className="relative mx-auto flex w-full max-w-7xl flex-col justify-center px-4 pt-8 pb-20 md:min-h-[24rem] md:items-center md:pt-10 md:pb-8 md:text-center lg:min-h-[26rem]">
-        <p className="border-primary/40 bg-primary/15 text-primary-foreground inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1 text-[0.7rem] font-semibold tracking-[0.18em] uppercase">
-          <span className="bg-secondary size-1.5 shrink-0 rounded-full" aria-hidden />
+        <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-(--ui-catalog-chip-border) bg-(--ui-catalog-chip-surface) px-3 py-1 text-[0.7rem] font-semibold tracking-[0.18em] text-(--ui-catalog-chip-text) uppercase">
+          <span className="size-1.5 shrink-0 rounded-full bg-(--ui-catalog-accent)" aria-hidden />
           Catálogo público
         </p>
 

@@ -75,6 +75,29 @@
   --ui-shadow-selection-bar: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --ui-shadow-bar: 0 -3px 14px #0000000a;
 
+  /*
+   * B05.3 (D-298): el catálogo y su carrito. Cada token conserva lo que escribía su clase: el
+   * lima de `--secondary` (acento), el violeta de `--primary` a la opacidad de cada pieza
+   * (etiqueta, burbujas, boleta) y el vidrio de Figma. La barra del carrito del catálogo no
+   * tenía sombra.
+   */
+  --ui-catalog-accent: var(--secondary);
+  --ui-catalog-accent-surface: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --ui-catalog-accent-border: color-mix(in oklab, var(--secondary) 60%, transparent);
+  --ui-catalog-chip-surface: color-mix(in oklab, var(--primary) 15%, transparent);
+  --ui-catalog-chip-border: color-mix(in oklab, var(--primary) 40%, transparent);
+  --ui-catalog-chip-text: var(--primary-foreground);
+  --ui-catalog-panel-surface: var(--ds-surface-glass-subtle);
+  --ui-catalog-control-surface: var(--ds-surface-glass-default);
+  --ui-catalog-control-surface-hover: var(--ds-surface-glass-strong);
+  --ui-catalog-hero-field: var(--ds-overlay-scrim);
+  --ui-catalog-ticket-surface: color-mix(in oklab, var(--primary) 7%, transparent);
+  --ui-catalog-ticket-surface-hover: color-mix(in oklab, var(--primary) 12%, transparent);
+  --ui-catalog-ticket-border: color-mix(in oklab, var(--primary) 45%, transparent);
+  --ui-catalog-ticket-border-hover: color-mix(in oklab, var(--primary) 70%, transparent);
+  --ui-catalog-ticket-highlight: inset 0 1px 0 var(--ds-surface-glass-default);
+  --ui-shadow-catalog-bar: none;
+
   /* Diálogo: superficie del lienzo y radio `rounded-lg` (10 px). */
   --ui-dialog-surface: var(--ds-background-default);
   --ui-dialog-radius: var(--radius);
@@ -117,6 +140,36 @@
   --ui-shadow-panel: var(--ds-elevation-floating);
   --ui-shadow-selection-bar: var(--ds-elevation-bar);
   --ui-shadow-bar: var(--ds-elevation-bar);
+
+  /*
+   * B05.3 (D-298): el catálogo y su carrito, en claro y en oscuro.
+   *
+   *   · El acento deja el lima de D-163 por el texto de marca de la identidad.
+   *   · La etiqueta de la portada y las burbujas del resumen: superficie sutil de marca con el
+   *     texto de marca. Antes llevaban el texto de un botón sobre un tinte del botón, que con
+   *     el motor se leía oscuro sobre oscuro (y claro sobre claro en la apariencia clara).
+   *   · Vidrio (extensiones B05.3-X.2): la boleta, el resumen, el aviso, la paginación y el
+   *     buscador de la cabecera son tarjetas de la identidad al 84 % en oscuro y opacas en
+   *     claro; el buscador de la portada, el velo del sistema. Sin desenfoque en las boletas.
+   *   · Al pasar por encima, la superficie de selección; el borde, el de marca entero.
+   *   · La barra del carrito del catálogo toma la elevación de barra (B05.2-X.1).
+   */
+  --ui-catalog-accent: var(--ds-text-brand);
+  --ui-catalog-accent-surface: var(--ds-brand-subtle);
+  --ui-catalog-accent-border: var(--ds-border-brand);
+  --ui-catalog-chip-surface: var(--ds-brand-subtle);
+  --ui-catalog-chip-border: var(--ds-glass-border-brand);
+  --ui-catalog-chip-text: var(--ds-text-brand);
+  --ui-catalog-panel-surface: var(--ds-glass-surface);
+  --ui-catalog-control-surface: var(--ds-glass-surface);
+  --ui-catalog-control-surface-hover: var(--ds-selection-surface);
+  --ui-catalog-hero-field: var(--ds-glass-field);
+  --ui-catalog-ticket-surface: var(--ds-glass-surface);
+  --ui-catalog-ticket-surface-hover: var(--ds-selection-surface);
+  --ui-catalog-ticket-border: var(--ds-glass-border-brand);
+  --ui-catalog-ticket-border-hover: var(--ds-border-brand);
+  --ui-catalog-ticket-highlight: 0 0 #0000;
+  --ui-shadow-catalog-bar: var(--ds-elevation-bar);
 
   /* El diálogo es una tarjeta elevada sobre el velo, con el radio xl de Figma (14 px). */
   --ui-dialog-surface: var(--ds-surface-card);

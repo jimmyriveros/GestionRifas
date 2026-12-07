@@ -50,7 +50,8 @@
   --fx-boost: 1;
 }
 
-:is(.dark, .catalog-theme) .brand-fx {
+.dark .brand-fx,
+:root:not([data-appearance='light']) .catalog-theme .brand-fx {
   --fx-core: var(--ds-scene-core);
   --fx-halo-far: 0.55;
   --fx-halo-near: 0.9;

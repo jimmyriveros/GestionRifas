@@ -2,7 +2,8 @@
  * Genera `brand-themes.css` desde el registro aprobado (B04.1, D-294).
  *
  * Una sola fuente de valores: `registry.json` y, para lo que el registro aprobado no trae
- * (elevaciones y foco), sus extensiones versionadas `registry-extensions.json` (B05.2, D-297).
+ * (elevaciones, foco y vidrio), sus extensiones versionadas `registry-extensions.json` (B05.2,
+ * D-297; B05.3, D-298).
  * Este archivo no escribe ni un color ni una medida; recorre
  * el registro con la tabla de `token-map.ts` y escribe los selectores. La usan el script
  * `npm run design:brand-themes` (que escribe el archivo) y la prueba unitaria (que lo vuelve
@@ -29,16 +30,28 @@ export type BrandRegistry = {
 type ElevationValue = { light: string; dark: string; source: string }
 
 /**
- * Extensiones versionadas del contrato (B05.2, D-297): `registry-extensions.json`. Lo que el
- * registro aprobado no trae —elevaciones y medidas del foco— y que no se escribe en otro sitio.
+ * Una pieza del vidrio del catálogo (B05.3, D-298): su valor en cada apariencia y el opaco que
+ * toma con más contraste o menos transparencia pedidos por el sistema.
+ */
+type GlassValue = { light: string; dark: string; contrast: string; source: string }
+
+/** El orden en que se escriben, y el nombre de cada una: `--ds-glass-<nombre>`. */
+export const GLASS = ['surface', 'field', 'border-brand'] as const
+
+/**
+ * Extensiones versionadas del contrato (B05.2, D-297; B05.3, D-298): `registry-extensions.json`.
+ * Lo que el registro aprobado no trae —elevaciones, medidas del foco y vidrio— y que no se
+ * escribe en otro sitio.
  */
 export type BrandRegistryExtensions = {
   version: string
   extends: string
   decision: string
+  history?: { version: string; decision: string; adds: string }[]
   foundations: {
     elevation: Record<'raised' | 'floating' | 'bar', ElevationValue>
     focus: { outlineWidth: string; outlineOffset: string; source: string }
+    glass: Record<(typeof GLASS)[number], GlassValue>
   }
 }
 
@@ -60,15 +73,16 @@ const HEADER = `/*
  * (\`RIFAS_BRAND_ENGINE\` sin definir, como en produccion) \`<html>\` no lleva \`data-brand\`
  * y nada de esto aplica: la aplicacion se ve exactamente como antes.
  *
- * ESPECIFICIDAD. Cada bloque pesa (0,2,0) o (0,3,0) y gana a los bloques heredados de
+ * ESPECIFICIDAD. Cada bloque pesa de (0,2,0) a (0,4,0) y gana a los bloques heredados de
  * \`globals.css\` (\`:root\`, \`.dark\`, \`.catalog-theme\`, todos (0,1,0)) sin depender del
  * orden de los archivos.
  *
  * APARIENCIA. Claro en \`<html>\`. Oscuro cuando \`<html>\` lleva \`.dark\` (apariencia
  * forzada), cuando la pagina contiene el catalogo (\`:has(.catalog-theme)\`, que se ve en
- * oscuro como siempre) y dentro de cualquier \`.dark\` o \`.catalog-theme\`. Asi los paneles
+ * oscuro por omision) y dentro de cualquier \`.dark\` o \`.catalog-theme\`. Asi los paneles
  * que Radix pinta en \`body\` —dialogos, menus, popovers— reciben la misma resolucion que la
- * pagina que los abre.
+ * pagina que los abre. El catalogo deja de ser oscuro solo cuando la raiz pide la apariencia
+ * clara (\`data-appearance="light"\`, B05.3, D-298); entonces hereda la clara de \`<html>\`.
  *
  * LOS ESTADOS NO ESTAN AQUI. Exito, informacion, advertencia, error y neutral son iguales en
  * las cuatro identidades y siguen en \`globals.css\`: cambiar de identidad no cambia un
@@ -97,9 +111,23 @@ __FOUNDATIONS_LIGHT__
  * resuelve donde se declara: por eso se repite en cada ambito oscuro.
  */
 .dark,
-:root:where([data-brand]:has(.catalog-theme)),
-:root[data-brand] .catalog-theme {
+:root:where([data-brand]:not([data-appearance='light']):has(.catalog-theme)),
+:root[data-brand]:not([data-appearance='light']) .catalog-theme {
 __FOUNDATIONS_DARK__
+}
+
+/*
+ * Vidrio sin transparencia (B05.3, D-298). Si el sistema pide mas contraste o menos
+ * transparencia, la superficie y el campo de vidrio son opacos y el borde de marca, entero.
+ * Mismos ambitos que arriba, para que cada valor se resuelva donde se declara.
+ */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root,
+  .dark,
+  :root:where([data-brand]:not([data-appearance='light']):has(.catalog-theme)),
+  :root[data-brand]:not([data-appearance='light']) .catalog-theme {
+__GLASS_CONTRAST__
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -205,6 +233,13 @@ function foundationDeclarations(
     if (!value) throw new Error(`Las extensiones no traen la elevación «${name}» (${appearance}).`)
     return `  --ds-elevation-${name}: ${value};`
   })
+  // B05.3 (D-298): el vidrio del catálogo, que nombra roles de la identidad y se resuelve donde
+  // se declara (por eso se repite en cada ámbito oscuro, como la elevación flotante).
+  for (const name of GLASS) {
+    const value = extensions.foundations.glass?.[name]?.[appearance]
+    if (!value) throw new Error(`Las extensiones no traen el vidrio «${name}» (${appearance}).`)
+    lines.push(`  --ds-glass-${name}: ${value};`)
+  }
   if (appearance === 'light') {
     // El foco no depende de la apariencia: una vez, en `:root`.
     const { outlineWidth, outlineOffset } = extensions.foundations.focus
@@ -215,6 +250,15 @@ function foundationDeclarations(
     )
   }
   return lines.join('\n')
+}
+
+/** El vidrio opaco, para `prefers-contrast: more` y `prefers-reduced-transparency: reduce`. */
+function glassContrastDeclarations(extensions: BrandRegistryExtensions): string {
+  return GLASS.map((name) => {
+    const value = extensions.foundations.glass?.[name]?.contrast
+    if (!value) throw new Error(`Las extensiones no traen el vidrio opaco «${name}».`)
+    return `    --ds-glass-${name}: ${value};`
+  }).join('\n')
 }
 
 export function generateBrandThemesCss(
@@ -269,7 +313,7 @@ export function generateBrandThemesCss(
         `/* ${id} · ${theme.name} — claro */`,
         `${root} {\n  color-scheme: light;\n${declarations(theme.light)}\n}`,
         `/* ${id} · ${theme.name} — oscuro */`,
-        `${root}:is(.dark, :has(.catalog-theme)),\n${root} :is(.dark, .catalog-theme) {\n  color-scheme: dark;\n${declarations(theme.dark)}\n}`,
+        `${root}:is(.dark, :not([data-appearance='light']):has(.catalog-theme)),\n${root} .dark,\n${root}:not([data-appearance='light']) .catalog-theme {\n  color-scheme: dark;\n${declarations(theme.dark)}\n}`,
       ].join('\n')
     })
     .join('\n\n')
@@ -289,6 +333,7 @@ export function generateBrandThemesCss(
     STATIC_RULES.replace('__MOTION__', () => motion)
       .replace('__FOUNDATIONS_LIGHT__', () => foundationDeclarations(extensions, 'light'))
       .replace('__FOUNDATIONS_DARK__', () => foundationDeclarations(extensions, 'dark'))
+      .replace('__GLASS_CONTRAST__', () => glassContrastDeclarations(extensions))
       .replace('__CONTEXTS__', () => contexts)
       .replace('__SCENE_EXPORTS__', () => sceneExports),
     themes,

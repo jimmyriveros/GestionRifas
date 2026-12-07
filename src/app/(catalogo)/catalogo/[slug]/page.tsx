@@ -199,8 +199,11 @@ export default async function PublicCatalogPage({
             «Solicitar» no separa la boleta. Va al final y no dentro de cada
             tarjeta, para decirlo una vez en lugar de cincuenta.
           */}
-          <p className="text-muted-foreground border-border-glass bg-surface-glass-subtle mx-auto mt-10 flex max-w-2xl items-start justify-center gap-2 rounded-2xl border px-4 py-3 text-center text-xs text-pretty">
-            <ShieldCheckIcon className="text-secondary mt-px size-4 shrink-0" aria-hidden />
+          <p className="text-muted-foreground border-border-glass mx-auto mt-10 flex max-w-2xl items-start justify-center gap-2 rounded-2xl border bg-(--ui-catalog-panel-surface) px-4 py-3 text-center text-xs text-pretty">
+            <ShieldCheckIcon
+              className="mt-px size-4 shrink-0 text-(--ui-catalog-accent)"
+              aria-hidden
+            />
             {withCart ? (
               <span>{BUYER_COPY.catalog.notReserved}</span>
             ) : (

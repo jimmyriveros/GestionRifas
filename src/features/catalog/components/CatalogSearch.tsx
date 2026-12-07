@@ -75,8 +75,8 @@ export function CatalogSearch({ compact = false }: { compact?: boolean }) {
       hintReservesSpace={!compact}
       className={
         compact
-          ? '[&_input]:border-border-glass-strong [&_input]:bg-surface-glass-default'
-          : '[&_input]:border-border-glass-strong [&_input]:bg-overlay-scrim [&_input]:backdrop-blur-md'
+          ? '[&_input]:border-border-glass-strong [&_input]:bg-(--ui-catalog-control-surface)'
+          : '[&_input]:border-border-glass-strong [&_input]:bg-(--ui-catalog-hero-field) [&_input]:backdrop-blur-md'
       }
       hint={catalogSearchHint(search.value) ?? search.hint}
     />

@@ -15,10 +15,11 @@
 
 /*
  * `dark:` aplica donde el motor pinta la apariencia oscura: dentro de `.dark` y, con el motor,
- * en toda la pagina del catalogo, que se ve en oscuro (B04.1). Sin motor no hay `.dark` ni
- * `data-brand`, y la variante no aplica en ningun sitio, como siempre (B05.1, D-296).
+ * en toda la pagina del catalogo, que se ve en oscuro (B04.1) salvo que la raiz pida la clara
+ * (`data-appearance="light"`, B05.3, D-298). Sin motor no hay `.dark` ni `data-brand`, y la
+ * variante no aplica en ningun sitio, como siempre (B05.1, D-296).
  */
-@custom-variant dark (&:is(.dark *, :root[data-brand]:has(.catalog-theme) *));
+@custom-variant dark (&:is(.dark *, :root[data-brand]:not([data-appearance='light']):has(.catalog-theme) *));
 
 :root {
   --radius: 0.625rem;
@@ -48,7 +49,7 @@
 }
 
 .dark,
-:root:where([data-brand]:has(.catalog-theme)) {
+:root:where([data-brand]:not([data-appearance='light']):has(.catalog-theme)) {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -388,8 +389,14 @@
  * `color-scheme: dark` NO es decoracion: sin el, el navegador pinta la barra de
  * desplazamiento y el boton de limpiar del `type="search"` en claro sobre un
  * fondo negro.
+ *
+ * LA APARIENCIA CLARA (B05.3, D-298). Los tres bloques `.catalog-theme` de este archivo
+ * se escriben `.catalog-theme:where(:not([data-appearance='light'] *))`: `:where()` no
+ * suma especificidad —siguen pesando (0,1,0)— y sin motor la raiz nunca lleva
+ * `data-appearance`, asi que aplican exactamente como antes. Solo con el motor y la
+ * apariencia clara pedida en la raiz dejan de aplicar, y el catalogo hereda la clara.
  */
-.catalog-theme {
+.catalog-theme:where(:not([data-appearance='light'] *)) {
   color-scheme: dark;
 
   --background: oklch(0.145 0.035 292);
@@ -769,7 +776,7 @@ body:has(.catalog-theme) {
 }
 
 .dark,
-:root:where([data-brand]:has(.catalog-theme)) {
+:root:where([data-brand]:not([data-appearance='light']):has(.catalog-theme)) {
   /* Dark */
   /* action */
   --ds-action-destructive: #ff6467;
@@ -877,7 +884,7 @@ body:has(.catalog-theme) {
   --ds-text-on-secondary: #fafafa;
 }
 
-.catalog-theme {
+.catalog-theme:where(:not([data-appearance='light'] *)) {
   /* Catalog */
   /* action */
   --ds-action-destructive: #d92d2c;
@@ -1441,7 +1448,7 @@ body:has(.catalog-theme) {
 }
 
 .dark,
-:root:where([data-brand]:has(.catalog-theme)) {
+:root:where([data-brand]:not([data-appearance='light']):has(.catalog-theme)) {
   /* Dark */
   /* accent */
   --ds-accent-cyan-foreground: #67e8f9;
@@ -1481,7 +1488,7 @@ body:has(.catalog-theme) {
   --ds-status-discovery-text: #ddd6fe;
 }
 
-.catalog-theme {
+.catalog-theme:where(:not([data-appearance='light'] *)) {
   /* Catalog — los valores de Dark, como el modo «Catalog» de Figma (D-232) */
   /* accent */
   --ds-accent-cyan-foreground: #67e8f9;

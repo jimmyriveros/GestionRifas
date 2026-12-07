@@ -1,6 +1,9 @@
 import 'server-only'
 
+import type { Viewport } from 'next'
 import { cookies } from 'next/headers'
+
+import { brandThemeColor } from './theme-color'
 
 import {
   BRAND_LAB_COOKIE,
@@ -49,4 +52,18 @@ export async function resolveBrandRoot(): Promise<BrandRootState> {
 
   const labCookie = (await cookies()).get(BRAND_LAB_COOKIE)?.value
   return resolveBrandRootState({ ...base, labCookie })
+}
+
+/**
+ * El `viewport` de una superficie con el motor (B05.3, D-298): solo su `theme-color`, el lienzo
+ * de la identidad en la apariencia que se pinta (`theme-color.ts`). Lo demás —ancho, escala,
+ * `viewport-fit`— lo pone la raíz y Next lo conserva.
+ *
+ * Sin motor devuelve un objeto vacío: se queda el `THEME_COLOR` de la raíz, como siempre. Y
+ * como `resolveBrandRoot` solo lee la cookie en el laboratorio, una ruta estática sigue
+ * siéndolo con el motor apagado o en `on`.
+ */
+export async function brandViewport(surface: 'app' | 'catalog'): Promise<Viewport> {
+  const themeColor = brandThemeColor(await resolveBrandRoot(), surface)
+  return themeColor ? { themeColor } : {}
 }

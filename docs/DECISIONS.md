@@ -18256,3 +18256,34 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
   Una elevación o un valor de foco nuevo se añade en `registry-extensions.json`, se regenera con
   `npm run design:brand-themes` y se pide con un `--ui-*` que solo diga `var(--ds-…)`. Detalle en
   `docs/ux-evolution/B05.2_SELLER_EXPERIENCE.md`. Sin push, merge ni despliegue.
+
+## D-298 — B05.3 Catalog Experience: apariencia clara del catálogo con el motor, vidrio versionado y `theme-color` por identidad (2026-12-06)
+
+- **Contexto:** encargo «B05.3 — Catalog Experience & Design System Adoption» (Rifas UX Evolution / Design System),
+  sobre B05.2 (D-297, `05c3824`). Adaptar el catálogo público y su carrito al sistema aprobado (B03-T) con los motores
+  de B04.1 y B04.2, la capa de B05.1 y las extensiones de B05.2, sin reconstruir funciones. Resolver la dependencia
+  del catálogo del modo oscuro (I-242, punto 1), su vidrio y sus valores a mano (punto 5), `THEME_COLOR` (punto 3) y
+  clasificar las imágenes (punto 4). Con el motor apagado, nada cambia.
+- **Decisión:**
+
+| # | Qué | Decisión | Por qué |
+|---|---|---|---|
+| 1 | Apariencia del catálogo con el motor | **Oscura por omisión; clara solo si la raíz trae `data-appearance="light"`** (hoy, el laboratorio). Precedencia: (1) la cookie del laboratorio, solo con `lab`; (2) ninguna otra fuente —ni variable, ni preferencia del usuario, ni `prefers-color-scheme`—; (3) por superficie: `.catalog-theme` oscura, portales internos claros. Los bloques del catálogo de `globals.css` pasan a `.catalog-theme:where(:not([data-appearance='light'] *))` (misma especificidad: apagado, idéntico); los ámbitos oscuros con motor (`globals.css`, `@custom-variant dark`, generador y `effects.css`) excluyen la raíz clara | Reutiliza `resolveBrandRoot` y los atributos que ya pinta el servidor: sin parpadeo, sin cambios de hidratación, sin selector comercial, preferencia guardada ni segundo motor. Oscura por omisión conserva el carácter comercial aprobado del catálogo |
+| 2 | Vidrio | Tres papeles nuevos en `registry-extensions.json` (`B05.3-X.2`, con `history`): `glass.surface` (tarjeta en claro; tarjeta al 84 % en oscuro), `glass.field` (tarjeta en claro; el velo `--ds-overlay-scrim` en oscuro) y `glass.border-brand` (borde de marca al 45 %). Con «más contraste» o «menos transparencia», opacos y el borde entero (bloque `@media` del generador). Sin desenfoque en las boletas | Translucidez solo donde separa planos sobre la escena; el número se lee sin desenfoque; un fallback que no depende de `backdrop-filter`. Extensión del contrato, versionada, sin tocar `registry.json` |
+| 3 | Tokens del catálogo | Quince `--ui-catalog-*` (acento, etiqueta, panel, controles, campo de portada, boleta, brillo) y `--ui-shadow-catalog-bar`, en los dos bloques de `component-tokens.css`: sin motor, el valor exacto de la clase sustituida; con motor, solo `var(--ds-…)` (y la sombra vacía) | Patrón de B05.1/B05.2: un solo sitio de valores, cero valores nuevos a mano; el lima y el violeta pasan a papeles (texto de marca, superficie sutil, borde de marca) |
+| 4 | Barras | La barra del catálogo con el carrito toma la elevación de barra (`--ui-shadow-catalog-bar`, `none` sin motor); `AnonymousCartView` pide `--ui-shadow-bar` (B05.2), con el mismo valor sin motor. El carrito sigue en el contexto de pago (intensidad 0) | Autorizado por el encargo: reutilizar la elevación de barra de B05.2-X.1 |
+| 5 | `theme-color` | `brandThemeColor(state, surface)` (`theme-color.ts`) devuelve el lienzo (`surface-canvas`) de la identidad en la apariencia que se ve, en minúsculas como lo escribe el generador; `brandViewport()` lo usa en `generateViewport` de los layouts de `(catalogo)` y `(comprador)`. Sin motor, ninguno propio. La raíz y el manifiesto siguen en blanco | La barra del navegador del teléfono continúa la pantalla. La raíz y el manifiesto alcanzan todos los portales: B05.6 |
+| 6 | Imágenes | Gráficos del sistema (escena, velo, título): ya eran tokens. Colores semánticos (estados): no se tocan. Foto del premio: intacta. Imágenes de usuario: ninguna en el catálogo. Plantillas promocionales (`promo-posters`, `weekly-results`, `og-renderer`): **fuera del alcance seguro**, propuesta aparte | Son generadores compartidos con el dueño y el vendedor, con reglas de contenido, enlaces y datos; el encargo prohíbe regenerar en masa o alterar históricos |
+| 7 | Foco | Sin cambios de regla: el recorrido con Tab del catálogo (390 y 1440, claro y oscuro) no tiene recortes y lleva los 3 px. Los `Button` dentro de un `*Trigger asChild` (12 lugares, ninguno del catálogo) y `HelpButton` (2 px) quedan registrados para su fase o B05.6 | Corregirlos exige ampliar la regla compartida, que cambia los demás portales |
+| 8 | Lo que no cambia | Reservas, vencimientos, disponibilidad, cantidades, descuentos, validaciones, WhatsApp, autenticación, confirmación, textos, ceros iniciales, importes, estados, tipografía (Geist Sans), foco 3/3, radio de diálogo 14 px, el registro aprobado, APIs, RPC y base de datos | Por encargo |
+
+- **Alternativas descartadas:** seguir la apariencia del sistema operativo (`prefers-color-scheme`) en el catálogo
+  (cambiaría el carácter aprobado y añadiría una fuente de apariencia que no existe en ningún portal); una preferencia
+  guardada o un selector para el comprador (prohibido por el encargo); escribir los valores claros del vidrio en
+  `component-tokens.css` (un segundo sitio de valores); un desenfoque en las boletas (resta nitidez al número y no tiene
+  fallback); cambiar `THEME_COLOR` en la raíz (alcanza todos los portales); regenerar las plantillas promocionales.
+- **Consecuencias:** sin migración, tabla ni persistencia. I-242: (1) resuelto; (3) resuelto en el catálogo y el
+  portal del comprador; (4) documentado con propuesta; (5) resuelto en el catálogo, queda `CreationModeSwitch` (B05.5).
+  Un papel de vidrio nuevo se añade en `registry-extensions.json`, se regenera con `npm run design:brand-themes` y se
+  pide con un `--ui-*` que solo diga `var(--ds-…)`. Detalle en `docs/ux-evolution/B05.3_CATALOG_EXPERIENCE.md`. Sin
+  push, merge ni despliegue.

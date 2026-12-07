@@ -1,11 +1,23 @@
 {
-  "version": "B05.2-X.1",
+  "version": "B05.3-X.2",
   "extends": "B03-T.1",
-  "decision": "D-297",
+  "decision": "D-298",
+  "history": [
+    {
+      "version": "B05.2-X.1",
+      "decision": "D-297",
+      "adds": "Elevaciones elevada, flotante y de barra, y las medidas del foco."
+    },
+    {
+      "version": "B05.3-X.2",
+      "decision": "D-298",
+      "adds": "El vidrio del catálogo: superficie, campo y borde de marca, cada uno con su valor opaco para más contraste o menos transparencia."
+    }
+  ],
   "notes": [
     "Extensiones del contrato de B03-T que el registro aprobado no trae. `registry.json` no se toca: es el entregable aprobado, idéntico a `designs/DesignSystem/Rifas_B03_T_Tokens.json`.",
     "Es la única fuente de estos valores: `generate-css.ts` los escribe en `brand-themes.css` como `--ds-*`, y `component-tokens.css` los usa por su nombre, sin repetirlos.",
-    "Una versión nueva se registra cambiando `version` y la decisión; la anterior queda en Git."
+    "Una versión nueva se registra cambiando `version` y la decisión, y se anota en `history`; el contenido anterior queda en Git."
   ],
   "foundations": {
     "elevation": {
@@ -29,6 +41,26 @@
       "outlineWidth": "3px",
       "outlineOffset": "3px",
       "source": "B03-T, Playground: contorno de foco de 3 px separado 3 px."
+    },
+    "glass": {
+      "surface": {
+        "light": "var(--ds-surface-card)",
+        "dark": "color-mix(in oklab, var(--ds-surface-card) 84%, transparent)",
+        "contrast": "var(--ds-surface-card)",
+        "source": "B05.3 (D-298): tarjetas de boletas, resumen, aviso, paginación y buscador de la cabecera del catálogo. En claro, la tarjeta opaca (el lienzo claro no necesita transparencia para separar planos); en oscuro, la tarjeta de la identidad al 84 %: deja asomar la escena sin restar contraste al número."
+      },
+      "field": {
+        "light": "var(--ds-surface-card)",
+        "dark": "var(--ds-overlay-scrim)",
+        "contrast": "var(--ds-surface-card)",
+        "source": "B05.3 (D-298): el buscador de la portada, sobre la escena. En oscuro, el velo del sistema que ya usaba; en claro, la tarjeta opaca."
+      },
+      "border-brand": {
+        "light": "color-mix(in oklab, var(--ds-border-brand) 45%, transparent)",
+        "dark": "color-mix(in oklab, var(--ds-border-brand) 45%, transparent)",
+        "contrast": "var(--ds-border-brand)",
+        "source": "B05.3 (D-298): el borde de una boleta libre y de la etiqueta de la portada: el borde de marca de la identidad al 45 %, la proporción que el catálogo ya usaba con su violeta."
+      }
     }
   }
 }

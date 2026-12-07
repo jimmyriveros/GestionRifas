@@ -58,7 +58,22 @@ const SELLER_CONSUMERS = [
   'src/features/tour/components/TourOverlay.tsx',
   'src/features/payments/editor/TransactionSummary.tsx',
 ]
-const CONSUMER_SOURCE = [UI_SOURCE, ...SELLER_CONSUMERS.map(read)].join('\n')
+/** B05.3 (D-298): el catálogo y su carrito, que escribían el lima, el violeta y el vidrio. */
+const CATALOG_CONSUMERS = [
+  'src/features/catalog/components/CatalogTicketCard.tsx',
+  'src/features/catalog/components/CatalogHero.tsx',
+  'src/features/catalog/components/CatalogSummary.tsx',
+  'src/features/catalog/components/CatalogPagination.tsx',
+  'src/features/catalog/components/CatalogSearch.tsx',
+  'src/app/(catalogo)/catalogo/[slug]/page.tsx',
+  'src/features/buyers/components/CatalogCart.tsx',
+  'src/features/buyers/components/AnonymousCartView.tsx',
+]
+const CONSUMER_SOURCE = [
+  UI_SOURCE,
+  ...SELLER_CONSUMERS.map(read),
+  ...CATALOG_CONSUMERS.map(read),
+].join('\n')
 
 /** Cada bloque plano (sin llaves dentro) con su selector, sin lo que lo precede. */
 function blocks(css: string): { selector: string; body: string }[] {
@@ -104,13 +119,19 @@ describe('dos bloques, los mismos tokens', () => {
       }
     }
     expect([...scopes].sort()).toEqual(
-      [':root', '.dark, :root:where([data-brand]:has(.catalog-theme))', '.catalog-theme'].sort(),
+      [
+        ':root',
+        ".dark, :root:where([data-brand]:not([data-appearance='light']):has(.catalog-theme))",
+        // B05.3 (D-298): el catálogo deja de ser oscuro cuando la raíz pide la apariencia clara.
+        ".catalog-theme:where(:not([data-appearance='light'] *))",
+      ].sort(),
     )
   })
 })
 
 describe('con el motor: solo roles del registro', () => {
   it('ningún color escrito a mano (salvo la sombra vacía `#0000`)', () => {
+    expect(ENGINE.get('--ui-catalog-ticket-highlight')).toBe('0 0 #0000')
     for (const [name, value] of ENGINE) {
       const literals = value.match(/#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|oklch|oklab|lab)\(/gi) ?? []
       expect(
@@ -124,8 +145,9 @@ describe('con el motor: solo roles del registro', () => {
   // `--ds-*` y nada más (la sombra vacía es la única excepción): no hay dos fuentes de un valor.
   it('cada token es un adaptador: un `var(--ds-*)` y nada más', () => {
     for (const [name, value] of ENGINE) {
-      if (name === '--ui-shadow-control') {
-        expect(value).toBe('0 0 #0000')
+      // La sombra vacía: el control plano (B05.1) y el brillo interior de la boleta (B05.3).
+      if (value === '0 0 #0000') {
+        expect(['--ui-shadow-control', '--ui-catalog-ticket-highlight']).toContain(name)
         continue
       }
       expect(value, name).toMatch(/^var\(--ds-[a-z0-9-]+\)$/)
@@ -196,6 +218,33 @@ describe('con el motor: solo roles del registro', () => {
     expect(GENERATED).toMatch(/--ds-focus-outline-offset:\s*3px;/)
   })
 
+  it('el catálogo (B05.3): acento y etiquetas de marca, vidrio de las extensiones, barra de B05.2', () => {
+    const expected: Record<string, string> = {
+      '--ui-catalog-accent': 'var(--ds-text-brand)',
+      '--ui-catalog-accent-surface': 'var(--ds-brand-subtle)',
+      '--ui-catalog-accent-border': 'var(--ds-border-brand)',
+      '--ui-catalog-chip-surface': 'var(--ds-brand-subtle)',
+      '--ui-catalog-chip-border': 'var(--ds-glass-border-brand)',
+      '--ui-catalog-chip-text': 'var(--ds-text-brand)',
+      '--ui-catalog-panel-surface': 'var(--ds-glass-surface)',
+      '--ui-catalog-control-surface': 'var(--ds-glass-surface)',
+      '--ui-catalog-control-surface-hover': 'var(--ds-selection-surface)',
+      '--ui-catalog-hero-field': 'var(--ds-glass-field)',
+      '--ui-catalog-ticket-surface': 'var(--ds-glass-surface)',
+      '--ui-catalog-ticket-surface-hover': 'var(--ds-selection-surface)',
+      '--ui-catalog-ticket-border': 'var(--ds-glass-border-brand)',
+      '--ui-catalog-ticket-border-hover': 'var(--ds-border-brand)',
+      '--ui-catalog-ticket-highlight': '0 0 #0000',
+      '--ui-shadow-catalog-bar': 'var(--ds-elevation-bar)',
+    }
+    for (const [name, value] of Object.entries(expected)) expect(ENGINE.get(name), name).toBe(value)
+    // El vidrio sale de las extensiones generadas, no de `globals.css`.
+    for (const name of ['surface', 'field', 'border-brand']) {
+      expect(GENERATED).toMatch(new RegExp(`--ds-glass-${name}:`))
+      expect(GLOBALS).not.toMatch(new RegExp(`--ds-glass-${name}:`))
+    }
+  })
+
   it('las identidades no cambian el color de error: sale de los tokens de acción destructiva', () => {
     expect(ENGINE.get('--ui-danger')).toBe('var(--ds-action-destructive)')
     expect(ENGINE.get('--ui-danger-text')).toBe('var(--ds-text-on-destructive)')
@@ -226,6 +275,24 @@ describe('sin motor: los valores de siempre', () => {
       '0 10px 15px -3px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent), 0 4px 6px -4px color-mix(in oklab, var(--ds-elevation-shadow-strong) 100%, transparent)',
     '--ui-shadow-selection-bar': '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)', // shadow-lg
     '--ui-shadow-bar': '0 -3px 14px #0000000a', // shadow-[0_-3px_14px_#0000000a]
+    // B05.3 (D-298): el catálogo y su carrito. Tailwind escribe `bg-primary/[0.07]` con `7.0%`,
+    // que es el mismo valor (Prettier lo deja en `7%`).
+    '--ui-catalog-accent': 'var(--secondary)', // text-secondary, bg-secondary
+    '--ui-catalog-accent-surface': 'color-mix(in oklab, var(--secondary) 15%, transparent)', // bg-secondary/15
+    '--ui-catalog-accent-border': 'color-mix(in oklab, var(--secondary) 60%, transparent)', // border-secondary/60
+    '--ui-catalog-chip-surface': 'color-mix(in oklab, var(--primary) 15%, transparent)', // bg-primary/15
+    '--ui-catalog-chip-border': 'color-mix(in oklab, var(--primary) 40%, transparent)', // border-primary/40
+    '--ui-catalog-chip-text': 'var(--primary-foreground)', // text-primary-foreground
+    '--ui-catalog-panel-surface': 'var(--ds-surface-glass-subtle)', // bg-surface-glass-subtle
+    '--ui-catalog-control-surface': 'var(--ds-surface-glass-default)', // bg-surface-glass-default
+    '--ui-catalog-control-surface-hover': 'var(--ds-surface-glass-strong)', // hover:bg-surface-glass-strong
+    '--ui-catalog-hero-field': 'var(--ds-overlay-scrim)', // [&_input]:bg-overlay-scrim
+    '--ui-catalog-ticket-surface': 'color-mix(in oklab, var(--primary) 7%, transparent)', // bg-primary/[0.07]
+    '--ui-catalog-ticket-surface-hover': 'color-mix(in oklab, var(--primary) 12%, transparent)', // hover:bg-primary/[0.12]
+    '--ui-catalog-ticket-border': 'color-mix(in oklab, var(--primary) 45%, transparent)', // border-primary/45
+    '--ui-catalog-ticket-border-hover': 'color-mix(in oklab, var(--primary) 70%, transparent)', // hover:border-primary/70
+    '--ui-catalog-ticket-highlight': 'inset 0 1px 0 var(--ds-surface-glass-default)', // shadow-[inset_0_1px_0_var(--ds-surface-glass-default)]
+    '--ui-shadow-catalog-bar': 'none', // la barra del carrito del catálogo no tenía sombra
     '--ui-dialog-surface': 'var(--ds-background-default)', // bg-background-default
     '--ui-dialog-radius': 'var(--radius)', // rounded-lg
     '--ui-motion-feedback': '150ms', // --default-transition-duration
@@ -258,6 +325,24 @@ describe('los componentes compartidos piden tokens, no valores', () => {
     }
   })
 
+  it('el catálogo y su carrito tampoco (B05.3): ni el lima, ni el violeta, ni el vidrio a mano', () => {
+    for (const file of CATALOG_CONSUMERS) {
+      const source = read(file)
+      expect(source, file).not.toMatch(/\b(?:text|bg|border)-secondary\b/)
+      expect(source, file).not.toMatch(/\b(?:bg|border)-primary\/[\d[]/)
+      expect(source, file).not.toMatch(/\bbg-(?:surface-glass-[a-z]+|overlay-scrim)\b/)
+      expect(source, file).not.toMatch(/\bshadow-\[/)
+      expect(source, file).toMatch(/\((--ui-(?:catalog|shadow)-[a-z-]+)\)/)
+    }
+    // Las dos barras fijas: la del carrito con la de B05.2; la del catálogo, con la suya.
+    expect(read('src/features/buyers/components/AnonymousCartView.tsx')).toContain(
+      'shadow-(--ui-shadow-bar)',
+    )
+    expect(read('src/features/buyers/components/CatalogCart.tsx')).toContain(
+      '[box-shadow:var(--ui-shadow-catalog-bar)]',
+    )
+  })
+
   it('cada token se usa y cada token usado existe', () => {
     const used = new Set([...CONSUMER_SOURCE.matchAll(/\((--ui-[a-z-]+)\)/g)].map((m) => m[1]))
     expect([...used].sort()).toEqual([...LEGACY.keys()].sort())
@@ -270,6 +355,12 @@ describe('quien llama sigue mandando', () => {
     [buttonVariants({ variant: 'outline' }), 'bg-card', 'bg-(--ui-outline-surface)'],
     [buttonVariants({ variant: 'outline' }), 'border-transparent', 'border-(--ui-outline-border)'],
     [buttonVariants({ variant: 'outline' }), 'shadow-none', 'shadow-(--ui-shadow-control)'],
+    // B05.3: «En tu carrito» cambia el borde del botón de contorno por el del acento.
+    [
+      buttonVariants({ variant: 'outline' }),
+      'border-(--ui-catalog-accent-border)',
+      'border-(--ui-outline-border)',
+    ],
     [buttonVariants({ variant: 'default' }), 'hover:bg-success', 'hover:bg-(--ui-primary-hover)'],
     [buttonVariants({ variant: 'destructive' }), 'text-foreground', 'text-(--ui-danger-text)'],
     [buttonVariants(), 'duration-300', 'duration-(--ui-motion-feedback)'],
@@ -323,6 +414,18 @@ describe('contraste de lo que pinta el motor, en las ocho combinaciones', () => 
     ['focus-ring', 'surface-canvas', 3],
     ['focus-ring', 'surface-card', 3],
     ['border-control', 'surface-card', 3],
+    // B05.3 (D-298), el catálogo: el acento y las etiquetas (texto de marca) sobre la superficie
+    // sutil de marca, la tarjeta y el lienzo; el número y su texto secundario sobre la boleta
+    // (la tarjeta) y al pasar por encima (la superficie de selección); el borde de marca de
+    // «En tu carrito» y de la boleta al pasar por encima, sobre la tarjeta.
+    ['action-link', 'surface-selected', 4.5],
+    ['action-link', 'surface-card', 4.5],
+    ['action-link', 'surface-canvas', 4.5],
+    ['text-primary', 'surface-card', 4.5],
+    ['text-primary', 'surface-selected', 4.5],
+    ['text-secondary', 'surface-card', 4.5],
+    ['text-secondary', 'surface-selected', 4.5],
+    ['action-primary', 'surface-card', 3],
   ]
 
   it.each(PAIRS)('%s sobre %s ≥ %s:1', (fg, bg, minimum) => {
@@ -336,12 +439,28 @@ describe('contraste de lo que pinta el motor, en las ocho combinaciones', () => 
     }
   })
 
+  // B05.3 (D-298): en oscuro, la boleta es la tarjeta al 84 % sobre el lienzo (vidrio), y el
+  // contorno de foco de su botón cae encima. Esa mezcla queda entre la tarjeta y el lienzo; si el
+  // color de foco es más claro (o más oscuro) que los dos, su contraste con la mezcla no baja del
+  // menor de los dos, que ya cumple ≥ 3:1 arriba.
+  it('el foco sobre el vidrio de la boleta: más claro o más oscuro que tarjeta y lienzo', () => {
+    for (const id of BRAND_THEME_IDS) {
+      for (const appearance of ['light', 'dark'] as const) {
+        const values = registry.themes[id]![appearance]
+        const ring = luminance(values['focus-ring']!)
+        const ends = [luminance(values['surface-card']!), luminance(values['surface-canvas']!)]
+        const outside = ends.every((l) => ring > l) || ends.every((l) => ring < l)
+        expect(outside, `${id} ${appearance}`).toBe(true)
+      }
+    }
+  })
+
   it('el botón destructivo: su texto sobre reposo, encima y pulsado ≥ 4,5:1, en claro y oscuro', () => {
     const scopes = {
       claro: block(GLOBALS, ':root', '--ds-text-on-destructive'),
       oscuro: block(
         GLOBALS,
-        '.dark, :root:where([data-brand]:has(.catalog-theme))',
+        ".dark, :root:where([data-brand]:not([data-appearance='light']):has(.catalog-theme))",
         '--ds-text-on-destructive',
       ),
     }
