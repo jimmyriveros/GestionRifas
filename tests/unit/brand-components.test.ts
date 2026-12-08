@@ -99,6 +99,18 @@ const TASK_DIALOG_CONSUMERS = [
   'src/features/buyer-requests/components/SalePaymentEditor.tsx',
   'src/features/buyer-requests/components/ResolveWithoutSaleDialog.tsx',
 ]
+/**
+ * B05.6 (D-301, decisión C del dueño): donde la cifra principal de una operación de dinero se
+ * pintaba con el color de la marca (`text-brand-default`). La revisión ya está en la lista anterior.
+ */
+const MONEY_CONSUMERS = [
+  'src/features/payments/editor/TransactionSummary.tsx',
+  'src/features/payments/editor/TaskSuccess.tsx',
+  'src/features/payments/editor/ReviewDialog.tsx',
+  'src/app/(protected)/seller/carritos/[requestId]/page.tsx',
+]
+/** B05.6 (D-301, decisiones B y E): la boleta, su «⋯» en el teléfono y sus muescas. */
+const TICKET_CARD = 'src/features/tickets/components/TicketCard.tsx'
 const CONSUMER_SOURCE = [
   UI_SOURCE,
   ...SELLER_CONSUMERS.map(read),
@@ -106,6 +118,8 @@ const CONSUMER_SOURCE = [
   ...BUYER_CONSUMERS.map(read),
   ...OWNER_CONSUMERS.map(read),
   ...TASK_DIALOG_CONSUMERS.map(read),
+  ...MONEY_CONSUMERS.map(read),
+  read(TICKET_CARD),
 ].join('\n')
 
 /** Cada bloque plano (sin llaves dentro) con su selector, sin lo que lo precede. */
@@ -177,14 +191,28 @@ describe('con el motor: solo roles del registro', () => {
   // B05.2 (D-297): los `--ui-*` son adaptadores, no una paleta. Con el motor cada uno nombra un
   // `--ds-*` y nada más (la sombra vacía es la única excepción): no hay dos fuentes de un valor.
   it('cada token es un adaptador: un `var(--ds-*)` y nada más', () => {
+    /** B05.6 (D-301, B y E): composición de la boleta, no un rol del registro. */
+    const COMPOSITION: Record<string, string> = {
+      '--ui-ticket-price-span': '1',
+      '--ui-ticket-options-row': '1',
+      '--ui-ticket-notch': 'none',
+    }
     for (const [name, value] of ENGINE) {
       // La sombra vacía: el control plano (B05.1) y el brillo interior de la boleta (B05.3).
       if (value === '0 0 #0000') {
         expect(['--ui-shadow-control', '--ui-catalog-ticket-highlight']).toContain(name)
         continue
       }
+      if (name in COMPOSITION) {
+        expect(value, name).toBe(COMPOSITION[name])
+        continue
+      }
       expect(value, name).toMatch(/^var\(--ds-[a-z0-9-]+\)$/)
     }
+  })
+
+  it('B05.6 (D-301, C): la cifra principal de dinero, en el texto de la superficie', () => {
+    expect(ENGINE.get('--ui-money-emphasis')).toBe('var(--ds-text-default)')
   })
 
   it('las elevaciones y el radio del diálogo salen de las extensiones y de Figma, no de aquí', () => {
@@ -477,6 +505,11 @@ describe('sin motor: los valores de siempre', () => {
     // B05.6 (D-301): la familia de diálogos de pago y venta y sus opciones.
     '--ui-task-dialog-radius': '1rem', // rounded-2xl
     '--ui-option-radius': '9px', // rounded-[9px]
+    // B05.6 (D-301, C, E y B): la cifra de dinero y la boleta en el teléfono.
+    '--ui-money-emphasis': 'var(--ds-brand-default)', // text-brand-default (`@theme inline`)
+    '--ui-ticket-price-span': '2', // col-span-2
+    '--ui-ticket-options-row': '2', // row-start-2
+    '--ui-ticket-notch': 'block', // un ::before/::after absoluto se calcula `block`
     '--ui-motion-feedback': '150ms', // --default-transition-duration
   }
 
@@ -551,6 +584,21 @@ describe('los componentes compartidos piden tokens, no valores', () => {
       expect(source, file).not.toMatch(/\brounded-\[/)
       expect(source, file).toMatch(/rounded(?:-t)?-\(--ui-(?:task-dialog|option)-radius\)/)
     }
+  })
+
+  it('las cifras de dinero y la boleta tampoco (B05.6, decisiones C, E y B del dueño)', () => {
+    for (const file of MONEY_CONSUMERS) {
+      const source = read(file)
+      // El color de la identidad no es un significado financiero.
+      expect(source, file).not.toMatch(/\btext-brand-default\b/)
+      expect(source, file).toContain('text-(--ui-money-emphasis)')
+    }
+    const card = read(TICKET_CARD)
+    expect(card).not.toMatch(/['"\s]row-start-2 justify-self-end/)
+    expect(card).toContain('row-start-(--ui-ticket-options-row)')
+    expect(card).toContain('col-span-(--ui-ticket-price-span)')
+    expect(card).toContain('before:[display:var(--ui-ticket-notch)]')
+    expect(card).toContain('after:[display:var(--ui-ticket-notch)]')
   })
 
   it('cada token se usa y cada token usado existe', () => {

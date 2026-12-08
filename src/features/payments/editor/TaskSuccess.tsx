@@ -81,7 +81,7 @@ export function TaskSuccess({
             <dd
               className={cn(
                 'mt-1 text-[1.3125rem] leading-[1.2] font-bold tracking-[-0.0625rem] tabular-nums min-[361px]:text-2xl md:text-[1.8125rem]',
-                metric.emphasis && 'text-brand-default',
+                metric.emphasis && 'text-(--ui-money-emphasis)',
               )}
             >
               {metric.value}

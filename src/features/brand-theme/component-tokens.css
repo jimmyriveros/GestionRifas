@@ -138,6 +138,21 @@
   --ui-task-dialog-radius: 1rem;
   --ui-option-radius: 9px;
 
+  /*
+   * B05.6 (D-301, decisiones C, B y E del dueño). Sus valores de siempre:
+   *
+   *   · La cifra principal de una operación de dinero —«Total recibido», «Total a registrar»,
+   *     «Dinero registrado», el total de la revisión— en el verde de la marca
+   *     (`text-brand-default`).
+   *   · La boleta (Ticket Card, P02.1) en el teléfono: el precio ocupa también la columna de las
+   *     opciones (`col-span-2`) y «⋯» baja a la segunda fila (`row-start-2`).
+   *   · Las muescas de su línea perforada se dibujan (un pseudo-elemento absoluto es `block`).
+   */
+  --ui-money-emphasis: var(--ds-brand-default);
+  --ui-ticket-price-span: 2;
+  --ui-ticket-options-row: 2;
+  --ui-ticket-notch: block;
+
   /* Movimiento de respuesta: los 150 ms por omisión de Tailwind. */
   --ui-motion-feedback: 150ms;
 }
@@ -255,6 +270,25 @@
    */
   --ui-task-dialog-radius: var(--ds-radius-xl);
   --ui-option-radius: var(--ds-radius-md);
+
+  /*
+   * B05.6 (D-301, decisiones del dueño):
+   *
+   *   · C. La cifra principal de dinero va en el texto de la superficie: el color de la
+   *     identidad no es un significado financiero. La jerarquía entre precio, abonado, saldo y
+   *     total la dan el tamaño y el peso, con números tabulares; los colores de estado siguen
+   *     diciendo estados reales («Pago completo», Pagada, un error).
+   *   · E. En el teléfono, «⋯» sube a la cabecera de la boleta, junto al precio: desde la
+   *     Ticket Card V2.2 la venta no lleva estado ahí y el botón quedaba solo en otra fila.
+   *   · B. Sin muescas: la línea discontinua basta para separar la boleta de su acción; las
+   *     muescas quedan para las piezas promocionales.
+   *
+   * Los tres de la boleta son COMPOSICIÓN, no roles del registro: no nombran un `--ds-*`.
+   */
+  --ui-money-emphasis: var(--ds-text-default);
+  --ui-ticket-price-span: 1;
+  --ui-ticket-options-row: 1;
+  --ui-ticket-notch: none;
 
   /* 120 ms del registro; 0 con `prefers-reduced-motion` (brand-themes.css). */
   --ui-motion-feedback: var(--ds-motion-duration-fast);

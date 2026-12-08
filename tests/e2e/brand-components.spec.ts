@@ -28,6 +28,7 @@ import {
 import {
   createAssignedTicket,
   createClientFor,
+  createPaymentWithAllocation,
   createTicket,
   loadSeedRefs,
   raffleTicketPrice,
@@ -3072,4 +3073,262 @@ test.describe('radios de los diálogos de pago y venta (B05.6, cierre)', () => {
       })
     })
   }
+})
+
+/*
+ * B05.6, decisiones A–E del dueño (D-301, punto 14): la boleta de una venta y de un abono en el
+ * teléfono, y la cifra principal de dinero. Corre en los tres modos: lo que se espera depende de él.
+ *
+ *   · E: con el motor, «⋯» (la X en un abono de varias boletas) va en la fila de los números, junto
+ *     al precio, a 320, 375 y 390 px: sin desbordes ni solapes, 44 px, números y precio enteros
+ *     —también rebajado— y su foco entero dentro de la tarjeta. Sin el motor, en la segunda fila,
+ *     como siempre. En un abono el estado sigue debajo.
+ *   · B: con el motor, la línea perforada sin muescas; sin él, con ellas.
+ *   · A: ni la boleta ni el resumen llevan sombra, en ningún modo (D-297).
+ *   · C: con el motor, «Total recibido» y el total de la revisión en el color del texto, con
+ *     números tabulares; sin él, el verde de la marca de siempre.
+ */
+test.describe('la boleta y la cifra de dinero en el teléfono (B05.6, decisiones A–E)', () => {
+  let ctx: PagoContext | undefined
+
+  test.beforeAll(async () => {
+    ctx = await prepararPago(2)
+    await crearCuentas(ctx)
+  })
+
+  test.afterAll(async () => {
+    await limpiarPago(ctx)
+  })
+
+  const ANCHOS = [320, 375, 390] as const
+
+  const cuadro = (page: Page) =>
+    page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+
+  /** Cada boleta: dónde quedó su botón, si algo se monta o se sale, sus muescas y su sombra. */
+  const medirBoletas = (page: Page) =>
+    page.locator('[data-ticket-card]').evaluateAll((cards) =>
+      cards.map((card) => {
+        const box = (el: Element) => el.getBoundingClientRect()
+        const head = card.firstElementChild as HTMLElement
+        const numeros = card.querySelector('dl')!
+        const precio = card.querySelector('[data-ticket-price]')!
+        const boton = card.querySelector('[data-ticket-card-options] button')!
+        const estado = card.querySelector('[data-ticket-card-status]')
+        const [n, p, b, c] = [box(numeros), box(precio), box(boton), box(card)]
+        const filaDe = (r: DOMRect) => b.top < r.bottom && b.bottom > r.top
+        return {
+          numeros: [...numeros.querySelectorAll('dd')].map((dd) => dd.textContent ?? ''),
+          botonEnLaFila: filaDe(n),
+          estadoDebajo: estado ? box(estado).top >= b.bottom - 0.5 : null,
+          solapes:
+            n.right > p.left + 0.5 || (filaDe(p) && p.right > b.left + 0.5) || b.right > c.right,
+          desborde: head.scrollWidth - head.clientWidth,
+          // Para la decisión D: lo que queda libre entre los números y el precio, y su letra.
+          holgura: Math.round(p.left - n.right),
+          anchoNumeros: Math.round(n.width),
+          letra: getComputedStyle(numeros.querySelector('dd')!).fontSize,
+          boton: [Math.round(b.width), Math.round(b.height)],
+          tachado: precio.querySelector('.line-through') !== null,
+          muesca: getComputedStyle(card.querySelector('[data-ticket-perforation]')!, '::before')
+            .display,
+          sombra: getComputedStyle(card).boxShadow,
+        }
+      }),
+    )
+
+  /** Lo que se espera de cada boleta en el modo de esta pasada. */
+  const esperado = {
+    botonEnLaFila: !ENGINE_OFF,
+    solapes: false,
+    desborde: 0,
+    boton: [44, 44],
+    muesca: ENGINE_OFF ? 'block' : 'none',
+    sombra: 'none',
+  }
+
+  /** El foco con el teclado en el botón de la boleta: visible y entero dentro de la tarjeta. */
+  async function focoEntero(page: Page, boton: Locator) {
+    await boton.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await boton.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+    return boton.evaluate((el) => {
+      const s = getComputedStyle(el)
+      const fuera = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset)
+      const b = el.getBoundingClientRect()
+      const c = el.closest('[data-ticket-card]')!.getBoundingClientRect()
+      return {
+        activo: document.activeElement === el && el.matches(':focus-visible'),
+        contorno: s.outlineStyle,
+        entero:
+          b.top - fuera >= c.top - 0.5 &&
+          b.right + fuera <= c.right + 0.5 &&
+          b.bottom + fuera <= c.bottom + 0.5,
+      }
+    })
+  }
+
+  /** El color de una cifra: el del texto, el verde de la marca u otro (que se devuelve tal cual). */
+  const colorDe = (cifra: Locator) =>
+    cifra.evaluate((el) => {
+      const sonda = (color: string) => {
+        const span = document.createElement('span')
+        span.style.color = color
+        el.parentElement!.appendChild(span)
+        const valor = getComputedStyle(span).color
+        span.remove()
+        return valor
+      }
+      const s = getComputedStyle(el)
+      const color =
+        s.color === sonda('var(--ds-text-default)')
+          ? 'texto'
+          : s.color === sonda('var(--ds-brand-default)')
+            ? 'marca'
+            : s.color
+      return { color, tabular: s.fontVariantNumeric.includes('tabular-nums') }
+    })
+
+  test('venta: «⋯», precio rebajado, muescas, sombra y el total en 320, 375 y 390 px', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(180_000)
+    const requestId = await crearSolicitud(ctx!.ana.email, ctx!.diarios)
+    await loginAs(page, ACCOUNTS.otherSeller)
+    if (LAB) await setLabCookie(page, '03C.light')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/seller/carritos/${requestId}`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Confirmar venta' })).toBeVisible()
+    await expect(page.locator('[data-ticket-card]')).toHaveCount(2)
+
+    // Un precio rebajado: el de la rifa, tachado al lado del acordado.
+    await page
+      .getByRole('button', { name: new RegExp(`^Opciones de la boleta ${ctx!.diarios[0]} /`) })
+      .click()
+    await page
+      .getByRole('dialog', { name: 'Opciones de la boleta' })
+      .getByRole('button', { name: 'Editar precio' })
+      .click()
+    const precio = page.getByRole('dialog', { name: 'Precio de venta' })
+    await expect(precio).toBeVisible()
+    const minimo = Number(
+      ((await precio.getByText(/Puedes rebajarlo hasta/).textContent()) ?? '').replace(/\D/g, ''),
+    )
+    expect(minimo).toBeGreaterThan(0)
+    await precio.getByLabel('Precio acordado').fill(String(minimo))
+    await precio.getByRole('button', { name: 'Aplicar precio' }).click()
+    await expect(precio).toBeHidden()
+
+    for (const width of ANCHOS) {
+      await page.setViewportSize({ width, height: 844 })
+      await cuadro(page)
+      const boletas = await medirBoletas(page)
+      expect(boletas.map((b) => b.numeros[0]).sort(), `${width} px`).toEqual(
+        [...ctx!.diarios].sort(),
+      )
+      expect(
+        boletas.map((b) => b.tachado),
+        `${width} px`,
+      ).toEqual([true, false])
+      for (const boleta of boletas) {
+        expect(boleta, `${width} px`).toMatchObject({ ...esperado, estadoDebajo: null })
+        for (const numero of boleta.numeros) expect(numero).toMatch(/^\d{2,4}$/)
+      }
+      expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      testInfo.annotations.push({
+        type: `holgura ${width} px`,
+        description: JSON.stringify(
+          boletas.map(({ holgura, anchoNumeros, letra }) => ({ holgura, anchoNumeros, letra })),
+        ),
+      })
+      console.log(`[boleta ${width} px] ${testInfo.annotations.at(-1)!.description}`)
+      await saveEvidence(page, testInfo, `boleta-venta-${width}`)
+    }
+
+    // A 320, lo más estrecho: el foco del botón, entero dentro de la tarjeta.
+    await page.setViewportSize({ width: 320, height: 844 })
+    const boton = page.getByRole('button', {
+      name: new RegExp(`^Opciones de la boleta ${ctx!.diarios[1]} /`),
+    })
+    if (!ENGINE_OFF) {
+      expect(await focoEntero(page, boton)).toEqual({
+        activo: true,
+        contorno: 'solid',
+        entero: true,
+      })
+    }
+
+    // C: «Total recibido» y el total de la revisión.
+    const resumen = page.locator('[data-transaction-summary]')
+    const total = await colorDe(resumen.locator('[data-summary-received]'))
+    expect(await resumen.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none')
+    await page.getByRole('button', { name: 'Marcar todas como pagadas' }).click()
+    await page.getByRole('button', { name: 'Revisar y confirmar' }).click()
+    const revision = page.getByRole('dialog', { name: 'Revisa la venta' })
+    await expect(revision).toBeVisible()
+    // El total resaltado de la revisión: la cifra más grande del diálogo.
+    const cifras = revision.locator('strong')
+    const mayor = cifras.nth(
+      await cifras.evaluateAll((els) => {
+        const sizes = els.map((el) => parseFloat(getComputedStyle(el).fontSize))
+        return sizes.indexOf(Math.max(...sizes))
+      }),
+    )
+    const enRevision = await colorDe(mayor)
+    const esperadoColor = ENGINE_OFF ? 'marca' : 'texto'
+    expect({ total, enRevision }).toEqual({
+      total: { color: esperadoColor, tabular: true },
+      enRevision: { color: esperadoColor, tabular: true },
+    })
+    await revision.getByRole('button', { name: 'Volver a editar' }).click()
+  })
+
+  test('abono: la X junto al precio y el estado debajo, en 320, 375 y 390 px', async ({
+    page,
+  }, testInfo) => {
+    const refs = await loadSeedRefs()
+    const cliente = await createClientFor(refs, unique('Boleta en el teléfono'))
+    const precio = await raffleTicketPrice(refs)
+    const boletas: string[] = []
+    for (let i = 0; i < 2; i++) {
+      const numeros = randomTicketNumbers()
+      const { id } = await createAssignedTicket(refs, {
+        dailyNumber: numeros.daily,
+        weeklyNumber: numeros.weekly,
+        clientId: cliente.id,
+        salePrice: precio,
+      })
+      boletas.push(id)
+    }
+    await createPaymentWithAllocation(refs, {
+      clientId: cliente.id,
+      ticketId: boletas[0]!,
+      amount: Math.floor(precio / 2),
+      method: 'cash',
+      paymentDate: todayBogota(),
+    })
+
+    await loginAs(page, ACCOUNTS.seller)
+    if (LAB) await setLabCookie(page, '03C.light')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
+    await expect(page.locator('[data-ticket-card]')).toHaveCount(2)
+
+    for (const width of ANCHOS) {
+      await page.setViewportSize({ width, height: 844 })
+      await cuadro(page)
+      for (const boleta of await medirBoletas(page)) {
+        expect(boleta, `${width} px`).toMatchObject({
+          ...esperado,
+          // Con el motor, el estado queda solo debajo; sin él, comparte la fila con la X.
+          estadoDebajo: !ENGINE_OFF,
+        })
+      }
+      expect(await overflow(page), `${width} px`).toBeLessThanOrEqual(0)
+      await saveEvidence(page, testInfo, `boleta-abono-${width}`)
+    }
+  })
 })

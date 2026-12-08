@@ -62,7 +62,7 @@ export function TransactionSummary({
       <hr className="my-3.5" />
       <p className="text-muted-foreground text-[0.8125rem]">{primaryLabel}</p>
       <p
-        className="text-brand-default mt-1 mb-3 text-[1.5625rem] leading-[1.2] font-bold tracking-[-0.0625rem] tabular-nums md:text-[1.8125rem]"
+        className="mt-1 mb-3 text-[1.5625rem] leading-[1.2] font-bold tracking-[-0.0625rem] text-(--ui-money-emphasis) tabular-nums md:text-[1.8125rem]"
         aria-live="polite"
         aria-label={primaryAria}
         data-summary-received

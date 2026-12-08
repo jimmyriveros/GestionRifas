@@ -162,7 +162,7 @@ export function ReviewDialog({
               <strong
                 className={cn(
                   'text-foreground text-[0.8125rem] tabular-nums',
-                  line.emphasis && 'text-brand-default text-[1.4375rem] font-bold',
+                  line.emphasis && 'text-[1.4375rem] font-bold text-(--ui-money-emphasis)',
                 )}
               >
                 {line.value}

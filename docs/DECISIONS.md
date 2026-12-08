@@ -18398,3 +18398,18 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
   diferencia funcional importante. **Navegadores:** WebKit 2336 (automatizado, en Windows) se prueba por HTTPS en
   `127.0.0.1` porque aplica el HSTS de la aplicación sobre `http://localhost` (`TESTING.md` §2.1); Firefox 1538 no
   arranca en este equipo. Detalle en §12 de `B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.
+- **Adenda del 2026-12-08 — punto 14, las decisiones A–E del dueño** (revisión de `10c2379`: «APTO CON
+  OBSERVACIONES»). Son **decisiones del dueño**; el agente solo eligió cómo aplicarlas. Todo **solo con el motor**: sin
+  él, cada token vale lo que daba su clase.
+
+  | # | Decisión del dueño | Cómo se aplicó |
+  |---|---|---|
+  | 14 A | Mantener D-297: sin sombras decorativas nuevas en las tarjetas donde se registra dinero; se conservan las elevaciones funcionales | Ya se cumplía (la boleta y el resumen, `box-shadow: none`); ahora lo comprueba una prueba |
+  | 14 B | Sin las muescas decorativas; separación sencilla de las secciones de la boleta | `--ui-ticket-notch`: sin motor `block`; con motor `none`. Las muescas venían de la Ticket Card de P02.1 (D-277), no del prototipo B05, que las oculta: se aplicó el estado descrito |
+  | 14 C | Cifras en colores neutros, contraste alto y números tabulares; el color de identidad no es significado financiero; semánticos solo para estados reales | `--ui-money-emphasis`: sin motor `var(--ds-brand-default)`; con motor `var(--ds-text-default)`, en las cuatro cifras principales (resumen, revisión, éxito, venta cerrada). La jerarquía la dan tamaño y peso |
+  | 14 D | No subir 28→32 ni 22→24 automáticamente; conservar lo justificado, adaptar lo aislado, sin tocar la escala global | **Sin cambio**: ningún tamaño de la familia de pago coincide en tamaño y peso con un rol aprobado (registro B03-T ni Figma); a 320 px, con «⋯» en la fila, quedan 24 px libres junto a números de 107 px |
+  | 14 E | «⋯» en la cabecera de la boleta en el teléfono; 44 px, foco visible, precio, números, descuentos y estados; 320, 375 y 390 px; desde el componente | `TicketCard`: `--ui-ticket-options-row` (2 → 1) y `--ui-ticket-price-span` (2 → 1); en un abono el estado queda debajo |
+
+  Los tres tokens de la boleta son **composición**, no roles del registro: la prueba de adaptadores los admite por
+  nombre y valor. Sin migración, reglas, permisos, API ni RPC. Detalle en §13 de
+  `B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.

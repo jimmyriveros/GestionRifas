@@ -138,6 +138,61 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## B05.6 — Decisiones visuales A–E del dueño: la boleta y la cifra de dinero, solo con el motor (D-301, punto 14; sin migraciones, solo en local) — 2026-12-08
+
+Encargo del dueño tras su revisión de `10c2379` («APTO CON OBSERVACIONES»). Modalidad: STANDARD al empezar;
+**CRITICAL** en cuanto `qa:affected` marcó tres archivos del recorrido de pago (solo cambian clases). Todo en la **pila
+de QA**; la habitual, detenida sin borrar y devuelta en la `0100`. Registros en `build/qa-runs/2026-12-08T13-*` y
+`T14-*` (UTC; hora local = UTC − 5). Detalle: §13 de `ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.
+
+### a. Pruebas
+
+| Comando (hora local) | Resultado | Tiempo |
+|---|---|---|
+| `vitest` de `brand-components` y `cn` (08:26:46) | ✅ 72 | 14 s |
+| `verify:fast` (08:30:41) | ✅ tipos, lint, **2.784** unitarias (+2) | 1 min 22 s |
+| `qa:e2e -- brand-components.spec.ts -- -g "decisiones A–E"`, motor apagado (08:41:55) | ✅ 2/2 | 5 min 14 s (compilación 3 min 57 s; reinicio 61 s; pruebas 9 s) |
+| La misma, `RIFAS_BRAND_ENGINE=lab` (08:47:27) | ✅ 2/2 | 1 min 47 s |
+| **Reverso**, laboratorio con los valores de siempre en el bloque del motor (08:49:42) | ❌ 2/2, como debe (`botonEnLaFila`, `muesca`, `estadoDebajo`); `component-tokens.css` restaurado con su SHA-256 | 1 min 43 s |
+| `qa:affected -- --run --files <los 8>` (08:51:37, motor apagado) | Unitarias ✅ (30 archivos, 9 s); navegador **511 ✅, 1 ❌**, 100 omitidas, 50 archivos: `realtime-sync.spec.ts:928` (§c 2) | 19 min 43 s (pruebas 18 min 25 s; reinicio 47 s; compilación 19 s) |
+| Esa, aislada, `--repeat-each=3` (09:11:53) | ✅ 3/3 | 2 min 38 s |
+| La E2E nueva, `RIFAS_BRAND_ENGINE=on` (09:14:53) | ✅ 2/2 | 1 min 10 s |
+| `brand-components.spec.ts` entera, laboratorio (09:16:13) | ✅ **72**, 15 omitidas (las de solo apagado) | 11 min 11 s (pruebas 10 min 6 s) |
+| `verify` (09:27:35) | ✅ tipos, lint (0 errores; los 2 avisos de siempre), **2.784/2.784**, compilación | 1 min 22 s |
+| `qa:stop` y la habitual, leída: `0100` | ✅ | — |
+
+Holgura entre los números y el precio de la boleta, con el motor («⋯» en la fila): **24 px a 320**, 74 a 375 y 89 a
+390 (apagado, con «⋯» abajo: 76, 126 y 141). Números de 107 px a 19 px de letra (320) y de 112 a 21 px.
+
+### b. Errores encontrados
+
+| # | Síntoma | Causa | Tratamiento |
+|---|---|---|---|
+| 1 | `qa:start`: «No se pudo comprobar qué pila local está corriendo» | Docker Desktop no estaba abierto; al abrirlo se quedó esperando un clic en un aviso de un proceso `docker-mcp.exe` que ya no existía (registro del backend) | Se cerró el Docker Desktop abierto por el agente y se volvió a abrir: listo en 37 s (~8 min 30 s perdidos) |
+| 2 | `realtime-sync.spec.ts:928`: el 6.º de 20 abonos no se vio en 10 s en la página del comprador | Intermitente bajo la carga de la pasada de 50 archivos: esa página no usa ninguna pieza cambiada, y aislada pasó 3/3 | Ninguno; anotado aquí |
+| 3 | Primer intento de reverso: poner el `TicketCard` de `HEAD` | La prueba habría fallado solo por las marcas `data-*` que no tenía, sin probar nada | Se restauró antes de correr y el reverso se hizo con los valores de siempre en el bloque del motor |
+| 4 | Un `sed -i` dejó `seller/carritos/[requestId]/page.tsx` con LF en la copia de trabajo | Git Bash reescribió los finales de línea | Sin efecto: Git guarda LF; `git diff` muestra solo la línea cambiada |
+
+### c. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación: la boleta, las cifras, los roles tipográficos del registro y de Figma, el prototipo B05 (muescas) | ~6 min (08:21–08:27) | Estimado, del registro de la sesión |
+| Implementación: 4 tokens, la boleta, 4 cifras y la unitaria; la E2E nueva se terminó mientras arrancaba Docker | ~6 min (08:24–08:30) | Estimado |
+| Compilación (las de `qa:e2e`: 237, 48, 19, 13 y 15 s) | 5 min 32 s | Medido |
+| Pruebas unitarias (`verify:fast`, las de `qa:affected` y `verify` con su compilación) | 2 min 53 s | Medido |
+| Pruebas de base de datos | 0: `qa:affected` no pidió ninguna (sin migración ni función de la base) | — |
+| Pruebas de navegador, con su reinicio y siembra: la nueva en tres modos, `qa:affected` y el laboratorio entero | 33 min 3 s | Medido |
+| Correcciones y repeticiones: Docker Desktop atascado (~8 min 30 s), el reverso (1 min 43 s), la latencia aislada (2 min 38 s), un `verify` repetido para leer su resumen (1 min 22 s) | ~14 min 13 s | Medido |
+| Documentación (§13, D-301, la guía, `ARCHITECTURE`, relevo, estado, resultados, Notion), casi toda mientras corrían las pasadas | ~25 min, unos 6 fuera de ellas | Estimado |
+| **Total** | **~1 h 15 min (08:21:10 → 09:34:17 al cerrar la documentación; el commit, unos minutos más)** | Medido por reloj |
+
+Dentro del presupuesto CRITICAL (1,5–3 h). Lo que más pesó: la pasada de `qa:affected` (20 min, 50 archivos) y el
+laboratorio entero (11 min), que se corrió porque todo lo nuevo actúa solo con el motor y `qa:affected` corre apagado.
+Sin E2E completa ni pruebas de base, como pidieron el encargo y D-291.
+
+---
+
 ## B05.6 — Cierre de pendientes: referencias del vendedor, WebKit y Firefox, guía manual (D-301, adenda; sin migraciones, solo en local) — 2026-12-07, por la noche
 
 Encargo del dueño tras su revisión de `ca6008f` («APTO CON OBSERVACIONES»). Modalidad: STANDARD para la comparación, los

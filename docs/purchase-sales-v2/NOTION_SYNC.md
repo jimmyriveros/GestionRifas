@@ -822,6 +822,27 @@ Destino: la misma página, debajo de «B05.6 — Design System Conformance» (§
 > **Para el dueño.** Una guía de revisión ampliada —computador y teléfono en la misma red, cuatro identidades en claro y
 > oscuro, operaciones de dinero— y la decisión sobre las cinco diferencias.
 
+## 2.ae Texto para Rifas UX Evolution — B05.6, decisiones visuales A–E del dueño, 08/12/2026
+
+Destino: la misma página, debajo de «B05.6 — Cierre de pendientes» (§2.ad). Detalle en §13 de
+`docs/ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.
+
+> **B05.6 — Decisiones visuales A–E (08/12/2026). Sigue en READY_FOR_REVIEW, solo en local.** El dueño resolvió las
+> cinco diferencias con las referencias del vendedor. Todo aplica **solo con el motor de marca**; con él apagado, como
+> en producción, nada cambia.
+>
+> - **A. Sombras:** se mantiene D-297. Las tarjetas donde se registra dinero no llevan sombras decorativas; diálogos,
+>   menús y barras fijas conservan su elevación funcional. Ya se cumplía; ahora lo comprueba una prueba.
+> - **B. Muescas:** la boleta operativa queda con una separación sencilla, sin las muescas de los bordes. El recurso se
+>   podrá explorar en las piezas promocionales.
+> - **C. Cifras de dinero:** colores neutros, contraste alto y números tabulares. El color de la identidad ya no marca
+>   los totales; la jerarquía entre precio de venta, abonado, saldo y total la dan el tamaño y el peso, y los colores de
+>   estado quedan para estados reales.
+> - **D. Tipografía:** sin cambios. Los títulos de 28 px y los números de 22 px no coinciden con ningún rol aprobado y se
+>   justifican por la densidad de la tarea; la escala global no se toca.
+> - **E. Botón de opciones en el teléfono:** «⋯» sube a la cabecera de la boleta, junto al precio, sin desbordes a 320,
+>   375 y 390 px, con 44 px de área táctil y el foco visible.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -858,3 +879,4 @@ Destino: la misma página, debajo de «B05.6 — Design System Conformance» (§
 | 2026-12-07 | Rifas UX Evolution, B05.5 Management Experience, texto de §2.ab (para la página del sistema de diseño). Notion se consultó solo en lo pertinente (sistema de diseño: expresión por contexto; Purchase & Sales Experience V2); las fuentes fueron el encargo, `designs/DesignSystem/` y B05.4 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-07 | Rifas UX Evolution, B05.6 Design System Conformance, texto de §2.ac (para la página del sistema de diseño). Notion no se volvió a leer en esta fase: el encargo pidió reutilizar el inventario, las evidencias y la investigación anteriores, y él mismo fijó la expresión por contexto (catálogo 1, comprador 0,55, operativo 0,25, pago 0). Las fuentes fueron el encargo, `designs/DesignSystem/` y B05.5 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-07 | Rifas UX Evolution, B05.6, cierre de pendientes, texto de §2.ad (para la página del sistema de diseño). Notion no se leyó: el encargo dio las fuentes (las referencias HTML B05 y su `LEEME`, que fija que mandan Notion y los tokens del repositorio) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-08 | Rifas UX Evolution, B05.6, decisiones visuales A–E del dueño, texto de §2.ae (para la página del sistema de diseño). Notion no se leyó: las decisiones las dio el encargo | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

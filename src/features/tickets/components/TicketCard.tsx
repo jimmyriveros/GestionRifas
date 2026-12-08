@@ -25,6 +25,14 @@ import { cn } from '@/lib/utils'
  * teléfono, 19 a 360 px o menos), precio de 16 px (14 a 360 px), icono de 34 px
  * que se retira por debajo de 951 px. En el teléfono la cabecera es una rejilla:
  * números y precio arriba; estado y opciones debajo.
+ *
+ * CON EL MOTOR (B05.6, D-301, decisiones del dueño): en el teléfono «⋯» sube a la
+ * fila de los números, junto al precio, y el estado queda solo debajo (en una
+ * venta no hay estado aquí desde la V2.2, y el botón quedaba solo en otra fila);
+ * la línea perforada va sin muescas. Sin el motor, todo como arriba. Lo deciden
+ * tres tokens de `component-tokens.css` (`--ui-ticket-*`). Los tamaños de 22 y
+ * 16 px se conservan: el registro no tiene un rol de ese tamaño, y uno más
+ * grande no cabe con «⋯» en la misma fila a 320 px.
  */
 
 export type TicketCardNumber = { label: string; value: string }
@@ -120,9 +128,10 @@ export function TicketCard({
 
         <div
           className={cn(
-            'col-span-2 col-start-2 row-start-1 justify-self-end text-right tabular-nums min-[951px]:min-w-[6.375rem] md:min-w-20',
-            !options && 'col-span-1',
+            'col-start-2 row-start-1 justify-self-end text-right tabular-nums min-[951px]:min-w-[6.375rem] md:min-w-20',
+            options ? 'col-span-(--ui-ticket-price-span)' : 'col-span-1',
           )}
+          data-ticket-price
         >
           <p className="text-muted-foreground text-[0.6875rem] leading-tight">{priceLabel}</p>
           <p className="leading-tight">
@@ -144,13 +153,17 @@ export function TicketCard({
               'col-span-2 col-start-1 row-start-2 justify-self-start md:col-auto md:row-auto',
               !options && 'col-span-2',
             )}
+            data-ticket-card-status
           >
             {status}
           </div>
         ) : null}
 
         {options ? (
-          <div className="col-start-3 row-start-2 justify-self-end md:col-auto md:row-auto">
+          <div
+            className="col-start-3 row-start-(--ui-ticket-options-row) justify-self-end md:col-auto md:row-auto"
+            data-ticket-card-options
+          >
             {options}
           </div>
         ) : null}
@@ -158,10 +171,12 @@ export function TicketCard({
 
       {panel}
 
-      {/* La línea perforada: la boleta se reconoce como boleta, sin volverse un afiche. */}
+      {/* La línea perforada: la boleta se reconoce como boleta, sin volverse un afiche.
+          Con el motor, sin muescas (`--ui-ticket-notch`, D-301). */}
       <div
         aria-hidden
-        className="before:bg-background-default after:bg-background-default relative mx-3 border-t border-dashed before:absolute before:-top-[7px] before:-left-[19px] before:size-3 before:rounded-full before:border before:content-[''] after:absolute after:-top-[7px] after:-right-[19px] after:size-3 after:rounded-full after:border after:content-['']"
+        className="before:bg-background-default after:bg-background-default relative mx-3 border-t border-dashed before:absolute before:-top-[7px] before:-left-[19px] before:[display:var(--ui-ticket-notch)] before:size-3 before:rounded-full before:border before:content-[''] after:absolute after:-top-[7px] after:-right-[19px] after:[display:var(--ui-ticket-notch)] after:size-3 after:rounded-full after:border after:content-['']"
+        data-ticket-perforation
       />
 
       {children ? <div className="p-3 min-[361px]:px-3.5 md:px-4 md:py-3.5">{children}</div> : null}
