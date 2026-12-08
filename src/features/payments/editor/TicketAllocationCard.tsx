@@ -111,13 +111,15 @@ export function TicketAllocationCard({
         <>
           {installment ? (
             <div
+              // Con el texto agrandado (I-247, D-301 punto 16) el saldo baja a su propia
+              // línea, a la derecha, cuando no cabe junto a lo abonado; al 100 %, una fila.
               role="group"
               aria-label={C.balance.currentGroup}
               className="bg-surface-muted mb-3.5 max-w-[37.5rem] rounded-[10px] p-3 md:px-4 md:py-3.5"
               data-ticket-current
             >
-              <div className="flex items-center justify-between gap-2 md:gap-3">
-                <div>
+              <div className="flex flex-wrap items-center justify-between gap-2 md:gap-3">
+                <div className="max-w-full">
                   <p className="type-label text-muted-foreground mb-[3px] text-[0.8125rem]">
                     {C.balance.paidBefore}
                   </p>
@@ -125,7 +127,7 @@ export function TicketAllocationCard({
                     {formatCOP(row.paid)}
                   </strong>
                 </div>
-                <div className="text-right">
+                <div className="ms-auto max-w-full text-right">
                   <p className="type-label text-muted-foreground mb-[3px] text-[0.8125rem]">
                     {C.balance.current}
                   </p>
@@ -161,7 +163,7 @@ export function TicketAllocationCard({
             <Button
               type="button"
               variant="outline"
-              className="type-label h-11 gap-1.5 px-2.5 text-xs font-semibold"
+              className="type-label h-auto min-h-11 gap-1.5 px-2.5 text-xs font-semibold whitespace-normal"
               onClick={onFull}
               disabled={disabled}
               aria-label={
@@ -199,7 +201,7 @@ export function TicketAllocationCard({
                 </p>
               ) : (
                 <>
-                  <div className="flex items-center justify-between gap-2 md:gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 md:gap-3">
                     {installment ? (
                       <p className="type-label text-muted-foreground text-[0.8125rem]">
                         {C.balance.after}
@@ -207,7 +209,7 @@ export function TicketAllocationCard({
                     ) : (
                       <PaymentStatusBadge status={projected} />
                     )}
-                    <div className="text-right">
+                    <div className="ms-auto max-w-full text-right">
                       {installment ? null : (
                         <p className="type-label text-muted-foreground mb-[3px] text-[0.8125rem]">
                           {C.balance.pending}

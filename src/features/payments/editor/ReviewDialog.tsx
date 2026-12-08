@@ -34,20 +34,25 @@ export type TicketResultRowData = {
 /**
  * Una boleta identificada en una lista de resultado (P02.1 §9, §10): el
  * vendedor reconoce CUÁL es, no solo cuántas hubo.
+ *
+ * Con el texto agrandado (I-247, D-301 punto 16) la fila se reparte en líneas: la
+ * cifra baja a la derecha cuando no cabe junto a la boleta (la boleta pide al menos
+ * 7rem, que crece con el texto), y la boleta baja bajo el icono cuando tampoco cabe a
+ * su lado. Al 100 % todo va en una fila, con las mismas medidas.
  */
 export function TicketResultRow({ row }: { row: TicketResultRowData }) {
   return (
     <li
-      className="flex items-center gap-2.5 border-b py-[0.6875rem] last:border-b-0"
+      className="flex flex-wrap items-center gap-2.5 border-b py-[0.6875rem] last:border-b-0"
       data-result-row
     >
       <TicketIcon className="text-muted-foreground size-5 shrink-0" strokeWidth={1.7} aria-hidden />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_7rem]">
         <p className="font-bold tabular-nums">{row.label}</p>
         <p className="text-muted-foreground text-xs">{row.caption}</p>
         <div className="mt-0.5">{row.status}</div>
       </div>
-      <div className="text-right">
+      <div className="ms-auto max-w-full text-right">
         <p className="font-bold tabular-nums">{row.amount}</p>
         <p className="text-muted-foreground text-xs">{row.amountCaption}</p>
       </div>
@@ -116,7 +121,7 @@ export function ReviewDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <DialogContent
-        className="flex max-h-[calc(100dvh-1.25rem)] flex-col gap-0 rounded-(--ui-task-dialog-radius) p-4 sm:max-w-[31.25rem] sm:p-[1.375rem]"
+        className="flex max-h-[calc(100dvh-1.25rem)] flex-col gap-0 rounded-(--ui-task-dialog-radius) p-4 wrap-break-word sm:max-w-[31.25rem] sm:p-[1.375rem]"
         onEscapeKeyDown={(event) => pending && event.preventDefault()}
         onInteractOutside={(event) => pending && event.preventDefault()}
         data-review-dialog
@@ -159,14 +164,15 @@ export function ReviewDialog({
           {totals.map((line) => (
             <p
               key={line.label}
-              className="text-muted-foreground mt-2.5 flex items-center justify-between gap-2.5 first:mt-0"
+              // Con el texto agrandado (I-247) la cifra baja a su propia línea, a la derecha.
+              className="text-muted-foreground mt-2.5 flex flex-wrap items-center justify-between gap-2.5 first:mt-0"
             >
               <span>{line.label}</span>
               <strong
                 className={cn(
                   // Un solo rol por cifra (D-301): dos `type-*` a la vez los decide el orden del CSS.
                   line.emphasis ? 'type-money-figure' : 'type-label',
-                  'text-foreground text-[0.8125rem] tabular-nums',
+                  'text-foreground ms-auto max-w-full text-[0.8125rem] tabular-nums',
                   line.emphasis && 'text-[1.4375rem] font-bold text-(--ui-money-emphasis)',
                 )}
               >
@@ -213,11 +219,13 @@ export function ReviewDialog({
           ) : null}
         </div>
 
+        {/* Los botones bajan uno bajo otro cuando no caben juntos, y su texto se parte solo
+            si uno no cabe ni en la línea entera (`min-w-fit`, I-247). Al 100 %, 44 px. */}
         <DialogFooter className="mt-4 flex-row flex-wrap gap-2 sm:justify-end">
           <Button
             type="button"
             variant="outline"
-            className="h-11 flex-1 sm:flex-none"
+            className="h-auto min-h-11 min-w-fit flex-1 whitespace-normal sm:flex-none"
             onClick={() => onOpenChange(false)}
             disabled={pending}
           >
@@ -226,7 +234,7 @@ export function ReviewDialog({
           {question ? question.secondary : null}
           <Button
             type="button"
-            className="h-11 flex-1 sm:flex-none"
+            className="h-auto min-h-11 min-w-fit flex-1 whitespace-normal sm:flex-none"
             onClick={question ? question.onConfirm : onConfirm}
             disabled={pending || confirmDisabled}
             aria-busy={pending || undefined}

@@ -3,7 +3,23 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-08: **B05.6 — conformidad tipográfica; B05.6 sigue en `READY_FOR_REVIEW`, solo en local, y
+- **Actualizado:** 2026-12-08: **B05.6 — I-247, texto agrandado y reflujo; B05.6 sigue en `READY_FOR_REVIEW`, solo en
+  local, y el motor, apagado por omisión** (encargo del dueño tras `a0dbda0`, con autorización para corregirlo también
+  sin el motor; **D-301, punto 16**; misma rama; sin push, merge ni despliegue). (1) **Funcionalidades:** con el texto
+  al 150 y al 200 % y a 320, 375 y 390 px, la venta, sus opciones, la revisión, el éxito y el abono se adaptan **con el
+  motor y sin él**: filas que pasan a dos líneas, botones que crecen en alto, cifras del éxito apiladas, el precio de la
+  boleta bajo sus números; nada se achica ni se oculta (B05.6-X.4 sin cambio). Sin el motor y al 100 %, solo dos
+  arreglos: el foco con Tab ya no queda bajo la barra inferior (WCAG 2.4.11) y la boleta ya no se corre 7 px. Guía
+  manual al día. (2) **Pruebas:** sonda antes (hasta 196 px fuera) y después (0); E2E nueva apagado 4/4, laboratorio
+  6/6 y `on` 4/4; reversos ❌ (completo, apagado 3 y laboratorio 3; foco 2/2); WebKit apagado y laboratorio 2/2 cada
+  uno; `qa:affected` (14 archivos, motor apagado): unitarias **874 ✅** y **suite completa** de navegador **1.219 ✅, 1 ❌**, 100 omitidas: el fallo era de la propia E2E nueva (medía el éxito antes de que su botón principal quedara listo); corregida la prueba, aislada ×3 **6/6** y en laboratorio **2/2**;
+  `verify` ✅ **2.794/2.794**; sin pruebas de base (ninguna afectada). (3) **Migraciones:** ninguna; la habitual sigue en la
+  `0100`, sin tocar. (4) **Variables:** ninguna nueva. (5) **Pendiente:** la revisión manual consolidada del dueño
+  (guía, no ejecutada), con el texto grande del sistema en un teléfono de verdad; **I-248** (WebKit: un campo de monto
+  enfocado bajo la navegación, abierta); Safari en un iPhone, Firefox, I-243 e I-148 abiertas, publicar y encender el
+  motor fuera de local. (6) **Antes de seguir:** §15 de `ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`; U01.1 y los
+  generadores promocionales no están autorizados.
+- **Antes, el mismo día:** **B05.6 — conformidad tipográfica; B05.6 sigue en `READY_FOR_REVIEW`, solo en local, y
   el motor, apagado por omisión** (encargo del dueño tras `9079152`; **D-301, punto 15**; misma rama; sin push, merge ni
   despliegue). (1) **Funcionalidades:** la tipografía de la venta y el pago, por **roles de uso** `type-*` en la
   extensión versionada **B05.6-X.4** del registro (once roles; siete de B03-T reutilizados tal cual, el número de

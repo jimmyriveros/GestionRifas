@@ -99,6 +99,10 @@ export function TaskSection({
  * (D-085). `-ms-3` devuelve los 12 px que el icono de 20 px se pinta por dentro
  * del botón, así que la flecha queda a plomo con el contenido de abajo, y
  * `gap-1` deja 16 px entre su punta y la primera letra.
+ *
+ * Con el texto agrandado (I-247, D-301 punto 16) una palabra del título que no cabe
+ * junto a la flecha se parte (`wrap-break-word`) en vez de salirse de la pantalla;
+ * al 100 % ninguna lo necesita.
  */
 export function TaskHeader({
   back,
@@ -121,7 +125,7 @@ export function TaskHeader({
       ) : null}
       <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="type-task-title text-[1.375rem] leading-[1.2] font-bold tracking-[-0.05625rem] min-[361px]:text-[1.5625rem] md:text-[1.75rem]">
+          <h1 className="type-task-title text-[1.375rem] leading-[1.2] font-bold tracking-[-0.05625rem] wrap-break-word min-[361px]:text-[1.5625rem] md:text-[1.75rem]">
             {title}
           </h1>
           {description ? (

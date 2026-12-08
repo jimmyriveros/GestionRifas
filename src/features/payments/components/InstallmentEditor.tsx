@@ -580,7 +580,11 @@ function InstallmentEditor({
                 title: C.duplicate.title,
                 body: <DuplicateBody previous={duplicate} clientName={clientName} />,
                 secondary: (
-                  <Button asChild variant="outline" className="h-11 flex-1 sm:flex-none">
+                  <Button
+                    asChild
+                    variant="outline"
+                    className="h-auto min-h-11 min-w-fit flex-1 whitespace-normal sm:flex-none"
+                  >
                     <Link href={`/seller/clients/${clientId}`}>{C.duplicate.view}</Link>
                   </Button>
                 ),
@@ -668,14 +672,19 @@ function InstallmentSuccess({
         listTitle={C.success.listTitle}
         rows={rows}
         primary={
-          <Button asChild className="h-11 w-full">
+          <Button asChild className="h-auto min-h-11 w-full whitespace-normal">
             <Link href={returnTo} replace>
               {C.backTo[paymentReturnKind(returnTo)]}
             </Link>
           </Button>
         }
         secondary={
-          <Button type="button" variant="outline" className="h-11 w-full" onClick={onAnother}>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-auto min-h-11 w-full whitespace-normal"
+            onClick={onAnother}
+          >
             {C.success.another}
           </Button>
         }

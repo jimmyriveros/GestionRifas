@@ -21,6 +21,13 @@ import { TicketResultRow, type TicketResultRowData } from './ReviewDialog'
  * (`rows`); mientras llegan, la lista dice que se está actualizando.
  *
  * Recibe el foco al aparecer, para que el lector de pantalla lo anuncie.
+ *
+ * TEXTO AGRANDADO (I-247, D-301 punto 16). La columna no crece con lo que lleva
+ * (`minmax(0,1fr)`): una palabra del título que no cabe en la pantalla se parte
+ * (`wrap-anywhere`), y las dos cifras pasan a una debajo de otra cuando no caben lado
+ * a lado —lo decide el ancho de cada cifra, no un ancho fijo—. Al 100 % van lado a lado, con las mismas medidas de la
+ * rejilla de dos columnas de antes: dos que crecen por igual desde cero, o una sola
+ * de media fila. Los botones los pone quien la usa, con su texto que se parte.
  */
 export function TaskSuccess({
   title,
@@ -56,7 +63,7 @@ export function TaskSuccess({
 
   return (
     <section
-      className="mx-auto my-2 grid max-w-[42.5rem] gap-[1.125rem] md:my-4 md:gap-[1.375rem]"
+      className="mx-auto my-2 grid max-w-[42.5rem] grid-cols-[minmax(0,1fr)] gap-[1.125rem] md:my-4 md:gap-[1.375rem]"
       data-task-success
     >
       <div className="grid justify-items-center gap-2 text-center">
@@ -66,7 +73,7 @@ export function TaskSuccess({
         <h1
           ref={ref}
           tabIndex={-1}
-          className="type-task-title text-[1.625rem] leading-tight font-bold tracking-[-0.05625rem] focus-visible:outline-none md:text-[1.875rem]"
+          className="type-task-title text-[1.625rem] leading-tight font-bold tracking-[-0.05625rem] wrap-anywhere focus-visible:outline-none md:text-[1.875rem]"
         >
           {title}
         </h1>
@@ -74,9 +81,12 @@ export function TaskSuccess({
         {note ? <p className="type-body text-muted-foreground text-[0.8125rem]">{note}</p> : null}
       </div>
 
-      <dl className="bg-surface-muted grid grid-cols-2 gap-2 rounded-xl p-3.5 md:gap-4 md:p-5">
+      <dl className="bg-surface-muted flex flex-wrap gap-2 rounded-xl p-3.5 wrap-break-word md:gap-4 md:p-5">
         {metrics.map((metric) => (
-          <div key={metric.label} className="min-w-0">
+          <div
+            key={metric.label}
+            className="max-w-full flex-1 only:flex-[0_1_calc(50%-0.25rem)] md:only:flex-[0_1_calc(50%-0.5rem)]"
+          >
             <dt className="type-label text-muted-foreground text-[0.8125rem]">{metric.label}</dt>
             <dd
               className={cn(

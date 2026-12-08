@@ -33,6 +33,21 @@ import { cn } from '@/lib/utils'
  * tres tokens de `component-tokens.css` (`--ui-ticket-*`). Los tamaños de 22 y
  * 16 px se conservan: el registro no tiene un rol de ese tamaño, y uno más
  * grande no cabe con «⋯» en la misma fila a 320 px.
+ *
+ * TEXTO AGRANDADO (I-247, D-301 punto 16). La cabecera es un contenedor que se
+ * mide en `rem`: cuando su ancho baja de 15,5rem —al 100 % mide 16,1rem a 320 px,
+ * y al agrandar el texto el rem crece y el ancho, en rem, baja—, la rejilla del
+ * teléfono se reordena en tres filas: números y «⋯» arriba, el precio solo debajo, y
+ * el estado al final. Antes de llegar ahí, los números pasan uno bajo otro si no
+ * caben junto al precio (`flex-wrap`), y una cifra que no cabe ni en la línea
+ * entera se parte (`wrap-break-word`) en vez de quedar recortada. Al 100 %, con
+ * motor o sin él, nada de esto actúa: la rejilla y sus medidas son las de siempre.
+ *
+ * La tarjeta RECORTA con `overflow-clip`, no con `overflow-hidden` (I-247): las
+ * muescas de la línea perforada sin el motor salen 7 px por la derecha, y con
+ * `hidden` la tarjeta era un contenedor desplazable que el foco del teclado corría
+ * esos 7 px de lado, con todo su contenido. `clip` recorta igual (y redondea las
+ * esquinas igual), pero nada la desplaza.
  */
 
 export type TicketCardNumber = { label: string; value: string }
@@ -90,7 +105,7 @@ export function TicketCard({
     <article
       aria-label={ariaLabel}
       className={cn(
-        'bg-card min-w-0 overflow-hidden rounded-xl border',
+        'bg-card min-w-0 overflow-clip rounded-xl border wrap-break-word',
         muted && 'opacity-[0.88]',
         className,
       )}
@@ -99,20 +114,20 @@ export function TicketCard({
       <div
         className={cn(
           // Teléfono: rejilla [números | precio | opciones] con el estado debajo.
-          'grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-2 gap-y-1 px-3.5 py-3',
+          '@container/ticket-head grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-2 gap-y-1 px-3.5 py-3',
           // Desde 768 px: una fila que envuelve, como el prototipo.
           'min-[951px]:gap-3.5 md:flex md:flex-wrap md:gap-2 md:px-4 md:py-3.5',
           !options && 'grid-cols-[minmax(0,1fr)_auto]',
         )}
       >
-        <div className="col-start-1 flex min-w-0 items-center gap-2 min-[951px]:min-w-40 min-[951px]:gap-4 md:min-w-[8.875rem] md:flex-1">
+        <div className="col-start-1 flex min-w-0 items-center gap-2 min-[951px]:min-w-40 min-[951px]:gap-4 md:min-w-[8.875rem] md:flex-1 @max-[15.5rem]/ticket-head:col-[1/3]">
           <span
             aria-hidden
             className="bg-surface-muted text-muted-foreground hidden size-[2.125rem] shrink-0 place-items-center rounded-lg min-[951px]:grid"
           >
             <TicketIcon className="size-5" strokeWidth={1.7} />
           </span>
-          <dl className="flex gap-3 min-[951px]:gap-4">
+          <dl className="flex flex-wrap gap-3 min-[951px]:gap-4">
             {numbers.map((number) => (
               <div key={number.label} className="flex flex-col-reverse">
                 <dd className="type-ticket-number text-[1.1875rem] leading-[1.25] font-bold tracking-[0.0125rem] tabular-nums min-[361px]:text-[1.3125rem] md:text-[1.375rem]">
@@ -130,6 +145,7 @@ export function TicketCard({
           className={cn(
             'col-start-2 row-start-1 justify-self-end text-right tabular-nums min-[951px]:min-w-[6.375rem] md:min-w-20',
             options ? 'col-span-(--ui-ticket-price-span)' : 'col-span-1',
+            '@max-[15.5rem]/ticket-head:col-[1/-1] @max-[15.5rem]/ticket-head:row-start-2 @max-[15.5rem]/ticket-head:justify-self-start @max-[15.5rem]/ticket-head:text-left',
           )}
           data-ticket-price
         >
@@ -156,6 +172,7 @@ export function TicketCard({
             className={cn(
               'col-span-2 col-start-1 row-start-2 justify-self-start md:col-auto md:row-auto',
               !options && 'col-span-2',
+              '@max-[15.5rem]/ticket-head:col-[1/-1] @max-[15.5rem]/ticket-head:row-start-3',
             )}
             data-ticket-card-status
           >
@@ -165,7 +182,7 @@ export function TicketCard({
 
         {options ? (
           <div
-            className="col-start-3 row-start-(--ui-ticket-options-row) justify-self-end md:col-auto md:row-auto"
+            className="col-start-3 row-start-(--ui-ticket-options-row) justify-self-end md:col-auto md:row-auto @max-[15.5rem]/ticket-head:row-start-1"
             data-ticket-card-options
           >
             {options}

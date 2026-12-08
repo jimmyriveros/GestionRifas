@@ -865,6 +865,29 @@ Destino: la misma página, debajo de «B05.6 — Decisiones visuales A–E» (§
 > - **Pendiente:** con el texto agrandado al 200 %, el teléfono ya se salía de la pantalla sin el motor y con él se
 >   sale más. Es de composición y queda propuesto como seguimiento.
 
+Nota posterior: ese pendiente se corrigió el mismo día (I-247, §2.ag).
+
+## 2.ag Texto para Rifas UX Evolution — B05.6, I-247: texto agrandado y reflujo, 08/12/2026
+
+Destino: la misma página, debajo de «B05.6 — Conformidad tipográfica» (§2.af). Detalle en §15 de
+`docs/ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.
+
+> **B05.6 — I-247: texto agrandado y reflujo (08/12/2026). Corregido en local; B05.6 sigue en READY_FOR_REVIEW.** Con
+> el texto del teléfono al 150 o al 200 %, la venta, el abono, la revisión y el éxito se salían de la pantalla, **con el
+> motor de marca y sin él**. El dueño autorizó corregirlo en los dos casos, limitado a la accesibilidad. **La escala
+> tipográfica no se tocó** (B05.6-X.4 sigue igual) y nada se achica para compensar.
+>
+> - **Qué cambia:** cuando no cabe, el precio, los estados y el botón de la barra inferior bajan a otra fila; los
+>   botones crecen en alto en vez de cortarse; las dos cifras del éxito se apilan. Los importes y los números de boleta
+>   se leen enteros. **Al tamaño normal todo se ve como antes.**
+> - **Foco:** con teclado, lo enfocado ya no queda debajo de la barra inferior ni de la navegación del teléfono (WCAG
+>   2.4.11). Y la tarjeta de la boleta ya no se corre 7 px al enfocarla o abrir sus opciones.
+> - **Medido:** a 320, 375 y 390 px, con el texto al 100, 150 y 200 %, sin el motor, con el motor de laboratorio y con
+>   él encendido: antes, hasta 196 px fuera de la pantalla en el abono; después, cero. Una prueba de reverso vuelve a
+>   encontrar el defecto si se quita el arreglo. WebKit automatizado, sin el motor y con él, también en verde.
+> - **Abierto:** en Safari, un campo de monto enfocado puede quedar debajo de la navegación (I-248, también al tamaño
+>   normal). Falta probar el texto grande del sistema en un iPhone y un Android de verdad.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -903,3 +926,4 @@ Destino: la misma página, debajo de «B05.6 — Decisiones visuales A–E» (§
 | 2026-12-07 | Rifas UX Evolution, B05.6, cierre de pendientes, texto de §2.ad (para la página del sistema de diseño). Notion no se leyó: el encargo dio las fuentes (las referencias HTML B05 y su `LEEME`, que fija que mandan Notion y los tokens del repositorio) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-08 | Rifas UX Evolution, B05.6, decisiones visuales A–E del dueño, texto de §2.ae (para la página del sistema de diseño). Notion no se leyó: las decisiones las dio el encargo | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-08 | Rifas UX Evolution, B05.6, conformidad tipográfica, texto de §2.af (para la página del sistema de diseño). Notion no se leyó: el encargo dio lo necesario | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-08 | Rifas UX Evolution, B05.6, I-247 (texto agrandado y reflujo), texto de §2.ag (para la página del sistema de diseño). Notion no se leyó: el encargo dio lo necesario | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

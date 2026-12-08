@@ -776,7 +776,8 @@ describe('tipografía de la venta y el pago por rol (B05.6, D-301)', () => {
     [
       `${E}TaskLayout.tsx`,
       'task-title',
-      'text-[1.375rem] leading-[1.2] font-bold tracking-[-0.05625rem] min-[361px]:text-[1.5625rem] md:text-[1.75rem]',
+      // I-247 (D-301 punto 16): dónde partir una palabra que no cabe junto a la flecha.
+      'text-[1.375rem] leading-[1.2] font-bold tracking-[-0.05625rem] wrap-break-word min-[361px]:text-[1.5625rem] md:text-[1.75rem]',
       1,
     ],
     [
@@ -794,7 +795,8 @@ describe('tipografía de la venta y el pago por rol (B05.6, D-301)', () => {
     [
       `${E}TaskSuccess.tsx`,
       'task-title',
-      'text-[1.625rem] leading-tight font-bold tracking-[-0.05625rem] focus-visible:outline-none md:text-[1.875rem]',
+      // I-247 (D-301 punto 16) añade dónde partir una palabra que no cabe, no un tamaño.
+      'text-[1.625rem] leading-tight font-bold tracking-[-0.05625rem] wrap-anywhere focus-visible:outline-none md:text-[1.875rem]',
       1,
     ],
     [
@@ -870,8 +872,12 @@ describe('tipografía de la venta y el pago por rol (B05.6, D-301)', () => {
 
   it('la acción principal del resumen, un `Button`, conserva su tipografía (14 px en el computador)', () => {
     const source = read(`${E}TransactionSummary.tsx`)
-    expect(source).toContain("'h-11 px-3.5 text-[0.8125rem] font-semibold md:text-sm'")
-    expect(source).not.toMatch(/type-[a-z-]+ h-11 px-3\.5/)
+    // I-247 (D-301 punto 16): el texto puede partirse y el botón crecer hacia abajo, nunca
+    // por debajo de los 44 px de siempre; el tamaño de letra no cambia.
+    expect(source).toContain(
+      "'h-auto min-h-11 px-3.5 text-[0.8125rem] font-semibold whitespace-normal md:text-sm'",
+    )
+    expect(source).not.toMatch(/type-[a-z-]+ h-auto min-h-11 px-3\.5/)
   })
 
   it('cada `type-*` usado es un rol del contrato, y ninguna cadena de clases lleva dos', () => {

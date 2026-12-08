@@ -138,6 +138,74 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## B05.6 — I-247: texto agrandado y reflujo en la venta y el pago, con el motor y sin él (D-301, punto 16; sin migraciones, solo en local) — 2026-12-08
+
+Encargo del dueño tras `a0dbda0`, con autorización expresa para corregir I-247 también con el motor apagado, limitada
+a la accesibilidad. Modalidad **CRITICAL** (recorrido de pago y piezas compartidas). Presupuesto: 1,5–3 h, más la
+regresión completa que pidió `qa:affected`. Todo en la **pila de QA**; la habitual, detenida sin borrar y devuelta en
+la `0100`. Registros en `build/qa-runs/2026-12-08T17-19-*` a `T19-28-*` (UTC; hora local = UTC − 5); las mediciones de
+la sonda, en `build/qa-runs/i247-*.json`. Detalle: §15 de `ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.
+
+### a. Pruebas
+
+| Comando (hora local) | Resultado | Tiempo |
+|---|---|---|
+| Sonda de medición con `qa:e2e` (ocho pasadas, 12:19:44–12:40:13 y 13:19:39): venta, opciones, revisión, éxito y abono a 320, 375 y 390 px con el texto al 100, 150 y 200 %, sin el motor y con el de laboratorio, antes y después del arreglo, y la huella al 100 % | Datos, no veredictos: §15.4. Antes, hasta 196 px fuera de la pantalla (abono, laboratorio, 320 px, 200 %); después, 0 en todo. La huella al 100 % solo cambió en la boleta corrida 7 px (arreglada) | 13 min 7 s (compilación 2 min 42 s) |
+| E2E nueva («texto agrandado y reflujo…», I-247) y la de tipografía endurecida, motor apagado, primeras pasadas (ocho, 12:48:34–13:07:48) | ❌ por la prueba y por dos defectos reales: §b | 11 min 19 s |
+| La misma, motor apagado (13:10:25) | ✅ **4/4** | 1 min 48 s |
+| **Reverso completo** apagado y laboratorio: el arreglo de `src/` quitado con `git stash` (13:12:34 y 13:14:45) | ❌ **3** y ❌ **3**, como debe (apagado: tipografía 9 px, precio a 320 px y 150 % fuera, abono 52 px; laboratorio: 102, 6 y 68 px). Restaurado; SHA-256 12/12 | 3 min 50 s |
+| Laboratorio, con la sonda (13:17:02) | ✅ **6/6** | 2 min 31 s |
+| **Reverso del foco**: solo la reserva de la barra y `overflow-clip` quitados (13:23:51) | ❌ **2/2**, como debe: venta, 2 tapados al 100 % y 6 al 200 %; abono, 5 al 200 % | 1 min 40 s |
+| `RIFAS_BRAND_ENGINE=on` (13:25:46) | ✅ **4/4** | 1 min 44 s |
+| WebKit (Playwright 1.62.1, por HTTPS), apagado (13:27:43) | ❌ 2/2: los campos de monto con el foco bajo la navegación inferior, también al 100 % → **I-248**, anterior y ajeno | 1 min 51 s |
+| WebKit, apagado, con esos campos anotados y no exigidos (13:30:30) y laboratorio (13:32:10) | ✅ **2/2** y ✅ **2/2**. Anotados: apagado 1 al 100 % y 4 al 200 %; laboratorio 4 y 4 | 3 min 28 s |
+| `qa:affected -- --run --files <los 14 de la tarea>` (13:35:20, motor apagado) | Unitarias ✅ **874** (36 archivos, 9 s). Navegador: **SUITE COMPLETA** («el cambio alcanza 131 de 134 archivos E2E») → **1.219 ✅, 1 ❌, 0 intermitentes, 100 omitidas** (las del laboratorio y `on`). El fallo, de la E2E nueva: §b 10. Registros en `build/qa-runs/2026-12-08T18-35-31-089Z` | 46 min 32 s (pruebas 45 min 8 s; reinicio 46 s; compilación 24 s) |
+| La E2E nueva tras corregir la prueba, aislada y repetida: `qa:e2e -- brand-components.spec.ts -- -g "texto agrandado" --repeat-each=3`, motor apagado (14:22:27) | ✅ **6/6** | 2 min 51 s |
+| La misma, una vez, laboratorio (14:25:25) | ✅ **2/2** | 3 min 17 s (compilación 1 min 56 s) |
+| La misma, una vez, motor apagado, para las capturas sin el motor (14:28:52) | ✅ **2/2**. Evidencia: §15.4 de B05.6 | 1 min 47 s |
+| `verify` (14:30:58) | ✅ tipos, lint (0 errores; los 2 avisos de siempre), **2.794/2.794**, compilación | 3 min 53 s (compilación 1 min 57 s) |
+| La sonda temporal, borrada; `qa:stop` (14:35:07) y la habitual, leída | ✅ `0100` (100 migraciones), sin tocar | 41 s |
+
+**Por qué la suite completa.** Esta vez `qa:affected` la pidió con `--files` y solo los archivos de la tarea: el
+resumen de la transacción, la boleta y el diseño de la tarea los usan casi todos los recorridos (131 de 134 archivos).
+Es la regla de D-291 (§37.4), no una costumbre. **Sin pruebas de base**: 0 afectadas (sin migración ni función).
+
+### b. Errores encontrados
+
+| # | Síntoma | Causa | Tratamiento |
+|---|---|---|---|
+| 1 | El foco, con Tab, quedaba debajo de la barra inferior de la venta y del abono (real, también al 100 % y sin el motor) | La barra fija no reservaba su alto al traer lo enfocado a la vista | Regla CSS con `:has()` y el alto medido de la barra en la raíz; no actúa con un campo enfocado |
+| 2 | Hacerlo con código al recibir el foco llevaba los campos bajo la cabecera fija | El navegador desplaza **antes** de `focusin` | Se hizo en CSS, que ya rige cuando el navegador desplaza |
+| 3 | La tarjeta de la boleta se corría 7 px al enfocarla o abrir sus opciones (real, anterior, sin el motor) | `overflow-hidden` la hacía desplazable y las muescas salen 7 px | `overflow-clip`: recorta igual y no se desplaza |
+| 4 | La prueba daba por partida la cuenta atrás de la reserva | Tomaba cualquier `p.flex` | Solo las filas `p.flex.justify-between` del resumen |
+| 5 | La prueba exigía a cada botón su alto del 100 % | Un botón de dos líneas pasa a una sola si su fila crece | Los mismos botones que al 100 % y ninguno bajo 44 px por lado; el área tampoco sirve (los que se estiran con la fila se estrechan) |
+| 6 | La prueba medía el recorte en el borde del contenido | `overflow` recorta en el del relleno | Caja de relleno, con los px en el mensaje |
+| 7 | WebKit: los campos de monto con el foco bajo la navegación | WebKit solo trae a la vista el cursor, sin el `scroll-margin` del campo | **I-248**, abierta; la prueba lo anota en WebKit y no lo exige |
+| 8 | La configuración de WebKit en `build/` rompió `next build` (TS5097) | `next build` comprueba los tipos de todo `.ts` del proyecto | Movida fuera del repositorio |
+| 9 | Tras `git stash pop` los SHA-256 de los fuentes no coincidían | `autocrlf` los reescribió con CRLF; contenido y parche idénticos | Restaurados desde la copia en LF; 12/12 |
+| 10 | En la suite completa, la E2E nueva falló en el éxito de la venta a 320 px y 200 %: «Actualizando la venta…» al 100 % y «Compartir boletas con…» al 200 % | **De la prueba**: el botón principal del éxito dice «Actualizando la venta…» hasta que la venta queda al día, y la prueba tomaba la lista de botones del 100 % antes de eso. Aislada no salía porque llegaba más tarde | La prueba espera el botón «Compartir boletas con…» habilitado antes de medir, como `ventas-pendientes.spec.ts`; aislada ×3 apagado 6/6 y laboratorio 2/2 |
+| 11 | La sonda temporal corrió dentro de la suite completa y sobrescribió sus mediciones de «antes» | Estaba en `tests/e2e/` | Restauradas desde la copia; la sonda se borró antes del commit |
+
+### c. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación: dónde se salía, con qué y cuánto (la sonda antes del arreglo y la lectura de los componentes) | ~15 min (12:16:26–12:31) | Estimado, del registro de la sesión |
+| Implementación: el patrón en once componentes, la reserva del foco y `overflow-clip`, y la E2E nueva, en parte mientras corrían las sondas | ~30 min | Estimado |
+| Compilación (las 29 pasadas de `qa:e2e`: 21 compilaron, de 15 s a 1 min 56 s, y 8 la reutilizaron) y la de `verify` | 11 min 51 s | Medido |
+| Pruebas unitarias, tipos y lint (las 874 de `qa:affected` y `verify` sin su compilación) | 2 min 5 s | Medido |
+| Pruebas de base de datos | 0: ninguna afectada | — |
+| Pruebas de navegador, con su reinicio y siembra, sin compilación: las sondas, las pasadas finales en tres modos, WebKit, la suite completa y las capturas | 65 min 52 s (la suite completa, 45 min 58 s) | Medido |
+| Correcciones y repeticiones: las primeras pasadas de la E2E nueva, los tres reversos, el primer WebKit y la E2E nueva tras corregir la prueba (aislada ×3 y laboratorio) | 19 min 46 s (compilación aparte) | Medido |
+| Documentación (§15, D-301, I-247 e I-248, la guía, relevo, estado, resultados, Notion), casi toda mientras corría la suite | ~40 min, unos 10 fuera de ella | Estimado |
+| **Total** | **~2 h 25 min (12:16:26 → 14:41 con el commit)** | Medido por reloj |
+
+Dentro del presupuesto CRITICAL (1,5–3 h, más 45–80 min de regresión completa). Lo que más pesó: la suite completa
+(46 min), que pidió `qa:affected` y no una costumbre, y los 29 reinicios con siembra de la base de QA (~47 s cada uno,
+~23 min). Sin pruebas de base: ninguna afectada.
+
+---
+
 ## B05.6 — Conformidad tipográfica: la venta y el pago por roles de uso, solo con el motor (D-301, punto 15; sin migraciones, solo en local) — 2026-12-08
 
 Encargo del dueño tras `9079152`. Modalidad **CRITICAL** desde el principio (archivos del recorrido de pago y el

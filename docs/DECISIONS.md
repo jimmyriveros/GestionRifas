@@ -18434,3 +18434,24 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
   200 % el teléfono ya se salía sin el motor y con él se sale más (la venta, 102 px a 320; el éxito, 120 a 320 y 17 a 768): es composición, no tipografía, y queda como
   seguimiento propuesto (I-247). Sin migración, reglas, permisos, API ni RPC. Detalle en §14 de
   `B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.
+- **Adenda del 2026-12-08 — punto 16, I-247: texto agrandado y reflujo en la venta y el pago** (encargo del dueño «B05.6 —
+  I-247: Accesibilidad y composición adaptable»). Lo que manda el dueño: corregir I-247 **con el motor encendido y
+  apagado**, limitado al defecto de accesibilidad; **la composición habitual al 100 % se mantiene**; sin reducir la
+  tipografía, ocultar desbordes, truncar importes, quitar ceros ni reducir áreas táctiles; **B05.6-X.4 no cambia**. Cómo
+  se corrigió es **decisión del agente**:
+
+  | # | Qué | Decisión | Por qué |
+  |---|---|---|---|
+  | 16 a | Filas | `flex flex-wrap`, el segundo elemento `ms-auto` y todos `max-w-full`, en los componentes de origen (resumen, barra inferior, revisión, filas del abono) | Baja de fila lo que no cabe según el ancho real de lo escrito; al 100 % sigue en una fila |
+  | 16 b | Cifras y palabras | `wrap-break-word` heredado en el contenedor; `wrap-anywhere` solo en el título del éxito. Sin `hyphens` | Parte solo lo que no cabe ni en una línea entera: nunca al 100 %, y ningún dígito se pierde. La partición con guiones podía cambiar líneas al 100 % en un teléfono real |
+  | 16 c | Botones | `h-auto min-h-11 whitespace-normal`, y `min-w-fit` si son `flex-1` | Conservan 44 px y crecen con su texto; primero bajan a su fila |
+  | 16 d | Cabecera de la boleta | Consulta de contenedor en `rem` (`@max-[15.5rem]/ticket-head`): tres filas por debajo | Al 100 % mide 16,1rem a 320 px; al agrandar el texto el ancho en `rem` baja. Una consulta de medios no responde al tamaño de letra |
+  | 16 e | Foco sobre la barra inferior | `scroll-padding-bottom` en la raíz, en CSS (`:root:has([data-mobile-review-bar])`), con el alto medido de la barra; sin efecto con un campo enfocado | El navegador desplaza al enfocar antes de que el código se entere: la versión desde el código sumaba la reserva a la del campo y lo empujaba bajo la cabecera. Corrige también lo que ya se tapaba al 100 % |
+  | 16 f | La boleta | `overflow-clip` en vez de `overflow-hidden` | Sin el motor sus muescas salen 7 px y la tarjeta se desplazaba al abrir sus opciones; `clip` recorta igual y no se desplaza |
+
+  **Consecuencias:** con el texto al 150 y al 200 %, a 320, 375 y 390 px, la venta, sus opciones, la revisión, el éxito
+  y el abono ya no se salen (antes, hasta 176 px sin el motor y 196 con él), el foco no queda tapado y la barra no pasa
+  del 24 % del alto. Con el motor apagado, lo único que cambia al 100 % es que la boleta ya no se corre y que lo enfocado
+  queda por encima de la barra; lo demás solo actúa cuando el texto no cabe. Queda **I-248** (WebKit: un campo de monto
+  enfocado con Tab puede quedar bajo la navegación inferior, ya al 100 %). Sin migración, reglas, permisos, API ni RPC.
+  Detalle en §15 de `B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.

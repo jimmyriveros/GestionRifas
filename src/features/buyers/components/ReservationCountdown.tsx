@@ -53,7 +53,7 @@ export function ReservationCountdown({
         <strong className="whitespace-nowrap">{formatTimeEs(expiresAt)}</strong>
       </span>
       {left !== null ? (
-        <span className="text-muted-foreground whitespace-nowrap">
+        <span className="text-muted-foreground">
           {left === 1 ? '· Queda 1 minuto' : `· Quedan ${left} minutos`}
         </span>
       ) : null}

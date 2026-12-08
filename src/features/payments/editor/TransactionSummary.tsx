@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronRightIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -17,6 +17,10 @@ import { cn } from '@/lib/utils'
  *
  * En el teléfono el botón principal NO se pinta aquí: vive en la barra inferior
  * compacta (`MobileReviewBar`), y este resumen queda debajo de las boletas.
+ *
+ * TEXTO AGRANDADO (I-247, D-301 punto 16): `wrap-break-word` se hereda en todo el
+ * resumen. Solo actúa cuando una palabra o una cifra no cabe en la línea entera —al
+ * 100 % nunca—, y entonces la parte en vez de sacarla de la pantalla.
  */
 export function TransactionSummary({
   title,
@@ -52,7 +56,7 @@ export function TransactionSummary({
   return (
     <aside
       aria-label={title}
-      className="bg-card rounded-xl border p-4 min-[951px]:p-5"
+      className="bg-card rounded-xl border p-4 wrap-break-word min-[951px]:p-5"
       data-transaction-summary
     >
       <h2 className="type-section-title mb-3.5 text-lg font-bold">{title}</h2>
@@ -103,11 +107,18 @@ export function TransactionSummary({
   )
 }
 
+/**
+ * Etiqueta y cifra en una fila. Con el texto agrandado (I-247) la cifra baja a su propia
+ * línea, a la derecha, en vez de salirse: `flex-wrap` decide con el ancho real de lo
+ * escrito, y `max-w-full` deja que una cifra más ancha que la línea entera se parta
+ * (`wrap-break-word`, heredado del resumen) en vez de empujar la página. Al 100 % caben
+ * en una fila y nada cambia.
+ */
 function SummaryLine({ label, value }: { label: string; value: string }) {
   return (
-    <p className="type-body text-muted-foreground my-2 flex items-center justify-between gap-2.5 text-[0.8125rem]">
+    <p className="type-body text-muted-foreground my-2 flex flex-wrap items-center justify-between gap-2.5 text-[0.8125rem]">
       <span>{label}</span>
-      <strong className="text-foreground tabular-nums">{value}</strong>
+      <strong className="text-foreground ms-auto max-w-full tabular-nums">{value}</strong>
     </p>
   )
 }
@@ -139,6 +150,22 @@ export function SummaryDetails({
   )
 }
 
+/** El alto medido de la barra inferior, en la raíz, mientras existe (I-247). */
+const MOBILE_REVIEW_BAR_HEIGHT = '--mobile-review-bar-height'
+
+/**
+ * Lo que la página reserva debajo mientras la barra flota (I-247). Es CSS y no un ajuste desde
+ * el código porque el navegador desplaza al enfocar ANTES de que el código se entere: el CSS lo
+ * evalúa en ese mismo momento. Con un campo enfocado la barra se posa (`static`, abajo) y el campo
+ * ya reserva lo suyo (`AmountField`): ahí no se suma nada y el campo se desplaza como siempre.
+ * Medio rem más, para el contorno del foco. React la sube al `<head>` una sola vez.
+ */
+const MOBILE_REVIEW_BAR_RESERVE = `@media (width < 48rem) {
+  :root:has([data-mobile-review-bar]):not(:has([class~="group/task"] :is(input, textarea):focus)) {
+    scroll-padding-bottom: calc(var(--bottom-nav-space) + var(${MOBILE_REVIEW_BAR_HEIGHT}, 0px) + 0.5rem);
+  }
+}`
+
 /**
  * La barra inferior compacta del teléfono (P02.1 §6.4): el importe principal y
  * la acción de revisión, encima de la navegación inferior.
@@ -151,6 +178,14 @@ export function SummaryDetails({
  *   y la barra no se pelean por el poco alto que queda, y ningún error de un
  *   campo queda debajo de ella.
  * - Desde 768 px no existe: allí la acción está en el resumen lateral.
+ * - Con el texto agrandado (I-247) el botón baja a su propia fila, a la derecha, cuando
+ *   la cifra y él no caben juntos; lo decide el ancho real de lo escrito (`flex-auto`
+ *   y `flex-wrap`), no un ancho fijo. Al 100 % van en una fila, como siempre.
+ * - No tapa lo que recibe el foco (I-247; WCAG 2.4.11): mientras flota, la página reserva
+ *   debajo, con `scroll-padding-bottom`, la navegación inferior más el alto REAL de la barra
+ *   —que con el texto agrandado puede ocupar dos filas—, y el navegador lleva lo enfocado por
+ *   encima de las dos. Es la idea de la barra del carrito (`AnonymousCartView`), medida. No
+ *   mueve nada: solo cambia hasta dónde desplaza el navegador al enfocar.
  */
 export function MobileReviewBar({
   label,
@@ -161,21 +196,40 @@ export function MobileReviewBar({
   value: string
   action: ReactNode
 }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const bar = ref.current
+    if (!bar) return
+    const root = document.documentElement
+    const measure = () =>
+      root.style.setProperty(MOBILE_REVIEW_BAR_HEIGHT, `${Math.ceil(bar.offsetHeight)}px`)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(bar)
+    return () => {
+      observer.disconnect()
+      root.style.removeProperty(MOBILE_REVIEW_BAR_HEIGHT)
+    }
+  }, [])
   return (
     <div
+      ref={ref}
       className={cn(
-        'bg-card sticky bottom-[var(--bottom-nav-space)] z-30 -mx-4 mt-4 flex items-center gap-2.5 border-t px-4 py-2.5 shadow-(--ui-shadow-bar) md:hidden',
+        'bg-card sticky bottom-[var(--bottom-nav-space)] z-30 -mx-4 mt-4 flex flex-wrap items-center gap-2.5 border-t px-4 py-2.5 wrap-break-word shadow-(--ui-shadow-bar) md:hidden',
         'group-has-[input:focus]/task:static group-has-[input:focus]/task:shadow-none group-has-[textarea:focus]/task:static',
       )}
       data-mobile-review-bar
     >
-      <div className="text-muted-foreground min-w-0 flex-1 text-xs">
+      <style href="mobile-review-bar-reserve" precedence="default">
+        {MOBILE_REVIEW_BAR_RESERVE}
+      </style>
+      <div className="text-muted-foreground min-w-0 flex-auto text-xs">
         {label}
         <strong className="type-money-secondary text-foreground block text-lg tabular-nums">
           {value}
         </strong>
       </div>
-      <div className="max-w-[62%] shrink-0">{action}</div>
+      <div className="ms-auto max-w-full shrink-0">{action}</div>
     </div>
   )
 }
@@ -199,8 +253,10 @@ export function SummaryActionButton({
       disabled={disabled}
       className={cn(
         // Sin rol `type-*` (D-301 punto 15): es la acción principal, un `Button`, y conserva su
-        // tipografía; con `label` bajaría de 14 a 13 px en el computador.
-        'h-11 px-3.5 text-[0.8125rem] font-semibold md:text-sm',
+        // tipografía; con `label` bajaría de 14 a 13 px en el computador. Con el texto
+        // agrandado (I-247) su texto se parte en dos líneas y el botón crece hacia abajo: nunca
+        // baja de 44 px (`min-h-11`), que es lo que mide al 100 %.
+        'h-auto min-h-11 px-3.5 text-[0.8125rem] font-semibold whitespace-normal md:text-sm',
         full && 'w-full',
       )}
     >

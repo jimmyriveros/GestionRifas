@@ -131,7 +131,7 @@ export function SaleSuccess({
           assigned > 0 ? (
             <Button
               type="button"
-              className="h-11 w-full gap-2"
+              className="h-auto min-h-11 w-full gap-2 whitespace-normal"
               disabled={!shareReady}
               onClick={() => setView('share')}
               aria-label={shareReady ? C.shareAria(clientName) : undefined}
@@ -147,13 +147,13 @@ export function SaleSuccess({
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full"
+                className="h-auto min-h-11 w-full whitespace-normal"
                 onClick={() => setView('task')}
               >
                 {C.continuePending}
               </Button>
             ) : null}
-            <Button asChild variant="outline" className="h-11 w-full">
+            <Button asChild variant="outline" className="h-auto min-h-11 w-full whitespace-normal">
               <Link href="/seller/carritos">{C.back}</Link>
             </Button>
           </>
@@ -161,12 +161,12 @@ export function SaleSuccess({
         links={
           assigned > 0 && saved.clientId ? (
             <>
-              <Button asChild variant="link" className="h-11">
+              <Button asChild variant="link" className="h-auto min-h-11 whitespace-normal">
                 <Link href={`/seller/clients/${saved.clientId}`}>
                   {SELLER_SALES_COPY.after.viewClient}
                 </Link>
               </Button>
-              <Button asChild variant="link" className="h-11">
+              <Button asChild variant="link" className="h-auto min-h-11 whitespace-normal">
                 <Link href={`/seller/tickets?clientId=${saved.clientId}`}>
                   {SELLER_SALES_COPY.after.viewTickets}
                 </Link>

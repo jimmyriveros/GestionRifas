@@ -3568,7 +3568,8 @@ test.describe('tipografía de la venta y el pago por rol (B05.6, D-301)', () => 
 
   /**
    * Con el texto al 200 % y los casos largos (números de cuatro cifras, precio alto y rebajado,
-   * montos de ocho cifras): cuánto se sale la página. En el teléfono ya se salía sin el motor.
+   * montos de ocho cifras): cuánto se sale la página. En el teléfono se salía, con el motor y sin
+   * él, hasta I-247 (D-301 punto 16); desde entonces, en ningún ancho.
    */
   async function textoAmpliado(page: Page, ancho: number, donde: string, testInfo: TestInfo) {
     const pagina = await page.evaluate(() => {
@@ -3656,8 +3657,8 @@ test.describe('tipografía de la venta y el pago por rol (B05.6, D-301)', () => 
         })
       }
       if (ancho !== 375) await saveEvidence(page, testInfo, `tipografia-venta-${ancho}`)
-      if (ancho >= 768) expect(await textoAmpliado(page, ancho, 'venta', testInfo)).toBe(0)
-      else await textoAmpliado(page, ancho, 'venta', testInfo)
+      // Desde I-247 (D-301 punto 16), en los cinco anchos: antes, solo desde 768 px.
+      expect(await textoAmpliado(page, ancho, 'venta', testInfo)).toBe(0)
     }
 
     await page.setViewportSize({ width: 390, height: 844 })
@@ -3678,8 +3679,7 @@ test.describe('tipografía de la venta y el pago por rol (B05.6, D-301)', () => 
       }
       if (ancho === 320 || ancho === 1440)
         await saveEvidence(page, testInfo, `tipografia-revision-${ancho}`)
-      if (ancho >= 768) expect(await textoAmpliado(page, ancho, 'revisión', testInfo)).toBe(0)
-      else await textoAmpliado(page, ancho, 'revisión', testInfo)
+      expect(await textoAmpliado(page, ancho, 'revisión', testInfo)).toBe(0)
     }
 
     await page.setViewportSize({ width: 390, height: 844 })
@@ -3697,8 +3697,7 @@ test.describe('tipografía de la venta y el pago por rol (B05.6, D-301)', () => 
       }
       if (ancho === 320 || ancho === 1440)
         await saveEvidence(page, testInfo, `tipografia-exito-${ancho}`)
-      if (ancho === 1440) expect(await textoAmpliado(page, ancho, 'éxito', testInfo)).toBe(0)
-      else await textoAmpliado(page, ancho, 'éxito', testInfo)
+      expect(await textoAmpliado(page, ancho, 'éxito', testInfo)).toBe(0)
     }
     console.log(
       `[tipografía, texto 200 %] ${testInfo.annotations
@@ -3782,5 +3781,452 @@ test.describe('tipografía de la venta y el pago por rol (B05.6, D-301)', () => 
       if (TELEFONOS.includes(ancho as (typeof TELEFONOS)[number]) && ancho !== 375)
         await saveEvidence(page, testInfo, `tipografia-abono-${ancho}`)
     }
+  })
+})
+
+/**
+ * I-247 (D-301 punto 16): la venta y el pago con el texto agrandado y en reflujo.
+ *
+ * El texto se agranda como lo hace el ajuste del navegador: la letra de la raíz al 150 % y al
+ * 200 % (todo el sistema está en `rem`). El reflujo es otra cosa —320 px CSS con el texto al
+ * 100 % (WCAG 1.4.10)— y se nombra aparte. En cada caso, con números de boleta de cuatro cifras
+ * con ceros a la izquierda, precios altos y rebajados y montos de siete y ocho cifras:
+ *
+ *   * la página no se desplaza de lado, y ningún diálogo tampoco;
+ *   * ningún texto se sale de su caja, y ningún contenedor que recorta deja fuera a un hijo (las
+ *     muescas de la boleta sin el motor son un adorno, no un hijo: no cuentan);
+ *   * los botones son los mismos y ninguno baja de 44 px por lado, y los números de
+ *     boleta se leen completos;
+ *   * la barra inferior del teléfono no ocupa más del 40 % del alto.
+ *
+ * Al 100 %, y con los datos reales, las filas que se reorganizan siguen en una sola fila: la
+ * composición de siempre. A 320 px, con el texto al 100 y al 200 %, el foco del teclado no queda
+ * tapado por la barra inferior ni por la navegación.
+ */
+test.describe('texto agrandado y reflujo en la venta y el pago (I-247, D-301 punto 16)', () => {
+  let ctx: PagoContext | undefined
+
+  test.beforeAll(async () => {
+    ctx = await prepararPago(2)
+    await crearCuentas(ctx)
+  })
+
+  test.afterAll(async () => {
+    await limpiarPago(ctx)
+  })
+
+  const TELEFONOS = [320, 375, 390] as const
+  const TEXTOS = [100, 150, 200] as const
+  const ALTO = 844
+  const NUMERO = '0808'
+
+  type Medida = {
+    pagina: number
+    lateral: string[]
+    textoFuera: string[]
+    recortado: string[]
+    /** Nombre, ancho y alto de cada botón visible, en orden del documento. */
+    botones: [string, number, number][]
+    numeros: string[]
+    barra: number | null
+  }
+
+  async function asentar(page: Page) {
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    )
+  }
+
+  /** Pone los casos largos y el texto a `texto` %; `dejar` lo deja así para una captura. */
+  async function agrandar(page: Page, texto: number, dejar: boolean): Promise<Medida> {
+    return page.evaluate(
+      ({ texto, numero, dejar }) => {
+        const deshacer: (() => void)[] = []
+        const fija = (el: Element | null, valor: string) => {
+          const n =
+            el && (document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode() as Text | null)
+          if (!n) return
+          const antes = n.nodeValue
+          n.nodeValue = valor
+          deshacer.push(() => (n.nodeValue = antes))
+        }
+        for (const card of document.querySelectorAll('[data-ticket-card]')) {
+          card.querySelectorAll('dd').forEach((dd) => fija(dd, numero))
+          fija(card.querySelector('[data-ticket-price] strong'), '$1.500.000')
+          fija(card.querySelector('[data-ticket-price] .line-through span'), '$2.000.000')
+          card.querySelectorAll('strong.type-money-secondary').forEach((s) => fija(s, '$1.250.000'))
+        }
+        document
+          .querySelectorAll(
+            '[data-summary-received], [data-summary-balance], [role="dialog"] strong.type-money-figure, [data-task-success] dd, [data-mobile-review-bar] strong',
+          )
+          .forEach((el) => fija(el, '$12.500.000'))
+        document
+          .querySelectorAll(
+            '[data-transaction-summary] p > strong, [role="dialog"] .border-t p > strong:not(.type-money-figure), [data-result-row] .text-right > p:first-child',
+          )
+          .forEach((el) => fija(el, '$1.500.000'))
+        const raiz = document.documentElement
+        raiz.style.fontSize = texto === 100 ? '' : `${texto}%`
+        const W = raiz.clientWidth
+        const ajeno = (el: Element) => !!el.closest('.sr-only, header, [data-sync-announcer]')
+        const visible = (el: Element) =>
+          el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
+        const nombre = (el: Element) =>
+          `${el.tagName.toLowerCase()} «${(el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)}»`
+        const textoFuera = new Set<string>()
+        const recortado = new Set<string>()
+        const lateral = new Set<string>()
+        for (const el of document.querySelectorAll('body *')) {
+          if (ajeno(el) || !visible(el)) continue
+          const s = getComputedStyle(el)
+          const r = el.getBoundingClientRect()
+          const izq = r.left + parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft)
+          const der = r.right - parseFloat(s.borderRightWidth) - parseFloat(s.paddingRight)
+          // Su propio texto, sin el de sus hijos.
+          for (const n of el.childNodes) {
+            if (n.nodeType !== Node.TEXT_NODE || !(n.nodeValue ?? '').trim()) continue
+            const rango = document.createRange()
+            rango.selectNodeContents(n)
+            for (const t of rango.getClientRects()) {
+              if (t.width && (t.right > der + 1 || t.left < izq - 1)) textoFuera.add(nombre(el))
+            }
+          }
+          if (el.matches('input, textarea, select')) continue
+          // Lo que recorta no deja fuera a ningún hijo (un elemento, no un adorno `::before`). Se
+          // recorta en el borde del relleno, no del contenido: un hijo puede ocupar el relleno.
+          if (['hidden', 'clip'].includes(s.overflowX)) {
+            const izqRelleno = r.left + parseFloat(s.borderLeftWidth)
+            const derRelleno = r.right - parseFloat(s.borderRightWidth)
+            for (const h of el.querySelectorAll('*')) {
+              if (ajeno(h) || !visible(h)) continue
+              const b = h.getBoundingClientRect()
+              const fuera = Math.max(b.right - derRelleno, izqRelleno - b.left)
+              if (b.width && fuera > 1) {
+                recortado.add(`${nombre(el)} → ${nombre(h)}: ${Math.round(fuera)} px`)
+                break
+              }
+            }
+          }
+          // Nada se desplaza de lado: ni un diálogo ni una lista.
+          if (['auto', 'scroll'].includes(s.overflowX) && el.scrollWidth > el.clientWidth + 1)
+            lateral.add(`${nombre(el)} ${el.scrollWidth - el.clientWidth}`)
+        }
+        const botones = [
+          ...document.querySelectorAll(
+            'main button, main a[data-slot="button"], [role="dialog"] button, [role="dialog"] a[data-slot="button"]',
+          ),
+        ]
+          .filter((el) => !ajeno(el) && visible(el))
+          .map((el): [string, number, number] => {
+            const b = el.getBoundingClientRect()
+            const n = (el.getAttribute('aria-label') ?? el.textContent ?? '').trim()
+            return [
+              n.replace(/\s+/g, ' '),
+              Math.round(b.width * 10) / 10,
+              Math.round(b.height * 10) / 10,
+            ]
+          })
+        const numeros = [...document.querySelectorAll('[data-ticket-card] dd')].map(
+          (dd) => dd.textContent ?? '',
+        )
+        const barra = document.querySelector('[data-mobile-review-bar]')
+        const out = {
+          pagina: raiz.scrollWidth - W,
+          lateral: [...lateral],
+          textoFuera: [...textoFuera],
+          recortado: [...recortado],
+          botones,
+          numeros,
+          barra: barra && visible(barra) ? Math.round(barra.getBoundingClientRect().height) : null,
+        }
+        const volver = () => {
+          raiz.style.fontSize = ''
+          deshacer.reverse().forEach((d) => d())
+        }
+        if (dejar) (window as unknown as { __i247?: () => void }).__i247 = volver
+        else volver()
+        return out
+      },
+      { texto, numero: NUMERO, dejar },
+    )
+  }
+
+  /** Al 100 % y con los datos reales: las filas que se reorganizan siguen en una sola fila. */
+  async function filasPartidas(page: Page): Promise<string[]> {
+    return page.evaluate(() => {
+      const malas: string[] = []
+      const nombre = (el: Element) =>
+        `${el.tagName.toLowerCase()} «${(el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)}»`
+      for (const fila of document.querySelectorAll(
+        '[data-transaction-summary] p.flex.justify-between, [data-review-dialog] .border-t > p.flex, [data-result-row], [data-ticket-current] > div.flex, [data-ticket-projected] > div.flex, [data-mobile-review-bar], [data-task-success] dl',
+      )) {
+        const hijos = [...fila.children].filter((h) => h.getClientRects().length > 0)
+        if (hijos.length < 2) continue
+        const a = hijos[0]!.getBoundingClientRect()
+        for (const h of hijos.slice(1)) {
+          const b = h.getBoundingClientRect()
+          if (b.top >= a.bottom - 0.5 || b.bottom <= a.top + 0.5) {
+            malas.push(nombre(fila))
+            break
+          }
+        }
+      }
+      // La cabecera de la boleta conserva su rejilla: el precio en la fila de los números, y los
+      // números uno al lado del otro.
+      for (const card of document.querySelectorAll('[data-ticket-card]')) {
+        const precio = card.querySelector('[data-ticket-price]')?.getBoundingClientRect()
+        const dl = card.querySelector('dl')?.getBoundingClientRect()
+        const filas = new Set(
+          [...card.querySelectorAll('dd')].map((dd) => Math.round(dd.getBoundingClientRect().top)),
+        )
+        if (!precio || !dl) continue
+        if (precio.top >= dl.bottom - 0.5 || filas.size > 1) malas.push(`boleta ${nombre(card)}`)
+      }
+      return malas
+    })
+  }
+
+  /**
+   * El foco recorre la pantalla con Tab, con el texto a `texto` %, y ni la barra inferior ni la
+   * navegación lo tapan (WCAG 2.4.11): se mira qué hay encima del centro de lo enfocado.
+   */
+  async function focoTapado(page: Page, texto: number, pasos: number): Promise<string[]> {
+    const webkit = page.context().browser()?.browserType().name() === 'webkit'
+    await page.evaluate((texto) => {
+      document.documentElement.style.fontSize = texto === 100 ? '' : `${texto}%`
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      window.scrollTo(0, 0)
+    }, texto)
+    const tapados: string[] = []
+    let primero: string | null = null
+    for (let i = 0; i < pasos; i++) {
+      await page.keyboard.press('Tab')
+      await page.waitForTimeout(120)
+      const r = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null
+        if (!el || el === document.body) return null
+        const b = el.getBoundingClientRect()
+        const x = Math.min(Math.max(b.left + b.width / 2, 1), innerWidth - 1)
+        const y = Math.min(Math.max(b.top + Math.min(b.height / 2, 22), 1), innerHeight - 1)
+        const encima = document.elementFromPoint(x, y)
+        const libre = !!encima && (el === encima || el.contains(encima) || encima.contains(el))
+        const texto = (e: Element) =>
+          (
+            e.getAttribute('aria-label') ??
+            (e as HTMLInputElement).labels?.[0]?.textContent ??
+            e.textContent ??
+            ''
+          )
+            .trim()
+            .replace(/\s+/g, ' ')
+            .slice(0, 40)
+        const nombre = `${el.tagName.toLowerCase()} «${texto(el)}»`
+        const bien = libre && b.bottom > 0 && b.top < innerHeight
+        const tapa = encima
+          ? `${encima.tagName.toLowerCase()}${encima.id ? `#${encima.id}` : ''}.${[...encima.classList].slice(0, 3).join('.')}`
+          : 'nada'
+        return {
+          nombre,
+          bien,
+          campo: el.matches('input, textarea'),
+          detalle: bien
+            ? nombre
+            : `${nombre} (encima: ${tapa}; caja ${Math.round(b.top)}–${Math.round(b.bottom)})`,
+        }
+      })
+      if (!r) continue
+      if (r.nombre === primero) break
+      primero ??= r.nombre
+      if (r.bien) continue
+      // WebKit, al enfocar un campo de texto con el teclado, solo trae a la vista el cursor: no
+      // respeta el `scroll-margin` del campo y puede dejarlo bajo la navegación inferior, ya al
+      // 100 %. Es anterior a I-247 y no viene del texto agrandado (I-248): se anota, no se exige.
+      if (r.campo && webkit) console.log(`[I-248 WebKit, texto al ${texto} %] ${r.detalle}`)
+      else tapados.push(r.detalle)
+    }
+    // Y el foco no corrió ninguna boleta de lado: su contenido sigue en su sitio.
+    const corridas = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-ticket-card]')]
+        .filter((c) => c.scrollLeft !== 0 || c.scrollTop !== 0)
+        .map((c) => `boleta «${c.getAttribute('aria-label')}» corrida ${c.scrollLeft} px`),
+    )
+    await page.evaluate(() => (document.documentElement.style.fontSize = ''))
+    return [...tapados, ...corridas]
+  }
+
+  async function comprobar(page: Page, pantalla: string, testInfo: TestInfo) {
+    for (const ancho of TELEFONOS) {
+      await page.setViewportSize({ width: ancho, height: ALTO })
+      await asentar(page)
+      expect(await filasPartidas(page), `${pantalla} ${ancho} px al 100 %`).toEqual([])
+      let base: [string, number, number][] = []
+      for (const texto of TEXTOS) {
+        const m = await agrandar(page, texto, false)
+        const donde =
+          texto === 100
+            ? `${pantalla}: reflujo a ${ancho} px (texto al 100 %)`
+            : `${pantalla} ${ancho} px, texto al ${texto} %`
+        expect(m.pagina, donde).toBeLessThanOrEqual(0)
+        expect(m.lateral, donde).toEqual([])
+        expect(m.textoFuera, donde).toEqual([])
+        expect(m.recortado, donde).toEqual([])
+        expect(new Set(m.numeros), donde).toEqual(new Set(m.numeros.length ? [NUMERO] : []))
+        if (texto === 100) base = m.botones
+        else {
+          // El área táctil no se reduce: los mismos botones, y ninguno baja de 44 px por lado (o
+          // de lo que medía al 100 %, si era menos). No se compara con su alto al 100 %: un botón
+          // que partía su texto en dos líneas puede quedar en una sola, más bajo pero en una fila
+          // entera, y uno que se estira con la fila puede estrecharse un poco cuando su vecino crece.
+          expect(
+            m.botones.map(([nombre]) => nombre),
+            donde,
+          ).toEqual(base.map(([nombre]) => nombre))
+          m.botones.forEach(([nombre, ancho, alto], i) => {
+            const [, ancho0, alto0] = base[i]!
+            expect(
+              Math.min(ancho, alto),
+              `${donde}: botón «${nombre}» (${ancho}×${alto}; al 100 %, ${ancho0}×${alto0})`,
+            ).toBeGreaterThanOrEqual(Math.min(44, ancho0, alto0) - 0.5)
+          })
+        }
+        if (m.barra !== null) {
+          expect(m.barra, `${donde}: barra inferior`).toBeLessThanOrEqual(ALTO * 0.4)
+          testInfo.annotations.push({ type: `I-247 barra ${donde}`, description: `${m.barra}` })
+        }
+      }
+      if (ancho !== 375) {
+        await agrandar(page, 200, true)
+        await asentar(page)
+        await saveEvidence(page, testInfo, `i247-${pantalla}-${ancho}-200`)
+        await page.evaluate(() => (window as unknown as { __i247?: () => void }).__i247?.())
+      }
+    }
+    await page.setViewportSize({ width: 390, height: ALTO })
+    await asentar(page)
+  }
+
+  test('venta: boletas con precio rebajado, opciones, precio, resumen, revisión y éxito', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(420_000)
+    const requestId = await crearSolicitud(ctx!.ana.email, ctx!.diarios)
+    await loginAs(page, ACCOUNTS.otherSeller)
+    if (LAB) await setLabCookie(page, '03C.light')
+    await page.setViewportSize({ width: 390, height: ALTO })
+    await page.goto(`/seller/carritos/${requestId}`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Confirmar venta' })).toBeVisible()
+
+    await page
+      .getByRole('button', { name: /^Opciones de la boleta / })
+      .first()
+      .click()
+    await page
+      .getByRole('dialog', { name: 'Opciones de la boleta' })
+      .getByRole('button', { name: 'Editar precio' })
+      .click()
+    const precio = page.getByRole('dialog', { name: 'Precio de venta' })
+    await expect(precio).toBeVisible()
+    await comprobar(page, 'precio', testInfo)
+    const minimo = Number(
+      ((await precio.getByText(/Puedes rebajarlo hasta/).textContent()) ?? '').replace(/\D/g, ''),
+    )
+    await precio.getByLabel('Precio acordado').fill(String(minimo))
+    await precio.getByRole('button', { name: 'Aplicar precio' }).click()
+    await expect(precio).toBeHidden()
+    await page.getByRole('button', { name: 'Marcar todas como pagadas' }).click()
+    await page.locator('body').click({ position: { x: 2, y: 300 } })
+    await comprobar(page, 'venta', testInfo)
+
+    await page.setViewportSize({ width: 320, height: ALTO })
+    const focoVenta = { 100: await focoTapado(page, 100, 45), 200: await focoTapado(page, 200, 45) }
+    console.log(`[I-247 venta] foco tapado a 320 px: ${JSON.stringify(focoVenta)}`)
+    expect(focoVenta, 'venta: foco tapado a 320 px, texto al 100 y al 200 %').toEqual({
+      100: [],
+      200: [],
+    })
+    await page.setViewportSize({ width: 390, height: ALTO })
+
+    await page
+      .getByRole('button', { name: /^Opciones de la boleta / })
+      .first()
+      .click()
+    const opciones = page.getByRole('dialog', { name: 'Opciones de la boleta' })
+    await expect(opciones).toBeVisible()
+    await comprobar(page, 'opciones', testInfo)
+    await page.keyboard.press('Escape')
+    await expect(opciones).toBeHidden()
+
+    await page.getByRole('button', { name: 'Revisar y confirmar' }).click()
+    const revision = page.getByRole('dialog', { name: 'Revisa la venta' })
+    await expect(revision).toBeVisible()
+    await comprobar(page, 'revision', testInfo)
+    await revision.getByRole('button', { name: 'Confirmar venta' }).click()
+    await expect(page.locator('[data-task-success]')).toBeVisible({ timeout: 20_000 })
+    // El botón principal dice «Actualizando la venta…» hasta que la venta queda al día: se mide
+    // cuando ya dice «Compartir boletas con…», o el 100 % y el 200 % verían dos botones distintos.
+    await expect(page.getByRole('button', { name: /^Compartir boletas con/ })).toBeEnabled({
+      timeout: 20_000,
+    })
+    await comprobar(page, 'exito', testInfo)
+    console.log(
+      `[I-247 venta] barra: ${testInfo.annotations
+        .filter((a) => a.type.startsWith('I-247 barra') && a.type.includes('200'))
+        .map((a) => `${a.type.slice(12)} ${a.description}`)
+        .join(' · ')}`,
+    )
+  })
+
+  test('abono: boletas con saldo, resumen, revisión y éxito', async ({ page }, testInfo) => {
+    test.setTimeout(420_000)
+    const refs = await loadSeedRefs()
+    const cliente = await createClientFor(refs, unique('Texto agrandado'))
+    const precioBoleta = await raffleTicketPrice(refs)
+    const boletas: string[] = []
+    for (let i = 0; i < 2; i++) {
+      const numeros = randomTicketNumbers()
+      const { id } = await createAssignedTicket(refs, {
+        dailyNumber: numeros.daily,
+        weeklyNumber: numeros.weekly,
+        clientId: cliente.id,
+        salePrice: precioBoleta,
+      })
+      boletas.push(id)
+    }
+    await createPaymentWithAllocation(refs, {
+      clientId: cliente.id,
+      ticketId: boletas[0]!,
+      amount: Math.floor(precioBoleta / 2),
+      method: 'cash',
+      paymentDate: todayBogota(),
+    })
+    await loginAs(page, ACCOUNTS.seller)
+    if (LAB) await setLabCookie(page, '03C.light')
+    await page.setViewportSize({ width: 390, height: ALTO })
+    await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
+    await expect(page.locator('[data-ticket-card]')).toHaveCount(2)
+    await page
+      .getByLabel(/^¿Cuánto recibiste en este abono\? \(boleta/)
+      .first()
+      .fill('1000')
+    await page.locator('body').click({ position: { x: 2, y: 300 } })
+    await comprobar(page, 'abono', testInfo)
+
+    await page.setViewportSize({ width: 320, height: ALTO })
+    const focoAbono = { 100: await focoTapado(page, 100, 45), 200: await focoTapado(page, 200, 45) }
+    console.log(`[I-247 abono] foco tapado a 320 px: ${JSON.stringify(focoAbono)}`)
+    expect(focoAbono, 'abono: foco tapado a 320 px, texto al 100 y al 200 %').toEqual({
+      100: [],
+      200: [],
+    })
+    await page.setViewportSize({ width: 390, height: ALTO })
+
+    await page.getByRole('button', { name: 'Revisar abono' }).click()
+    const dialogo = page.getByRole('dialog', { name: 'Revisa el abono' })
+    await expect(dialogo).toBeVisible()
+    await comprobar(page, 'abono-revision', testInfo)
+    await dialogo.getByRole('button', { name: 'Registrar abono' }).click()
+    await expect(page.locator('[data-task-success]')).toBeVisible({ timeout: 20_000 })
+    await comprobar(page, 'abono-exito', testInfo)
   })
 })

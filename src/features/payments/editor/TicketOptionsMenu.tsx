@@ -224,7 +224,7 @@ export function TicketOptionsMenu({
       <SheetTrigger asChild>{trigger}</SheetTrigger>
       <SheetContent
         side="bottom"
-        className="bg-surface-popover max-h-[85svh] gap-3 overflow-y-auto rounded-t-(--ui-task-dialog-radius) p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+        className="bg-surface-popover max-h-[85svh] gap-3 overflow-y-auto rounded-t-(--ui-task-dialog-radius) p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] wrap-break-word"
       >
         {header(
           <SheetTitle className="type-dialog-title text-[1.375rem] leading-tight font-bold">

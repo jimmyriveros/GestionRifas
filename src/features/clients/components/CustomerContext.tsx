@@ -57,7 +57,7 @@ export function CustomerContext({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-base font-bold break-words">{name}</p>
-          <p className="text-muted-foreground text-[0.8125rem]">{caption}</p>
+          <p className="text-muted-foreground text-[0.8125rem] break-words">{caption}</p>
         </div>
         {contact ? (
           <button

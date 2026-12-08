@@ -773,14 +773,14 @@ export function SalePaymentEditor({
             <Button
               type="button"
               variant="outline"
-              className="h-11 flex-1 sm:flex-none"
+              className="h-auto min-h-11 min-w-fit flex-1 whitespace-normal sm:flex-none"
               onClick={() => setPriceEdit(null)}
             >
               {C.price.cancel}
             </Button>
             <Button
               type="button"
-              className="h-11 flex-1 sm:flex-none"
+              className="h-auto min-h-11 min-w-fit flex-1 whitespace-normal sm:flex-none"
               disabled={!priceOk}
               onClick={() => {
                 if (!priceEdit || !priceParsed?.ok) return
