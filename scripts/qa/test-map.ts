@@ -157,6 +157,15 @@ export const AREAS: readonly Area[] = [
     e2e: ['brand-theme.spec.ts', 'brand-effects.spec.ts', 'brand-components.spec.ts'],
   },
   {
+    // B05.6 (D-301): `FocusReveal` va en el layout raíz y no lo importa ninguna prueba; lo prueban
+    // el teclado (I-246) y la alineación de formularios, donde un error devuelve el foco a un campo
+    // dentro de un diálogo que se desplaza (cierre de B05.6).
+    name: 'foco que se trae a la vista',
+    paths: ['src/components/layout/FocusReveal.tsx', 'src/lib/focus-reveal.ts'],
+    unit: ['focus-reveal.test.ts'],
+    e2e: ['accesibilidad-teclado.spec.ts', 'formularios-alineacion.spec.ts'],
+  },
+  {
     name: 'herramientas de QA',
     paths: ['scripts/qa/', 'scripts/qa-e2e.ts', 'scripts/qa-affected.ts', 'scripts/verify-fast.ts'],
     unit: ['qa-selection.test.ts', 'qa-e2e-guard.test.ts'],

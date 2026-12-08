@@ -739,7 +739,7 @@ export function SalePaymentEditor({
       />
 
       <Dialog open={priceEdit !== null} onOpenChange={(open) => !open && setPriceEdit(null)}>
-        <DialogContent className="rounded-2xl p-4 sm:max-w-[31.25rem] sm:p-[1.375rem]">
+        <DialogContent className="rounded-(--ui-task-dialog-radius) p-4 sm:max-w-[31.25rem] sm:p-[1.375rem]">
           <DialogHeader className="gap-1.5 pe-8 text-left">
             <DialogTitle className="text-[1.375rem] leading-tight font-bold">
               {C.price.title}
@@ -796,7 +796,7 @@ export function SalePaymentEditor({
 
       {/* Opciones de la compra: lo que se hace cuando NO se puede confirmar. */}
       <Dialog open={optionsOpen} onOpenChange={(open) => !isFlagging && setOptionsOpen(open)}>
-        <DialogContent className="rounded-2xl p-4 sm:max-w-[31.25rem] sm:p-[1.375rem]">
+        <DialogContent className="rounded-(--ui-task-dialog-radius) p-4 sm:max-w-[31.25rem] sm:p-[1.375rem]">
           <DialogHeader className="gap-1.5 pe-8 text-left">
             <DialogTitle className="text-[1.375rem] leading-tight font-bold">
               {C.exceptions.open}

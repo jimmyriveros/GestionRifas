@@ -314,6 +314,20 @@ que había» y dejó la rifa demo con `allow_seller_ticket_creation = false`. Si
 cambiar el seed, lo restaura en un `finally` con el valor leído antes, o se rehace con
 `npm run db:reset && npm run seed:local`.
 
+#### Otro navegador: WebKit (cierre de B05.6, 2026-12-07)
+
+El proyecto prueba en Chromium. Para una pasada en WebKit (instalado: WebKit 2336 de Playwright 1.62.1; Firefox 1538
+no arranca en este equipo), sin tocar la configuración del proyecto:
+
+| Trampa | Qué hacer |
+|---|---|
+| `-- --browser=webkit` falla: «Cannot use --browser option when configuration file defines projects» | Una configuración aparte que hereda `playwright.config.ts` y cambia los proyectos, con `testDir` y `globalSetup` en ruta absoluta; se pasa con `npm run qa:e2e -- <archivos> -- --config=<ruta>`. Modelo: `build/b056-webkit/playwright.webkit.config.ts.txt` (como `.txt`: los `.ts` de `build/` entran en la comprobación de tipos) |
+| La página no se hidrata (`Ingresar` desactivado) y la traza dice «SSL connect error» en `https://localhost:3000/_next/...` | La aplicación manda HSTS; Chromium lo ignora sobre HTTP y **el WebKit de Playwright en Windows no**. `bypassCSP` no basta. Entrar por HTTPS: `build/b056-webkit/tls-loopback.mjs`, solo en `127.0.0.1:3444` (certificado propio de corta vida en su carpeta: `openssl req -x509 -newkey rsa:2048 -nodes -keyout loopback.key -out loopback.crt -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1`) y `baseURL: 'https://localhost:3444'`, `ignoreHTTPSErrors: true` |
+| Tab no llega a un enlace | WebKit, como Safari por omisión, solo lleva Tab a los controles; Opción+Tab no tiene equivalente en Playwright. Una prueba que llega a un enlace con Tab no aplica en WebKit |
+| Una medida del foco sale corta solo en WebKit | Esperar también a que termine la transición del indicador (`settleFocus` de `accesibilidad-teclado.spec.ts`): Chromium deja más margen al desplazar |
+
+WebKit automatizado no es Safari: no tiene nada propio de iOS o macOS (barra del sistema, gestos, teclado en pantalla).
+
 ---
 
 ## 3. Matriz de trazabilidad — pruebas mínimas de `CLAUDE.md` §30

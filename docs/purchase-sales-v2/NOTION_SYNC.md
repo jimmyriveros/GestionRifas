@@ -795,6 +795,33 @@ guía de revisión del dueño, `docs/ux-evolution/B05.6_GUIA_REVISION_MANUAL.md`
 > un teléfono de verdad) y decidir si y cuándo se publican las tres mejoras de teclado y foco y si se enciende el motor
 > fuera de local.
 
+## 2.ad Texto para Rifas UX Evolution — B05.6, cierre de pendientes de conformidad, 07/12/2026
+
+Destino: la misma página, debajo de «B05.6 — Design System Conformance» (§2.ac). Detalle en §12 de
+`docs/ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`; la guía, `B05.6_GUIA_REVISION_MANUAL.md`.
+
+> **B05.6 — Cierre de pendientes (07/12/2026, por la noche). Sigue en READY_FOR_REVIEW, solo en local.** Tras la
+> revisión del dueño («apto con observaciones»), se cerró lo que faltaba.
+>
+> **Comparación con las referencias del vendedor.** Los 15 escenarios de `Rifas_Seller_Experience_V2_1_B05` se
+> compararon con las pantallas reales en las identidades y apariencias. Dos incumplimientos del sistema, corregidos solo
+> con el motor: los diálogos de pago y venta pasan a las esquinas de 14 px de cualquier diálogo (tenían 16) y sus
+> opciones, a 8 px (tenían 9, fuera de la escala). Con el motor apagado, nada cambia. Cinco diferencias de la referencia
+> quedan **para decisión del dueño**, porque contradicen decisiones aprobadas o cambian producción: el relieve de las
+> tarjetas en el pago, las muescas de la boleta, el color de las cifras de dinero, el tamaño de títulos y números y la
+> fila del botón de opciones en el teléfono. Ninguna diferencia funcional importante.
+>
+> **Un arreglo del foco.** Al probar, apareció un desplazamiento involuntario de la propia mejora de B05.6: tras un error
+> al guardar, la pantalla podía volver sola al campo con el error aunque ya se hubiera bajado. Corregido.
+>
+> **Navegadores.** Se probó en WebKit (el motor de Safari, automatizado en Windows): pasan la campana con el teclado, el
+> foco de filas y listas, el foco dentro de lo que se desplaza, la barra inferior del teléfono y lo pedido del sistema
+> de diseño. WebKit automatizado no es Safari: lo propio del iPhone queda para una revisión con un iPhone de verdad.
+> Firefox no arranca en este equipo.
+>
+> **Para el dueño.** Una guía de revisión ampliada —computador y teléfono en la misma red, cuatro identidades en claro y
+> oscuro, operaciones de dinero— y la decisión sobre las cinco diferencias.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -830,3 +857,4 @@ guía de revisión del dueño, `docs/ux-evolution/B05.6_GUIA_REVISION_MANUAL.md`
 | 2026-12-07 | Rifas UX Evolution, B05.4 Buyer Experience, texto de §2.aa (para la página del sistema de diseño). Notion se leyó por enlace solo en lo pertinente: la tabla de expresión por contexto (comprador media, checkout y pago baja) y Purchase & Sales Experience V2. Las fuentes fueron el encargo, los archivos de B03-T y los documentos de B05.3 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-07 | Rifas UX Evolution, B05.5 Management Experience, texto de §2.ab (para la página del sistema de diseño). Notion se consultó solo en lo pertinente (sistema de diseño: expresión por contexto; Purchase & Sales Experience V2); las fuentes fueron el encargo, `designs/DesignSystem/` y B05.4 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-07 | Rifas UX Evolution, B05.6 Design System Conformance, texto de §2.ac (para la página del sistema de diseño). Notion no se volvió a leer en esta fase: el encargo pidió reutilizar el inventario, las evidencias y la investigación anteriores, y él mismo fijó la expresión por contexto (catálogo 1, comprador 0,55, operativo 0,25, pago 0). Las fuentes fueron el encargo, `designs/DesignSystem/` y B05.5 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-07 | Rifas UX Evolution, B05.6, cierre de pendientes, texto de §2.ad (para la página del sistema de diseño). Notion no se leyó: el encargo dio las fuentes (las referencias HTML B05 y su `LEEME`, que fija que mandan Notion y los tokens del repositorio) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

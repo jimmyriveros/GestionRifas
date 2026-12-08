@@ -129,11 +129,24 @@ async function tabTo(
   throw new Error('No se llegó con Tab al control buscado')
 }
 
-/** Lo que el navegador hace al recibir el foco ya terminó (desplazamientos incluidos). */
+/**
+ * Lo que el navegador hace al recibir el foco ya terminó (desplazamientos incluidos). Si el
+ * indicador crece con una transición (`Button`: `transition-all`), también: `FocusReveal` hace su
+ * último ajuste al terminar. Chromium suele dejar margen al desplazar y no se nota; WebKit, no
+ * (cierre de B05.6).
+ */
 async function settleFocus(page: Page) {
-  await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  )
+  await page.evaluate(async () => {
+    const frames = () =>
+      new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    await frames()
+    const el = document.activeElement
+    if (el && typeof CSSTransition !== 'undefined') {
+      const growing = el.getAnimations().filter((a) => a instanceof CSSTransition)
+      await Promise.all(growing.map((a) => a.finished.catch(() => undefined)))
+    }
+    await frames()
+  })
 }
 
 /* ------------------------------------------------------------------------- */
@@ -354,5 +367,191 @@ test.describe('I-246: lo enfocado dentro de algo que se desplaza de lado se ve e
       type: 'más anchas que su contenedor (se exige su inicio, arriba y abajo)',
       description: anchas.join(' · ') || 'ninguna',
     })
+  })
+})
+
+/* ------------------------------------------------------------------------- */
+/* FocusReveal: contenedores anidados, ratón y dedo (B05.6, cierre)           */
+/* ------------------------------------------------------------------------- */
+
+/**
+ * B05.6, cierre de pendientes (D-301): `FocusReveal` actúa solo con el teclado (`:focus-visible`)
+ * y en TODOS los contenedores que se desplazan alrededor del control, no solo en el primero. Se
+ * monta, sobre una página real (donde el layout raíz ya lo tiene), un caso mínimo y determinista:
+ * un panel que se desplaza de arriba abajo con, dentro, una fila que se desplaza de lado, y en ella
+ * un botón a medias en los dos. Con Tab tiene que verse entero en los dos, con su contorno; con un
+ * clic del ratón o un toque, nada se mueve.
+ */
+test.describe('FocusReveal: contenedores anidados, ratón y dedo (B05.6, cierre)', () => {
+  /** El contorno del botón de destino: 3 px separado 3, como el del sistema. */
+  const EXTENT = 6
+
+  async function montar(page: Page, { transicion = false } = {}) {
+    await page.goto('/login')
+    await page.evaluate((transicion) => {
+      const style = document.createElement('style')
+      style.textContent =
+        '#fr-destino:focus-visible{outline:3px solid #000;outline-offset:3px}' +
+        '#fr-destino:focus:not(:focus-visible){outline:none}' +
+        // Un indicador que crece despacio, como el de `Button` (`transition-all`).
+        (transicion ? '#fr-destino{outline-offset:0;transition:outline-offset 1s linear}' : '')
+      document.head.appendChild(style)
+      const panel = document.createElement('div')
+      panel.id = 'fr-panel'
+      panel.style.cssText =
+        'position:fixed;top:120px;left:20px;width:300px;height:160px;overflow:auto;' +
+        'z-index:2147483647;background:#fff;border:1px solid #888'
+      panel.innerHTML =
+        '<button id="fr-inicio" type="button" style="margin:8px">Inicio</button>' +
+        '<div style="height:220px"></div>' +
+        // Con relleno arriba y abajo, como las filas reales: un contorno pegado al borde de una
+        // fila sin relleno no lo arregla ningún desplazamiento (D-301, 8).
+        '<div id="fr-fila" style="width:240px;overflow-x:auto;white-space:nowrap;margin-left:8px;' +
+        'padding:8px 0">' +
+        '<span style="display:inline-block;width:200px;height:1px"></span>' +
+        '<button id="fr-destino" type="button" style="width:120px;height:40px">Destino</button>' +
+        // Y espacio detrás del último control: un contorno no amplía lo que se puede desplazar.
+        '<span style="display:inline-block;width:16px;height:1px"></span>' +
+        '</div><div style="height:40px"></div>'
+      document.body.appendChild(panel)
+    }, transicion)
+  }
+
+  /** Cuánto de la caja del destino, con `extent` alrededor, queda fuera de lo visible de cada uno. */
+  async function fuera(page: Page, extent: number) {
+    return page.evaluate((extent) => {
+      const destino = document.getElementById('fr-destino')!.getBoundingClientRect()
+      const out: Record<string, number> = {}
+      for (const id of ['fr-panel', 'fr-fila']) {
+        const box = document.getElementById(id)!
+        const b = box.getBoundingClientRect()
+        const left = b.left + box.clientLeft
+        const top = b.top + box.clientTop
+        const corte = Math.max(
+          0,
+          left - (destino.left - extent),
+          destino.right + extent - (left + box.clientWidth),
+          top - (destino.top - extent),
+          destino.bottom + extent - (top + box.clientHeight),
+        )
+        out[id] = Math.round(corte * 10) / 10
+      }
+      return out
+    }, extent)
+  }
+
+  /** El destino a medias en los dos contenedores, y el punto de su parte visible. */
+  async function aMedias(page: Page) {
+    return page.evaluate(() => {
+      const panel = document.getElementById('fr-panel')!
+      const fila = document.getElementById('fr-fila')!
+      const destino = document.getElementById('fr-destino')!
+      fila.scrollLeft = 0
+      // El panel, hasta que el borde de abajo corte el botón por la mitad.
+      const p = panel.getBoundingClientRect()
+      const d = destino.getBoundingClientRect()
+      panel.scrollTop += d.top + d.height / 2 - (p.top + panel.clientTop + panel.clientHeight)
+      const v = destino.getBoundingClientRect()
+      const f = fila.getBoundingClientRect()
+      const q = panel.getBoundingClientRect()
+      const x0 = Math.max(v.left, f.left)
+      const x1 = Math.min(v.right, f.left + fila.clientWidth)
+      const y0 = Math.max(v.top, q.top + panel.clientTop)
+      const y1 = Math.min(v.bottom, q.top + panel.clientTop + panel.clientHeight)
+      return {
+        punto: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 },
+        visible: x1 - x0 > 4 && y1 - y0 > 4,
+        scroll: { panel: panel.scrollTop, fila: fila.scrollLeft },
+      }
+    })
+  }
+
+  const scroll = (page: Page) =>
+    page.evaluate(() => ({
+      panel: document.getElementById('fr-panel')!.scrollTop,
+      fila: document.getElementById('fr-fila')!.scrollLeft,
+    }))
+
+  test('con Tab, el botón se ve entero en los dos contenedores, con su contorno', async ({
+    page,
+  }) => {
+    await montar(page)
+    const antes = await fuera(page, EXTENT)
+    expect(antes['fr-fila'], 'empieza a medias de lado').toBeGreaterThan(EXTENT)
+    expect(antes['fr-panel'], 'y fuera del panel').toBeGreaterThan(EXTENT)
+    await page.locator('#fr-inicio').focus()
+    await page.keyboard.press('Tab')
+    await expect(page.locator('#fr-destino')).toBeFocused()
+    await settleFocus(page)
+    expect(await page.locator('#fr-destino').evaluate((el) => el.matches(':focus-visible'))).toBe(
+      true,
+    )
+    expect(await fuera(page, EXTENT)).toEqual({ 'fr-panel': 0, 'fr-fila': 0 })
+  })
+
+  test('con un clic del ratón en su parte visible, nada se desplaza', async ({ page }) => {
+    await montar(page)
+    const { punto, visible, scroll: antes } = await aMedias(page)
+    expect(visible, 'una parte del botón se ve').toBe(true)
+    await page.mouse.click(punto.x, punto.y)
+    await settleFocus(page)
+    await page.waitForTimeout(300)
+    expect(await scroll(page)).toEqual(antes)
+    // Si el navegador le da el foco con el ratón (Safari no se lo da a un botón), no es de teclado.
+    expect(await page.locator('#fr-destino').evaluate((el) => el.matches(':focus-visible'))).toBe(
+      false,
+    )
+  })
+
+  test('con un toque en su parte visible, nada se desplaza', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      hasTouch: true,
+      baseURL,
+      viewport: { width: 390, height: 844 },
+      locale: 'es-CO',
+      timezoneId: 'America/Bogota',
+    })
+    try {
+      const page = await context.newPage()
+      await montar(page)
+      const { punto, visible, scroll: antes } = await aMedias(page)
+      expect(visible, 'una parte del botón se ve').toBe(true)
+      await page.touchscreen.tap(punto.x, punto.y)
+      await settleFocus(page)
+      await page.waitForTimeout(300)
+      expect(await scroll(page)).toEqual(antes)
+      expect(await page.locator('#fr-destino').evaluate((el) => el.matches(':focus-visible'))).toBe(
+        false,
+      )
+    } finally {
+      await context.close()
+    }
+  })
+
+  test('si la rueda desplaza el panel después, el fin de la transición no lo devuelve', async ({
+    page,
+  }) => {
+    await montar(page, { transicion: true })
+    await page.evaluate(() => {
+      const w = window as unknown as { frFin?: boolean }
+      document
+        .getElementById('fr-destino')!
+        .addEventListener('transitionend', () => (w.frFin = true), { once: true })
+    })
+    await page.locator('#fr-inicio').focus()
+    await page.keyboard.press('Tab')
+    await expect(page.locator('#fr-destino')).toBeFocused()
+    expect(await scroll(page), 'el foco lo trajo a la vista').not.toEqual({ panel: 0, fila: 0 })
+    // Quien revisa sube con la rueda mientras el contorno todavía crece.
+    const caja = (await page.locator('#fr-panel').boundingBox())!
+    await page.mouse.move(caja.x + caja.width / 2, caja.y + 20)
+    await page.mouse.wheel(0, -2000)
+    await expect.poll(async () => (await scroll(page)).panel).toBe(0)
+    const tras = await scroll(page)
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { frFin?: boolean }).frFin === true))
+      .toBe(true)
+    await settleFocus(page)
+    expect(await scroll(page), 'nada lo devuelve al botón').toEqual(tras)
   })
 })

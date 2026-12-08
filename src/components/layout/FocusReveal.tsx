@@ -6,6 +6,11 @@ import { focusIndicatorExtent, revealDelta } from '@/lib/focus-reveal'
 
 const SCROLLS = /^(auto|scroll)$/
 
+/** Dónde dejó el último ajuste cada contenedor que se desplaza alrededor del elemento enfocado. */
+type Settled = { el: Element; boxes: Array<{ box: Element; left: number; top: number }> }
+
+let settled: Settled | null = null
+
 /** Desplaza lo justo cada contenedor que corta el elemento enfocado con su indicador. */
 function reveal(el: Element) {
   if (!el.isConnected || document.activeElement !== el) return
@@ -16,6 +21,7 @@ function reveal(el: Element) {
     return
   }
   const extent = focusIndicatorExtent(getComputedStyle(el))
+  const boxes: Settled['boxes'] = []
   for (
     let box = el.parentElement;
     box && box !== document.body && box !== document.documentElement;
@@ -46,7 +52,20 @@ function reveal(el: Element) {
       )
       if (dy !== 0) box.scrollTop += dy
     }
+    boxes.push({ box, left: box.scrollLeft, top: box.scrollTop })
   }
+  settled = { el, boxes }
+}
+
+/**
+ * Si algo desplazó un contenedor desde el último ajuste —la rueda, el dedo, una barra o el propio
+ * código de la pantalla—, quien lo movió ya decidió qué mirar: no se le devuelve al enfocado.
+ */
+function movedSinceReveal(el: Element): boolean {
+  if (!settled || settled.el !== el) return true
+  return settled.boxes.some(
+    ({ box, left, top }) => box.scrollLeft !== left || box.scrollTop !== top,
+  )
 }
 
 /**
@@ -59,7 +78,9 @@ function reveal(el: Element) {
  * navegador) ni los contenedores que recortan sin desplazarse, y no anima el desplazamiento. Se
  * aplica al recibir el foco y otra vez en el siguiente cuadro, por si el navegador desplazó después;
  * y cuando el indicador termina de crecer: un `Button` lo anima (`transition-all`), y al recibir el
- * foco su contorno todavía no mide lo que va a medir.
+ * foco su contorno todavía no mide lo que va a medir. Ese último ajuste, **solo si nada se desplazó
+ * desde el anterior** (cierre de B05.6): si no, devolvía al campo enfocado a quien ya había bajado
+ * por el diálogo —tras un error al guardar, el foco vuelve al campo y su anillo cambia—.
  */
 export function FocusReveal() {
   useEffect(() => {
@@ -72,13 +93,14 @@ export function FocusReveal() {
     function onTransitionEnd(event: TransitionEvent) {
       if (!/^(outline|box-shadow)/.test(event.propertyName)) return
       const el = event.target
-      if (el instanceof Element) reveal(el)
+      if (el instanceof Element && !movedSinceReveal(el)) reveal(el)
     }
     document.addEventListener('focusin', onFocusIn)
     document.addEventListener('transitionend', onTransitionEnd)
     return () => {
       document.removeEventListener('focusin', onFocusIn)
       document.removeEventListener('transitionend', onTransitionEnd)
+      settled = null
     }
   }, [])
 

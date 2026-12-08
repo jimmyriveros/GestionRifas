@@ -177,7 +177,7 @@ export function ResolveWithoutSaleDialog({
       }}
     >
       <DialogContent
-        className="flex max-h-[calc(100dvh-1.25rem)] flex-col gap-0 rounded-2xl p-4 sm:max-w-[31.25rem] sm:p-[1.375rem]"
+        className="flex max-h-[calc(100dvh-1.25rem)] flex-col gap-0 rounded-(--ui-task-dialog-radius) p-4 sm:max-w-[31.25rem] sm:p-[1.375rem]"
         onEscapeKeyDown={(event) => pending && event.preventDefault()}
         onInteractOutside={(event) => pending && event.preventDefault()}
         data-resolve-dialog
@@ -215,7 +215,7 @@ export function ResolveWithoutSaleDialog({
                         // `ui-focus-inset`: con el motor, el contorno de foco de 3 px por DENTRO,
                         // como las opciones del traspaso: el cuerpo del diálogo se desplaza y
                         // cortaría el de fuera (B05.6, D-301). Sin motor, el de siempre.
-                        'ui-focus-inset focus-visible:outline-focus-ring flex min-h-11 w-full items-center gap-2.5 rounded-[9px] border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2',
+                        'ui-focus-inset focus-visible:outline-focus-ring flex min-h-11 w-full items-center gap-2.5 rounded-(--ui-option-radius) border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2',
                         selected
                           ? 'bg-brand-subtle border-brand-default'
                           : 'bg-card hover:bg-surface-muted',

@@ -130,6 +130,14 @@
   --ui-dialog-surface: var(--ds-background-default);
   --ui-dialog-radius: var(--radius);
 
+  /*
+   * B05.6 (D-301): la familia de diálogos de pago y venta (P02.1 V2.1) y sus opciones. Sus
+   * valores de siempre: `rounded-2xl` (16 px) en los diálogos, la hoja y el panel de opciones
+   * de una boleta, y 9 px en cada opción.
+   */
+  --ui-task-dialog-radius: 1rem;
+  --ui-option-radius: 9px;
+
   /* Movimiento de respuesta: los 150 ms por omisión de Tailwind. */
   --ui-motion-feedback: 150ms;
 }
@@ -240,6 +248,13 @@
   /* El diálogo es una tarjeta elevada sobre el velo, con el radio xl de Figma (14 px). */
   --ui-dialog-surface: var(--ds-surface-card);
   --ui-dialog-radius: var(--ds-radius-xl);
+
+  /*
+   * B05.6 (D-301): los diálogos de pago y venta, como cualquier diálogo (xl, 14 px); sus
+   * opciones, con el radio md de los controles (8 px).
+   */
+  --ui-task-dialog-radius: var(--ds-radius-xl);
+  --ui-option-radius: var(--ds-radius-md);
 
   /* 120 ms del registro; 0 con `prefers-reduced-motion` (brand-themes.css). */
   --ui-motion-feedback: var(--ds-motion-duration-fast);

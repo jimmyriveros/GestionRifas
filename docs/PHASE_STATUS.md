@@ -3,7 +3,27 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-07: **B05.6 — Design System Conformance, `READY_FOR_REVIEW`, solo en local; el motor sigue
+- **Actualizado:** 2026-12-07, por la noche: **B05.6 — cierre de pendientes de conformidad; B05.6 sigue en
+  `READY_FOR_REVIEW`, solo en local, y el motor, apagado por omisión** (revisión del dueño de `ca6008f`: «APTO CON
+  OBSERVACIONES»; **D-301, adenda, puntos 11 a 13**; misma rama; sin push, merge ni despliegue). (1) **Funcionalidades:**
+  comparación de los 15 escenarios de `designs/Rifas_Seller_Experience_V2_1_B05` con las pantallas reales; dos
+  incumplimientos corregidos **solo con el motor** —los siete diálogos de pago y venta y el panel de opciones de una
+  boleta, de 16 a 14 px (`--ui-task-dialog-radius`); sus opciones, de 9 a 8 px (`--ui-option-radius`)—, sin cambio con
+  el motor apagado; cinco diferencias de la referencia esperan la decisión del dueño (relieve en el pago, muescas,
+  color de las cifras, tamaños de títulos y números, «⋯» en el teléfono); sin diferencia funcional importante. **Arreglo
+  de `FocusReveal`** (también sin motor): ya no devuelve al campo enfocado a quien desplazó el contenedor mientras su
+  anillo crecía. Guía manual ampliada (teléfono por HTTPS en la red de la casa, cuatro identidades, dinero). (2)
+  **Pruebas:** regresión de `qa:affected` para los radios (motor apagado, 50 archivos) **505 ✅, 1 ❌** —«Premios», del
+  producto: el desplazamiento de `FocusReveal`, 4 de 5 aislada; tras el arreglo, 3/3—; FocusReveal nuevas 12/12;
+  reverso ❌; Chromium (control), teclado entero 11/11; **WebKit automatizado** (por HTTPS en 127.0.0.1: aplica el HSTS
+  de la aplicación sobre HTTP), motor apagado: I-244, I-245, I-246 y la barra inferior del teléfono ✅, salvo una
+  pestaña que es un enlace (Tab no llega a enlaces en WebKit); laboratorio (barras, campos, diálogos, movimiento reducido, desbordes, barra del sistema y contexto de pago en 4 × 2, ocho combinaciones en los cuatro portales, radios): **15/15**; **Firefox no arranca en este
+  equipo**. Alcance de `FocusReveal` según `qa:affected`, **163/163** (14 archivos); `verify` ✅, **2.782/2.782**; sin pruebas de base (ninguna pedida). (3) **Migraciones:** ninguna; la habitual sigue en la `0100`, sin tocar. (4) **Variables:**
+  ninguna nueva. (5) **Pendiente:** la revisión manual del dueño (guía `B05.6_GUIA_REVISION_MANUAL.md`, no ejecutada),
+  Safari en un iPhone de verdad, Firefox, las cinco diferencias A–E, I-243 e I-148 abiertas, publicar y encender el
+  motor fuera de local. (6) **Antes de seguir:** §12 de `ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`; U01.1 y los
+  generadores promocionales no están autorizados.
+- **Antes, el mismo día:** **B05.6 — Design System Conformance, `READY_FOR_REVIEW`, solo en local; el motor sigue
   apagado por omisión** (Rifas UX Evolution / Design System; **D-301**; rama `feature/b05-6-design-system-conformance`,
   desde `a11e7f5`; sin push, merge ni despliegue). (1) **Funcionalidades:** **A** — con el motor, la raíz lleva como
   `theme-color` el lienzo de la identidad y el manifiesto, el lienzo claro de la identidad configurada (nunca la cookie

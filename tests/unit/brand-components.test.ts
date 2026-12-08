@@ -87,12 +87,25 @@ const BUYER_CONSUMERS = [
 ]
 /** B05.5 (D-300): el selector de modo del dueño, que escribía el carril, el relieve y el blanco. */
 const OWNER_CONSUMERS = ['src/features/inventory/components/CreationModeSwitch.tsx']
+/**
+ * B05.6 (D-301, cierre de pendientes): la familia de diálogos de pago y venta (P02.1 V2.1) y sus
+ * opciones, que escribían su radio (`rounded-2xl`, 9 px) y ahora lo piden.
+ */
+const TASK_DIALOG_CONSUMERS = [
+  'src/features/payments/editor/DistributionDialog.tsx',
+  'src/features/payments/editor/ReviewDialog.tsx',
+  'src/features/payments/editor/TicketOptionsMenu.tsx',
+  'src/features/payments/components/InstallmentEditor.tsx',
+  'src/features/buyer-requests/components/SalePaymentEditor.tsx',
+  'src/features/buyer-requests/components/ResolveWithoutSaleDialog.tsx',
+]
 const CONSUMER_SOURCE = [
   UI_SOURCE,
   ...SELLER_CONSUMERS.map(read),
   ...CATALOG_CONSUMERS.map(read),
   ...BUYER_CONSUMERS.map(read),
   ...OWNER_CONSUMERS.map(read),
+  ...TASK_DIALOG_CONSUMERS.map(read),
 ].join('\n')
 
 /** Cada bloque plano (sin llaves dentro) con su selector, sin lo que lo precede. */
@@ -190,6 +203,10 @@ describe('con el motor: solo roles del registro', () => {
     }
     expect(ENGINE.get('--ui-dialog-radius')).toBe('var(--ds-radius-xl)')
     expect(GLOBALS).toMatch(/--ds-radius-xl:\s*14px;/)
+    // B05.6 (D-301): los diálogos de pago y venta, como cualquier diálogo; sus opciones, md.
+    expect(ENGINE.get('--ui-task-dialog-radius')).toBe('var(--ds-radius-xl)')
+    expect(ENGINE.get('--ui-option-radius')).toBe('var(--ds-radius-md)')
+    expect(GLOBALS).toMatch(/--ds-radius-md:\s*8px;/)
   })
 
   it('cada `var(--ds-*)` que usa existe (en el registro generado o en globals.css)', () => {
@@ -457,6 +474,9 @@ describe('sin motor: los valores de siempre', () => {
     '--ui-shadow-segmented': '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)', // shadow-sm
     '--ui-dialog-surface': 'var(--ds-background-default)', // bg-background-default
     '--ui-dialog-radius': 'var(--radius)', // rounded-lg
+    // B05.6 (D-301): la familia de diálogos de pago y venta y sus opciones.
+    '--ui-task-dialog-radius': '1rem', // rounded-2xl
+    '--ui-option-radius': '9px', // rounded-[9px]
     '--ui-motion-feedback': '150ms', // --default-transition-duration
   }
 
@@ -524,6 +544,15 @@ describe('los componentes compartidos piden tokens, no valores', () => {
     }
   })
 
+  it('los diálogos de pago y venta tampoco (B05.6): ni su radio ni el de sus opciones a mano', () => {
+    for (const file of TASK_DIALOG_CONSUMERS) {
+      const source = read(file)
+      expect(source, file).not.toMatch(/\brounded(?:-t)?-2xl\b/)
+      expect(source, file).not.toMatch(/\brounded-\[/)
+      expect(source, file).toMatch(/rounded(?:-t)?-\(--ui-(?:task-dialog|option)-radius\)/)
+    }
+  })
+
   it('cada token se usa y cada token usado existe', () => {
     const used = new Set([...CONSUMER_SOURCE.matchAll(/\((--ui-[a-z-]+)\)/g)].map((m) => m[1]))
     expect([...used].sort()).toEqual([...LEGACY.keys()].sort())
@@ -546,6 +575,13 @@ describe('quien llama sigue mandando', () => {
     [buttonVariants({ variant: 'destructive' }), 'text-foreground', 'text-(--ui-danger-text)'],
     [buttonVariants(), 'duration-300', 'duration-(--ui-motion-feedback)'],
     ['rounded-(--ui-dialog-radius) border p-6', 'rounded-2xl', 'rounded-(--ui-dialog-radius)'],
+    // B05.6: los diálogos de pago y venta y el panel de opciones piden su radio sobre el de la base.
+    [
+      'rounded-(--ui-dialog-radius) border p-6',
+      'rounded-(--ui-task-dialog-radius)',
+      'rounded-(--ui-dialog-radius)',
+    ],
+    ['w-[22.5rem] rounded-2xl border p-4', 'rounded-(--ui-task-dialog-radius)', 'rounded-2xl'],
     ['bg-(--ui-dialog-surface) gap-4', 'bg-surface-popover', 'bg-(--ui-dialog-surface)'],
     [
       'rounded-xl border py-6 shadow-(--ui-shadow-card)',

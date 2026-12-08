@@ -138,6 +138,84 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## B05.6 — Cierre de pendientes: referencias del vendedor, WebKit y Firefox, guía manual (D-301, adenda; sin migraciones, solo en local) — 2026-12-07, por la noche
+
+Encargo del dueño tras su revisión de `ca6008f` («APTO CON OBSERVACIONES»). Modalidad: STANDARD para la comparación, los
+navegadores y la guía; **CRITICAL** para el código (recorrido de pago, aunque solo cambian clases; después,
+`FocusReveal`). Todo en la **pila de QA**; la base habitual, detenida sin borrar, en la `0100`. Registros en
+`build/qa-runs/2026-12-07T23-*` y `2026-12-08T00-*` (UTC; hora local = UTC − 5), `build/b056-referencias-vendedor/` y
+`build/b056-webkit/`. Detalle: §12 de `ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.
+
+### a. Pruebas
+
+| Comando (hora local) | Resultado | Tiempo |
+|---|---|---|
+| Referencias: el prototipo B05 a 390 y 1440 px (Chromium, sin conexión) y una prueba **temporal** de laboratorio por las pantallas reales (18:15–18:26) | 30 + 36 capturas; sin errores de JavaScript en el prototipo | ~11 min |
+| `npx playwright install webkit firefox` (18:18:51) y una reinstalación forzada de Firefox | WebKit 2336 ✅; Firefox 1538 instalado, **no arranca** (SxS, `mozglue`) | ~1 min 40 s |
+| Unitaria nueva de los radios, con y sin el arreglo | ✅ / ❌ 3 sin él | — |
+| `qa:e2e -- brand-components.spec.ts -- -g "radios de los diálogos"` apagado, laboratorio y `on` (18:27–18:29) | ✅ 2/2, 4/4, 2/2; sin el arreglo, ❌ en laboratorio | ~2 min |
+| `verify:fast` | ✅ 2.782 unitarias | 57 s |
+| `qa:affected -- --run --files <los 9 de los radios>` (18:30:05, motor apagado) | Unitarias ✅ (9 s); navegador **505 ✅, 1 ❌**, 100 omitidas, 50 archivos: `formularios-alineacion.spec.ts:236` (§c 1) | 20 min 5 s (pruebas 18 min 38 s; reinicio 47 s; compilación 25 s) |
+| La que falló, aislada, `--repeat-each=5` (18:51:13) | ❌ **4 de 5** | 18 s |
+| Tras el arreglo de `FocusReveal`: `verify:fast` (18:53:12) | ✅ 2.782 | 57 s |
+| FocusReveal (4 nuevas) y «Premios», `--repeat-each=3` (18:54:13) | ✅ «Premios» 3/3 y la de la rueda 3/3; ❌ «con Tab, anidados» 3/3 → **de la prueba** (§c 2 y 3) | 43 s |
+| Las cuatro de FocusReveal tras corregir la prueba, ×3 (18:56:26) | ✅ **12/12** | 16 s |
+| **Reverso**: `FocusReveal` de `HEAD`, la de la rueda y «Premios» ×3; restaurado con su SHA-256 | ❌ la de la rueda 3/3, «Premios» 1/3 | ~1 min |
+| WebKit, motor apagado: `accesibilidad-teclado` y `carrito-anonimo-movil` (18:57–19:08) | Tres intentos sin cargar la aplicación (§c 4 a 6); por HTTPS: **13 ✅, 2 ❌** | ~11 min |
+| WebKit, I-246 tras corregir `settleFocus` (19:10:03) | ✅ 2, ❌ 1: «Boletas por rifa», Tab no llega a enlaces en WebKit (§c 7) | 38 s |
+| Chromium (control), `accesibilidad-teclado` entero (19:10:46) | ✅ **11/11** | 1 min 17 s |
+| WebKit, laboratorio: `brand-components`, lo pedido (19:12:16) | ✅ **15/15** (§b) | 5 min 26 s (pruebas 4 min 21 s; reinicio 46 s; compilación 15 s) |
+| `qa:affected -- --run --files FocusReveal.tsx,test-map.ts,accesibilidad-teclado.spec.ts` (19:17:52, motor apagado) | ✅ unitarias (8 s); navegador **163/163**, 14 archivos (teclado, alineación de formularios, la raíz y el conjunto esencial) | 8 min 9 s |
+| `verify` (19:26:16) | ✅ tipos, lint (0 errores; los 2 avisos de siempre), **2.782/2.782** unitarias, compilación | 1 min 29 s |
+| `qa:stop` y la habitual, leída: `0100` | ✅ | — |
+
+### b. Navegadores
+
+| | Chromium (control) | WebKit automatizado | Firefox |
+|---|---|---|---|
+| I-244, campana con el teclado (1280 y 390) | ✅ | ✅ | — |
+| I-245, fila de tabla y opción de lista | ✅ | ✅ | — |
+| I-246, «Estado» y recorrido a 390 por siete pantallas | ✅ | ✅ | — |
+| I-246, «Boletas por rifa» | ✅ | No aplica: Tab no llega a enlaces | — |
+| FocusReveal: anidados, ratón, dedo, rueda | ✅ | ✅ | — |
+| Barra inferior del teléfono (4) | ✅ (regresión) | ✅ | — |
+| Laboratorio: barras y paneles, campos compuestos, diálogos, movimiento reducido, desbordes, botones del vendedor | ✅ (B05.6) | ✅ | — |
+| Laboratorio: barra del sistema y manifiesto en 4 × 2, contexto de pago sin decoración, ocho combinaciones en cuatro portales | ✅ (B05.6) | ✅ | — |
+| Radios de los diálogos de pago y venta (apagado 16/9; laboratorio y `on` 14/8) | ✅ | ✅ (laboratorio) | — |
+| Firefox | | | No arranca en este equipo |
+
+### c. Errores encontrados y corregidos
+
+| # | Síntoma | Causa | Arreglo |
+|---|---|---|---|
+| 1 | `formularios-alineacion.spec.ts:236`: «Número de la boleta» y «Cifras» a 255 px de altura distinta; aislada, 4 de 5 | **Del producto, de B05.6**: tras «Guardar premio» con un error, el foco vuelve al campo y su anillo cambia con una transición; al terminar, `FocusReveal` lo volvía a traer aunque el diálogo ya se hubiera desplazado | El ajuste al terminar la transición, solo si nada se desplazó desde el anterior (D-301, 13); prueba nueva que falla sin él |
+| 2 | La nueva «con Tab, anidados»: la fila cortaba 6 px | **De la prueba**: la fila sin relleno arriba y abajo; ningún desplazamiento lo arregla (D-301, 8) | Relleno, como las filas reales |
+| 3 | La misma, otra vez 6 px | **De la prueba**: el botón era lo último de la fila; un contorno no amplía lo que se puede desplazar (máximo 80 px, hacían falta 86) | Espacio detrás del botón |
+| 4 | WebKit: `--browser=webkit` rechazado | Playwright no lo admite con proyectos en la configuración | Configuración temporal que hereda la del proyecto (`--config`) |
+| 5 | WebKit: «Ingresar» desactivado; «SSL connect error» en `https://localhost:3000/_next/...` | La aplicación manda HSTS; el WebKit de Playwright en Windows lo aplica sobre HTTP (Chromium no) | `bypassCSP` no bastó (6); proxy TLS solo en `127.0.0.1:3444` |
+| 6 | Con `bypassCSP`, lo mismo | No era la CSP, era HSTS (cabecera leída en la traza) | Ídem |
+| 7 | WebKit: «Boletas por rifa» no se alcanza con Tab | WebKit, como Safari por omisión, no lleva Tab a los enlaces (página mínima: Chromium sí, WebKit no) | Ninguno: limitación de WebKit, documentada |
+| 8 | WebKit: el recorrido a 390 cortaba 3 px en «Acciones para Julian Vargas» | **De la prueba**: medía dos cuadros después del foco, con el anillo aún creciendo; medido después, entero | `settleFocus` espera también a que termine la transición del indicador |
+
+### d. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación: `LEEME`, el prototipo, las capturas reales, la comparación de los 15 escenarios, los datos de la red para el teléfono | ~17 min (18:13–18:30) | Estimado, del registro de la sesión |
+| Instalación de WebKit y Firefox | ~1 min 40 s (18:18:51–18:20:30) | Medido |
+| Implementación: los radios y sus pruebas; el arreglo de `FocusReveal` y sus pruebas nuevas | ~15 min | Estimado |
+| Compilación (las de `qa:e2e`: 25, 17, 19, 17, 15 y 16 s; las demás, reutilizadas) | ~1 min 50 s | Medido |
+| Pruebas unitarias (`verify:fast` ×2, las de `qa:affected` ×2 y `verify` con su compilación) | ~3 min 40 s | Medido |
+| Pruebas de base de datos | 0: `qa:affected` no pidió ninguna (sin migración ni función de la base) | — |
+| Pruebas de navegador: regresión de los radios 20 min 5 s; alcance de `FocusReveal` 8 min 9 s; WebKit apagado 2 min 19 s y laboratorio 5 min 26 s; enfocadas en Chromium ~5 min | ~41 min | Medido |
+| Correcciones y repeticiones: «Premios» y `FocusReveal`, las dos correcciones de la prueba nueva, el reverso, los tres intentos de WebKit sin cargar, `settleFocus` | ~22 min (18:50–19:12) | Medido por reloj |
+| Documentación (guía, §12, decisiones, incidencias, `TESTING`, relevo, estado, resultados, Notion), casi toda mientras corrían las pasadas | ~45 min, unos 15 fuera de ellas | Estimado |
+| **Total** | **~1 h 32 min** (18:13:20 → ~19:45) | Medido por reloj |
+
+Dentro del presupuesto CRITICAL (1,5–3 h). Lo que más pesó: la regresión de los radios (20 min) y hacer que WebKit
+cargara la aplicación (tres intentos, ~11 min). Sin regresión completa ni pruebas de base, como pidió el encargo y
+D-291.
+
 ## B05.6 — Design System Conformance (D-301, sin migraciones, solo en local) — 2026-12-07
 
 Modalidad: **CRITICAL** desde el arranque (toca el layout raíz —todas las pantallas—, dos piezas del recorrido de pago

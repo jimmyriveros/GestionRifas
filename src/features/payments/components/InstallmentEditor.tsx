@@ -502,7 +502,7 @@ function InstallmentEditor({
       />
 
       <Dialog open={adding} onOpenChange={setAdding}>
-        <DialogContent className="flex max-h-[calc(100dvh-1.25rem)] flex-col rounded-2xl p-4 sm:max-w-[31.25rem] sm:p-[1.375rem]">
+        <DialogContent className="flex max-h-[calc(100dvh-1.25rem)] flex-col rounded-(--ui-task-dialog-radius) p-4 sm:max-w-[31.25rem] sm:p-[1.375rem]">
           <DialogHeader className="gap-1.5 pe-8 text-left">
             <DialogTitle className="text-[1.375rem] leading-tight font-bold">
               {C.addTitle}

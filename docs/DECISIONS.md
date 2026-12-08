@@ -18381,3 +18381,20 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
   se desplaza ya se trae entero, sin código en la pieza. Detalle en
   `docs/ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`; la guía de revisión del dueño, en
   `B05.6_GUIA_REVISION_MANUAL.md`. Sin push, merge ni despliegue.
+- **Adenda del 2026-12-07 — cierre de pendientes (revisión del dueño: «APTO CON OBSERVACIONES»).** Comparado el
+  vendedor con las referencias `designs/Rifas_Seller_Experience_V2_1_B05` (15 escenarios; llegaron después de
+  `ca6008f`). Tres decisiones del agente: las dos primeras **solo con el motor** (sin él, el mismo valor exacto); la
+  tercera corrige la de I-246 y vale también sin motor:
+
+  | # | Qué | Decisión | Por qué |
+  |---|---|---|---|
+  | 11 | Radio de los diálogos de pago y venta | Token `--ui-task-dialog-radius` en `component-tokens.css`: sin motor `1rem`; con motor `var(--ds-radius-xl)` (14 px). Lo usan reparto, revisión, precio, opciones de la compra, «Resolver sin venta», «Agregar otras boletas» y el panel y la hoja de «Opciones de la boleta» | Escribían `rounded-2xl` y ganaban al token del diálogo (14 px en el registro y en la referencia). Un token propio, no `--ui-dialog-radius`: sin motor ese vale `var(--radius)` y cambiaría producción |
+  | 12 | Radio de las opciones de esos menús | Token `--ui-option-radius`: sin motor `9px`; con motor `var(--ds-radius-md)` (8 px) | 9 px no está en la escala del registro (6, 8, 10, 14, 16) |
+  | 13 | `FocusReveal` (corrige el punto 8, **también sin motor**) | El ajuste al terminar la transición del indicador se hace **solo si ningún contenedor se desplazó desde el ajuste anterior**; los del foco y del cuadro siguiente, igual | La regresión de los radios destapó un desplazamiento involuntario de la propia corrección de I-246: tras un error al guardar, el foco vuelve al campo, su anillo cambia y, al terminar, devolvía al campo a quien ya había bajado por el diálogo (`formularios-alineacion.spec.ts:236`, 4 de 5 aislada). Hacer menos no necesita autorización nueva: reduce lo autorizado. Prueba nueva (la rueda después del foco) que falla sin el arreglo |
+
+  **No se aplicaron**, a la espera del dueño (la referencia dice que su revisión de esas diferencias está pendiente):
+  el relieve de tarjeta en la boleta y el resumen del pago (contradice D-297), quitar las muescas de la boleta, las
+  cifras de dinero en el color del texto, títulos de 32 px y números de 24 px, y la fila del «⋯» en el teléfono. Sin
+  diferencia funcional importante. **Navegadores:** WebKit 2336 (automatizado, en Windows) se prueba por HTTPS en
+  `127.0.0.1` porque aplica el HSTS de la aplicación sobre `http://localhost` (`TESTING.md` §2.1); Firefox 1538 no
+  arranca en este equipo. Detalle en §12 de `B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.

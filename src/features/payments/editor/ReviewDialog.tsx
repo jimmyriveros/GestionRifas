@@ -116,7 +116,7 @@ export function ReviewDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <DialogContent
-        className="flex max-h-[calc(100dvh-1.25rem)] flex-col gap-0 rounded-2xl p-4 sm:max-w-[31.25rem] sm:p-[1.375rem]"
+        className="flex max-h-[calc(100dvh-1.25rem)] flex-col gap-0 rounded-(--ui-task-dialog-radius) p-4 sm:max-w-[31.25rem] sm:p-[1.375rem]"
         onEscapeKeyDown={(event) => pending && event.preventDefault()}
         onInteractOutside={(event) => pending && event.preventDefault()}
         data-review-dialog

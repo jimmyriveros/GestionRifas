@@ -2968,3 +2968,108 @@ test.describe('motor encendido: el catálogo, oscuro por omisión (B05.3)', () =
     expect(themeColors(login)).toEqual([registry.themes[id].light['surface-canvas']!.toLowerCase()])
   })
 })
+
+/*
+ * B05.6, cierre de pendientes (D-301): la familia de diálogos de pago y venta (P02.1 V2.1) y las
+ * opciones de una boleta escribían su radio —16 px y 9 px—. Ahora lo piden: sin el motor, el
+ * mismo valor (nada cambia en producción); con el motor, el del diálogo (14 px) y el de un
+ * control (8 px), como pide el sistema y la referencia `Rifas_Seller_Experience_V2_1_B05`.
+ * Corre en los tres modos: lo que se espera depende de él.
+ */
+test.describe('radios de los diálogos de pago y venta (B05.6, cierre)', () => {
+  let ctx: PagoContext | undefined
+
+  test.beforeAll(async () => {
+    ctx = await prepararPago(4)
+    await crearCuentas(ctx)
+  })
+
+  test.afterAll(async () => {
+    await limpiarPago(ctx)
+  })
+
+  const tarea = ENGINE_OFF ? '16px' : '14px'
+  const opcion = ENGINE_OFF ? '9px' : '8px'
+  const radio = (target: Locator) =>
+    target.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)
+
+  for (const width of [1440, 390] as const) {
+    test(`venta: reparto, revisión, precio, opciones de la boleta, «Resolver sin venta» y opciones de la compra (${width} px)`, async ({
+      page,
+    }) => {
+      test.setTimeout(180_000)
+      const diarios = ctx!.diarios.slice(width === 1440 ? 0 : 2, width === 1440 ? 2 : 4)
+      const requestId = await crearSolicitud(ctx!.ana.email, diarios)
+      const buyer = await signedInClient(ctx!.ana.email, PASSWORD)
+      const { error } = await buyer.rpc('buyer_declare_payment', {
+        p_request_id: requestId,
+        p_report_key: crypto.randomUUID(),
+      })
+      if (error) throw new Error(error.message)
+
+      await loginAs(page, ACCOUNTS.otherSeller)
+      if (LAB) await setLabCookie(page, '03C.light')
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto(`/seller/carritos/${requestId}`)
+      await expect(page.getByRole('heading', { level: 1, name: 'Confirmar venta' })).toBeVisible()
+      const medidas: Record<string, string> = {}
+
+      await page.getByRole('button', { name: 'Repartir un pago' }).first().click()
+      const reparto = page.getByRole('dialog', { name: 'Repartir un pago' })
+      await expect(reparto).toBeVisible()
+      medidas.reparto = await radio(reparto)
+      await reparto.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(reparto).toBeHidden()
+
+      await page.getByRole('button', { name: 'Marcar todas como pagadas' }).click()
+      await page.getByRole('button', { name: 'Revisar y confirmar' }).click()
+      const revision = page.getByRole('dialog', { name: 'Revisa la venta' })
+      await expect(revision).toBeVisible()
+      medidas.revision = await radio(revision)
+      await revision.getByRole('button', { name: 'Volver a editar' }).click()
+      await expect(revision).toBeHidden()
+
+      const abrir = page.getByRole('button', {
+        name: new RegExp(`^Opciones de la boleta ${diarios[0]} /`),
+      })
+      await abrir.click()
+      const menu = page.getByRole('dialog', { name: 'Opciones de la boleta' })
+      await expect(menu).toBeVisible()
+      medidas.panel = await radio(menu)
+      medidas.opcion = await radio(menu.locator('button[data-option]').first())
+      await menu.getByRole('button', { name: 'Editar precio' }).click()
+      const precio = page.getByRole('dialog', { name: 'Precio de venta' })
+      await expect(precio).toBeVisible()
+      medidas.precio = await radio(precio)
+      await precio.getByRole('button', { name: 'Cancelar' }).click()
+      await expect(precio).toBeHidden()
+
+      await abrir.click()
+      await expect(menu).toBeVisible()
+      await menu.getByRole('button', { name: /^Resolver sin venta/ }).click()
+      const resolver = page.getByRole('dialog', { name: 'Resolver sin venta' })
+      await expect(resolver).toBeVisible()
+      medidas.resolver = await radio(resolver)
+      medidas.resolverOpcion = await radio(resolver.getByRole('radio').first())
+      await page.keyboard.press('Escape')
+      await expect(resolver).toBeHidden()
+
+      await page.getByRole('button', { name: 'Opciones de la compra' }).click()
+      const compra = page.getByRole('dialog').filter({ hasText: 'Úsalas solo si algo te impide' })
+      await expect(compra).toBeVisible()
+      medidas.compra = await radio(compra)
+      await page.keyboard.press('Escape')
+
+      expect(medidas).toEqual({
+        reparto: tarea,
+        revision: tarea,
+        panel: tarea,
+        opcion,
+        precio: tarea,
+        resolver: tarea,
+        resolverOpcion: opcion,
+        compra: tarea,
+      })
+    })
+  }
+})
