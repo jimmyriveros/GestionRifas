@@ -7,7 +7,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import {
   ELEVATIONS,
   GLASS,
+  TYPE_STEPS,
   generateBrandThemesCss,
+  typeScale,
   type BrandRegistry,
   type BrandRegistryExtensions,
 } from '@/features/brand-theme/generate-css'
@@ -301,14 +303,15 @@ describe('CSS generado desde el registro', () => {
   // B05.2 (D-297): las extensiones versionadas son la única fuente de elevaciones y foco.
   it('las extensiones amplían ESTE registro, que sigue idéntico al entregable aprobado', () => {
     expect(extensions.extends).toBe(registry.version)
-    // B05.3 (D-298) añade el vidrio y B05.4 (D-299), el velo de la portada; las versiones
-    // anteriores quedan anotadas en la historia.
-    expect(extensions.version).toBe('B05.4-X.3')
-    expect(extensions.decision).toBe('D-299')
+    // B05.3 (D-298) añade el vidrio; B05.4 (D-299), el velo de la portada, y B05.6 (D-301), la
+    // tipografía de uso. Las versiones anteriores quedan anotadas en la historia.
+    expect(extensions.version).toBe('B05.6-X.4')
+    expect(extensions.decision).toBe('D-301')
     expect(extensions.history?.map((entry) => `${entry.version} ${entry.decision}`)).toEqual([
       'B05.2-X.1 D-297',
       'B05.3-X.2 D-298',
       'B05.4-X.3 D-299',
+      'B05.6-X.4 D-301',
     ])
     // Huella del registro tal como se aprobó (`Rifas_B03_T_Tokens.json`, B03-T.1; comprobada
     // contra el entregable en B05.2). Si cambia, es un registro nuevo: se aprueba y se anota.
@@ -597,5 +600,114 @@ describe('contraste en las ocho combinaciones', () => {
         minimum,
       )
     }
+  })
+})
+
+// B05.6 (D-301): la tipografía de la venta y el pago. La escala es la de B03-T sin un cambio; las
+// extensiones traen el espaciado, el número de boleta del Playground, las variantes compactas
+// medidas y los roles de uso, y solo actúan con el motor.
+describe('tipografía de uso (B05.6, D-301)', () => {
+  const type = extensions.foundations.type
+  const scale = typeScale(registry, extensions)
+  const steps = TYPE_STEPS.map((step) => step.key)
+
+  it('los roles de B03-T salen con su tamaño, interlineado y peso, sin un cambio', () => {
+    for (const [name, [size, lineHeight, weight]] of Object.entries(registry.foundations.type)) {
+      expect(scale[name], name).toMatchObject({ size, lineHeight, weight })
+    }
+    expect(registry.foundations.type['heading-h1']).toEqual([32, 38, 700])
+    expect(registry.foundations.type['heading-h2']).toEqual([24, 30, 650])
+    expect(registry.foundations.type.metric).toEqual([32, 38, 700])
+  })
+
+  it('cada variante compacta es más pequeña que su rol y conserva su peso y su espaciado', () => {
+    expect(Object.keys(type.compact).sort()).toEqual([
+      'caption-compact',
+      'heading-h1-compact',
+      'heading-h3-compact',
+      'metric-compact',
+      'metric-compact-narrow',
+      'ticketnum-compact',
+    ])
+    for (const [name, variant] of Object.entries(type.compact)) {
+      const base = scale[variant.of]!
+      expect(variant.type[0], name).toBeLessThan(base.size)
+      expect(variant.type[2], name).toBe(base.weight)
+      expect(variant.tracking, name).toBe(base.tracking)
+      expect(variant.use.length, name).toBeGreaterThan(20)
+      // La medición que la justifica, a 320 px como mínimo.
+      expect(variant.measured, name).toMatch(/320/)
+    }
+  })
+
+  it('cada rol de uso: su uso escrito, solo los escalones 361 y 768, y nunca encoge al ensancharse', () => {
+    for (const [role, value] of Object.entries(type.roles)) {
+      expect(value.use.length, role).toBeGreaterThan(20)
+      expect(value.base, role).toBeDefined()
+      const keys = Object.keys(value).filter((key) => !['use', 'tabular'].includes(key))
+      expect(
+        keys.every((key) => (steps as readonly string[]).includes(key)),
+        role,
+      ).toBe(true)
+      let last = 0
+      for (const step of steps) {
+        const name = value[step]
+        if (!name) continue
+        expect(scale[name], `${role} ${step}`).toBeDefined()
+        expect(scale[name]!.size, `${role} ${step}`).toBeGreaterThanOrEqual(last)
+        last = scale[name]!.size
+      }
+    }
+  })
+
+  it('las cifras de dinero y los números de boleta van en cifras tabulares', () => {
+    const tabular = Object.entries(type.roles)
+      .filter(([, value]) => value.tabular)
+      .map(([role]) => role)
+      .sort()
+    expect(tabular).toEqual([
+      'money-figure',
+      'money-secondary',
+      'money-total',
+      'ticket-number',
+      'ticket-price',
+    ])
+  })
+
+  it('el CSS: variables en rem y cada clase `type-*` solo con el motor', () => {
+    const css = withoutComments(GENERATED)
+    const sizes = [...css.matchAll(/--ds-type-[a-z-]+-(?:size|line-height): ([^;]+);/g)]
+    expect(sizes.length).toBeGreaterThan(0)
+    for (const [, value] of sizes) expect(value).toMatch(/^\d+(\.\d+)?rem$/)
+    const selectors = [...css.matchAll(/([^{}]*)\.type-([a-z-]+)\s*\{/g)].map(
+      ([, before, role]) => ({
+        before: before!.trim(),
+        role: role!,
+      }),
+    )
+    expect(selectors.map((s) => s.role).sort()).toEqual(Object.keys(type.roles).sort())
+    for (const { before, role } of selectors) expect(before, role).toBe(':root[data-brand]')
+  })
+
+  it('las mediciones: el título de tarea, los números y la cifra en pareja crecen al ensancharse', () => {
+    const at = (role: string, step: (typeof steps)[number]) => {
+      const chain = steps.slice(0, steps.indexOf(step) + 1)
+      const name = chain
+        .map((key) => type.roles[role]![key])
+        .filter(Boolean)
+        .at(-1)!
+      return scale[name]!.size
+    }
+    expect([at('task-title', 'base'), at('task-title', '768')]).toEqual([28, 32])
+    expect([at('ticket-number', 'base'), at('ticket-number', '361')]).toEqual([22, 24])
+    expect([at('ticket-price', 'base'), at('ticket-price', '361')]).toEqual([14, 18])
+    expect([
+      at('money-figure', 'base'),
+      at('money-figure', '361'),
+      at('money-figure', '768'),
+    ]).toEqual([22, 24, 32])
+    expect([at('ticket-caption', 'base'), at('ticket-caption', '361')]).toEqual([11, 12])
+    expect(at('money-total', 'base')).toBe(32)
+    expect(at('dialog-title', 'base')).toBe(24)
   })
 })

@@ -68,7 +68,7 @@ export function TaskSection({
       <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
         <h2
           id={headingId}
-          className="text-lg font-bold tracking-[-0.025rem] min-[768px]:text-[1.1875rem]"
+          className="type-section-title text-lg font-bold tracking-[-0.025rem] min-[768px]:text-[1.1875rem]"
         >
           {title}
         </h2>
@@ -78,7 +78,9 @@ export function TaskSection({
           </HelpToggle>
         ) : null}
       </div>
-      {caption ? <p className="text-muted-foreground text-[0.8125rem]">{caption}</p> : null}
+      {caption ? (
+        <p className="type-body text-muted-foreground text-[0.8125rem]">{caption}</p>
+      ) : null}
       {children}
     </section>
   )
@@ -113,17 +115,19 @@ export function TaskHeader({
   return (
     <div className="mb-4 flex items-start gap-1 md:mb-[1.125rem]" data-task-header>
       {back ? (
-        <div className="-ms-3 flex h-[1.2em] shrink-0 items-center text-[1.375rem] min-[361px]:text-[1.5625rem] md:text-[1.75rem]">
+        <div className="type-task-title -ms-3 flex h-[1.2em] shrink-0 items-center text-[1.375rem] min-[361px]:text-[1.5625rem] md:text-[1.75rem]">
           {back}
         </div>
       ) : null}
       <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[1.375rem] leading-[1.2] font-bold tracking-[-0.05625rem] min-[361px]:text-[1.5625rem] md:text-[1.75rem]">
+          <h1 className="type-task-title text-[1.375rem] leading-[1.2] font-bold tracking-[-0.05625rem] min-[361px]:text-[1.5625rem] md:text-[1.75rem]">
             {title}
           </h1>
           {description ? (
-            <p className="text-muted-foreground mt-[3px] text-[0.8125rem]">{description}</p>
+            <p className="type-body text-muted-foreground mt-[3px] text-[0.8125rem]">
+              {description}
+            </p>
           ) : null}
         </div>
         {badge ? <div className="shrink-0">{badge}</div> : null}

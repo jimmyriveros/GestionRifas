@@ -3332,3 +3332,455 @@ test.describe('la boleta y la cifra de dinero en el teléfono (B05.6, decisiones
     }
   })
 })
+
+/**
+ * B05.6 (D-301, conformidad tipográfica): la venta y el pago piden su tipografía por rol
+ * (`type-<uso>`, `registry-extensions.json` B05.6-X.4). Sin el motor, quitar esas clases no cambia
+ * ni un píxel; con él, cada pieza mide exactamente lo que dice el contrato en cada ancho. Además,
+ * la composición con los casos largos: números de cuatro cifras, precio alto y rebajado, totales
+ * de ocho cifras y el botón de 44 px, a 320, 375 y 390 px.
+ */
+test.describe('tipografía de la venta y el pago por rol (B05.6, D-301)', () => {
+  let ctx: PagoContext | undefined
+
+  test.beforeAll(async () => {
+    ctx = await prepararPago(2)
+    await crearCuentas(ctx)
+  })
+
+  test.afterAll(async () => {
+    await limpiarPago(ctx)
+  })
+
+  const ANCHOS = [320, 375, 390, 768, 1440] as const
+  const TELEFONOS = [320, 375, 390] as const
+
+  type Scale = [number, number, number]
+  const ext = JSON.parse(
+    readFileSync(
+      path.join(process.cwd(), 'src/features/brand-theme/registry-extensions.json'),
+      'utf8',
+    ),
+  ) as {
+    foundations: {
+      type: {
+        tracking: Record<string, string>
+        scale: Record<string, { type: Scale; tracking: string }>
+        compact: Record<string, { type: Scale; tracking: string }>
+        roles: Record<
+          string,
+          { tabular?: boolean } & Partial<Record<'base' | '361' | '768', string>>
+        >
+      }
+    }
+  }
+  const b03 = (
+    JSON.parse(
+      readFileSync(path.join(process.cwd(), 'src/features/brand-theme/registry.json'), 'utf8'),
+    ) as { foundations: { type: Record<string, Scale> } }
+  ).foundations.type
+  const { tracking, scale, compact, roles } = ext.foundations.type
+  const escala: Record<string, { type: Scale; tracking: string }> = {
+    ...Object.fromEntries(
+      Object.entries(b03).map(([name, value]) => [
+        name,
+        { type: value, tracking: tracking[name]! },
+      ]),
+    ),
+    ...scale,
+    ...compact,
+  }
+
+  /** Lo que el contrato pide para un rol a un ancho. */
+  function contrato(role: string, ancho: number) {
+    const r = roles[role]!
+    const name = (ancho >= 768 && r['768']) || (ancho >= 361 && r['361']) || r.base!
+    const { type, tracking: ls } = escala[name]!
+    return {
+      letra: `${type[0]}px`,
+      interlineado: `${type[1]}px`,
+      peso: String(type[2]),
+      espaciado: parseFloat(ls),
+      tabular: !!r.tabular,
+    }
+  }
+
+  const cuadro = (page: Page) =>
+    page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+
+  /** Cada pieza visible con un `type-*`: su rol y lo que mide. */
+  const piezas = (page: Page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[class*="type-"]')]
+        .filter((el) => el.getClientRects().length > 0)
+        .flatMap((el) => {
+          const role = [...el.classList].find((c) => c.startsWith('type-'))?.slice(5)
+          if (!role) return []
+          const s = getComputedStyle(el)
+          return [
+            {
+              role,
+              texto: (el.textContent ?? '').trim().slice(0, 30),
+              letra: s.fontSize,
+              interlineado: s.lineHeight,
+              peso: s.fontWeight,
+              espaciado: parseFloat(s.letterSpacing) || 0,
+              tabular: s.fontVariantNumeric.includes('tabular-nums'),
+            },
+          ]
+        }),
+    )
+
+  /** Sin el motor: quitar las `type-*` no cambia tamaño, interlineado, peso ni espaciado. */
+  const sinEfecto = (page: Page) =>
+    page.evaluate(() => {
+      const els = [...document.querySelectorAll<HTMLElement>('[class*="type-"]')].filter(
+        (el) => el.getClientRects().length > 0,
+      )
+      const mide = () =>
+        els.map((el) => {
+          const s = getComputedStyle(el)
+          return [s.fontSize, s.lineHeight, s.fontWeight, s.letterSpacing].join(' ')
+        })
+      const antes = mide()
+      const quitadas = els.map((el) => {
+        const clases = [...el.classList].filter((c) => c.startsWith('type-'))
+        el.classList.remove(...clases)
+        return clases
+      })
+      const despues = mide()
+      els.forEach((el, i) => el.classList.add(...quitadas[i]!))
+      return {
+        piezas: els.length,
+        distintas: antes.flatMap((a, i) => (a === despues[i] ? [] : [`${a} → ${despues[i]}`])),
+      }
+    })
+
+  /** Con el motor, lo del contrato; sin él, nada cambia al quitar las clases. */
+  async function comprobarRoles(page: Page, ancho: number, donde: string) {
+    if (ENGINE_OFF) {
+      const r = await sinEfecto(page)
+      expect(r.piezas, `${donde} ${ancho} px`).toBeGreaterThan(0)
+      expect(r.distintas, `${donde} ${ancho} px`).toEqual([])
+      return
+    }
+    const medidas = await piezas(page)
+    expect(medidas.length, `${donde} ${ancho} px`).toBeGreaterThan(0)
+    for (const { role, texto, ...medida } of medidas) {
+      const pedido = contrato(role, ancho)
+      expect(
+        { ...medida, tabular: pedido.tabular ? medida.tabular : false },
+        `${donde} ${ancho} px: type-${role} «${texto}»`,
+      ).toEqual({ ...pedido, tabular: pedido.tabular })
+    }
+  }
+
+  /** La venta con los casos largos: boletas, título, flecha y total. */
+  const medirVenta = (page: Page) =>
+    page.evaluate(() => {
+      const deshacer: (() => void)[] = []
+      const fija = (el: Element | null, valor: string) => {
+        const n = el && (document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode() as Text)
+        if (!n) return
+        const antes = n.nodeValue
+        n.nodeValue = valor
+        deshacer.push(() => (n.nodeValue = antes))
+      }
+      for (const card of document.querySelectorAll('[data-ticket-card]')) {
+        card.querySelectorAll('dd').forEach((dd) => fija(dd, '8888'))
+        fija(card.querySelector('[data-ticket-price] strong'), '$1.500.000')
+        fija(card.querySelector('[data-ticket-price] .line-through span'), '$2.000.000')
+      }
+      fija(document.querySelector('[data-summary-received]'), '$12.500.000')
+      const h1 = document.querySelector<HTMLElement>('[data-task-header] h1')!
+      const range = document.createRange()
+      range.selectNodeContents(h1)
+      const lineas = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+      const flecha = document.querySelector('[data-task-header] a, [data-task-header] button')!
+      const primera = range.getClientRects()[0]!
+      const f = flecha.getBoundingClientRect()
+      const total = document.querySelector<HTMLElement>('[data-summary-received]')!
+      const out = {
+        pagina: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        lineasTitulo: lineas,
+        // El centro de la flecha y el de la primera línea del título: alineados.
+        flechaDesfase: Math.abs(
+          Math.round(f.top + f.height / 2 - (primera.top + primera.height / 2)),
+        ),
+        flecha: [Math.round(f.width), Math.round(f.height)],
+        totalDesborde: total.scrollWidth - total.clientWidth,
+        boletas: [...document.querySelectorAll<HTMLElement>('[data-ticket-card]')].map((card) => {
+          const n = card.querySelector('dl')!.getBoundingClientRect()
+          const p = card.querySelector('[data-ticket-price]')!.getBoundingClientRect()
+          const b = card.querySelector('[data-ticket-card-options] button')!.getBoundingClientRect()
+          const c = card.getBoundingClientRect()
+          const misma = b.top < p.bottom && b.bottom > p.top
+          return {
+            holgura: Math.round(p.left - n.right) >= 8,
+            solapes:
+              n.right > p.left + 0.5 ||
+              (misma && p.right > b.left + 0.5) ||
+              b.right > c.right + 0.5,
+            boton: [Math.round(b.width), Math.round(b.height)],
+            tachado: !!card.querySelector('[data-ticket-price] .line-through'),
+          }
+        }),
+      }
+      deshacer.reverse().forEach((d) => d())
+      return out
+    })
+
+  /** Una cifra larga en su caja: no se sale ni se monta sobre su etiqueta. */
+  const medirCifras = (page: Page, selector: string, valor: string) =>
+    page.evaluate(
+      ({ selector, valor }) =>
+        [...document.querySelectorAll<HTMLElement>(selector)]
+          .filter((el) => el.getClientRects().length > 0)
+          .map((el) => {
+            const n = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode() as Text
+            const antes = n.nodeValue
+            n.nodeValue = valor
+            // Un hijo de flex se vuelve bloque: su caja es la fila, y su vecino, la etiqueta.
+            const padre = el.parentElement!
+            const fila = getComputedStyle(padre)
+            const enFila = fila.display.includes('flex') && fila.flexDirection === 'row'
+            const caja = enFila || getComputedStyle(el).display.startsWith('inline') ? padre : el
+            const etiqueta = enFila ? el.previousElementSibling : null
+            const out = {
+              desborde: Math.max(
+                caja.scrollWidth - caja.clientWidth,
+                Math.round(el.getBoundingClientRect().right - caja.getBoundingClientRect().right),
+              ),
+              separacion: etiqueta
+                ? Math.round(
+                    el.getBoundingClientRect().left - etiqueta.getBoundingClientRect().right,
+                  )
+                : null,
+              pagina: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            }
+            n.nodeValue = antes
+            return out
+          }),
+      { selector, valor },
+    )
+
+  /**
+   * Con el texto al 200 % y los casos largos (números de cuatro cifras, precio alto y rebajado,
+   * montos de ocho cifras): cuánto se sale la página. En el teléfono ya se salía sin el motor.
+   */
+  async function textoAmpliado(page: Page, ancho: number, donde: string, testInfo: TestInfo) {
+    const pagina = await page.evaluate(() => {
+      const deshacer: (() => void)[] = []
+      const fija = (el: Element | null, valor: string) => {
+        const n = el && (document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode() as Text)
+        if (!n) return
+        const antes = n.nodeValue
+        n.nodeValue = valor
+        deshacer.push(() => (n.nodeValue = antes))
+      }
+      for (const card of document.querySelectorAll('[data-ticket-card]')) {
+        card.querySelectorAll('dd').forEach((dd) => fija(dd, '8888'))
+        fija(card.querySelector('[data-ticket-price] strong'), '$1.500.000')
+        fija(card.querySelector('[data-ticket-price] .line-through span'), '$2.000.000')
+      }
+      document
+        .querySelectorAll(
+          '[data-summary-received], [role="dialog"] strong.type-money-figure, [data-task-success] dd',
+        )
+        .forEach((el) => fija(el, '$12.500.000'))
+      const raiz = document.documentElement
+      raiz.style.fontSize = '200%'
+      const out = raiz.scrollWidth - raiz.clientWidth
+      raiz.style.fontSize = ''
+      deshacer.reverse().forEach((d) => d())
+      return out
+    })
+    await cuadro(page)
+    testInfo.annotations.push({
+      type: `texto 200 % ${donde} ${ancho} px`,
+      description: `${pagina}`,
+    })
+    return pagina
+  }
+
+  test('venta: tarea, boletas, resumen, revisión y éxito en cinco anchos', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(240_000)
+    const requestId = await crearSolicitud(ctx!.ana.email, ctx!.diarios)
+    await loginAs(page, ACCOUNTS.otherSeller)
+    if (LAB) await setLabCookie(page, '03C.light')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/seller/carritos/${requestId}`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Confirmar venta' })).toBeVisible()
+
+    // Un precio rebajado, para que la boleta lleve el tachado.
+    await page
+      .getByRole('button', { name: new RegExp(`^Opciones de la boleta ${ctx!.diarios[0]} /`) })
+      .click()
+    const opciones = page.getByRole('dialog', { name: 'Opciones de la boleta' })
+    await comprobarRoles(page, 390, 'opciones de la boleta')
+    await opciones.getByRole('button', { name: 'Editar precio' }).click()
+    const precio = page.getByRole('dialog', { name: 'Precio de venta' })
+    const minimo = Number(
+      ((await precio.getByText(/Puedes rebajarlo hasta/).textContent()) ?? '').replace(/\D/g, ''),
+    )
+    await precio.getByLabel('Precio acordado').fill(String(minimo))
+    await precio.getByRole('button', { name: 'Aplicar precio' }).click()
+    await expect(precio).toBeHidden()
+    await page.getByRole('button', { name: 'Marcar todas como pagadas' }).click()
+
+    for (const ancho of ANCHOS) {
+      await page.setViewportSize({ width: ancho, height: 844 })
+      await cuadro(page)
+      await comprobarRoles(page, ancho, 'venta')
+      const venta = await medirVenta(page)
+      expect(venta, `venta ${ancho} px`).toMatchObject({
+        pagina: 0,
+        lineasTitulo: 1,
+        flecha: [44, 44],
+        totalDesborde: 0,
+      })
+      expect(venta.flechaDesfase, `flecha ${ancho} px`).toBeLessThanOrEqual(1)
+      expect(
+        venta.boletas.map((b) => b.tachado),
+        `${ancho} px`,
+      ).toEqual([true, false])
+      for (const boleta of venta.boletas) {
+        expect(boleta, `boleta ${ancho} px`).toMatchObject({
+          holgura: true,
+          solapes: false,
+          boton: [44, 44],
+        })
+      }
+      if (ancho !== 375) await saveEvidence(page, testInfo, `tipografia-venta-${ancho}`)
+      if (ancho >= 768) expect(await textoAmpliado(page, ancho, 'venta', testInfo)).toBe(0)
+      else await textoAmpliado(page, ancho, 'venta', testInfo)
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.getByRole('button', { name: 'Revisar y confirmar' }).click()
+    const revision = page.getByRole('dialog', { name: 'Revisa la venta' })
+    await expect(revision).toBeVisible()
+    const total = '[role="dialog"] strong.type-money-figure'
+    for (const ancho of ANCHOS) {
+      await page.setViewportSize({ width: ancho, height: 844 })
+      await cuadro(page)
+      await comprobarRoles(page, ancho, 'revisión')
+      for (const valor of ['$12.500.000', '$99.999.999']) {
+        for (const cifra of await medirCifras(page, total, valor)) {
+          expect(cifra.desborde, `revisión ${ancho} px ${valor}`).toBeLessThanOrEqual(0)
+          expect(cifra.separacion, `revisión ${ancho} px ${valor}`).toBeGreaterThanOrEqual(8)
+          expect(cifra.pagina, `revisión ${ancho} px ${valor}`).toBe(0)
+        }
+      }
+      if (ancho === 320 || ancho === 1440)
+        await saveEvidence(page, testInfo, `tipografia-revision-${ancho}`)
+      if (ancho >= 768) expect(await textoAmpliado(page, ancho, 'revisión', testInfo)).toBe(0)
+      else await textoAmpliado(page, ancho, 'revisión', testInfo)
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await revision.getByRole('button', { name: 'Confirmar venta' }).click()
+    await expect(page.locator('[data-task-success]')).toBeVisible({ timeout: 20_000 })
+    for (const ancho of ANCHOS) {
+      await page.setViewportSize({ width: ancho, height: 844 })
+      await cuadro(page)
+      await comprobarRoles(page, ancho, 'éxito')
+      for (const valor of ['$12.500.000', '$99.999.999']) {
+        for (const cifra of await medirCifras(page, '[data-task-success] dd', valor)) {
+          expect(cifra.desborde, `éxito ${ancho} px ${valor}`).toBeLessThanOrEqual(0)
+          expect(cifra.pagina, `éxito ${ancho} px ${valor}`).toBe(0)
+        }
+      }
+      if (ancho === 320 || ancho === 1440)
+        await saveEvidence(page, testInfo, `tipografia-exito-${ancho}`)
+      if (ancho === 1440) expect(await textoAmpliado(page, ancho, 'éxito', testInfo)).toBe(0)
+      else await textoAmpliado(page, ancho, 'éxito', testInfo)
+    }
+    console.log(
+      `[tipografía, texto 200 %] ${testInfo.annotations
+        .filter((a) => a.type.startsWith('texto 200'))
+        .map((a) => `${a.type.slice(12)}: ${a.description}`)
+        .join(' · ')}`,
+    )
+  })
+
+  test('abono: abonado, saldo, etiquetas y botones compactos en cinco anchos', async ({
+    page,
+  }, testInfo) => {
+    const refs = await loadSeedRefs()
+    const cliente = await createClientFor(refs, unique('Tipografía del abono'))
+    const precioBoleta = await raffleTicketPrice(refs)
+    const boletas: string[] = []
+    for (let i = 0; i < 2; i++) {
+      const numeros = randomTicketNumbers()
+      const { id } = await createAssignedTicket(refs, {
+        dailyNumber: numeros.daily,
+        weeklyNumber: numeros.weekly,
+        clientId: cliente.id,
+        salePrice: precioBoleta,
+      })
+      boletas.push(id)
+    }
+    await createPaymentWithAllocation(refs, {
+      clientId: cliente.id,
+      ticketId: boletas[0]!,
+      amount: Math.floor(precioBoleta / 2),
+      method: 'cash',
+      paymentDate: todayBogota(),
+    })
+    await loginAs(page, ACCOUNTS.seller)
+    if (LAB) await setLabCookie(page, '03C.light')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/seller/payments/new?clientId=${cliente.id}`)
+    await expect(page.locator('[data-ticket-card]')).toHaveCount(2)
+    for (const ancho of ANCHOS) {
+      await page.setViewportSize({ width: ancho, height: 844 })
+      await cuadro(page)
+      await comprobarRoles(page, ancho, 'abono')
+      // «Abonado antes» y «Saldo actual» a la vez con cifras largas: no se tocan ni se salen.
+      const par = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('[data-ticket-current]')].map((grupo) => {
+          const strongs = [...grupo.querySelectorAll<HTMLElement>('strong.type-money-secondary')]
+          const textos = strongs.map((s) => {
+            const n = document.createTreeWalker(s, NodeFilter.SHOW_TEXT).nextNode() as Text
+            const v = n.nodeValue
+            n.nodeValue = '$1.250.000'
+            return [n, v] as const
+          })
+          const [a, b] = strongs.map((s) => s.parentElement!.getBoundingClientRect())
+          const out = {
+            cifras: strongs.length,
+            separacion: Math.round(b!.left - a!.right),
+            lineas: strongs.map(
+              (s) => new Set([...s.getClientRects()].map((r) => Math.round(r.top))).size,
+            ),
+            pagina: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          }
+          for (const [n, v] of textos) n.nodeValue = v
+          return out
+        }),
+      )
+      expect(par.length, `abono ${ancho} px`).toBeGreaterThan(0)
+      for (const p of par) {
+        expect(p, `abono ${ancho} px`).toMatchObject({ cifras: 2, lineas: [1, 1], pagina: 0 })
+        expect(p.separacion, `abono ${ancho} px`).toBeGreaterThanOrEqual(8)
+      }
+      // Los botones compactos con el rol de etiqueta conservan sus 44 px.
+      const botones = await page
+        .locator('button.type-label')
+        .evaluateAll((els) =>
+          els
+            .filter((el) => el.getClientRects().length > 0)
+            .map((el) => Math.round(el.getBoundingClientRect().height)),
+        )
+      for (const alto of botones) expect(alto, `botón ${ancho} px`).toBeGreaterThanOrEqual(44)
+      expect(await overflow(page), `abono ${ancho} px`).toBeLessThanOrEqual(0)
+      if (TELEFONOS.includes(ancho as (typeof TELEFONOS)[number]) && ancho !== 375)
+        await saveEvidence(page, testInfo, `tipografia-abono-${ancho}`)
+    }
+  })
+})

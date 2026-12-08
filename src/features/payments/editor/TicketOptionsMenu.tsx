@@ -103,7 +103,7 @@ export function TicketOptionsMenu({
         <Button
           type="button"
           variant="outline"
-          className="h-11 px-2.5 text-xs font-semibold"
+          className="type-label h-11 px-2.5 text-xs font-semibold"
           onClick={() => {
             setOpen(false)
             onEditPrice()
@@ -206,10 +206,10 @@ export function TicketOptionsMenu({
           className="space-y-3 rounded-(--ui-task-dialog-radius)"
         >
           {header(
-            <p id={titleId} className="text-[1.375rem] leading-tight font-bold">
+            <p id={titleId} className="type-dialog-title text-[1.375rem] leading-tight font-bold">
               {M.title}
             </p>,
-            <p id={descriptionId} className="text-muted-foreground text-[0.8125rem]">
+            <p id={descriptionId} className="type-body text-muted-foreground text-[0.8125rem]">
               {M.caption(label, price)}
             </p>,
           )}
@@ -227,8 +227,10 @@ export function TicketOptionsMenu({
         className="bg-surface-popover max-h-[85svh] gap-3 overflow-y-auto rounded-t-(--ui-task-dialog-radius) p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
       >
         {header(
-          <SheetTitle className="text-[1.375rem] leading-tight font-bold">{M.title}</SheetTitle>,
-          <SheetDescription className="text-[0.8125rem]">
+          <SheetTitle className="type-dialog-title text-[1.375rem] leading-tight font-bold">
+            {M.title}
+          </SheetTitle>,
+          <SheetDescription className="type-body text-[0.8125rem]">
             {M.caption(label, price)}
           </SheetDescription>,
         )}

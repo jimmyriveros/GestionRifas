@@ -82,10 +82,10 @@ export function DistributionDialog({
         data-distribution-dialog
       >
         <DialogHeader className="gap-1.5 pe-8 text-left">
-          <DialogTitle className="text-[1.375rem] leading-tight font-bold tracking-[-0.03125rem]">
+          <DialogTitle className="type-dialog-title text-[1.375rem] leading-tight font-bold tracking-[-0.03125rem]">
             {C.title}
           </DialogTitle>
-          <DialogDescription className="text-muted-foreground text-[0.8125rem]">
+          <DialogDescription className="type-body text-muted-foreground text-[0.8125rem]">
             {C.description(targets.length)}
           </DialogDescription>
         </DialogHeader>

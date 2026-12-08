@@ -746,3 +746,146 @@ describe('contraste de lo que pinta el motor, en las ocho combinaciones', () => 
     }
   })
 })
+
+// B05.6 (D-301, conformidad tipográfica): la venta y el pago piden su tipografía por rol. La clase
+// `type-<uso>` solo actúa con el motor; sin él, cada pieza conserva sus clases de siempre, que
+// aquí se comprueban letra por letra.
+describe('tipografía de la venta y el pago por rol (B05.6, D-301)', () => {
+  const E = 'src/features/payments/editor/'
+  const TYPE_CONSUMERS = [
+    `${E}TaskLayout.tsx`,
+    `${E}TaskSuccess.tsx`,
+    `${E}TransactionSummary.tsx`,
+    `${E}ReviewDialog.tsx`,
+    `${E}DistributionDialog.tsx`,
+    `${E}TicketOptionsMenu.tsx`,
+    `${E}TicketAllocationCard.tsx`,
+    'src/features/tickets/components/TicketCard.tsx',
+    'src/app/(protected)/seller/carritos/[requestId]/page.tsx',
+  ]
+  const roles = Object.keys(
+    (
+      JSON.parse(read('src/features/brand-theme/registry-extensions.json')) as {
+        foundations: { type: { roles: Record<string, unknown> } }
+      }
+    ).foundations.type.roles,
+  )
+
+  // [archivo, rol, las clases de siempre, cuántas veces]
+  const PIECES: [string, string, string, number][] = [
+    [
+      `${E}TaskLayout.tsx`,
+      'task-title',
+      'text-[1.375rem] leading-[1.2] font-bold tracking-[-0.05625rem] min-[361px]:text-[1.5625rem] md:text-[1.75rem]',
+      1,
+    ],
+    [
+      `${E}TaskLayout.tsx`,
+      'task-title',
+      '-ms-3 flex h-[1.2em] shrink-0 items-center text-[1.375rem] min-[361px]:text-[1.5625rem] md:text-[1.75rem]',
+      1,
+    ],
+    [
+      `${E}TaskLayout.tsx`,
+      'section-title',
+      'text-lg font-bold tracking-[-0.025rem] min-[768px]:text-[1.1875rem]',
+      1,
+    ],
+    [
+      `${E}TaskSuccess.tsx`,
+      'task-title',
+      'text-[1.625rem] leading-tight font-bold tracking-[-0.05625rem] focus-visible:outline-none md:text-[1.875rem]',
+      1,
+    ],
+    [
+      `${E}TaskSuccess.tsx`,
+      'money-figure',
+      'mt-1 text-[1.3125rem] leading-[1.2] font-bold tracking-[-0.0625rem] tabular-nums min-[361px]:text-2xl md:text-[1.8125rem]',
+      1,
+    ],
+    [`${E}TaskSuccess.tsx`, 'label', 'text-muted-foreground text-[0.8125rem]', 1],
+    [
+      `${E}TransactionSummary.tsx`,
+      'money-total',
+      'mt-1 mb-3 text-[1.5625rem] leading-[1.2] font-bold tracking-[-0.0625rem] text-(--ui-money-emphasis) tabular-nums md:text-[1.8125rem]',
+      1,
+    ],
+    [
+      `${E}TransactionSummary.tsx`,
+      'money-secondary',
+      'mt-0.5 mb-3 text-[1.3125rem] font-semibold tracking-[-0.03125rem] tabular-nums',
+      1,
+    ],
+    [`${E}TransactionSummary.tsx`, 'label', 'text-muted-foreground text-[0.8125rem]', 2],
+    [
+      `${E}ReviewDialog.tsx`,
+      'dialog-title',
+      'text-[1.375rem] leading-tight font-bold tracking-[-0.03125rem]',
+      1,
+    ],
+    [
+      `${E}DistributionDialog.tsx`,
+      'dialog-title',
+      'text-[1.375rem] leading-tight font-bold tracking-[-0.03125rem]',
+      1,
+    ],
+    [`${E}TicketOptionsMenu.tsx`, 'dialog-title', 'text-[1.375rem] leading-tight font-bold', 2],
+    [
+      `${E}TicketAllocationCard.tsx`,
+      'money-secondary',
+      'text-[1.0625rem] font-bold tabular-nums md:text-[1.1875rem]',
+      3,
+    ],
+    [
+      'src/features/tickets/components/TicketCard.tsx',
+      'ticket-number',
+      'text-[1.1875rem] leading-[1.25] font-bold tracking-[0.0125rem] tabular-nums min-[361px]:text-[1.3125rem] md:text-[1.375rem]',
+      1,
+    ],
+    [
+      'src/features/tickets/components/TicketCard.tsx',
+      'ticket-price',
+      'text-sm font-bold min-[361px]:text-base',
+      1,
+    ],
+    [
+      'src/app/(protected)/seller/carritos/[requestId]/page.tsx',
+      'money-total',
+      'mt-1 mb-3 text-[1.5625rem] font-bold text-(--ui-money-emphasis) tabular-nums md:text-[1.8125rem]',
+      1,
+    ],
+  ]
+
+  it('cada pieza pide su rol y conserva, sin un cambio, las clases que tenía', () => {
+    for (const [file, role, legacy, times] of PIECES) {
+      const source = read(file)
+      expect(source.split(`type-${role} ${legacy}`).length - 1, `${file}: ${role}`).toBe(times)
+    }
+  })
+
+  it('el total de la revisión: un solo rol según la línea', () => {
+    const source = read(`${E}ReviewDialog.tsx`)
+    expect(source).toContain("line.emphasis ? 'type-money-figure' : 'type-label'")
+  })
+
+  it('la acción principal del resumen, un `Button`, conserva su tipografía (14 px en el computador)', () => {
+    const source = read(`${E}TransactionSummary.tsx`)
+    expect(source).toContain("'h-11 px-3.5 text-[0.8125rem] font-semibold md:text-sm'")
+    expect(source).not.toMatch(/type-[a-z-]+ h-11 px-3\.5/)
+  })
+
+  it('cada `type-*` usado es un rol del contrato, y ninguna cadena de clases lleva dos', () => {
+    for (const file of TYPE_CONSUMERS) {
+      const source = read(file)
+      const used = [...source.matchAll(/\btype-([a-z][a-z-]*[a-z])\b/g)].map(([, role]) => role!)
+      expect(used.length, file).toBeGreaterThan(0)
+      for (const role of used) expect(roles, `${file}: type-${role}`).toContain(role)
+      for (const [, classes] of source.matchAll(/["'`]([^"'`\n]*)["'`]/g)) {
+        expect(
+          (classes!.match(/\btype-[a-z-]+/g) ?? []).length,
+          `${file}: ${classes}`,
+        ).toBeLessThan(2)
+      }
+    }
+  })
+})

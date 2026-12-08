@@ -3,7 +3,23 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-08: **B05.6 — decisiones visuales A–E del dueño; B05.6 sigue en `READY_FOR_REVIEW`, solo
+- **Actualizado:** 2026-12-08: **B05.6 — conformidad tipográfica; B05.6 sigue en `READY_FOR_REVIEW`, solo en local, y
+  el motor, apagado por omisión** (encargo del dueño tras `9079152`; **D-301, punto 15**; misma rama; sin push, merge ni
+  despliegue). (1) **Funcionalidades:** la tipografía de la venta y el pago, por **roles de uso** `type-*` en la
+  extensión versionada **B05.6-X.4** del registro (once roles; siete de B03-T reutilizados tal cual, el número de
+  boleta del Playground y seis variantes compactas medidas a 320, 375 y 390 px). Geist Sans sin cambio; `registry.json`
+  sin cambio. **Solo con el motor**: sin él la clase no tiene regla y la tipografía legacy queda exacta. Sustituye la
+  conclusión de la decisión D. Guía manual al día. (2) **Pruebas:** `verify:fast` ✅ 2.793 (+9); E2E nueva
+  en cinco anchos: apagado, laboratorio y `on` 2/2 cada uno, tres reversos ❌; `qa:affected` (motor apagado, 50
+  archivos) **514 ✅, 0 ❌**; `brand-components.spec.ts` entera en laboratorio **74 ✅**; arreglo del botón principal (sin rol) y la E2E nueva
+  repetida; `verify` ✅ **2.794/2.794**; sin
+  pruebas de base (ninguna afectada). (3) **Migraciones:** ninguna; la
+  habitual sigue en la `0100`, sin tocar. (4) **Variables:** ninguna nueva. (5) **Pendiente:** la revisión manual del
+  dueño (guía, no ejecutada); el texto al 200 % en el teléfono, que ya se salía sin el motor y con él más (I-247,
+  seguimiento de composición propuesto); Safari en un iPhone, Firefox, I-243 e I-148 abiertas, publicar y encender el motor fuera
+  de local. (6) **Antes de seguir:** §14 de `ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`; U01.1 y los
+  generadores promocionales no están autorizados.
+- **Antes, el mismo día:** **B05.6 — decisiones visuales A–E del dueño; B05.6 sigue en `READY_FOR_REVIEW`, solo
   en local, y el motor, apagado por omisión** (revisión del dueño de `10c2379`: «APTO CON OBSERVACIONES»; **D-301,
   punto 14**; misma rama; sin push, merge ni despliegue). (1) **Funcionalidades:** todo **solo con el motor**, sin
   cambio con él apagado: **A**, sin sombras nuevas en el pago (ya se cumplía; ahora lo mide una prueba); **B**, la

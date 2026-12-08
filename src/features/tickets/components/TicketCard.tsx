@@ -115,10 +115,10 @@ export function TicketCard({
           <dl className="flex gap-3 min-[951px]:gap-4">
             {numbers.map((number) => (
               <div key={number.label} className="flex flex-col-reverse">
-                <dd className="text-[1.1875rem] leading-[1.25] font-bold tracking-[0.0125rem] tabular-nums min-[361px]:text-[1.3125rem] md:text-[1.375rem]">
+                <dd className="type-ticket-number text-[1.1875rem] leading-[1.25] font-bold tracking-[0.0125rem] tabular-nums min-[361px]:text-[1.3125rem] md:text-[1.375rem]">
                   {number.value}
                 </dd>
-                <dt className="text-muted-foreground text-[0.625rem] font-semibold tracking-[0.04375rem] uppercase">
+                <dt className="type-ticket-caption text-muted-foreground text-[0.625rem] font-semibold tracking-[0.04375rem] uppercase">
                   {number.label}
                 </dt>
               </div>
@@ -133,17 +133,21 @@ export function TicketCard({
           )}
           data-ticket-price
         >
-          <p className="text-muted-foreground text-[0.6875rem] leading-tight">{priceLabel}</p>
+          <p className="type-ticket-caption text-muted-foreground text-[0.6875rem] leading-tight">
+            {priceLabel}
+          </p>
           <p className="leading-tight">
             {discounted && originalPrice !== null ? (
-              <span className="text-muted-foreground block text-[0.6875rem] leading-[1.1] line-through md:me-1.5 md:inline">
+              <span className="type-ticket-caption text-muted-foreground block text-[0.6875rem] leading-[1.1] line-through md:me-1.5 md:inline">
                 <span aria-hidden>{formatCOP(originalPrice)}</span>
                 {originalPriceLabel ? (
                   <span className="sr-only">{originalPriceLabel(originalPrice)}</span>
                 ) : null}
               </span>
             ) : null}
-            <strong className="text-sm font-bold min-[361px]:text-base">{formatCOP(price)}</strong>
+            <strong className="type-ticket-price text-sm font-bold min-[361px]:text-base">
+              {formatCOP(price)}
+            </strong>
           </p>
         </div>
 

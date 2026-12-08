@@ -1,7 +1,7 @@
 {
-  "version": "B05.4-X.3",
+  "version": "B05.6-X.4",
   "extends": "B03-T.1",
-  "decision": "D-299",
+  "decision": "D-301",
   "history": [
     {
       "version": "B05.2-X.1",
@@ -17,6 +17,11 @@
       "version": "B05.4-X.3",
       "decision": "D-299",
       "adds": "El velo de la portada del catálogo por apariencia: la fuerza de cada parada y el foco de escritorio. Oscura, los valores de B04.1; clara, ceñido al texto en escritorio para que la foto del premio no se lave, y cubriendo el subtítulo en el teléfono."
+    },
+    {
+      "version": "B05.6-X.4",
+      "decision": "D-301",
+      "adds": "La tipografía de la venta y el pago: el espaciado de cada rol de B03-T, el número de boleta del Playground, seis variantes compactas medidas en 320, 375 y 390 px, y los roles de uso con su comportamiento responsive. Solo actúan con el motor."
     }
   ],
   "notes": [
@@ -99,6 +104,131 @@
         "band": "0%"
       },
       "source": "B05.4 (D-299): el velo que separa el texto de la foto del premio en la portada del catálogo, con el lienzo de la identidad al N %. Oscura: los valores que el generador escribía desde B04.1. Clara: la foto está compuesta para un fondo oscuro y el lienzo claro al 88–94 % sobre casi toda ella la lavaba (B05.3 §12, punto 7); en escritorio el foco radial se ciñe al bloque del texto y cae rápido hacia los lados (la foto conserva cerca del 62 % de su color, frente al 42 % de B05.3); en el teléfono, donde el coche queda detrás del subtítulo, el velo vertical cubre hasta el pie del subtítulo (con los valores de la oscura el subtítulo quedaba entre 1,8:1 y 2,8:1) y deja la foto entera desde el buscador hacia abajo. El contraste del texto y el color que conserva la foto los mide la E2E del laboratorio."
+    },
+    "type": {
+      "source": "B05.6 (D-301, conformidad tipográfica). La escala es la de B03-T (`registry.json`, `foundations.type`: tamaño, interlineado y peso), sin un cambio. Aquí va lo que el registro no trae: el espaciado entre letras de cada rol, el número de boleta del Playground aprobado, las variantes compactas que exigieron las mediciones y los roles de uso, cada uno con su comportamiento responsive. El motor los escribe como `--ds-type-<uso>-*`, en rem para que crezcan con el texto, y la clase `type-<uso>`, que solo actúa con el motor: sin él cada pieza conserva sus clases de siempre.",
+      "tracking": {
+        "display": "-1px",
+        "heading-h1": "-0.5px",
+        "heading-h2": "-0.5px",
+        "heading-h3": "0px",
+        "body-large": "0px",
+        "body": "0px",
+        "label": "0px",
+        "caption": "0px",
+        "metric": "-0.8px",
+        "source": "B03-T no trae espaciado. Del Playground aprobado: h2 −0,5 px, h3 0 y la métrica −0,8 px. El resto, de los estilos de Figma (Wave 2, `--ds-letter-spacing-*`): −1 px el display, −0,5 px el h1 y 0 los textos."
+      },
+      "scale": {
+        "ticketnum": {
+          "type": [24, 30, 750],
+          "tracking": "0.5px",
+          "tabular": true,
+          "use": "Los números de una boleta.",
+          "source": "Playground de B03-T, `.ticketnum` (24 px, peso 750, +0,5 px, cifras tabulares). No trae interlineado: el de heading-h2, del mismo tamaño."
+        }
+      },
+      "compact": {
+        "heading-h1-compact": {
+          "type": [28, 34, 700],
+          "tracking": "-0.5px",
+          "of": "heading-h1",
+          "use": "El título de una tarea en el teléfono (< 768 px).",
+          "measured": "A 320 px el título tiene 252 px de caja junto a su flecha de 44 px. A 32 px «Confirmar venta» deja 21 px libres y «Compartir boletas» pasa a dos líneas; a 28 px, 52 px libres y una línea."
+        },
+        "ticketnum-compact": {
+          "type": [22, 28, 750],
+          "tracking": "0.5px",
+          "of": "ticketnum",
+          "use": "Los números de una boleta en los teléfonos más estrechos (< 361 px).",
+          "measured": "A 320 px, con «⋯» en la fila, cuatro cifras por número y un precio de $1.500.000 rebajado de $2.000.000: a 24 px quedan 7 px entre los números y el precio, menos que los 8 px de la rejilla; a 22 px, 16."
+        },
+        "heading-h3-compact": {
+          "type": [14, 20, 650],
+          "tracking": "0px",
+          "of": "heading-h3",
+          "use": "El precio de una boleta en los teléfonos más estrechos (< 361 px).",
+          "measured": "A 320 px, con los números a 22 px, el precio a 18 px se monta sobre los números (−1 px); a 14 px quedan 16 px."
+        },
+        "metric-compact": {
+          "type": [24, 30, 700],
+          "tracking": "-0.8px",
+          "of": "metric",
+          "use": "Una cifra de dinero que comparte fila o columna con otra, en el teléfono (361–767 px).",
+          "measured": "En las dos columnas del éxito, $12.500.000 a 32 px se sale 46 px a 320, 18 a 375 y 11 a 390; a 24 px cabe a 375 y 390. El Playground ya baja la métrica a 28 px en un contenedor estrecho."
+        },
+        "metric-compact-narrow": {
+          "type": [22, 28, 700],
+          "tracking": "-0.8px",
+          "of": "metric",
+          "use": "Una cifra de dinero que comparte fila o columna, en los teléfonos más estrechos (< 361 px).",
+          "measured": "Con el espaciado de la métrica (−0,8 px), $12.500.000 a 24 px se sale 2 px de su columna del éxito a 320 px (126 px de ancho); a 22 px cabe. A 375 y 390 px, 24 px cabe."
+        },
+        "caption-compact": {
+          "type": [11, 14, 400],
+          "tracking": "0px",
+          "of": "caption",
+          "use": "Los rótulos pequeños de la boleta en los teléfonos más estrechos (< 361 px).",
+          "measured": "A 320 px, con los roles de la boleta, «Precio de venta» a 12 px ensancha la columna del precio de 75 a 82 px y deja 6 px entre los números y el precio; a 11 px quedan 13. El Playground de B03-T usa 11 px para sus rótulos pequeños (`.eyebrow`, `.kicker`)."
+        }
+      },
+      "roles": {
+        "task-title": {
+          "768": "heading-h1",
+          "use": "El título de una pantalla de tarea y el de su éxito (TaskHeader, TaskSuccess).",
+          "base": "heading-h1-compact"
+        },
+        "dialog-title": {
+          "use": "El título de un diálogo o de una hoja de la venta y el pago.",
+          "base": "heading-h2"
+        },
+        "section-title": {
+          "use": "El título de una sección dentro de una tarea, de un resumen o de una lista.",
+          "base": "heading-h3"
+        },
+        "ticket-number": {
+          "361": "ticketnum",
+          "use": "Los números de una boleta (TicketCard).",
+          "base": "ticketnum-compact",
+          "tabular": true
+        },
+        "ticket-price": {
+          "361": "heading-h3",
+          "use": "El precio de venta de una boleta (TicketCard).",
+          "base": "heading-h3-compact",
+          "tabular": true
+        },
+        "ticket-caption": {
+          "361": "caption",
+          "use": "Los rótulos pequeños de la boleta: el nombre de cada número, el del precio y el precio tachado.",
+          "base": "caption-compact"
+        },
+        "money-total": {
+          "use": "La cifra principal de una operación, sola en su fila: el total del resumen y el de una venta cerrada.",
+          "base": "metric",
+          "tabular": true
+        },
+        "money-figure": {
+          "361": "metric-compact",
+          "768": "metric",
+          "use": "Una cifra de dinero destacada que comparte fila o columna: las cifras del éxito y el total de la revisión.",
+          "base": "metric-compact-narrow",
+          "tabular": true
+        },
+        "money-secondary": {
+          "use": "Saldos y cifras de segundo nivel: abonado, saldo, lo que queda y las líneas del resumen.",
+          "base": "heading-h3",
+          "tabular": true
+        },
+        "label": {
+          "use": "La etiqueta de una cifra, un recuento y el texto de un botón compacto de la tarea.",
+          "base": "label"
+        },
+        "body": {
+          "use": "Los textos secundarios: la descripción de una tarea, de un diálogo o de una sección, y las notas.",
+          "base": "body"
+        }
+      }
     }
   }
 }

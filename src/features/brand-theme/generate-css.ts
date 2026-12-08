@@ -2,8 +2,8 @@
  * Genera `brand-themes.css` desde el registro aprobado (B04.1, D-294).
  *
  * Una sola fuente de valores: `registry.json` y, para lo que el registro aprobado no trae
- * (elevaciones, foco y vidrio), sus extensiones versionadas `registry-extensions.json` (B05.2,
- * D-297; B05.3, D-298).
+ * (elevaciones, foco, vidrio y la tipografía de uso), sus extensiones versionadas
+ * `registry-extensions.json` (B05.2, D-297; B05.3, D-298; B05.6, D-301).
  * Este archivo no escribe ni un color ni una medida; recorre
  * el registro con la tabla de `token-map.ts` y escribe los selectores. La usan el script
  * `npm run design:brand-themes` (que escribe el archivo) y la prueba unitaria (que lo vuelve
@@ -22,6 +22,8 @@ export type BrandRegistry = {
   foundations: {
     motionMs: { fast: number; normal: number; slow: number }
     effects: Record<string, number>
+    /** B03-T: tamaño, interlineado y peso de cada rol, en px. */
+    type: Record<string, TypeScale>
   }
   themes: Record<string, { name: string; pattern: string; light: ThemeValues; dark: ThemeValues }>
 }
@@ -37,6 +39,40 @@ type GlassValue = { light: string; dark: string; contrast: string; source: strin
 
 /** El orden en que se escriben, y el nombre de cada una: `--ds-glass-<nombre>`. */
 export const GLASS = ['surface', 'field', 'border-brand'] as const
+
+/** Tamaño, interlineado y peso de un rol tipográfico, en px (B03-T). */
+export type TypeScale = [size: number, lineHeight: number, weight: number]
+
+/**
+ * Los escalones responsive de un rol de uso (B05.6, D-301): el valor de base y, si cambia, desde
+ * 361 px y desde 768 px (`48rem`, el `md` de Tailwind). Son los mismos cortes que ya usaba la
+ * tipografía de la venta y el pago.
+ */
+export const TYPE_STEPS = [
+  { key: 'base', media: null },
+  { key: '361', media: '(min-width: 361px)' },
+  { key: '768', media: '(min-width: 48rem)' },
+] as const
+
+type TypeStep = (typeof TYPE_STEPS)[number]['key']
+
+/**
+ * La tipografía de las extensiones (B05.6, D-301): el espaciado de cada rol de B03-T, los roles
+ * que el registro no trae (`scale`, del Playground), las variantes compactas y los roles de uso.
+ */
+export type TypeExtension = {
+  source: string
+  tracking: Record<string, string>
+  scale: Record<
+    string,
+    { type: TypeScale; tracking: string; tabular?: boolean; use: string; source: string }
+  >
+  compact: Record<
+    string,
+    { type: TypeScale; tracking: string; of: string; use: string; measured: string }
+  >
+  roles: Record<string, { use: string; tabular?: boolean } & Partial<Record<TypeStep, string>>>
+}
 
 /**
  * El velo de la portada del catálogo (B05.4, D-299): la fuerza de cada parada y, en escritorio,
@@ -75,6 +111,7 @@ export type BrandRegistryExtensions = {
     focus: { outlineWidth: string; outlineOffset: string; source: string }
     glass: Record<(typeof GLASS)[number], GlassValue>
     heroVeil: { light: HeroVeilValue; dark: HeroVeilValue; source: string }
+    type: TypeExtension
   }
 }
 
@@ -128,6 +165,23 @@ __MOTION__
   --ds-effect-intensity: 0;
 __FOUNDATIONS_LIGHT__
 }
+/*
+ * Tipografía de uso (B05.6, D-301). Cada rol nombra un rol de B03-T, del Playground o una
+ * variante compacta medida; el tamaño y el interlineado van en rem para que crezcan con el texto.
+ * Las variables existen siempre, como el movimiento; quien las aplica es \`type-<uso>\`, más abajo,
+ * y solo con el motor.
+ */
+:root {
+__TYPE_BASE__
+}
+__TYPE_STEPS__
+/*
+ * \`type-<uso>\`: el rol entero —tamaño, interlineado, peso y espaciado, y las cifras tabulares si
+ * es una cifra— SOLO con el motor. Sin él la clase no hace nada y cada pieza conserva su
+ * tipografía de siempre. Va fuera de las capas de Tailwind, así que gana a las clases de tamaño,
+ * peso, interlineado y espaciado que lleve la pieza; el color no lo toca.
+ */
+__TYPE_CLASSES__
 
 /*
  * Una elevacion que nombra otra variable (la flotante, con la sombra fuerte de Figma) se
@@ -301,6 +355,94 @@ function heroVeilDeclarations(
   }).join('\n')
 }
 
+/** Un rol de la escala con su espaciado: de B03-T, del Playground o una variante compacta. */
+type ResolvedType = { size: number; lineHeight: number; weight: number; tracking: string }
+
+/**
+ * La escala completa (B05.6, D-301): los roles de B03-T con el espaciado de las extensiones, los
+ * del Playground y las variantes compactas. Ninguno repite el nombre de otro.
+ */
+export function typeScale(
+  registry: BrandRegistry,
+  extensions: BrandRegistryExtensions,
+): Record<string, ResolvedType> {
+  const { tracking, scale, compact } = extensions.foundations.type
+  const out: Record<string, ResolvedType> = {}
+  const add = (
+    name: string,
+    [size, lineHeight, weight]: TypeScale,
+    spacing: string | undefined,
+  ) => {
+    if (out[name]) throw new Error(`El rol tipográfico «${name}» está dos veces.`)
+    if (!spacing) throw new Error(`El rol tipográfico «${name}» no trae espaciado.`)
+    out[name] = { size, lineHeight, weight, tracking: spacing }
+  }
+  for (const [name, value] of Object.entries(registry.foundations.type))
+    add(name, value, tracking[name])
+  for (const [name, value] of Object.entries(scale)) add(name, value.type, value.tracking)
+  for (const [name, value] of Object.entries(compact)) {
+    if (!out[value.of])
+      throw new Error(`La variante «${name}» compacta un rol que no existe: «${value.of}».`)
+    add(name, value.type, value.tracking)
+  }
+  return out
+}
+
+const rem = (px: number) => `${px / 16}rem`
+
+/** Las variables de los roles de uso en un escalón (B05.6, D-301). */
+function typeDeclarations(
+  registry: BrandRegistry,
+  extensions: BrandRegistryExtensions,
+  step: TypeStep,
+  indent: string,
+): string {
+  const scaleByName = typeScale(registry, extensions)
+  const lines: string[] = []
+  for (const [role, value] of Object.entries(extensions.foundations.type.roles)) {
+    if (!value.base) throw new Error(`El rol de uso «${role}» no trae valor de base.`)
+    const name = value[step]
+    if (!name) continue
+    const t = scaleByName[name]
+    if (!t) throw new Error(`El rol de uso «${role}» pide «${name}», que no está en la escala.`)
+    lines.push(
+      `${indent}--ds-type-${role}-size: ${rem(t.size)};`,
+      `${indent}--ds-type-${role}-line-height: ${rem(t.lineHeight)};`,
+      `${indent}--ds-type-${role}-weight: ${t.weight};`,
+      `${indent}--ds-type-${role}-tracking: ${t.tracking};`,
+    )
+  }
+  return lines.join('\n')
+}
+
+/** Los escalones de 361 px y 768 px, solo con lo que cambia en cada uno. */
+function typeSteps(registry: BrandRegistry, extensions: BrandRegistryExtensions): string {
+  return TYPE_STEPS.filter((step) => step.media)
+    .map((step) => {
+      const body = typeDeclarations(registry, extensions, step.key, '    ')
+      return body ? `@media ${step.media} {\n  :root {\n${body}\n  }\n}` : ''
+    })
+    .filter(Boolean)
+    .join('\n')
+}
+
+/** `type-<uso>`, solo bajo `:root[data-brand]`. */
+function typeClasses(extensions: BrandRegistryExtensions): string {
+  return Object.entries(extensions.foundations.type.roles)
+    .map(([role, value]) =>
+      [
+        `:root[data-brand] .type-${role} {`,
+        `  font-size: var(--ds-type-${role}-size);`,
+        `  line-height: var(--ds-type-${role}-line-height);`,
+        `  font-weight: var(--ds-type-${role}-weight);`,
+        `  letter-spacing: var(--ds-type-${role}-tracking);`,
+        ...(value.tabular ? ['  font-variant-numeric: tabular-nums;'] : []),
+        '}',
+      ].join('\n'),
+    )
+    .join('\n')
+}
+
 /** El vidrio opaco, para `prefers-contrast: more` y `prefers-reduced-transparency: reduce`. */
 function glassContrastDeclarations(extensions: BrandRegistryExtensions): string {
   return GLASS.map((name) => {
@@ -381,6 +523,9 @@ export function generateBrandThemesCss(
     HEADER,
     STATIC_RULES.replace('__MOTION__', () => motion)
       .replace('__FOUNDATIONS_LIGHT__', () => foundationDeclarations(extensions, 'light'))
+      .replace('__TYPE_BASE__', () => typeDeclarations(registry, extensions, 'base', '  '))
+      .replace('__TYPE_STEPS__', () => typeSteps(registry, extensions))
+      .replace('__TYPE_CLASSES__', () => typeClasses(extensions))
       .replace('__FOUNDATIONS_DARK__', () => foundationDeclarations(extensions, 'dark'))
       .replace('__GLASS_CONTRAST__', () => glassContrastDeclarations(extensions))
       .replace('__HERO_VEIL_DARK__', () => heroVeilDeclarations(extensions, 'dark'))

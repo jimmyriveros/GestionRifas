@@ -138,6 +138,78 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## B05.6 — Conformidad tipográfica: la venta y el pago por roles de uso, solo con el motor (D-301, punto 15; sin migraciones, solo en local) — 2026-12-08
+
+Encargo del dueño tras `9079152`. Modalidad **CRITICAL** desde el principio (archivos del recorrido de pago y el
+generador del motor; solo cambian clases y CSS generado). Presupuesto: 1,5–3 h. Todo en la **pila de QA**; la habitual,
+detenida sin borrar y devuelta en la `0100`. Registros en `build/qa-runs/2026-12-08T15-*` y `T16-*` (UTC; hora local =
+UTC − 5); las mediciones, en `build/qa-runs/medicion-*.json`. Detalle: §14 de
+`ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.
+
+### a. Pruebas
+
+| Comando (hora local) | Resultado | Tiempo |
+|---|---|---|
+| Sondas de medición con `qa:e2e` (seis pasadas, 10:42:04–11:04): las referencias 32/24 y 18 frente a los tamaños de entonces, el texto al 200 % con y sin motor, y la boleta a 320 px | Datos, no veredictos: §14.3 y §14.7. Destaparon dos casos que la primera versión de los roles no cubría (la boleta, 6 px a 320; la cifra del éxito, 2 px fuera a 320) y salieron dos variantes más | 7 min 29 s (6 × reinicio y siembra, ~45 s cada uno) |
+| `vitest` de `brand-theme` y `brand-components` | ✅ 105 | — |
+| E2E nueva («tipografía de la venta y el pago por rol»), motor apagado (11:08:52) | ❌ 2/2 **de la prueba**: la cifra resaltada de la revisión es hija de una fila flex (se vuelve bloque) y el abono muestra «Abonado antes / Saldo actual» en las dos boletas | 1 min 21 s |
+| La misma, corregida (11:11:21) | ✅ 2/2; el 200 % medía con los datos reales | 1 min 1 s |
+| La misma, con el 200 % sobre los casos largos, como la sonda (11:13:01) | ✅ **2/2**: quitar las `type-*` no cambia nada en venta, opciones de la boleta, revisión, éxito y abono, a 320, 375, 390, 768 y 1440 px | 1 min |
+| `RIFAS_BRAND_ENGINE=lab` (11:14:07) | ✅ **2/2**: cada pieza mide exactamente el contrato (tamaño, interlineado, peso, espaciado y cifras tabulares) en los cinco anchos; sin desbordes, título en una línea, flecha y «⋯» de 44×44, holgura ≥ 8 px en la boleta, cifras largas dentro de su caja | 1 min 18 s |
+| `RIFAS_BRAND_ENGINE=on` (11:15:33) | ✅ **2/2** | 1 min 17 s |
+| **Reverso 1**, laboratorio con los números a 24 px en todo ancho (sin `ticketnum-compact`) (11:17:09) | ❌ como debe: «boleta 320 px», `holgura` falsa | 1 min 18 s |
+| **Reverso 2**, laboratorio con la cifra del éxito a 32 px en todo ancho (sin las dos compactas) (11:18:38) | ❌ como debe: «éxito 320 px $12.500.000», 48 px fuera | 1 min 19 s |
+| **Reverso 3**, motor apagado con las reglas `type-*` sin `:root[data-brand]` (11:20:05) | ❌ 2/2, como debe: 36 diferencias en «Opciones de la boleta» a 390 px y en el abono a 320. `registry-extensions.json` y `brand-themes.css` restaurados con su SHA-256, y regenerado idéntico | 1 min 16 s |
+| `verify:fast` (11:22:07) | ✅ tipos, lint (0 errores; los 2 avisos de siempre), **2.793** unitarias (+9) | 1 min 1 s |
+| `qa:affected -- --run --files <los 15 de la tarea>` (11:23:16, motor apagado) | Unitarias ✅ (30 archivos, 8 s); navegador **514 ✅, 0 ❌**, 0 intermitentes, 100 omitidas, 50 archivos | 20 min 11 s (pruebas 18 min 53 s; reinicio 47 s; compilación 17 s) |
+| `brand-components.spec.ts` entera, laboratorio (11:43:36) | ✅ **74** (las 72 de antes y las 2 nuevas), 15 omitidas (las de solo apagado): «⋯», el foco a 320 px y las decisiones A–E siguen en pie con los tamaños nuevos | 11 min 37 s (pruebas 10 min 25 s) |
+| `verify` (11:55:20) | ✅ tipos, lint (0 errores; los 2 avisos de siempre), **2.793/2.793**, compilación | 1 min 21 s |
+| `qa:stop` (11:56:58) y la habitual, leída: `0100` (100 migraciones) | ✅ | ~40 s |
+| Capturas sin el motor para la evidencia comparativa: `qa:start`, la E2E nueva apagada, `qa:stop` (11:59:10) | ✅ 2/2, el mismo 200 % | 3 min 15 s |
+| **Arreglo** (lo mostró la captura de 1440 px): la acción principal del resumen, sin rol. Unitaria nueva: ❌ con el rol puesto, ✅ sin él (12:03) | ✅ 60 en `brand-components.test.ts` | — |
+| La E2E nueva tras el arreglo, laboratorio y apagado, con `qa:start` y `qa:stop` (12:03:45) | ✅ 2/2 y 2/2 | 4 min 30 s |
+| `verify` (12:09:09) | ✅ tipos, lint (0 errores; los 2 avisos de siempre), **2.794/2.794**, compilación | 1 min 29 s |
+| La habitual, leída otra vez: `0100` | ✅ | — |
+
+**Por qué `--files`.** Sin él, `qa:affected` pedía la E2E completa y **todas** las pruebas de base solo por
+`next.config.ts` («configuración de la aplicación»), que es un cambio del dueño sin confirmar y ajeno a la tarea. Con
+los 15 archivos de la tarea: 30 unitarias, **0 de base** y 50 de navegador, que es el alcance real (D-291 y el encargo).
+
+### b. Errores encontrados
+
+| # | Síntoma | Causa | Tratamiento |
+|---|---|---|---|
+| 1 | La línea resaltada de la revisión salía a 13 px con el motor | Llevaba `type-label` y `type-money-figure` a la vez; decide el orden del CSS | Un rol por línea (`money-figure` o `label`); una unitaria prohíbe dos `type-*` en una misma clase |
+| 2 | Con los primeros roles, la boleta a 320 px dejaba 6 px entre números y precio | «Precio de venta» a 12 px ensanchaba la columna del precio de 75 a 82 px | Variante `caption-compact` de 11 px por debajo de 361: 14 px |
+| 3 | La cifra del éxito a 24 px se salía 2 px a 320 | El espaciado de −0,8 px de la métrica no basta con ocho cifras en media columna | Variante `metric-compact-narrow` de 22 px por debajo de 361 |
+| 4 | El generador dejó de compilar | Comillas invertidas sin escapar dentro de la plantilla del CSS | Escapadas con una barra invertida |
+| 5 | Una expresión regular de la unitaria perdió sus barras invertidas | Pasó por un heredoc de Git Bash | Reescrita con el editor (memoria del proyecto) |
+| 6 | La E2E nueva falló sin el motor | De la prueba: la cifra resaltada es hija de una fila flex (se vuelve bloque y la caja era ella misma) y el abono tiene el grupo en las dos boletas | La caja es la fila cuando el padre es flex en fila; el abono admite uno o más grupos |
+| 7 | El 200 % de la E2E salía menor que el de la sonda | La E2E medía con los datos reales y la sonda con los casos largos | La E2E mide con los casos largos, como la sonda |
+| 8 | Con el motor, «Revisar y confirmar» bajaba de 14 a 13 px en el computador | La acción principal del resumen, un `Button`, había tomado el rol `label` de los botones compactos | Sin rol, como el resto de `Button`; una unitaria falla si vuelve; la E2E, repetida en laboratorio y apagado. La pasada de `qa:affected` es anterior al arreglo, que solo actúa con el motor |
+| 9 | En las capturas de 1440 px la barra lateral sale más estrecha y con rótulos cortados, y distinta en cada pasada | La prueba viene de 768 px y fotografía a los dos cuadros, a mitad de la animación de `--sidebar-width` | Ninguno: es de la captura, no del producto; anotado en §14.8 |
+
+### c. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación: el Playground B03-T, el registro, los tamaños de la familia de pago y el diseño de las sondas | ~6 min (10:36:38–10:42) | Estimado, del registro de la sesión |
+| Implementación: el contrato B05.6-X.4, el generador, los nueve consumidores, las unitarias y la E2E, en parte mientras corrían las sondas | ~25 min (10:46–11:08) | Estimado |
+| Compilación (las 16 pasadas de `qa:e2e`: 13 compilaron, de 14 a 26 s, y 3 la reutilizaron) | 4 min 7 s | Medido |
+| Pruebas unitarias (`verify:fast`, las de `qa:affected` y los dos `verify` con su compilación) | 3 min 59 s | Medido |
+| Pruebas de base de datos | 0: ninguna afectada (sin migración ni función de la base); el encargo pidió no repetirlas | — |
+| Pruebas de navegador, con su reinicio y siembra, sin compilación: las seis sondas, la E2E nueva en tres modos, `qa:affected` (50 archivos) y el laboratorio entero | 40 min 53 s | Medido |
+| Correcciones y repeticiones: la primera pasada de la E2E nueva (fallos de la prueba), los tres reversos (sin su compilación), las capturas sin el motor y la E2E tras el arreglo del botón (con su arranque y parada de la pila) | 11 min 43 s | Medido |
+| Documentación (§14, D-301, I-247, la guía, `ARCHITECTURE`, relevo, estado, resultados, Notion, la evidencia), casi toda mientras corrían las pasadas | ~35 min, unos 12 fuera de ellas | Estimado |
+| **Total** | **~1 h 37 min (10:36:38 → 12:13 al cerrar la documentación; el commit, unos minutos más)** | Medido por reloj |
+
+Dentro del presupuesto CRITICAL (1,5–3 h). Lo que más pesó: la pasada de `qa:affected` (20 min, 50 archivos), el
+laboratorio entero (12 min), que se corrió porque todo lo nuevo actúa solo con el motor y `qa:affected` corre apagado,
+y los dieciséis reinicios con siembra de la base de QA (~46 s cada uno, 12 min 18 s). Sin E2E completa ni pruebas de
+base, como pidieron el encargo y D-291.
+
+---
+
 ## B05.6 — Decisiones visuales A–E del dueño: la boleta y la cifra de dinero, solo con el motor (D-301, punto 14; sin migraciones, solo en local) — 2026-12-08
 
 Encargo del dueño tras su revisión de `10c2379` («APTO CON OBSERVACIONES»). Modalidad: STANDARD al empezar;

@@ -843,6 +843,28 @@ Destino: la misma página, debajo de «B05.6 — Cierre de pendientes» (§2.ad)
 > - **E. Botón de opciones en el teléfono:** «⋯» sube a la cabecera de la boleta, junto al precio, sin desbordes a 320,
 >   375 y 390 px, con 44 px de área táctil y el foco visible.
 
+## 2.af Texto para Rifas UX Evolution — B05.6, conformidad tipográfica, 08/12/2026
+
+Destino: la misma página, debajo de «B05.6 — Decisiones visuales A–E» (§2.ae). Detalle en §14 de
+`docs/ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.
+
+> **B05.6 — Conformidad tipográfica (08/12/2026). Sigue en READY_FOR_REVIEW, solo en local.** La tipografía de la
+> venta y el pago queda centralizada como los colores, los radios y las elevaciones. Geist Sans sigue siendo la
+> familia. Todo aplica **solo con el motor de marca**; con él apagado, como en producción, cada texto mide lo de siempre.
+>
+> - **Roles de uso:** once roles (título de tarea, de diálogo y de sección; número, precio y rótulos de la boleta; cifra
+>   principal, cifra destacada y cifra secundaria; etiqueta y texto) con su tamaño, peso, interlineado, espaciado y
+>   comportamiento por ancho, en una extensión versionada del registro. No hay escala por portal ni tamaño por pantalla.
+> - **Reutilizados:** siete roles del registro B03-T tal cual, y el número de boleta del Playground aprobado.
+> - **Seis variantes compactas, medidas** a 320, 375 y 390 px con números de cuatro cifras, montos de ocho cifras,
+>   descuentos y el botón de 44 px: el título de 28 px en el teléfono (32 en el computador), los números de 22 px a 320
+>   (24 desde 361), el precio de 14 px a 320 (18 desde 361), los rótulos de 11 px a 320 y la cifra del éxito de 22 y
+>   24 px en el teléfono (32 en el computador). Cada una existe porque la referencia no cabía.
+> - **Sustituye la decisión D:** donde la medida lo permite gana la referencia; los números de la boleta y el total
+>   suben de tamaño.
+> - **Pendiente:** con el texto agrandado al 200 %, el teléfono ya se salía de la pantalla sin el motor y con él se
+>   sale más. Es de composición y queda propuesto como seguimiento.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -880,3 +902,4 @@ Destino: la misma página, debajo de «B05.6 — Cierre de pendientes» (§2.ad)
 | 2026-12-07 | Rifas UX Evolution, B05.6 Design System Conformance, texto de §2.ac (para la página del sistema de diseño). Notion no se volvió a leer en esta fase: el encargo pidió reutilizar el inventario, las evidencias y la investigación anteriores, y él mismo fijó la expresión por contexto (catálogo 1, comprador 0,55, operativo 0,25, pago 0). Las fuentes fueron el encargo, `designs/DesignSystem/` y B05.5 | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-07 | Rifas UX Evolution, B05.6, cierre de pendientes, texto de §2.ad (para la página del sistema de diseño). Notion no se leyó: el encargo dio las fuentes (las referencias HTML B05 y su `LEEME`, que fija que mandan Notion y los tokens del repositorio) | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-08 | Rifas UX Evolution, B05.6, decisiones visuales A–E del dueño, texto de §2.ae (para la página del sistema de diseño). Notion no se leyó: las decisiones las dio el encargo | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-08 | Rifas UX Evolution, B05.6, conformidad tipográfica, texto de §2.af (para la página del sistema de diseño). Notion no se leyó: el encargo dio lo necesario | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

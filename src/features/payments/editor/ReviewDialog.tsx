@@ -122,14 +122,17 @@ export function ReviewDialog({
         data-review-dialog
       >
         <DialogHeader className="gap-1.5 pe-8 text-left">
-          <DialogTitle className="text-[1.375rem] leading-tight font-bold tracking-[-0.03125rem]">
+          <DialogTitle className="type-dialog-title text-[1.375rem] leading-tight font-bold tracking-[-0.03125rem]">
             {title}
           </DialogTitle>
-          <DialogDescription className="text-muted-foreground text-[0.8125rem]">
+          <DialogDescription className="type-body text-muted-foreground text-[0.8125rem]">
             {subtitle}
           </DialogDescription>
           {counts ? (
-            <p className="text-foreground text-[0.8125rem] font-medium" data-review-counts>
+            <p
+              className="type-label text-foreground text-[0.8125rem] font-medium"
+              data-review-counts
+            >
               {counts}
             </p>
           ) : null}
@@ -161,6 +164,8 @@ export function ReviewDialog({
               <span>{line.label}</span>
               <strong
                 className={cn(
+                  // Un solo rol por cifra (D-301): dos `type-*` a la vez los decide el orden del CSS.
+                  line.emphasis ? 'type-money-figure' : 'type-label',
                   'text-foreground text-[0.8125rem] tabular-nums',
                   line.emphasis && 'text-[1.4375rem] font-bold text-(--ui-money-emphasis)',
                 )}
@@ -182,7 +187,9 @@ export function ReviewDialog({
                 <AlertTriangleIcon className="size-4 shrink-0" aria-hidden />
                 {question.title}
               </h3>
-              <div className="text-foreground mt-1.5 text-[0.8125rem]">{question.body}</div>
+              <div className="type-body text-foreground mt-1.5 text-[0.8125rem]">
+                {question.body}
+              </div>
             </section>
           ) : notice ? (
             <div className="mt-3">

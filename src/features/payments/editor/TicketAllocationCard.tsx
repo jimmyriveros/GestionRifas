@@ -104,7 +104,7 @@ export function TicketAllocationCard({
       muted={!assign}
     >
       {!assign ? (
-        <p className="text-muted-foreground text-[0.8125rem]">
+        <p className="type-body text-muted-foreground text-[0.8125rem]">
           {row.action === 'keep' ? C.ticket.keepNote : C.ticket.returnNote}
         </p>
       ) : (
@@ -118,18 +118,18 @@ export function TicketAllocationCard({
             >
               <div className="flex items-center justify-between gap-2 md:gap-3">
                 <div>
-                  <p className="text-muted-foreground mb-[3px] text-[0.8125rem]">
+                  <p className="type-label text-muted-foreground mb-[3px] text-[0.8125rem]">
                     {C.balance.paidBefore}
                   </p>
-                  <strong className="text-[1.0625rem] font-bold tabular-nums md:text-[1.1875rem]">
+                  <strong className="type-money-secondary text-[1.0625rem] font-bold tabular-nums md:text-[1.1875rem]">
                     {formatCOP(row.paid)}
                   </strong>
                 </div>
                 <div className="text-right">
-                  <p className="text-muted-foreground mb-[3px] text-[0.8125rem]">
+                  <p className="type-label text-muted-foreground mb-[3px] text-[0.8125rem]">
                     {C.balance.current}
                   </p>
-                  <strong className="text-[1.0625rem] font-bold tabular-nums md:text-[1.1875rem]">
+                  <strong className="type-money-secondary text-[1.0625rem] font-bold tabular-nums md:text-[1.1875rem]">
                     {formatCOP(row.cap)}
                   </strong>
                 </div>
@@ -161,7 +161,7 @@ export function TicketAllocationCard({
             <Button
               type="button"
               variant="outline"
-              className="h-11 gap-1.5 px-2.5 text-xs font-semibold"
+              className="type-label h-11 gap-1.5 px-2.5 text-xs font-semibold"
               onClick={onFull}
               disabled={disabled}
               aria-label={
@@ -201,18 +201,20 @@ export function TicketAllocationCard({
                 <>
                   <div className="flex items-center justify-between gap-2 md:gap-3">
                     {installment ? (
-                      <p className="text-muted-foreground text-[0.8125rem]">{C.balance.after}</p>
+                      <p className="type-label text-muted-foreground text-[0.8125rem]">
+                        {C.balance.after}
+                      </p>
                     ) : (
                       <PaymentStatusBadge status={projected} />
                     )}
                     <div className="text-right">
                       {installment ? null : (
-                        <p className="text-muted-foreground mb-[3px] text-[0.8125rem]">
+                        <p className="type-label text-muted-foreground mb-[3px] text-[0.8125rem]">
                           {C.balance.pending}
                         </p>
                       )}
                       <strong
-                        className="text-[1.0625rem] font-bold tabular-nums md:text-[1.1875rem]"
+                        className="type-money-secondary text-[1.0625rem] font-bold tabular-nums md:text-[1.1875rem]"
                         data-ticket-balance
                       >
                         {formatCOP(balance)}

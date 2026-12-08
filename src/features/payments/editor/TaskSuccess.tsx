@@ -66,21 +66,21 @@ export function TaskSuccess({
         <h1
           ref={ref}
           tabIndex={-1}
-          className="text-[1.625rem] leading-tight font-bold tracking-[-0.05625rem] focus-visible:outline-none md:text-[1.875rem]"
+          className="type-task-title text-[1.625rem] leading-tight font-bold tracking-[-0.05625rem] focus-visible:outline-none md:text-[1.875rem]"
         >
           {title}
         </h1>
         <p role="status">{lead}</p>
-        {note ? <p className="text-muted-foreground text-[0.8125rem]">{note}</p> : null}
+        {note ? <p className="type-body text-muted-foreground text-[0.8125rem]">{note}</p> : null}
       </div>
 
       <dl className="bg-surface-muted grid grid-cols-2 gap-2 rounded-xl p-3.5 md:gap-4 md:p-5">
         {metrics.map((metric) => (
           <div key={metric.label} className="min-w-0">
-            <dt className="text-muted-foreground text-[0.8125rem]">{metric.label}</dt>
+            <dt className="type-label text-muted-foreground text-[0.8125rem]">{metric.label}</dt>
             <dd
               className={cn(
-                'mt-1 text-[1.3125rem] leading-[1.2] font-bold tracking-[-0.0625rem] tabular-nums min-[361px]:text-2xl md:text-[1.8125rem]',
+                'type-money-figure mt-1 text-[1.3125rem] leading-[1.2] font-bold tracking-[-0.0625rem] tabular-nums min-[361px]:text-2xl md:text-[1.8125rem]',
                 metric.emphasis && 'text-(--ui-money-emphasis)',
               )}
             >
@@ -92,7 +92,7 @@ export function TaskSuccess({
 
       {listTitle ? (
         <div>
-          <h2 className="text-lg font-bold">{listTitle}</h2>
+          <h2 className="type-section-title text-lg font-bold">{listTitle}</h2>
           {rows ? (
             <ul>
               {rows.map((row) => (

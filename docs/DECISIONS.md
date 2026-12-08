@@ -18413,3 +18413,24 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
   Los tres tokens de la boleta son **composición**, no roles del registro: la prueba de adaptadores los admite por
   nombre y valor. Sin migración, reglas, permisos, API ni RPC. Detalle en §13 de
   `B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.
+- **Adenda del 2026-12-08 — punto 15, la conformidad tipográfica** (encargo del dueño tras `9079152`: la tipografía
+  centralizada como los colores, los radios y las elevaciones; Geist Sans sin cambio). Lo que manda el dueño: no
+  conservar un valor solo porque no coincide con el registro, medir si 28 y 22 px se justifican frente a 32 y 24 a 320,
+  375 y 390 px, no reducir legibilidad ni áreas táctiles, una sola fuente de verdad sin escala por portal ni token por
+  pantalla, sin tocar los fundamentos aprobados y con la tipografía legacy **exacta** sin el motor. **Sustituye la
+  conclusión de 14 D.** Los tamaños concretos son **decisión del agente**, cada uno con su medida:
+
+  | # | Qué | Decisión | Por qué |
+  |---|---|---|---|
+  | 15 a | Mecanismo | Extensión **B05.6-X.4**, `foundations.type`: el espaciado de letra de cada rol, el número de boleta, seis variantes compactas y once **roles de uso** con su escalón por ancho (base, ≥ 361 px, ≥ 48rem). El generador emite `--ds-type-<uso>-{size,line-height,weight,tracking}` (rem) y la clase `.type-<uso>` solo bajo `:root[data-brand]`; los roles de dinero y de boleta, con números tabulares | Una fuente de verdad, roles por uso que sirven a cualquier portal. `registry.json` no cambia. Sin el motor la clase no tiene regla: la legacy queda exacta por construcción |
+  | 15 b | Reutilizados tal cual | heading-h1 32 (título de tarea ≥ 768), heading-h2 24 (diálogos), heading-h3 18 (secciones, cifra secundaria, precio ≥ 361), metric 32 (total del resumen y de la venta cerrada; cifra del éxito ≥ 768), label 13, body 14, caption 12 (rótulos de la boleta ≥ 361) | Existen en el registro; el espaciado sale del Playground B03-T y de Figma Wave 2 |
+  | 15 c | Número de boleta | `ticketnum` 24/30/750, +0,5 px, tabular, en la escala de la extensión | Es la `.ticketnum` del Playground B03-T aprobado, que el registro no traía |
+  | 15 d | Seis variantes compactas | heading-h1-compact 28 (título < 768), ticketnum-compact 22 (números < 361), heading-h3-compact 14 (precio < 361), caption-compact 11 (rótulos < 361), metric-compact 24 (éxito 361–767), metric-compact-narrow 22 (éxito < 361); mismo peso y espaciado que su base | Medido a 320 px con «⋯» de 44×44 en la fila: título a 32 deja 21 px y parte los largos; números a 24 dejan 7 px (menos que el hueco de 8); precio a 18 se monta sobre los números; «Precio de venta» a 12 deja 6 px; la cifra del éxito a 32 se sale 46/18/11 px a 320/375/390 y a 24 se sale 2 px a 320 |
+  | 15 e | Reglas | Un rol por elemento (dos `type-*` los decide el orden del CSS); los escalones solo crecen | Las comprueban las unitarias |
+  | 15 f | Excepciones | El `Button` común conserva `text-label-medium` en toda la aplicación (solo los botones compactos de la boleta y de sus opciones toman `label`; la acción principal del resumen conserva lo suyo: con `label` bajaba de 14 a 13 px en el computador); los encabezados en versalitas de la revisión, las etiquetas de `TicketResultRow` y los textos de 12 px que ya valen `caption` se quedan | Cambiarlos excede la familia de pago o no cambia nada |
+
+  **Consecuencias:** con el motor suben los números de la boleta (19–22 → 22/24), el total del resumen (25–29 → 32) y
+  el título de tarea en el computador (28 → 32); las etiquetas pasan a 600 y las descripciones a 14 px. Con el texto al
+  200 % el teléfono ya se salía sin el motor y con él se sale más (la venta, 102 px a 320; el éxito, 120 a 320 y 17 a 768): es composición, no tipografía, y queda como
+  seguimiento propuesto (I-247). Sin migración, reglas, permisos, API ni RPC. Detalle en §14 de
+  `B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.

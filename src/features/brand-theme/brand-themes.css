@@ -55,6 +55,167 @@
   --ds-focus-outline-width: 3px;
   --ds-focus-outline-offset: 3px;
 }
+/*
+ * Tipografía de uso (B05.6, D-301). Cada rol nombra un rol de B03-T, del Playground o una
+ * variante compacta medida; el tamaño y el interlineado van en rem para que crezcan con el texto.
+ * Las variables existen siempre, como el movimiento; quien las aplica es `type-<uso>`, más abajo,
+ * y solo con el motor.
+ */
+:root {
+  --ds-type-task-title-size: 1.75rem;
+  --ds-type-task-title-line-height: 2.125rem;
+  --ds-type-task-title-weight: 700;
+  --ds-type-task-title-tracking: -0.5px;
+  --ds-type-dialog-title-size: 1.5rem;
+  --ds-type-dialog-title-line-height: 1.875rem;
+  --ds-type-dialog-title-weight: 650;
+  --ds-type-dialog-title-tracking: -0.5px;
+  --ds-type-section-title-size: 1.125rem;
+  --ds-type-section-title-line-height: 1.5rem;
+  --ds-type-section-title-weight: 650;
+  --ds-type-section-title-tracking: 0px;
+  --ds-type-ticket-number-size: 1.375rem;
+  --ds-type-ticket-number-line-height: 1.75rem;
+  --ds-type-ticket-number-weight: 750;
+  --ds-type-ticket-number-tracking: 0.5px;
+  --ds-type-ticket-price-size: 0.875rem;
+  --ds-type-ticket-price-line-height: 1.25rem;
+  --ds-type-ticket-price-weight: 650;
+  --ds-type-ticket-price-tracking: 0px;
+  --ds-type-ticket-caption-size: 0.6875rem;
+  --ds-type-ticket-caption-line-height: 0.875rem;
+  --ds-type-ticket-caption-weight: 400;
+  --ds-type-ticket-caption-tracking: 0px;
+  --ds-type-money-total-size: 2rem;
+  --ds-type-money-total-line-height: 2.375rem;
+  --ds-type-money-total-weight: 700;
+  --ds-type-money-total-tracking: -0.8px;
+  --ds-type-money-figure-size: 1.375rem;
+  --ds-type-money-figure-line-height: 1.75rem;
+  --ds-type-money-figure-weight: 700;
+  --ds-type-money-figure-tracking: -0.8px;
+  --ds-type-money-secondary-size: 1.125rem;
+  --ds-type-money-secondary-line-height: 1.5rem;
+  --ds-type-money-secondary-weight: 650;
+  --ds-type-money-secondary-tracking: 0px;
+  --ds-type-label-size: 0.8125rem;
+  --ds-type-label-line-height: 1.125rem;
+  --ds-type-label-weight: 600;
+  --ds-type-label-tracking: 0px;
+  --ds-type-body-size: 0.875rem;
+  --ds-type-body-line-height: 1.3125rem;
+  --ds-type-body-weight: 400;
+  --ds-type-body-tracking: 0px;
+}
+@media (min-width: 361px) {
+  :root {
+    --ds-type-ticket-number-size: 1.5rem;
+    --ds-type-ticket-number-line-height: 1.875rem;
+    --ds-type-ticket-number-weight: 750;
+    --ds-type-ticket-number-tracking: 0.5px;
+    --ds-type-ticket-price-size: 1.125rem;
+    --ds-type-ticket-price-line-height: 1.5rem;
+    --ds-type-ticket-price-weight: 650;
+    --ds-type-ticket-price-tracking: 0px;
+    --ds-type-ticket-caption-size: 0.75rem;
+    --ds-type-ticket-caption-line-height: 1rem;
+    --ds-type-ticket-caption-weight: 400;
+    --ds-type-ticket-caption-tracking: 0px;
+    --ds-type-money-figure-size: 1.5rem;
+    --ds-type-money-figure-line-height: 1.875rem;
+    --ds-type-money-figure-weight: 700;
+    --ds-type-money-figure-tracking: -0.8px;
+  }
+}
+@media (min-width: 48rem) {
+  :root {
+    --ds-type-task-title-size: 2rem;
+    --ds-type-task-title-line-height: 2.375rem;
+    --ds-type-task-title-weight: 700;
+    --ds-type-task-title-tracking: -0.5px;
+    --ds-type-money-figure-size: 2rem;
+    --ds-type-money-figure-line-height: 2.375rem;
+    --ds-type-money-figure-weight: 700;
+    --ds-type-money-figure-tracking: -0.8px;
+  }
+}
+/*
+ * `type-<uso>`: el rol entero —tamaño, interlineado, peso y espaciado, y las cifras tabulares si
+ * es una cifra— SOLO con el motor. Sin él la clase no hace nada y cada pieza conserva su
+ * tipografía de siempre. Va fuera de las capas de Tailwind, así que gana a las clases de tamaño,
+ * peso, interlineado y espaciado que lleve la pieza; el color no lo toca.
+ */
+:root[data-brand] .type-task-title {
+  font-size: var(--ds-type-task-title-size);
+  line-height: var(--ds-type-task-title-line-height);
+  font-weight: var(--ds-type-task-title-weight);
+  letter-spacing: var(--ds-type-task-title-tracking);
+}
+:root[data-brand] .type-dialog-title {
+  font-size: var(--ds-type-dialog-title-size);
+  line-height: var(--ds-type-dialog-title-line-height);
+  font-weight: var(--ds-type-dialog-title-weight);
+  letter-spacing: var(--ds-type-dialog-title-tracking);
+}
+:root[data-brand] .type-section-title {
+  font-size: var(--ds-type-section-title-size);
+  line-height: var(--ds-type-section-title-line-height);
+  font-weight: var(--ds-type-section-title-weight);
+  letter-spacing: var(--ds-type-section-title-tracking);
+}
+:root[data-brand] .type-ticket-number {
+  font-size: var(--ds-type-ticket-number-size);
+  line-height: var(--ds-type-ticket-number-line-height);
+  font-weight: var(--ds-type-ticket-number-weight);
+  letter-spacing: var(--ds-type-ticket-number-tracking);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-brand] .type-ticket-price {
+  font-size: var(--ds-type-ticket-price-size);
+  line-height: var(--ds-type-ticket-price-line-height);
+  font-weight: var(--ds-type-ticket-price-weight);
+  letter-spacing: var(--ds-type-ticket-price-tracking);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-brand] .type-ticket-caption {
+  font-size: var(--ds-type-ticket-caption-size);
+  line-height: var(--ds-type-ticket-caption-line-height);
+  font-weight: var(--ds-type-ticket-caption-weight);
+  letter-spacing: var(--ds-type-ticket-caption-tracking);
+}
+:root[data-brand] .type-money-total {
+  font-size: var(--ds-type-money-total-size);
+  line-height: var(--ds-type-money-total-line-height);
+  font-weight: var(--ds-type-money-total-weight);
+  letter-spacing: var(--ds-type-money-total-tracking);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-brand] .type-money-figure {
+  font-size: var(--ds-type-money-figure-size);
+  line-height: var(--ds-type-money-figure-line-height);
+  font-weight: var(--ds-type-money-figure-weight);
+  letter-spacing: var(--ds-type-money-figure-tracking);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-brand] .type-money-secondary {
+  font-size: var(--ds-type-money-secondary-size);
+  line-height: var(--ds-type-money-secondary-line-height);
+  font-weight: var(--ds-type-money-secondary-weight);
+  letter-spacing: var(--ds-type-money-secondary-tracking);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-brand] .type-label {
+  font-size: var(--ds-type-label-size);
+  line-height: var(--ds-type-label-line-height);
+  font-weight: var(--ds-type-label-weight);
+  letter-spacing: var(--ds-type-label-tracking);
+}
+:root[data-brand] .type-body {
+  font-size: var(--ds-type-body-size);
+  line-height: var(--ds-type-body-line-height);
+  font-weight: var(--ds-type-body-weight);
+  letter-spacing: var(--ds-type-body-tracking);
+}
 
 /*
  * Una elevacion que nombra otra variable (la flotante, con la sombra fuerte de Figma) se

@@ -55,23 +55,23 @@ export function TransactionSummary({
       className="bg-card rounded-xl border p-4 min-[951px]:p-5"
       data-transaction-summary
     >
-      <h2 className="mb-3.5 text-lg font-bold">{title}</h2>
+      <h2 className="type-section-title mb-3.5 text-lg font-bold">{title}</h2>
       {lines.map((line) => (
         <SummaryLine key={line.label} {...line} />
       ))}
       <hr className="my-3.5" />
-      <p className="text-muted-foreground text-[0.8125rem]">{primaryLabel}</p>
+      <p className="type-label text-muted-foreground text-[0.8125rem]">{primaryLabel}</p>
       <p
-        className="mt-1 mb-3 text-[1.5625rem] leading-[1.2] font-bold tracking-[-0.0625rem] text-(--ui-money-emphasis) tabular-nums md:text-[1.8125rem]"
+        className="type-money-total mt-1 mb-3 text-[1.5625rem] leading-[1.2] font-bold tracking-[-0.0625rem] text-(--ui-money-emphasis) tabular-nums md:text-[1.8125rem]"
         aria-live="polite"
         aria-label={primaryAria}
         data-summary-received
       >
         {primaryValue}
       </p>
-      <p className="text-muted-foreground text-[0.8125rem]">{secondaryLabel}</p>
+      <p className="type-label text-muted-foreground text-[0.8125rem]">{secondaryLabel}</p>
       <p
-        className="mt-0.5 mb-3 text-[1.3125rem] font-semibold tracking-[-0.03125rem] tabular-nums"
+        className="type-money-secondary mt-0.5 mb-3 text-[1.3125rem] font-semibold tracking-[-0.03125rem] tabular-nums"
         data-summary-balance
       >
         {secondaryValue}
@@ -105,7 +105,7 @@ export function TransactionSummary({
 
 function SummaryLine({ label, value }: { label: string; value: string }) {
   return (
-    <p className="text-muted-foreground my-2 flex items-center justify-between gap-2.5 text-[0.8125rem]">
+    <p className="type-body text-muted-foreground my-2 flex items-center justify-between gap-2.5 text-[0.8125rem]">
       <span>{label}</span>
       <strong className="text-foreground tabular-nums">{value}</strong>
     </p>
@@ -171,7 +171,9 @@ export function MobileReviewBar({
     >
       <div className="text-muted-foreground min-w-0 flex-1 text-xs">
         {label}
-        <strong className="text-foreground block text-lg tabular-nums">{value}</strong>
+        <strong className="type-money-secondary text-foreground block text-lg tabular-nums">
+          {value}
+        </strong>
       </div>
       <div className="max-w-[62%] shrink-0">{action}</div>
     </div>
@@ -195,7 +197,12 @@ export function SummaryActionButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={cn('h-11 px-3.5 text-[0.8125rem] font-semibold md:text-sm', full && 'w-full')}
+      className={cn(
+        // Sin rol `type-*` (D-301 punto 15): es la acción principal, un `Button`, y conserva su
+        // tipografía; con `label` bajaría de 14 a 13 px en el computador.
+        'h-11 px-3.5 text-[0.8125rem] font-semibold md:text-sm',
+        full && 'w-full',
+      )}
     >
       {children}
     </Button>

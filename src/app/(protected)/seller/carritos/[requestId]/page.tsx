@@ -395,7 +395,7 @@ function ClosedPurchase({
                   }
                   muted={line.status !== 'assigned'}
                 >
-                  <p className="text-muted-foreground text-[0.8125rem]">
+                  <p className="type-body text-muted-foreground text-[0.8125rem]">
                     {line.status === 'assigned' ? OLD.assigned(line.received) : OLD.returned}
                   </p>
                 </TicketCard>
@@ -405,14 +405,14 @@ function ClosedPurchase({
         }
         aside={
           <aside className="bg-card rounded-xl border p-4 min-[951px]:p-5">
-            <h2 className="mb-3.5 text-lg font-bold">{C.summary.title}</h2>
-            <p className="text-muted-foreground my-2 flex items-center justify-between gap-2.5 text-[0.8125rem]">
+            <h2 className="type-section-title mb-3.5 text-lg font-bold">{C.summary.title}</h2>
+            <p className="type-body text-muted-foreground my-2 flex items-center justify-between gap-2.5 text-[0.8125rem]">
               <span>{E.summary.tickets(assigned.length)}</span>
               <strong className="text-foreground tabular-nums">{formatCOP(value)}</strong>
             </p>
             <hr className="my-3.5" />
-            <p className="text-muted-foreground text-[0.8125rem]">{D.closedReceived}</p>
-            <p className="mt-1 mb-3 text-[1.5625rem] font-bold text-(--ui-money-emphasis) tabular-nums md:text-[1.8125rem]">
+            <p className="type-label text-muted-foreground text-[0.8125rem]">{D.closedReceived}</p>
+            <p className="type-money-total mt-1 mb-3 text-[1.5625rem] font-bold text-(--ui-money-emphasis) tabular-nums md:text-[1.8125rem]">
               {formatCOP(received)}
             </p>
             <OpenShareButton />
