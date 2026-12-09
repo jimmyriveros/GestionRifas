@@ -320,23 +320,36 @@ describe('CSS generado desde el registro', () => {
   })
 
   // B05.4 (D-299): el velo de la portada del catálogo pasa a las extensiones, por apariencia.
-  it('el velo de la portada: la oscura es exactamente el de B04.1–B05.3 y la clara va aparte', () => {
+  // B05.6 (I-249): la franja inferior del velo pasa a ser una máscara con las mismas paradas.
+  it('el velo de la portada: la oscura es el de B04.1–B05.3, su pie es una máscara y la clara va aparte', () => {
     const flat = (css: string) => css.replace(/\s+/g, ' ').trim()
-    // El velo que el generador escribía hasta B05.3 (`9ba886a`), con sus porcentajes a mano.
+    // El velo que el generador escribía hasta B05.3 (`9ba886a`), con sus porcentajes a mano, sin
+    // la franja `to top` del pie: desde I-249 la hace la máscara de abajo, con sus mismas paradas.
     const before = {
       phone:
         flat(`linear-gradient( to bottom, color-mix(in oklab, var(--background) 88%, transparent) 0%,
         color-mix(in oklab, var(--background) 82%, transparent) 40%,
         color-mix(in oklab, var(--background) 55%, transparent) 58%,
-        color-mix(in oklab, var(--background) 12%, transparent) 74%, transparent 100% ),
-        linear-gradient(to top, var(--background) 2%, transparent 26%)`),
+        color-mix(in oklab, var(--background) 12%, transparent) 74%, transparent 100% )`),
       desktop: flat(`radial-gradient( 44rem 26rem at 50% 48%,
         color-mix(in oklab, var(--background) 94%, transparent) 0%,
         color-mix(in oklab, var(--background) 88%, transparent) 38%,
         color-mix(in oklab, var(--background) 50%, transparent) 70%, transparent 100% ),
-        linear-gradient(to top, var(--background) 1%, transparent 24%),
         linear-gradient(to bottom, color-mix(in oklab, var(--background) 45%, transparent) 0%, transparent 30%)`),
     }
+    // La franja de B04.1–B05.3 cubría el pie con el lienzo de 2 % a 26 % (1 % a 24 % en
+    // escritorio); la máscara deja ver la foto en las mismas paradas, al revés: sobre el fondo
+    // liso es la misma mezcla y no tapa la escena (la órbita sigue sin corte).
+    const masks = [
+      ...flat(GENERATED).matchAll(
+        /:root\[data-brand\] :has\(> \.catalog-hero-veil\) \{ ([^}]*)\}/g,
+      ),
+    ]
+    expect(masks.map(([, body]) => body!.trim())).toEqual([
+      '-webkit-mask-image: linear-gradient(to top, transparent 2%, black 26%); mask-image: linear-gradient(to top, transparent 2%, black 26%);',
+      '-webkit-mask-image: linear-gradient(to top, transparent 1%, black 24%); mask-image: linear-gradient(to top, transparent 1%, black 24%);',
+    ])
+    expect(GENERATED).not.toContain('linear-gradient(to top, var(--background)')
     const css = flat(GENERATED)
     const image = (from: number) =>
       css

@@ -324,8 +324,20 @@
       color-mix(in oklab, var(--background) var(--hero-veil-fade), transparent) var(--hero-veil-fade-at),
       color-mix(in oklab, var(--background) var(--hero-veil-tail), transparent) var(--hero-veil-tail-at),
       transparent 100%
-    ),
-    linear-gradient(to top, var(--background) 2%, transparent 26%);
+    );
+}
+
+/*
+ * El pie de la portada se funde con una máscara, no con el lienzo pintado encima (B05.6, I-249).
+ * Sin el motor, una franja del color de fondo funde la foto con la página; con el motor, esa
+ * franja tapaba también la escena del fondo, y la órbita luminosa quedaba cortada en seco en el
+ * borde de la portada. La máscara, sobre la capa de la foto y su velo, desvanece la foto con las
+ * mismas paradas: sobre el fondo liso se ve igual y la escena sigue sin corte. La foto, la órbita
+ * y su luz no cambian. Sin el motor, la regla de siempre (`globals.css`).
+ */
+:root[data-brand] :has(> .catalog-hero-veil) {
+  -webkit-mask-image: linear-gradient(to top, transparent 2%, black 26%);
+  mask-image: linear-gradient(to top, transparent 2%, black 26%);
 }
 
 :root[data-brand][data-appearance='light'] .catalog-hero-veil {
@@ -354,8 +366,12 @@
         color-mix(in oklab, var(--background) var(--hero-veil-edge), transparent) var(--hero-veil-edge-at),
         transparent 100%
       ),
-      linear-gradient(to top, var(--background) 1%, transparent 24%),
       linear-gradient(to bottom, color-mix(in oklab, var(--background) var(--hero-veil-band), transparent) 0%, transparent 30%);
+  }
+
+  :root[data-brand] :has(> .catalog-hero-veil) {
+    -webkit-mask-image: linear-gradient(to top, transparent 1%, black 24%);
+    mask-image: linear-gradient(to top, transparent 1%, black 24%);
   }
 }
 

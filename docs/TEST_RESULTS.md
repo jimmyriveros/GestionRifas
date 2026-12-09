@@ -138,6 +138,59 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## U00.1 — La línea luminosa del catálogo sin corte (I-249) y revisión focalizada de usabilidad (sin migraciones, solo en local) — 2026-12-08
+
+Encargo del dueño tras la revisión de las cuatro identidades. Dos partes: la corrección del corte de la órbita en el
+catálogo, **FAST** (presupuesto 20–40 min), y la revisión de usabilidad por tareas, **AUDIT** (20–40 min), cuyo
+entregable es `ux-evolution/U00.1_REVISION_FOCALIZADA.md`. Todo en la **pila de QA**; la habitual, detenida y sin
+tocar. `5cbf21c` queda como referencia con la etiqueta local `b05.6-i247`. Registros en
+`build/qa-runs/2026-12-09T00-50-*`, `T00-54-*` y `T01-07-*` (UTC; hora local = UTC − 5).
+
+### a. Pruebas
+
+| Comando (hora local) | Resultado | Tiempo |
+|---|---|---|
+| `npm run qa:affected -- --files` con los tres archivos de la corrección | Unitarias de marca y los tres E2E de marca; el `next.config.ts` del dueño, sin commit, queda fuera a propósito (sin `--files` pide la suite completa) | — |
+| `vitest` de `brand-theme.test.ts`, con la prueba del velo ajustada a la máscara | ✅ **46/46** | — |
+| `qa:e2e -- brand-effects brand-theme brand-components`, motor apagado (19:50:24) | ✅ **23**, 100 omitidas (las de laboratorio y `on`) | 4 min 29 s (compilación 2 min 15 s) |
+| Los mismos, `RIFAS_BRAND_ENGINE=lab` (19:54:54) | ❌ **104 ✅, 1 ❌**, 18 omitidas: «portales y estados de pago…» (`brand-theme.spec.ts:232`) no halló «Pagada» → §b 1 | 12 min 27 s |
+| Esa prueba sola, laboratorio, `--repeat-each=3` (20:07:51) | ✅ **3/3** | 1 min 25 s |
+| `verify:fast` (20:09:22) | ✅ tipos, lint, **2.794/2.794** unitarias | 2 min 1 s |
+| Recortes del borde de la portada sobre el CSS final: 03C y 02B oscuras y 03A clara, a 1440 y 390 px (20:16) | ✅ la órbita pasa sin corte detrás de la portada | — |
+
+Sin pruebas de base: ninguna afectada (sin migración ni función). La revisión de usabilidad no corrió suites: midió
+pantallas con un script de solo lectura (`build/revision-b056/medir-pantallas.mjs`) y tomó capturas.
+
+### b. Errores encontrados
+
+| # | Síntoma | Causa | Tratamiento |
+|---|---|---|---|
+| 1 | En la pasada de laboratorio de los tres archivos, la prueba de los estados de pago no encontró «Pagada» en «Mis boletas» | **De la prueba, anterior**: lee solo la primera página de `/seller/tickets`, y las ventas que crean antes las pruebas de `brand-components` (texto agrandado, tipografía del abono, la boleta en el teléfono), más recientes, la llenan. Sola, con la base recién sembrada, pasa 3/3 | **I-250**, abierta: no es de la corrección; la prueba debería filtrar por estado de pago |
+| 2 | `verify:fast` falló al editar a mano `brand-themes.css` | Es un archivo generado: la prueba lo compara con el generador | La corrección se escribió en `generate-css.ts` y se regeneró; la máscara usa `black` y no `#000` (la prueba cuenta los colores hexadecimales por bloque) |
+| 3 | Las semillas de la revisión fallaron con `node` tras el reinicio de QA (`@/lib` sin resolver) | Importan código de `src/` con alias | Con `npx tsx`, como la primera vez |
+| 4 | El recorrido guiado de la primera visita tapaba «Seleccionar varias» en la captura del dueño | Es la primera visita de esa sesión | El script lo cierra antes de capturar; anotado en la propuesta (§6) para la presentación |
+
+### c. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación: contexto de U00, U01.1, D-180, D-198 y Notion, reproducción del corte y su causa | ~4 min (19:36:41 → 19:39:19, primeros recortes) | Medido por reloj |
+| Implementación: generador, regeneración, prueba unitaria y recortes después | ~5 min (→ 19:44:41) | Medido por las horas de los archivos |
+| Medición de los recorridos (dos roles, dos anchos) y capturas de evidencia | ~5 min (19:45:15 → 19:49:38) | Medido por las horas de los archivos |
+| Compilación (`qa:e2e`: 2 min 15 s, 26 s y reutilizada) | 2 min 41 s | Medido |
+| Pruebas unitarias, tipos y lint (`verify:fast`) | 2 min 1 s | Medido |
+| Pruebas de base de datos | 0: ninguna afectada | — |
+| Pruebas de navegador con su reinicio y siembra, sin compilación | 15 min 12 s (pruebas 12 min 43 s; reinicios 2 min 29 s) | Medido |
+| Correcciones y repeticiones: la prueba de estados de pago, aislada ×3 | 1 min 25 s (incluida arriba) | Medido |
+| Restaurar los datos de revisión y el laboratorio | ~5 min (20:11 → 20:16) | Medido por reloj |
+| Documentación: la propuesta, mientras corrían las pruebas, I-249, I-250 y esta entrada | ~20 min, unos 8 fuera de las pruebas | Estimado |
+| **Total** | **~45 min (19:36:41 → ~20:22 con el commit)** | Medido por reloj |
+
+Dentro de los dos presupuestos juntos (FAST y AUDIT, 40–80 min). Lo que más pesó: la pasada de laboratorio de
+`brand-components` (10 min 30 s), que es la que cubre las cuatro identidades.
+
+---
+
 ## B05.6 — I-247: texto agrandado y reflujo en la venta y el pago, con el motor y sin él (D-301, punto 16; sin migraciones, solo en local) — 2026-12-08
 
 Encargo del dueño tras `a0dbda0`, con autorización expresa para corregir I-247 también con el motor apagado, limitada
