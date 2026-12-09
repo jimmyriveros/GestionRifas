@@ -1,6 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "fluid": true,
+  "git": {
+    "deploymentEnabled": {
+      "release/*": false,
+      "release/rifas-2026-next": false
+    }
+  },
   "crons": [
     { "path": "/api/lottery/sync", "schedule": "0 12 * * *" },
     { "path": "/api/lottery/sync", "schedule": "0 13 * * *" },
