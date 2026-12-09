@@ -138,6 +138,52 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## Rama candidata `release/rifas-2026-next`: inventario, secretos y automatizaciones (D-302, sin código ni migraciones, solo en local) — 2026-12-09
+
+Encargo del dueño «Publicación controlada y preparación de la próxima versión». **CRITICAL** (publicación, secretos y
+protección de producción; presupuesto 1,5–3 h), **sin suites por instrucción del encargo**: crear una rama desde un
+commit existente no las pide (D-291) y las bases no se podían tocar. Todo en solo lectura salvo la rama local y su
+commit de relevo, preparado en un worktree temporal. Detalle y guía de lectura en `HANDOFF.md` §1.d.
+
+### a. Comprobaciones de esta sesión
+
+| Comprobación | Resultado |
+|---|---|
+| `git fetch origin --no-tags` (sin poda) y `git ls-remote origin` | ✅ El remoto no cambió: `main` y `publicar/inventario-comun-d261` en `1c7cfc4`; 8 ramas más, todas ancestras; etiquetas remotas `fase-0`…`fase-2`; sin `release/rifas-2026-next` |
+| `git fsck --connectivity-only --no-dangling` | ✅ Sin errores (5,5 s) |
+| `git merge-base --is-ancestor` de cada rama local y remota contra `69cef75` | ✅ Todas contenidas salvo `obsoleta/publicar-inventario-comun-d260` (+1, sustituida por `1c7cfc4`); `c935179`, `1c7cfc4`, `b1f8dc1` y `29ff7b8`, ancestros |
+| `git rev-list --left-right --count origin/main...69cef75` | 0 por detrás, **84** por delante; `git diff --shortstat`: 708 archivos, +147.661 / −35.705; 20 migraciones nuevas, `0085`–`0104`, todas con «Nota de reversión» |
+| Escaneo de los 7.040 blobs de texto alcanzables desde `69cef75` (148 binarios aparte) y de los mensajes de commit | ✅ Sin claves privadas, `.env` reales, volcados, tokens ni claves de producción; solo los JWT públicos de demostración de la Supabase local y contraseñas de siembra y pruebas. ⚠️ **I-251**: datos personales reales de vendedores, ya públicos en `main` (49 s) |
+| Capturas de evidencia (128) | Muestra revisada a ojo: datos ficticios de la siembra de QA. No se revisaron todas |
+| `gh repo view`, `gh api …/hooks`, `…/environments`, `gh workflow list`, `gh secret list` | ⚠️ Repositorio **público**, sin forks ni webhooks; un flujo de CI solo para `main`; sin secretos; `main` sin protección |
+| Vercel, conector en solo lectura (`get_project`, `list_deployments`, `filter_project_envs`) | ⚠️ **I-252**: cada rama empujada crea un Preview; último despliegue de producción `dpl_J7bcAc1…` (`1c7cfc4`); variables → 403 |
+| Pila de QA: `select … from supabase_migrations.schema_migrations` en una transacción `read only` | ✅ 104 filas, de la `0001` a la `0104` |
+| Pila habitual | Detenida (solo su volumen); no se arrancó: la `0100` es heredada (D-290) |
+| `qa:affected -- --files` con los siete documentos del relevo | ✅ «Sin efecto en la aplicación: 7»; nivel AUDIT; 0 unitarias, 0 de base, 0 de navegador |
+
+### b. Errores encontrados
+
+| # | Síntoma | Causa | Tratamiento |
+|---|---|---|---|
+| 1 | `gh api repos/…/installation` respondió 401 | Esa ruta exige el token de una aplicación de GitHub, no el del usuario | Sin efecto: las integraciones se leyeron por los despliegues y los ambientes |
+| 2 | `filter_project_envs` respondió 403 | El conector de Vercel no tiene permiso para listar variables (ya conocido) | Registrado en I-252; lo confirma el dueño en el panel |
+
+### c. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis e investigación: lectura, inventario, `fetch`, ascendencia, secretos, automatizaciones y bases | 6 min 46 s (07:56:40 → 08:03:26, hora del equipo) | Medido por reloj; el escaneo, 49 s medidos |
+| Implementación: crear la rama y su worktree | < 1 min | Estimado |
+| Compilación | 0: ninguna | — |
+| Pruebas unitarias | 0: ninguna | — |
+| Pruebas de base de datos | 0: solo la lectura de `schema_migrations` | — |
+| Pruebas de navegador | 0: ninguna | — |
+| Correcciones y repeticiones | 0 | — |
+| Documentación: siete documentos y el commit de relevo | ~10 min (08:05:50 → cierre) | Medido el inicio; el cierre, en el reporte |
+| **Total** | ~20 min, dentro del presupuesto | Estimado al cierre |
+
+---
+
 ## U00.1 — La línea luminosa del catálogo sin corte (I-249) y revisión focalizada de usabilidad (sin migraciones, solo en local) — 2026-12-08
 
 Encargo del dueño tras la revisión de las cuatro identidades. Dos partes: la corrección del corte de la órbita en el

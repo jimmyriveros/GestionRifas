@@ -31,6 +31,11 @@ mismo día: referencias del vendedor, WebKit y un arreglo de `FocusReveal`, las 
 sin el motor— están en
 `READY_FOR_REVIEW`, solo en local y apagados por omisión, sin migraciones** (§1.a).
 
+**Rama candidata `release/rifas-2026-next`, 2026-12-09:** creada **solo en local** sobre `69cef75` (U00.1), con un
+commit de relevo encima, para integrar la versión de la próxima rifa (D-302). **Sin push**: el repositorio de GitHub es
+público, lo ya publicado lleva datos personales reales de vendedores (I-251) y empujar cualquier rama crea un despliegue
+Preview en Vercel (I-252). Para auditar esta versión, empieza por §1.d.
+
 ## 0. Cómo entregar el relevo
 
 Después de trabajo significativo, actualiza el bloque §1.a con una sola fotografía vigente:
@@ -55,6 +60,7 @@ No conviertas este archivo en otro historial: el detalle cronológico vive en `T
 
 | | |
 |---|---|
+| **Rama candidata `release/rifas-2026-next`, SOLO EN LOCAL (2026-12-09; D-302; sin push, merge, PR, despliegue ni cambios en las bases)** | Encargo del dueño: consolidar el desarrollo para la próxima rifa y dejarlo listo para una auditoría independiente. La rama parte de `69cef75`, que contiene todas las ramas locales y remotas salvo una ya marcada como obsoleta: 84 commits por delante de `origin/main` (`1c7cfc4`) y 0 por detrás. **El push quedó detenido** por tres condiciones: el repositorio es público, I-251 e I-252. Inventario y guía de lectura en §1.d; relevo en §1.a |
 | **P00 de Purchase & Sales Experience V2: auditoría y plan (2026-11-29; solo documentación; sin migración, push ni despliegue)** | Encargo del dueño. Se auditó el recorrido de compra y venta contra el código, las migraciones `0085`–`0090`, la especificación de Notion y los dos prototipos HTML de `designs/`; quedaron la matriz de reutilización, la arquitectura objetivo, el mapeo de estados, el plan P01–P04, la matriz de pruebas y las decisiones pendientes. Nada del producto cambió. Detalle en §1.a y en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) |
 | **D-269, SOLO EN LOCAL: compartir la boleta promocional, la Entrega 3 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0090`; sin push ni despliegue)** | Encargo del dueño. Al confirmar una solicitud, el vendedor ve lo guardado y, si asignó algo, prepara la imagen con las boletas que el cliente tiene hoy, un mensaje de ese envío y el enlace a su portal —solo con cuenta de comprador vinculada—, y lo comparte, descarga o copia; lo mismo desde la ficha del cliente. Nada de esto toca la venta ni el cobro. Detalle en §1.a |
 | **D-268, SOLO EN LOCAL: la boleta promocional, la Entrega 2 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0089`; sin push ni despliegue)** | Encargo del dueño. Cada rifa tiene su boleta promocional en versiones: el Dueño elige la plantilla, la duplica, cambia tres textos y tres imágenes, la previsualiza con datos de ejemplo y activa una versión; el vendedor prepara y descarga la imagen real de cada cliente suyo. La real no la genera el personal (D-198). Detalle en §1.a |
@@ -250,7 +256,20 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — B05.6, I-247: la venta y el pago se adaptan al texto agrandado y al reflujo a 320 px, CON EL MOTOR Y SIN ÉL, y el foco ya no queda bajo la barra inferior (2026-12-08; D-301, punto 16; sin migraciones)
+## 1.a Último relevo significativo — rama candidata `release/rifas-2026-next` desde `69cef75`, preparada para auditoría y SIN PUSH (2026-12-09; D-302; sin código, migraciones ni cambios en las bases)
+
+| Campo | Entrega |
+|---|---|
+| Resultado | Encargo del dueño «Publicación controlada y preparación de la próxima versión». Inventario de ramas, etiquetas, stashes y worktrees; `git fetch origin --no-tags` (sin poda); `69cef75` elegido por ascendencia —contiene todas las ramas salvo una obsoleta—; rama local creada; revisión de secretos y privacidad de todo el historial alcanzable y de las automatizaciones; bases leídas sin tocarlas. **Detenido antes del push** por tres condiciones (§1.d.8). Nada funcional cambió |
+| Archivos | Solo documentación: este archivo (§1, §1.a y §1.d), `history/HANDOFF_RELEVOS.md`, `DECISIONS` (D-302), `KNOWN_ISSUES` (I-251, I-252), `TEST_RESULTS`, `PHASE_STATUS` y `purchase-sales-v2/NOTION_SYNC.md` §2.ah |
+| Reutilización | Ninguna pieza de código. El escáner de secretos fue un script de un solo uso, fuera del repositorio |
+| Decisiones | D-302: la rama candidata y el modelo de ramas los propuso el dueño; el punto de partida y la detención los decidió el agente, con la evidencia de §1.d |
+| Verificación | §1.d.5 a §1.d.8 y `TEST_RESULTS`, «Rama candidata». Ninguna suite: el árbol de código es el de `69cef75` |
+| Pendiente del dueño | (1) Poner el repositorio en privado; (2) decidir qué hacer con I-251: aceptarlo, redactarlo hacia adelante o reescribir el historial, esto último solo con su autorización expresa; (3) que Vercel no construya la rama (I-252) y confirmar que Preview sigue sin variables de Supabase; (4) después, autorizar el push de solo esta rama |
+| Advertencias | Ni push ni PR hacia `main` hasta resolver los tres puntos: el CI corre en un PR hacia `main` y Vercel despliega cualquier rama. `obsoleta/publicar-inventario-comun-d260` no se integra. La `0100` de la base habitual es evidencia heredada: su pila estaba detenida |
+| Git | `release/rifas-2026-next` = `69cef75` más un commit de relevo, preparado en un worktree temporal que se retiró al terminar. `feature/b05-6-design-system-conformance` sigue en `69cef75`, con `next.config.ts` y los archivos sueltos del dueño sin confirmar e intactos. Sin push, merge, PR ni despliegue |
+
+## 1.a.000 Relevo anterior — B05.6, I-247: la venta y el pago se adaptan al texto agrandado y al reflujo a 320 px, CON EL MOTOR Y SIN ÉL, y el foco ya no queda bajo la barra inferior (2026-12-08; D-301, punto 16; sin migraciones)
 
 | Campo | Entrega |
 |---|---|
@@ -262,19 +281,6 @@ reales).
 | Pendiente del dueño | La revisión manual consolidada con la guía (no ejecutada ni aprobada), con el texto grande del sistema en un iPhone y un Android de verdad; **I-248** (WebKit: un campo de monto enfocado bajo la navegación, propuesta aparte); Firefox; publicar y encender el motor fuera de local |
 | Advertencias | **La reserva del foco vive en CSS** y se apaga con un campo de texto enfocado (si no, el campo sube bajo la cabecera fija); no se mueve a un `focusin`. **`overflow-clip`, no `overflow-hidden`,** en la tarjeta de la boleta. Para medir texto agrandado se sube la letra de la raíz (`rem`); el zoom de la página no sirve. Un archivo `.ts` en `build/` rompe `next build`: las configuraciones de prueba ajenas van fuera del repositorio. I-243 e I-148 siguen abiertas |
 | Git | `feature/b05-6-design-system-conformance`, commit local sobre `a0dbda0`. Sin push, merge ni despliegue. `next.config.ts` y los archivos sueltos del dueño (`DesignFix.txt`, `PublicarProduccion.txt`, `designs/`, `prueba-abono.csv`), **sin confirmar**. La base habitual sigue en la `0100`, sin tocar |
-
-## 1.a.000 Relevo anterior — B05.6, conformidad tipográfica: la tipografía de la venta y el pago por roles de uso (`type-*`) en una extensión versionada del registro, con seis variantes compactas medidas, SOLO CON EL MOTOR y apagado por omisión (2026-12-08; D-301, punto 15; sin migraciones)
-
-| Campo | Entrega |
-|---|---|
-| Resultado | Encargo «B05.6 — Typography System Conformance», tras `9079152`. B05.6 **sigue en `READY_FOR_REVIEW`**. La tipografía de la venta y el pago queda centralizada: once **roles de uso** (`task-title`, `dialog-title`, `section-title`, `ticket-number`, `ticket-price`, `ticket-caption`, `money-total`, `money-figure`, `money-secondary`, `label`, `body`), cada uno con su escalón por ancho (base, ≥ 361, ≥ 768). Siete roles del registro B03-T reutilizados tal cual, el número de boleta del Playground (`ticketnum` 24/750) y **seis variantes compactas** medidas a 320, 375 y 390 px con números de cuatro cifras, montos de ocho, descuentos y «⋯» de 44×44 (título 28, números 22, precio 14, rótulos 11, cifra del éxito 24 y 22). **Sustituye 14 D**: con el motor, los números de la boleta suben (19–22 → 22/24), el total a 32 y el título de tarea a 32 en el computador. Sin el motor, las clases `type-*` no tienen regla: la tipografía legacy queda exacta (una prueba lo comprueba quitándolas) |
-| Archivos | `registry-extensions.json` (B05.6-X.4, `foundations.type`), `generate-css.ts` (`typeScale`, `TYPE_STEPS`, las variables `--ds-type-*` y las clases), `brand-themes.css` (regenerado). Clases en `TaskLayout`, `TaskSuccess`, `TransactionSummary`, `ReviewDialog`, `DistributionDialog`, `TicketOptionsMenu`, `TicketAllocationCard`, `TicketCard` y `seller/carritos/[requestId]/page.tsx`. Pruebas: `brand-theme.test.ts` y `brand-components.test.ts` (unitarias), `brand-components.spec.ts` («tipografía de la venta y el pago por rol (B05.6, D-301)»). Docs: B05.6 §14 (y nota en §13.2), D-301 punto 15, la guía, `ARCHITECTURE` (la regla `type-*`), `TEST_RESULTS`, `PHASE_STATUS`, `NOTION_SYNC` §2.af |
-| Reutilización | La escala `foundations.type` de `registry.json` sin cambio; el patrón de las extensiones versionadas de B05.2 (D-297); el generador `design:brand-themes`. En la E2E, `prepararPago`, `crearCuentas`, `crearSolicitud`, `createAssignedTicket`, `createPaymentWithAllocation`, `setLabCookie`, `saveEvidence`, `overflow` |
-| Decisiones | D-301, punto 15: lo pedido es del dueño (medir, una sola fuente, legacy exacta, sin reducir legibilidad ni áreas táctiles); los tamaños de las variantes los eligió el agente con su medida. Excepciones: el `Button` común, las versalitas de la revisión, `TicketResultRow` y los textos de 12 px que ya valen `caption` |
-| Verificación | Unitarias nuevas del contrato y de los consumidores; `verify:fast` ✅ **2.793** (+9). E2E nueva «tipografía de la venta y el pago por rol» (venta con precio rebajado, opciones, revisión, éxito y abono; 320, 375, 390, 768 y 1440 px): apagado 2/2 (quitar las clases no cambia nada), laboratorio 2/2 y `on` 2/2 (cada pieza mide el contrato, sin desbordes ni solapes, 44 px). **Reversos** ❌ los tres (números a 24, cifra del éxito a 32, reglas sin `[data-brand]`). `qa:affected -- --run --files` (motor apagado, 50 archivos) **514 ✅, 0 ❌**; `brand-components.spec.ts` entera en laboratorio **74 ✅**; la captura de 1440 px mostró que «Revisar y confirmar» (un `Button`) bajaba de 14 a 13 px con el rol `label`: se le quitó, con una unitaria que falla si vuelve, y la E2E nueva repitió en laboratorio y apagado. `verify` ✅ **2.794/2.794**. Sin pruebas de base (ninguna afectada; el encargo pidió no repetirlas). Tiempos (1 h 37 min) en `TEST_RESULTS` |
-| Pendiente del dueño | La revisión manual con la guía (no ejecutada ni aprobada): las etiquetas a 600 (antes 400) y el total de 32 px en el teléfono; el texto al 200 % en el teléfono, que ya se salía sin el motor y con él más (I-247, seguimiento de composición propuesto); Safari en un iPhone de verdad; Firefox; publicar y encender el motor fuera de local |
-| Advertencias | **Un rol `type-*` por elemento**: dos los decide el orden del CSS (pasó en la revisión: la línea resaltada llevaba `label` y `money-figure`). Un hijo de un contenedor flex se vuelve bloque: para medir una cifra junto a su etiqueta, la caja es la fila. `qa:affected` sin `--files` pide la suite completa y todas las de base **solo por `next.config.ts`**, que es del dueño: con `--files` y los archivos de la tarea, 30 unitarias, 0 de base y 50 de navegador. I-243 e I-148 siguen abiertas |
-| Git | `feature/b05-6-design-system-conformance`, commit local sobre `9079152`. Sin push, merge ni despliegue. `next.config.ts` y los archivos sueltos del dueño (`DesignFix.txt`, `PublicarProduccion.txt`, `designs/`, `prueba-abono.csv`), **sin confirmar**. La base habitual sigue en la `0100`, sin tocar |
 
 ## 1.b Regla de verificación para infraestructura de interfaz compartida (D-172, 2026-09-08)
 
@@ -409,6 +415,169 @@ el usuario.
 Antes de esa se aplicó la `0016` (2026-08-05): cierra I-025 —un Owner podía dejar su organización sin
 propietario, de forma irrecuperable desde la aplicación— con un constraint trigger diferido (D-071).
 Verificada también por catálogo y por comportamiento: degradar al Owner en producción es rechazado.
+
+---
+
+## 1.d Rama candidata `release/rifas-2026-next`: qué contiene y cómo auditarla (2026-12-09, D-302)
+
+Fotografía para una auditoría independiente (ChatGPT u otro agente) que no dependa de las conversaciones.
+**Notion es la fuente oficial de las decisiones funcionales; este repositorio, de la evidencia técnica.** Esta
+sección no cambia ninguna decisión ni ningún estado de aprobación: los resume y enlaza a su documento propietario.
+
+### 1.d.1 Referencias
+
+| | |
+|---|---|
+| Rama candidata | `release/rifas-2026-next`, **solo en local y sin push** (§1.d.8). Parte de `69cef7511616752b2d00daa0dbc4d2c01819e1f0` —U00.1, 2026-12-08— y lleva encima un único commit de documentación: este relevo |
+| Base estable | `origin/main` = `1c7cfc4268decd84f982b1f65cdc41138b82c099`: D-257 a D-262, en producción desde el 2026-10-21 (`dpl_J7bcAc1…`, READY; sigue siendo el último despliegue del proyecto el 2026-12-09) |
+| Distancia | Hasta `69cef75`: **84 commits por delante de `origin/main` y 0 por detrás**; 708 archivos, +147.661 / −35.705 líneas; una sola fusión (`28955dd`, que integra `1c7cfc4` antes del portal del comprador) y ninguna reescritura |
+| `main` local | `b1f8dc1`, un commit por detrás de `origin/main`; no se tocó |
+| Remoto | `github.com/jimmyriveros/GestionRifas`: **público** el 2026-12-09, sin forks y sin la rama candidata |
+
+### 1.d.2 Ramas y su relación
+
+Comprobado con `git merge-base --is-ancestor` contra cada rama local y remota, después de un `git fetch origin
+--no-tags` (sin poda ni etiquetas; el remoto no había cambiado).
+
+| Rama | Relación con `69cef75` |
+|---|---|
+| `feature/b05-6-design-system-conformance` | Es `69cef75`: la cabeza del desarrollo |
+| `feature/b05-5-…`, `b05-4-…`, `b05-3-…`, `b05-2-…`, `b05-1-…`, `b04-2-…` y `b04-1-…` | Ancestros, en cadena: cada entrega de UX Evolution partió de la anterior |
+| `feature/portal-comprador` (`29ff7b8`) | Ancestro: portal del comprador, Purchase & Sales V2 hasta la conciliación de P04 (`c935179`), U00 y U01.1 |
+| `design-system/migration`, las demás `feature/*` y `fix/*`, `publicar/inventario-comun-d261`, `main`, `claude/*` y todas las de `origin` | Ancestros: nada suyo falta |
+| `obsoleta/publicar-inventario-comun-d260` (`4d8d3e9`) | **Fuera, a propósito**: un commit del 2026-10-19 que sustituyó `1c7cfc4` (D-261 y D-262); su nombre ya la marca obsoleta |
+
+Etiquetas locales: `fase-0`…`fase-9` y `b05.6-i247` (`5cbf21c`), todas ancestras; en el remoto solo hay `fase-0`…`fase-2`,
+y ninguna se empuja con la rama. Sin stashes. Tres worktrees en `.claude/worktrees/` (limpios y ancestros) y tres en
+carpetas temporales, marcados `prunable`: no se tocaron.
+
+### 1.d.3 Qué trae respecto de `main` y en qué estado está
+
+**Nada de esto está en producción.** Implementado no quiere decir aprobado: el estado de cada bloque es el de su documento.
+
+| Bloque | Estado | Documento propietario |
+|---|---|---|
+| Portal del comprador (D-263, D-264; `0085`–`0087`) y las entregas de «Cómo pagar», boleta promocional y compartir (D-267 a D-269; `0088`–`0090`) | Implementado en local y **apagado por omisión**; I-219 impide habilitarlo en producción | `BUYER_CHECKOUT_DELIVERIES.md`, BR-Y01..BR-Y30 |
+| Purchase & Sales V2: P00, P01, P02 y P02.1 (`0091`–`0093`; la desactivación segura del vendedor es la `0092`) | `VERIFIED` por el dueño | `purchase-sales-v2/PHASE_STATUS.md`, `SAFE_DEACTIVATION.md` |
+| P03: Realtime Sync, Notification Engine, Help Engine, ciclos de revisión, abono idempotente, resolver sin venta y push del comprador (`0094`–`0100`) | `READY_FOR_REVIEW` (motores y bloques A–D aprobados por el dueño) | `purchase-sales-v2/ARCHITECTURE.md` §13, `CLAUDE.md` §34.6 |
+| V2-P-15: traspaso de clientes y boletas de un vendedor sin acceso (`0101`, D-292); P04: correcciones finales, seguridad y estabilización (`0102`–`0104`, D-293) | Hechos **solo en QA**; P04 en `READY_FOR_REVIEW`, sin la revisión del dueño | `purchase-sales-v2/V2-P-15_SPEC.md`, `purchase-sales-v2/PHASE_STATUS.md` |
+| Motor del Design System: cuatro identidades con claro y oscuro (B04.1) y efectos de marca (B04.2) | `READY_FOR_REVIEW`; **motor apagado por omisión** | `ux-evolution/B04.1_BRAND_THEME_ENGINE.md`, `B04.2_BRAND_EFFECTS_ENGINE.md`, `design-system/RIFAS_DESIGN_SYSTEM_HANDOFF.md` |
+| Adopción del sistema: componentes compartidos, vendedor, catálogo, comprador, dueño y administrador (B05.1 a B05.5) | `READY_FOR_REVIEW`; solo con el motor | `ux-evolution/B05.1_…` a `B05.5_…` |
+| B05.6: conformidad, accesibilidad (I-244 a I-247, también sin el motor), tipografía `type-*` y decisiones A–E | `READY_FOR_REVIEW`; la revisión manual consolidada, **no ejecutada** | `ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`, `B05.6_GUIA_REVISION_MANUAL.md` |
+| U00 (auditoría) y U00.1 (I-249 corregida y revisión focalizada de usabilidad) | Documentos; I-249 corregida en local | `ux-evolution/U00_AUDIT.md`, `U00.1_REVISION_FOCALIZADA.md` |
+| **No implementado** | U01.1 (solo su brief), los generadores promocionales, los activos definitivos de marca y los Quick Wins V2 (no aparecen en el repositorio) | `ux-evolution/U01.1_DESIGN_BRIEF.md`; Notion |
+
+**Pendiente de la revisión manual del dueño:** P03, P04 y V2-P-15 (en QA), B04.1 a B05.6 con la guía de B05.6, el
+texto grande del sistema en un iPhone y un Android de verdad, Safari y Firefox; la validación de la reserva y del
+registro del comprador (I-219).
+
+### 1.d.4 Interruptores y valores por omisión
+
+| Interruptor | Por omisión | Qué controla |
+|---|---|---|
+| `RIFAS_BUYER_PORTAL` | Apagado: solo `on` lo enciende | El portal del comprador, los carritos y lo demás de V2; además exige la bandera `buyer_portal` de la base (`src/lib/buyer-portal.ts`, `src/lib/buyer-portal-flag.ts`) |
+| `RIFAS_REALTIME_SYNC` | Sigue al portal; `off` lo apaga aunque el portal esté encendido | Realtime Sync (`src/features/realtime/enabled.ts`) |
+| `RIFAS_BRAND_ENGINE` | `off`; `on` lo enciende; `lab` (el laboratorio) se trata como `on` en la producción de Vercel | El motor visual (`src/features/brand-theme/resolve.ts`, `themes.ts`) |
+| `RIFAS_BRAND_THEME` | Sin valor | La identidad cuando el motor está encendido |
+
+Las variables de la aplicación están en `.env.example` (solo marcadores) y §3; las del proyecto de Vercel **no se
+pueden listar** con el conector (403, I-252).
+
+### 1.d.5 Migraciones
+
+| Destino | Última | Cómo se sabe |
+|---|---|---|
+| Repositorio (`69cef75`) | `0104`: 104 archivos; las 20 nuevas (`0085`–`0104`) llevan su «Nota de reversión» | Leído en esta sesión |
+| Pila de QA (`RifasQA`) | `0104` (104 filas en `supabase_migrations.schema_migrations`) | **Leído en esta sesión**, en una transacción de solo lectura |
+| Base habitual (`Rifas`) | `0100` | **Heredado** (D-290; respaldo en `build/purchase-sales-v2/habitual-0100/`): su pila estaba detenida y no se arrancó |
+| Producción | `0084` | **Heredado** (publicación del 2026-10-21); no se leyó en esta sesión |
+
+### 1.d.6 Pruebas: la última evidencia
+
+| Qué | Resultado | Sobre | Origen |
+|---|---|---|---|
+| `verify:fast` | ✅ 2.794/2.794 | `69cef75` (U00.1), con el `next.config.ts` del dueño sin confirmar en el árbol | Heredada (`TEST_RESULTS`, «U00.1») |
+| `verify` completo | ✅ 2.794/2.794 | `5cbf21c` (I-247) | Heredada |
+| Suite completa de navegador por `qa:affected`, motor apagado | 1.219 ✅, 1 ❌ —de la propia prueba nueva, corregida y aislada 6/6—, 100 omitidas | `5cbf21c` | Heredada |
+| `test:db` completa | ✅ 1.876 y 1 omitida, 75 archivos, QA en la `0104` | `ca6008f` (B05.6, 2026-12-07) | Heredada |
+| CI de GitHub | ✅ 2/2 | `1c7cfc4` (`main`) | Heredada. **La candidata nunca pasó por el CI**: solo corre en `push` a `main` y en un PR hacia `main` |
+| Integridad (`git fsck --connectivity-only`), ascendencia, secretos, automatizaciones y bases en solo lectura | Ver §1.d.7 y §1.d.8 | `69cef75` | **Medida en esta sesión** (`TEST_RESULTS`, «Rama candidata») |
+
+En esta sesión no corrió ninguna suite: el código es el de `69cef75` y crear una rama no la pide (D-291). Pruebas
+inestables abiertas: I-075, I-090, I-148, I-243 e I-250.
+
+### 1.d.7 Secretos y privacidad (2026-12-09)
+
+Se escanearon **todos** los blobs alcanzables desde `69cef75` (7.040 de texto; 148 binarios aparte) y los mensajes de
+commit, con un script de un solo uso fuera del repositorio.
+
+| Revisado | Resultado |
+|---|---|
+| Archivos `.env` reales, claves privadas, certificados, respaldos o volcados | **Ninguno** en ningún punto del historial. `.env*`, `build/` y `supabase/.temp` están ignorados; `.env.example` solo tiene marcadores |
+| Tokens y claves (JWT, `sb_secret_`, GitHub, AWS, Stripe, Google, Vercel, VAPID privada) | Solo los dos JWT **públicos de demostración** de la Supabase local (`iss: supabase-demo`), en `ci.yml`, `scripts/supabase-target.ts` y las pruebas. Nada de producción |
+| Contraseñas | Solo las de la siembra local, el CI y las pruebas; ya estaban en `main`. **No se comprobó** si alguna coincide con la de las cuentas «demo» de producción (I-021): exigiría intentar un ingreso, y no se intentó |
+| Cadenas de conexión con contraseña | Solo `postgres:postgres@127.0.0.1` y cadenas ficticias de las pruebas |
+| Identificadores de producción | La referencia del proyecto de Supabase y las URL de Vercel están en `RUNBOOK`, `KNOWN_ISSUES` y el historial. No son secretos (el navegador recibe la URL de Supabase) y ya estaban en `main` |
+| Capturas (128 en `docs/ux-evolution/*_evidencias/`, más maquetas e íconos) | Tomadas sobre la siembra de QA; la muestra revisada solo tiene datos ficticios de `scripts/seed.ts` («Rifas Demo», correos `@ejemplo.test`). No se miraron una por una |
+| **Datos personales reales** | ⚠️ **I-251**: nombres de cuatro vendedores reales de producción, el correo de uno y cifras de su actividad y sus ganancias, en documentos y en 9 mensajes de commit. **Ya son públicos en `main`** desde agosto; los 84 commits nuevos no añaden personas: mueven ese texto a `docs/history/` |
+| Archivos del dueño | `next.config.ts` (un cambio local: `RIFAS_DEV_LAN_HOSTS`, para probar desde el teléfono), `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv` y `designs/` (prototipos, ~1 MB): **sin confirmar, nunca en el historial y fuera de la rama**. No hacen falta para reproducir el producto; quien audite sin ellos se guía por los documentos que los describen (P00, B05) |
+
+### 1.d.8 Automatizaciones, y por qué no hubo push
+
+| Pieza | Leído, en solo lectura | Consecuencia |
+|---|---|---|
+| GitHub Actions | Un flujo, `CI`, en `push` a `main` y en `pull_request` hacia `main`; sin secretos de repositorio; ambientes `Preview` y `Production` (los crea Vercel); sin webhooks; `main` sin protección de rama | Empujar la rama no dispara el CI; **abrir un PR hacia `main` sí** |
+| Vercel (`gestion-rifas`) | Conectado al repositorio. Su historial muestra que **empujar una rama crea un despliegue Preview** (`dpl_HiAtn4…`, de `publicar/inventario-comun-d261`, en ERROR a propósito por `check:env`, D-066); `vercel.json` no lo desactiva; las variables no se pueden leer (403) | **I-252**: un push no sería solo una sincronización |
+| Supabase | Un solo proyecto, el de producción (D-066), sin integración con Git; las migraciones remotas solo se aplican a mano (`DEPLOYMENT`) | Empujar no migra nada |
+| Las condiciones del encargo | Repositorio **público**; datos personales en el historial (I-251); despliegue Preview inevitable (I-252) | **Push detenido**: cada una basta |
+
+Para desbloquearlo, decide el dueño: (1) poner el repositorio en privado (en GitHub, *Settings* → *Danger Zone* →
+*Change repository visibility*); (2) qué hacer con I-251; (3) que Vercel no construya esta rama —`git.deploymentEnabled`
+con `"release/*": false` en `vercel.json`, que es un cambio en la rama y lo autoriza el dueño, o *Ignored Build Step* en
+el proyecto, que aun así registra el intento como cancelado— y confirmar que Preview sigue sin variables de Supabase;
+(4) autorizar el push de **solo** esta rama, con una referencia explícita y sin `--tags` ni `--force`:
+`git push origin refs/heads/release/rifas-2026-next:refs/heads/release/rifas-2026-next`. Después: el SHA remoto igual
+al local, `main` todavía en `1c7cfc4` y ningún despliegue nuevo en Vercel.
+
+### 1.d.9 Riesgos para la próxima rifa
+
+| Riesgo | Por qué importa |
+|---|---|
+| 20 migraciones nuevas (`0085`–`0104`) nunca ensayadas sobre una copia de producción | Producción está en la `0084`; la `0101`–`0104` solo existen en QA; tocan pagos, boletas y permisos: piden el ensayo completo de `CLAUDE.md` §38 |
+| P03, P04, V2-P-15 y B04–B05 sin aprobación final | `READY_FOR_REVIEW` o solo en QA; la revisión manual consolidada no se ejecutó |
+| El portal del comprador, detenido por I-219 | Reserva y registro sin validar; requisitos legales en `BUYER_LEGAL_REVIEW.md` |
+| I-024 (plan Free: sin respaldos automáticos ni PITR) e I-021 (cuentas «demo» que usan vendedores reales) | Siguen abiertos, y pesan más con más dinero real en juego |
+| La candidata no pasó por el CI ni por una E2E completa con `qa:e2e` sobre su cabeza | La última regresión completa de base es de `ca6008f`, y la de navegador, de `5cbf21c` |
+| Pruebas inestables (I-075, I-090, I-148, I-243, I-250); I-248 en WebKit; Safari, Firefox y teléfonos reales sin probar | Ruido y huecos en la regresión de cierre |
+
+### 1.d.10 Por dónde empezar a leer
+
+1. `AGENTS.md` (o `CLAUDE.md`): reglas, invariantes y modalidades (§37).
+2. Esta sección, §1 y §1.a de este archivo.
+3. `PHASE_STATUS.md` (su cabecera) y `KNOWN_ISSUES.md`: I-219, I-021, I-024 e I-243 a I-252.
+4. `purchase-sales-v2/`: `MASTER_PLAN.md`, `PHASE_STATUS.md`, `ARCHITECTURE.md` §13 y `PRE_PRODUCTION_PROPOSALS.md`.
+5. `ux-evolution/B05.6_DESIGN_SYSTEM_CONFORMANCE.md`, `B05.6_GUIA_REVISION_MANUAL.md` y
+   `design-system/RIFAS_DESIGN_SYSTEM_HANDOFF.md`.
+6. `BUSINESS_RULES.md` y `DECISIONS.md` por identificador (`grep -n "^## D-" docs/DECISIONS.md`), `SECURITY.md` y
+   `DATA_MODEL.md`.
+7. `TESTING.md` §2.a (las pilas habitual y de QA) y `TEST_RESULTS.md`.
+
+| Módulo | Ruta |
+|---|---|
+| Portales | `src/app/(protected)/owner`, `src/app/(protected)/seller`, `src/app/(comprador)`, `src/app/(catalogo)`, `src/app/(public)` |
+| Comprador, solicitudes y catálogo | `src/features/buyers`, `src/features/buyer-requests`, `src/features/catalog` |
+| Ventas, boletas, abonos y saldos | `src/features/payments`, `src/features/tickets`, `src/features/inventory`, `src/features/clients` |
+| Vendedores, equipo, ganancias y cierre | `src/features/sellers`, `team`, `commissions` y `settlements` |
+| Motores de P03 | `src/features/realtime`, `notifications`, `help` y `push` |
+| Design System | `src/features/brand-theme` (`registry.json`, `registry-extensions.json`, `generate-css.ts`, `brand-themes.css`) y `src/components` |
+| Base | `supabase/migrations` (`0001`–`0104`), `supabase/recovery`, `supabase/maintenance` |
+| Pruebas y QA | `tests/unit`, `tests/db`, `tests/e2e`, `scripts/qa/`, `scripts/qa-stack.ts` |
+
+### 1.d.11 Modelo de ramas desde este punto (D-302)
+
+`main` es la versión estable; `release/rifas-2026-next`, la candidata de integración para la próxima rifa; cada
+función o corrección va en su rama `feature/*` o `fix/*` desde la candidata y se integra en ella, ya verificada, sin
+squash. Integrar la candidata en `main` necesita una autorización aparte.
 
 ---
 

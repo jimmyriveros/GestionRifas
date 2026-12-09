@@ -888,6 +888,26 @@ Destino: la misma página, debajo de «B05.6 — Conformidad tipográfica» (§2
 > - **Abierto:** en Safari, un campo de monto enfocado puede quedar debajo de la navegación (I-248, también al tamaño
 >   normal). Falta probar el texto grande del sistema en un iPhone y un Android de verdad.
 
+## 2.ah Texto para Rifas UX Evolution — rama candidata para la próxima rifa, 09/12/2026
+
+Destino: la misma página, debajo de «B05.6 — I-247: texto agrandado y reflujo» (§2.ag). Detalle en `HANDOFF.md` §1.d y
+D-302. No cambia ninguna decisión funcional ni ningún estado de aprobación.
+
+> **Rama candidata `release/rifas-2026-next` (09/12/2026). Creada en el equipo; todavía no está en GitHub.** Reúne todo
+> lo construido después de lo que hoy funciona en producción: el portal del comprador, Purchase & Sales V2 (P00–P04),
+> el motor del Design System y su adopción en los portales (B04.1–B05.6) y U00.1. Parte del último punto de control,
+> U00.1, que ya contiene todas las demás ramas.
+>
+> - **Nada cambia en producción** y nada se aprueba con esto: cada bloque conserva su estado (VERIFIED,
+>   READY_FOR_REVIEW o solo en QA). U01.1, los generadores promocionales, los activos definitivos de marca y los Quick
+>   Wins V2 siguen sin implementar.
+> - **Por qué no se subió a GitHub:** el repositorio es público; la documentación ya publicada tiene datos personales
+>   reales de vendedores (I-251), y subir cualquier rama hace que Vercel intente un despliegue de prueba (I-252).
+> - **Qué falta del dueño:** poner el repositorio en privado, decidir qué hacer con esos datos y ajustar Vercel para
+>   que la rama no despliegue. Después se sube solo esta rama y se comprueba que `main` y producción siguen iguales.
+> - **Desde aquí:** `main` es lo estable, `release/rifas-2026-next` la candidata para la próxima rifa, y cada función
+>   o corrección va en su propia rama hacia la candidata. Pasar la candidata a `main` necesita otra autorización.
+
 ## 3. Registro
 
 | Fecha | Qué | Estado |
@@ -927,3 +947,4 @@ Destino: la misma página, debajo de «B05.6 — Conformidad tipográfica» (§2
 | 2026-12-08 | Rifas UX Evolution, B05.6, decisiones visuales A–E del dueño, texto de §2.ae (para la página del sistema de diseño). Notion no se leyó: las decisiones las dio el encargo | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-08 | Rifas UX Evolution, B05.6, conformidad tipográfica, texto de §2.af (para la página del sistema de diseño). Notion no se leyó: el encargo dio lo necesario | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
 | 2026-12-08 | Rifas UX Evolution, B05.6, I-247 (texto agrandado y reflujo), texto de §2.ag (para la página del sistema de diseño). Notion no se leyó: el encargo dio lo necesario | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |
+| 2026-12-09 | Rifas UX Evolution, rama candidata `release/rifas-2026-next`, texto de §2.ah (para la página del sistema de diseño). Notion no se leyó: el encargo dio lo necesario | **Sin sincronizar**: sin acceso de escritura a Notion desde este entorno |

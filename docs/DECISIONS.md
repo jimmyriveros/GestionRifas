@@ -18455,3 +18455,29 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
   queda por encima de la barra; lo demás solo actúa cuando el texto no cabe. Queda **I-248** (WebKit: un campo de monto
   enfocado con Tab puede quedar bajo la navegación inferior, ya al 100 %). Sin migración, reglas, permisos, API ni RPC.
   Detalle en §15 de `B05.6_DESIGN_SYSTEM_CONFORMANCE.md`.
+
+---
+
+## D-302 — Rama candidata `release/rifas-2026-next` desde `69cef75`, modelo de ramas y publicación en GitHub detenida
+**Fecha:** 2026-12-09. **Origen:** encargo del dueño «Publicación controlada y preparación de la próxima versión».
+**Contexto.** El dueño quiere consolidar el desarrollo para la próxima rifa, integrarlo en `main` antes de terminar
+diciembre de 2026 si cumple los criterios de aceptación, y que ChatGPT lo audite desde GitHub. El encargo no autoriza
+publicar en producción, fusionar en `main` ni implementar funciones; pide empujar **solo** la rama candidata si el
+repositorio deja de ser público y si el push no provoca despliegues ni migraciones.
+**Decisión.**
+
+| # | Qué | De quién |
+|---|---|---|
+| 1 | Modelo de ramas: `main` estable; `release/rifas-2026-next` candidata de integración; ramas `feature/*` y `fix/*` desde la candidata, integradas ya verificadas y sin squash; la integración en `main`, con autorización aparte | Del dueño |
+| 2 | La candidata parte de `69cef75` (U00.1, cabeza de `feature/b05-6-design-system-conformance`): `git merge-base --is-ancestor` muestra que contiene todas las ramas locales y remotas —`feature/portal-comprador`, la conciliación de P04 `c935179` y `origin/main` `1c7cfc4` incluidas— salvo `obsoleta/publicar-inventario-comun-d260`, sustituida por `1c7cfc4`. No hacía falta fusionar, escoger commits ni resolver conflictos | Del agente, con esa medida |
+| 3 | Encima, un solo commit de documentación (`HANDOFF` §1.d, la guía para auditar); la historia se conserva entera | Del agente |
+| 4 | **El push se detiene**: el repositorio es público (leído con `gh`), lo publicado lleva datos personales reales (I-251) y empujar crea un Preview en Vercel que no se puede descartar sin cambiar su configuración (I-252). El encargo pedía detenerse en cualquiera de los tres casos | Del encargo; la comprobación, del agente |
+
+**Alternativas.** (a) Empujar igual, porque los datos personales ya eran públicos y el Preview falla en `check:env`:
+descartada, el encargo lo prohíbe y no se puede garantizar el estado de Preview (403). (b) Partir de
+`feature/portal-comprador`: descartada, le faltan B04.1–B05.6 y U00.1. (c) Reescribir el historial para quitar los
+datos: descartada sin autorización expresa.
+**Consecuencias.** La rama existe solo en local. Para empujarla, el dueño pone el repositorio en privado, decide I-251 y
+ajusta Vercel (I-252); después se empuja con una referencia explícita, sin etiquetas ni `--force`, y se comprueban el
+SHA remoto, `main` y la lista de despliegues (`HANDOFF` §1.d.8). Ninguna decisión funcional ni estado de aprobación
+cambia.
