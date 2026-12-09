@@ -18458,7 +18458,7 @@ proponen una sola experiencia: comprar, pagar, avisar y ver las boletas.
 
 ---
 
-## D-302 — Rama candidata `release/rifas-2026-next` desde `69cef75`, modelo de ramas y publicación en GitHub detenida
+## D-302 — Rama candidata `release/rifas-2026-next` desde `69cef75`, modelo de ramas y publicación en GitHub sin despliegue (detenida primero, hecha el mismo día)
 **Fecha:** 2026-12-09. **Origen:** encargo del dueño «Publicación controlada y preparación de la próxima versión».
 **Contexto.** El dueño quiere consolidar el desarrollo para la próxima rifa, integrarlo en `main` antes de terminar
 diciembre de 2026 si cumple los criterios de aceptación, y que ChatGPT lo audite desde GitHub. El encargo no autoriza
@@ -18481,3 +18481,17 @@ datos: descartada sin autorización expresa.
 ajusta Vercel (I-252); después se empuja con una referencia explícita, sin etiquetas ni `--force`, y se comprueban el
 SHA remoto, `main` y la lista de despliegues (`HANDOFF` §1.d.8). Ninguna decisión funcional ni estado de aprobación
 cambia.
+
+**Actualización del 2026-12-09 — publicación.** Encargo del dueño «publicar la rama para que ChatGPT consulte el
+desarrollo reciente»:
+
+| # | Qué | De quién |
+|---|---|---|
+| 5 | El repositorio **sigue público** por ahora y el saneamiento del historial se pospone; **I-251 queda abierta y prioritaria**. No se reescribe el historial ni se cambia la visibilidad | Del dueño |
+| 6 | Se publica **solo** `release/rifas-2026-next`, tras comprobar que lo nuevo no añade secretos ni datos personales reales (las 128 imágenes, una por una, y el texto añadido) | Del dueño; la comprobación, del agente |
+| 7 | I-252 se resuelve en la rama con `git.deploymentEnabled` en `vercel.json`: `"release/*": false` y, por si el patrón no la cubriera, el nombre exacto. Es la forma más sencilla: no pide nada en el panel de Vercel, queda en Git y no registra un intento cancelado como *Ignored Build Step*. `main` no coincide con ninguna regla | Del agente |
+| 8 | Sin suites de regresión: la clave solo la lee la integración de Vercel con Git; las dos pruebas que leen `vercel.json` (40/40) cubren lo que usa la aplicación | Del encargo; la medida, del agente |
+
+**Consecuencias.** La rama está en GitHub (`b3398bb` y el commit de este relevo), sin despliegue, sin PR y con `main` y
+producción intactos (`TEST_RESULTS`, «Publicación de la rama»). Al integrar la candidata en `main`, la regla viaja con
+ella: las ramas `release/*` seguirán sin desplegarse, y `main` despliega a producción como siempre.

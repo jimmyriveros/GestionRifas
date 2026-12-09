@@ -31,10 +31,11 @@ mismo día: referencias del vendedor, WebKit y un arreglo de `FocusReveal`, las 
 sin el motor— están en
 `READY_FOR_REVIEW`, solo en local y apagados por omisión, sin migraciones** (§1.a).
 
-**Rama candidata `release/rifas-2026-next`, 2026-12-09:** creada **solo en local** sobre `69cef75` (U00.1), con un
-commit de relevo encima, para integrar la versión de la próxima rifa (D-302). **Sin push**: el repositorio de GitHub es
-público, lo ya publicado lleva datos personales reales de vendedores (I-251) y empujar cualquier rama crea un despliegue
-Preview en Vercel (I-252). Para auditar esta versión, empieza por §1.d.
+**Rama candidata `release/rifas-2026-next`, 2026-12-09:** creada sobre `69cef75` (U00.1) para integrar la versión de
+la próxima rifa (D-302) y **publicada en GitHub el mismo día, sin despliegue**: por decisión del dueño el repositorio
+sigue público, I-251 (datos personales reales ya publicados) queda abierta y prioritaria, y `vercel.json` impide que
+las ramas `release/*` se desplieguen (I-252). `main` y producción no cambiaron. Para auditar esta versión, empieza por
+§1.d; los enlaces están en §1.d.1.
 
 ## 0. Cómo entregar el relevo
 
@@ -60,7 +61,7 @@ No conviertas este archivo en otro historial: el detalle cronológico vive en `T
 
 | | |
 |---|---|
-| **Rama candidata `release/rifas-2026-next`, SOLO EN LOCAL (2026-12-09; D-302; sin push, merge, PR, despliegue ni cambios en las bases)** | Encargo del dueño: consolidar el desarrollo para la próxima rifa y dejarlo listo para una auditoría independiente. La rama parte de `69cef75`, que contiene todas las ramas locales y remotas salvo una ya marcada como obsoleta: 84 commits por delante de `origin/main` (`1c7cfc4`) y 0 por detrás. **El push quedó detenido** por tres condiciones: el repositorio es público, I-251 e I-252. Inventario y guía de lectura en §1.d; relevo en §1.a |
+| **Rama candidata `release/rifas-2026-next`, PUBLICADA EN GITHUB SIN DESPLIEGUE (2026-12-09; D-302, I-252; push solo de esta rama; sin merge, PR, despliegue ni cambios en las bases)** | Encargo del dueño: consolidar el desarrollo para la próxima rifa y dejarlo listo para una auditoría independiente. La rama parte de `69cef75`, que contiene todas las ramas locales y remotas salvo una ya marcada como obsoleta: 84 commits por delante de `origin/main` (`1c7cfc4`) y 0 por detrás. El push quedó detenido primero (repositorio público, I-251 e I-252) y se hizo después, el mismo día, por decisión del dueño: repositorio público, I-251 abierta y prioritaria, y `vercel.json` sin despliegue para `release/*`. Inventario y guía de lectura en §1.d; relevo en §1.a |
 | **P00 de Purchase & Sales Experience V2: auditoría y plan (2026-11-29; solo documentación; sin migración, push ni despliegue)** | Encargo del dueño. Se auditó el recorrido de compra y venta contra el código, las migraciones `0085`–`0090`, la especificación de Notion y los dos prototipos HTML de `designs/`; quedaron la matriz de reutilización, la arquitectura objetivo, el mapeo de estados, el plan P01–P04, la matriz de pruebas y las decisiones pendientes. Nada del producto cambió. Detalle en §1.a y en [`purchase-sales-v2/`](purchase-sales-v2/MASTER_PLAN.md) |
 | **D-269, SOLO EN LOCAL: compartir la boleta promocional, la Entrega 3 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0090`; sin push ni despliegue)** | Encargo del dueño. Al confirmar una solicitud, el vendedor ve lo guardado y, si asignó algo, prepara la imagen con las boletas que el cliente tiene hoy, un mensaje de ese envío y el enlace a su portal —solo con cuenta de comprador vinculada—, y lo comparte, descarga o copia; lo mismo desde la ficha del cliente. Nada de esto toca la venta ni el cobro. Detalle en §1.a |
 | **D-268, SOLO EN LOCAL: la boleta promocional, la Entrega 2 de `BUYER_CHECKOUT_DELIVERIES.md` (2026-11-23; migración `0089`; sin push ni despliegue)** | Encargo del dueño. Cada rifa tiene su boleta promocional en versiones: el Dueño elige la plantilla, la duplica, cambia tres textos y tres imágenes, la previsualiza con datos de ejemplo y activa una versión; el vendedor prepara y descarga la imagen real de cada cliente suyo. La real no la genera el personal (D-198). Detalle en §1.a |
@@ -256,18 +257,19 @@ reales).
 
 ---
 
-## 1.a Último relevo significativo — rama candidata `release/rifas-2026-next` desde `69cef75`, preparada para auditoría y SIN PUSH (2026-12-09; D-302; sin código, migraciones ni cambios en las bases)
+## 1.a Último relevo significativo — rama candidata `release/rifas-2026-next` desde `69cef75`, PUBLICADA EN GITHUB SIN DESPLIEGUE para la auditoría independiente (2026-12-09; D-302, I-252; sin código funcional, migraciones ni cambios en las bases)
 
 | Campo | Entrega |
 |---|---|
-| Resultado | Encargo del dueño «Publicación controlada y preparación de la próxima versión». Inventario de ramas, etiquetas, stashes y worktrees; `git fetch origin --no-tags` (sin poda); `69cef75` elegido por ascendencia —contiene todas las ramas salvo una obsoleta—; rama local creada; revisión de secretos y privacidad de todo el historial alcanzable y de las automatizaciones; bases leídas sin tocarlas. **Detenido antes del push** por tres condiciones (§1.d.8). Nada funcional cambió |
-| Archivos | Solo documentación: este archivo (§1, §1.a y §1.d), `history/HANDOFF_RELEVOS.md`, `DECISIONS` (D-302), `KNOWN_ISSUES` (I-251, I-252), `TEST_RESULTS`, `PHASE_STATUS` y `purchase-sales-v2/NOTION_SYNC.md` §2.ah |
-| Reutilización | Ninguna pieza de código. El escáner de secretos fue un script de un solo uso, fuera del repositorio |
-| Decisiones | D-302: la rama candidata y el modelo de ramas los propuso el dueño; el punto de partida y la detención los decidió el agente, con la evidencia de §1.d |
-| Verificación | §1.d.5 a §1.d.8 y `TEST_RESULTS`, «Rama candidata». Ninguna suite: el árbol de código es el de `69cef75` |
-| Pendiente del dueño | (1) Poner el repositorio en privado; (2) decidir qué hacer con I-251: aceptarlo, redactarlo hacia adelante o reescribir el historial, esto último solo con su autorización expresa; (3) que Vercel no construya la rama (I-252) y confirmar que Preview sigue sin variables de Supabase; (4) después, autorizar el push de solo esta rama |
-| Advertencias | Ni push ni PR hacia `main` hasta resolver los tres puntos: el CI corre en un PR hacia `main` y Vercel despliega cualquier rama. `obsoleta/publicar-inventario-comun-d260` no se integra. La `0100` de la base habitual es evidencia heredada: su pila estaba detenida |
-| Git | `release/rifas-2026-next` = `69cef75` más un commit de relevo, preparado en un worktree temporal que se retiró al terminar. `feature/b05-6-design-system-conformance` sigue en `69cef75`, con `next.config.ts` y los archivos sueltos del dueño sin confirmar e intactos. Sin push, merge, PR ni despliegue |
+| Resultado | Dos encargos del dueño del mismo día. (1) «Publicación controlada y preparación de la próxima versión»: inventario de ramas, etiquetas, stashes y worktrees; `git fetch origin --no-tags` (sin poda); `69cef75` elegido por ascendencia —contiene todas las ramas salvo una obsoleta—; rama creada; revisión de secretos y privacidad del historial y de las automatizaciones; bases leídas sin tocarlas; push detenido (§1.d.8). (2) «Publicar la rama para la auditoría de ChatGPT»: el dueño decidió mantener el repositorio público y dejar I-251 abierta y prioritaria; se revisaron una por una las 128 imágenes nuevas y el texto añadido (ningún dato personal real nuevo), `vercel.json` dejó de desplegar `release/*` y se empujó **solo** esta rama. Nada funcional cambió |
+| En GitHub | Rama: <https://github.com/jimmyriveros/GestionRifas/tree/release/rifas-2026-next>. Diferencia con `main`: <https://github.com/jimmyriveros/GestionRifas/compare/main...release/rifas-2026-next>. Este relevo: <https://github.com/jimmyriveros/GestionRifas/blob/release/rifas-2026-next/docs/HANDOFF.md> (empieza por §1.d) |
+| Archivos | `vercel.json` (`git.deploymentEnabled`, commit `b3398bb`) y documentación: este archivo (§1, §1.a y §1.d), `history/HANDOFF_RELEVOS.md`, `DECISIONS` (D-302), `KNOWN_ISSUES` (I-251, I-252), `TEST_RESULTS`, `PHASE_STATUS` y `purchase-sales-v2/NOTION_SYNC.md` §2.ah |
+| Reutilización | Ninguna pieza de código. El escáner de secretos y la extracción de imágenes fueron scripts de un solo uso, fuera del repositorio |
+| Decisiones | D-302: el modelo de ramas, mantener el repositorio público, dejar I-251 abierta y publicar la rama son del dueño; el punto de partida, la primera detención y la forma de resolver I-252 (`git.deploymentEnabled` con el patrón y el nombre exacto) son del agente, con la evidencia de §1.d |
+| Verificación | §1.d.5 a §1.d.8 y `TEST_RESULTS`, «Rama candidata» y «Publicación de la rama». Tras el push: SHA remoto igual al local, `main` en `1c7cfc4`, etiquetas iguales, **0 despliegues** en Vercel, 0 estados ni ejecuciones de Actions en el commit, producción en `dpl_J7bcAc1…` y `/login` 200. Sin suites de regresión, por instrucción del encargo: `lottery-cron` y `gate-tools` (40/40) cubren lo que la aplicación lee de `vercel.json` |
+| Pendiente del dueño | (1) **I-251, prioritaria**: decidir entre redactar hacia adelante, poner el repositorio en privado o reescribir el historial (esto último solo con autorización expresa); (2) confirmar si el cliente de `tests/unit/ticket-import-abono.test.ts` es una persona real (I-251); (3) confirmar en el panel de Vercel que Preview no tiene variables de Supabase, para las ramas que no son `release/*` |
+| Advertencias | Un PR hacia `main` dispara el CI, y empujar una rama que no sea `release/*` sigue creando un Preview. Las ramas de trabajo nuevas salen de la candidata y no se empujan sin autorización. `obsoleta/publicar-inventario-comun-d260` no se integra. La `0100` de la base habitual es evidencia heredada: su pila estaba detenida |
+| Git | `release/rifas-2026-next` = `69cef75` + relevo (`1a12613`) + `vercel.json` (`b3398bb`) + este relevo, preparados en un worktree temporal que se retira al terminar; empujada con `git push --no-follow-tags origin refs/heads/release/rifas-2026-next:refs/heads/release/rifas-2026-next`. `feature/b05-6-design-system-conformance` sigue en `69cef75`, con `next.config.ts` y los archivos sueltos del dueño sin confirmar e intactos. Sin merge, PR ni despliegue |
 
 ## 1.a.000 Relevo anterior — B05.6, I-247: la venta y el pago se adaptan al texto agrandado y al reflujo a 320 px, CON EL MOTOR Y SIN ÉL, y el foco ya no queda bajo la barra inferior (2026-12-08; D-301, punto 16; sin migraciones)
 
@@ -428,7 +430,8 @@ sección no cambia ninguna decisión ni ningún estado de aprobación: los resum
 
 | | |
 |---|---|
-| Rama candidata | `release/rifas-2026-next`, **solo en local y sin push** (§1.d.8). Parte de `69cef7511616752b2d00daa0dbc4d2c01819e1f0` —U00.1, 2026-12-08— y lleva encima un único commit de documentación: este relevo |
+| Rama candidata | `release/rifas-2026-next`, **publicada en GitHub sin despliegue** (§1.d.8). Parte de `69cef7511616752b2d00daa0dbc4d2c01819e1f0` —U00.1, 2026-12-08— y lleva encima tres commits: el relevo (`1a12613`), `vercel.json` sin despliegue para `release/*` (`b3398bb`) y la publicación |
+| En GitHub | <https://github.com/jimmyriveros/GestionRifas/tree/release/rifas-2026-next> · diferencia con `main`: <https://github.com/jimmyriveros/GestionRifas/compare/main...release/rifas-2026-next> · este documento: <https://github.com/jimmyriveros/GestionRifas/blob/release/rifas-2026-next/docs/HANDOFF.md> |
 | Base estable | `origin/main` = `1c7cfc4268decd84f982b1f65cdc41138b82c099`: D-257 a D-262, en producción desde el 2026-10-21 (`dpl_J7bcAc1…`, READY; sigue siendo el último despliegue del proyecto el 2026-12-09) |
 | Distancia | Hasta `69cef75`: **84 commits por delante de `origin/main` y 0 por detrás**; 708 archivos, +147.661 / −35.705 líneas; una sola fusión (`28955dd`, que integra `1c7cfc4` antes del portal del comprador) y ninguna reescritura |
 | `main` local | `b1f8dc1`, un commit por detrás de `origin/main`; no se tocó |
@@ -518,26 +521,26 @@ commit, con un script de un solo uso fuera del repositorio.
 | Contraseñas | Solo las de la siembra local, el CI y las pruebas; ya estaban en `main`. **No se comprobó** si alguna coincide con la de las cuentas «demo» de producción (I-021): exigiría intentar un ingreso, y no se intentó |
 | Cadenas de conexión con contraseña | Solo `postgres:postgres@127.0.0.1` y cadenas ficticias de las pruebas |
 | Identificadores de producción | La referencia del proyecto de Supabase y las URL de Vercel están en `RUNBOOK`, `KNOWN_ISSUES` y el historial. No son secretos (el navegador recibe la URL de Supabase) y ya estaban en `main` |
-| Capturas (128 en `docs/ux-evolution/*_evidencias/`, más maquetas e íconos) | Tomadas sobre la siembra de QA; la muestra revisada solo tiene datos ficticios de `scripts/seed.ts` («Rifas Demo», correos `@ejemplo.test`). No se miraron una por una |
-| **Datos personales reales** | ⚠️ **I-251**: nombres de cuatro vendedores reales de producción, el correo de uno y cifras de su actividad y sus ganancias, en documentos y en 9 mensajes de commit. **Ya son públicos en `main`** desde agosto; los 84 commits nuevos no añaden personas: mueven ese texto a `docs/history/` |
+| Imágenes nuevas (128 versiones en `docs/ux-evolution/*_evidencias/` y una maqueta en `docs/design/`) | **Revisadas una por una** antes del push: ni barra de direcciones, ni hosts de producción, ni tokens, ni elementos del sistema. Personas, teléfonos y cuentas de pago salen de `scripts/seed.ts`, `scripts/seed-buyer-demo.ts`, la siembra de revisión `build/revision-b056/sembrar-revision.mjs` («Valentina Ríos», `integrante@demo.test`) o de las pruebas (nombres con «E2E», «Barra laboratorio …», «Tipografía del abono …»). El logotipo de una marca de autos aparece en las imágenes del premio: marca, no dato personal |
+| Texto nuevo | Teléfonos y correos que la rama añade y no estaban en `main`: 7 teléfonos con patrón ficticio y 3 de clientes inventados de `tests/db/seller-handover.test.ts`; ningún correo real nuevo. Los nombres reales de I-251 aparecen las mismas veces en `main` y en la rama |
+| **Datos personales reales** | ⚠️ **I-251, abierta y prioritaria**: nombres de cuatro vendedores reales de producción, el correo de uno y cifras de su actividad y sus ganancias, en documentos y en 9 mensajes de commit. **Ya son públicos en `main`** desde agosto; los commits nuevos no añaden personas: mueven ese texto a `docs/history/`. A confirmar por el dueño: el cliente de `tests/unit/ticket-import-abono.test.ts` (en `main` desde el 2026-08-27) coincide con un archivo suelto suyo |
 | Archivos del dueño | `next.config.ts` (un cambio local: `RIFAS_DEV_LAN_HOSTS`, para probar desde el teléfono), `DesignFix.txt`, `PublicarProduccion.txt`, `prueba-abono.csv` y `designs/` (prototipos, ~1 MB): **sin confirmar, nunca en el historial y fuera de la rama**. No hacen falta para reproducir el producto; quien audite sin ellos se guía por los documentos que los describen (P00, B05) |
 
-### 1.d.8 Automatizaciones, y por qué no hubo push
+### 1.d.8 Automatizaciones, y cómo se publicó la rama sin desplegarla
 
 | Pieza | Leído, en solo lectura | Consecuencia |
 |---|---|---|
-| GitHub Actions | Un flujo, `CI`, en `push` a `main` y en `pull_request` hacia `main`; sin secretos de repositorio; ambientes `Preview` y `Production` (los crea Vercel); sin webhooks; `main` sin protección de rama | Empujar la rama no dispara el CI; **abrir un PR hacia `main` sí** |
-| Vercel (`gestion-rifas`) | Conectado al repositorio. Su historial muestra que **empujar una rama crea un despliegue Preview** (`dpl_HiAtn4…`, de `publicar/inventario-comun-d261`, en ERROR a propósito por `check:env`, D-066); `vercel.json` no lo desactiva; las variables no se pueden leer (403) | **I-252**: un push no sería solo una sincronización |
+| GitHub Actions | Un flujo, `CI`, en `push` a `main` y en `pull_request` hacia `main`; sin secretos de repositorio; ambientes `Preview` y `Production` (los crea Vercel); sin webhooks; `main` sin protección de rama | Empujar la rama no dispara el CI (comprobado: 0 ejecuciones); **abrir un PR hacia `main` sí** |
+| Vercel (`gestion-rifas`) | Conectado al repositorio. Su historial muestra que **empujar una rama crea un despliegue Preview** (`dpl_HiAtn4…`, de `publicar/inventario-comun-d261`, en ERROR a propósito por `check:env`, D-066); las variables no se pueden leer (403). Desde `b3398bb`, `vercel.json` lleva `git.deploymentEnabled` con `"release/*": false` y el nombre exacto de esta rama | **I-252 resuelta para `release/*`**: el push del 2026-12-09 no creó ningún despliegue. Las demás ramas siguen creando un Preview |
 | Supabase | Un solo proyecto, el de producción (D-066), sin integración con Git; las migraciones remotas solo se aplican a mano (`DEPLOYMENT`) | Empujar no migra nada |
-| Las condiciones del encargo | Repositorio **público**; datos personales en el historial (I-251); despliegue Preview inevitable (I-252) | **Push detenido**: cada una basta |
+| Las condiciones del primer encargo | Repositorio **público**; datos personales en el historial (I-251); despliegue Preview inevitable (I-252) | Push detenido el 2026-12-09 por la mañana |
+| La decisión del dueño, el mismo día | Mantener el repositorio público por ahora, dejar I-251 abierta y prioritaria, y publicar solo esta rama sin despliegue | Push hecho tras revisar lo nuevo (§1.d.7) y cambiar `vercel.json` |
 
-Para desbloquearlo, decide el dueño: (1) poner el repositorio en privado (en GitHub, *Settings* → *Danger Zone* →
-*Change repository visibility*); (2) qué hacer con I-251; (3) que Vercel no construya esta rama —`git.deploymentEnabled`
-con `"release/*": false` en `vercel.json`, que es un cambio en la rama y lo autoriza el dueño, o *Ignored Build Step* en
-el proyecto, que aun así registra el intento como cancelado— y confirmar que Preview sigue sin variables de Supabase;
-(4) autorizar el push de **solo** esta rama, con una referencia explícita y sin `--tags` ni `--force`:
-`git push origin refs/heads/release/rifas-2026-next:refs/heads/release/rifas-2026-next`. Después: el SHA remoto igual
-al local, `main` todavía en `1c7cfc4` y ningún despliegue nuevo en Vercel.
+Cómo se hizo: `git push --no-follow-tags origin refs/heads/release/rifas-2026-next:refs/heads/release/rifas-2026-next`,
+sin `--tags` ni `--force`. Antes y después se comprobaron el SHA remoto (igual al local), `main` (todavía en `1c7cfc4`),
+las etiquetas remotas (las mismas), la lista de despliegues de Vercel (ninguno nuevo), el alias de producción
+(`dpl_J7bcAc1…`) y `/login` (200, con la CSP del Supabase alojado). **Para cada push siguiente de esta rama**, lo mismo:
+una referencia explícita, y después la lista de despliegues.
 
 ### 1.d.9 Riesgos para la próxima rifa
 

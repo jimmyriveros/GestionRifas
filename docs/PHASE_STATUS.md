@@ -3,16 +3,17 @@
 Estado del producto y registro de lo entregado por fase. El relevo del último agente, el arranque y
 las advertencias operativas viven en [`HANDOFF.md`](HANDOFF.md); no se duplican aquí.
 
-- **Actualizado:** 2026-12-09: **rama candidata `release/rifas-2026-next`, solo en local y SIN PUSH; el producto no
-  cambia** (encargo del dueño «Publicación controlada y preparación de la próxima versión»; **D-302**; sin código,
-  migraciones, merge, PR ni despliegue). (1) **Funcionalidades:** ninguna nueva. La rama parte de `69cef75` (U00.1),
+- **Actualizado:** 2026-12-09: **rama candidata `release/rifas-2026-next`, PUBLICADA EN GITHUB SIN DESPLIEGUE; el
+  producto no cambia** (encargos del dueño «Publicación controlada y preparación de la próxima versión» y «publicar la
+  rama para la auditoría de ChatGPT»; **D-302**; sin código funcional, migraciones, merge, PR ni despliegue; `vercel.json`
+  deja de desplegar `release/*`, I-252). (1) **Funcionalidades:** ninguna nueva. La rama parte de `69cef75` (U00.1),
   que contiene todas las ramas locales y remotas salvo una obsoleta, y lleva un commit de relevo: 84 commits por delante
   de `origin/main` (`1c7cfc4`) y 0 por detrás. (2) **Pruebas:** ninguna suite (crear una rama no la pide, D-291);
   integridad, ascendencia, escaneo de secretos de todo el historial, automatizaciones y bases en solo lectura (QA en la
   `0104`, leída; la habitual, detenida: su `0100` es heredada). (3) **Migraciones:** ninguna; producción sigue en la
-  `0084` (heredado). (4) **Variables:** ninguna nueva. (5) **Pendiente:** el push, detenido por el repositorio público,
-  **I-251** (datos personales reales ya publicados) e **I-252** (empujar una rama crea un Preview en Vercel); deciden el
-  dueño y su configuración. (6) **Antes de seguir:** `HANDOFF.md` §1.d, el inventario y la guía para auditar esta
+  `0084` (heredado). (4) **Variables:** ninguna nueva. (5) **Pendiente:** **I-251, prioritaria** (datos personales reales ya
+  publicados; el dueño mantiene el repositorio público por ahora). La rama se publicó tras revisar sus 128 imágenes y
+  su texto nuevo, sin ningún despliegue en Vercel y con `main` y producción intactos. (6) **Antes de seguir:** `HANDOFF.md` §1.d, el inventario y la guía para auditar esta
   versión.
 - **Antes, el 2026-12-08:** **B05.6 — I-247, texto agrandado y reflujo; B05.6 sigue en `READY_FOR_REVIEW`, solo en
   local, y el motor, apagado por omisión** (encargo del dueño tras `a0dbda0`, con autorización para corregirlo también

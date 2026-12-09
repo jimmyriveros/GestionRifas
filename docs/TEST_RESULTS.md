@@ -138,6 +138,53 @@ Reejecución rápida: `npm run verify`, `npm run test:db` y `npm run test:e2e`.
 
 ---
 
+## Publicación de la rama `release/rifas-2026-next` en GitHub, sin despliegue (D-302, I-252; sin código funcional ni migraciones) — 2026-12-09
+
+Encargo del dueño: mantener el repositorio público por ahora, dejar I-251 abierta y prioritaria, y publicar solo la
+rama candidata para la auditoría de ChatGPT. **CRITICAL acotada** (publicación y configuración de despliegue;
+presupuesto 45–60 min). Se reutilizó el escaneo de secretos de la sección siguiente y **no se ejecutaron suites de
+regresión, por instrucción del encargo**. Detalle en `HANDOFF.md` §1.a, §1.d.7 y §1.d.8.
+
+### a. Comprobaciones
+
+| Comprobación | Resultado |
+|---|---|
+| Las 128 versiones de imagen que añade la rama (`git log --raw 1c7cfc4..1a12613`), abiertas una por una en dos revisiones en paralelo | ✅ Ni barra de direcciones, ni hosts de producción, ni tokens, ni elementos del sistema. Personas, teléfonos y cuentas de pago rastreados hasta `scripts/seed.ts`, `scripts/seed-buyer-demo.ts`, la siembra de revisión de B05.6 o las pruebas; ninguno de producción |
+| Texto que añade la rama (`git diff 1c7cfc4 1a12613`, sin imágenes ni `package-lock.json`): teléfonos y correos que no estaban en `main` | ✅ 10 teléfonos nuevos: 7 con patrón ficticio y 3 de clientes inventados de `tests/db/seller-handover.test.ts`; ningún correo real nuevo (el único de un proveedor público ya estaba en `main`, I-251) |
+| Nombres reales de I-251 (uno como testigo) | ✅ Las mismas apariciones en `main` y en la rama: 9 y 9 |
+| Secretos | Reutilizado el escaneo de los 7.040 blobs de la sección siguiente; lo único nuevo después es `vercel.json`, sin secretos |
+| `vercel.json` con `git.deploymentEnabled`: `JSON.parse`, `lottery-cron.test.ts` y `gate-tools.test.ts` | ✅ **40/40** (29 s de Vitest); los 10 trabajos programados, sin cambios |
+| `qa:affected -- --files vercel.json` | Pide toda la base y 11 de navegador (configuración compartida). **No se ejecutaron**, por instrucción del encargo: la clave nueva solo la lee la integración de Vercel con Git |
+| Antes del push (13:54:03 UTC) | `main` = `1c7cfc4`; 3 etiquetas remotas; último despliegue `dpl_J7bcAc1…` (READY, producción); `/login` 200 |
+| `git push --no-follow-tags origin refs/heads/release/rifas-2026-next:refs/heads/release/rifas-2026-next` (13:54:13 → 13:54:29 UTC) | ✅ `[new branch]`; la protección de secretos de GitHub no lo rechazó |
+| Después (13:54:38 → 13:54:50 UTC) | ✅ SHA remoto = local (`b3398bb`); `main` y `HEAD` en `1c7cfc4`; etiquetas iguales; ramas remotas de 10 a 11; **0 despliegues** en Vercel desde la marca anterior; 0 estados y 0 check-runs en el commit; 0 ejecuciones de Actions; alias de producción en `dpl_J7bcAc1…`; `/login` 200 con la CSP del Supabase alojado; `auth/v1/health` 200 |
+| Segundo push, el de este relevo | Mismas comprobaciones; su resultado, en el reporte de la entrega |
+
+### b. Errores encontrados
+
+| # | Síntoma | Causa | Tratamiento |
+|---|---|---|---|
+| 1 | `cmd //c mklink /J …` desde Git Bash: «El modificador no es válido» | Git Bash convierte `/J` en una ruta | El enlace a `node_modules` del worktree se creó con `New-Item -ItemType Junction` |
+| 2 | Un nombre de una captura de U00.1 no está en `scripts/seed.ts` | Viene de la siembra de revisión de B05.6 (`integrante@demo.test`, `B05.6_GUIA_REVISION_MANUAL.md`) | Sin efecto: es ficticio |
+| 3 | Un teléfono de `tests/unit/ticket-import-abono.test.ts` (en `main` desde el 2026-08-27) coincide con un archivo suelto del dueño | No se puede saber desde aquí si es de una persona real | Anotado en I-251 para que lo confirme el dueño; no lo añade este push |
+
+### c. Tiempos (`CLAUDE.md` §37.6)
+
+| Etapa | Tiempo | Medido o estimado |
+|---|---|---|
+| Análisis: referencias, extracción de imágenes, revisión de capturas y rastreo de nombres, teléfonos y correos | ~6 min (08:48:27 → 08:54, hora del equipo); las dos revisiones de capturas, 2 min 15 s cada una, en paralelo | Medido |
+| Implementación: `vercel.json` y su commit | ~2 min | Estimado |
+| Compilación | 0: ninguna | — |
+| Pruebas unitarias | 42 s (08:50:49 → 08:51:31) | Medido |
+| Pruebas de base de datos | 0: ninguna | — |
+| Pruebas de navegador | 0: ninguna | — |
+| Correcciones y repeticiones | < 1 min (el enlace) | Estimado |
+| Push y verificación | 47 s (13:54:03 → 13:54:50 UTC) | Medido |
+| Documentación | ~5 min (08:55 → 09:00) | Medido |
+| **Total** | ~12 min de reloj hasta este relevo (08:48:27 → 09:00), dentro del presupuesto | Medido |
+
+---
+
 ## Rama candidata `release/rifas-2026-next`: inventario, secretos y automatizaciones (D-302, sin código ni migraciones, solo en local) — 2026-12-09
 
 Encargo del dueño «Publicación controlada y preparación de la próxima versión». **CRITICAL** (publicación, secretos y

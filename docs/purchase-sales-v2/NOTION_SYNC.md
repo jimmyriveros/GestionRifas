@@ -893,7 +893,7 @@ Destino: la misma página, debajo de «B05.6 — Conformidad tipográfica» (§2
 Destino: la misma página, debajo de «B05.6 — I-247: texto agrandado y reflujo» (§2.ag). Detalle en `HANDOFF.md` §1.d y
 D-302. No cambia ninguna decisión funcional ni ningún estado de aprobación.
 
-> **Rama candidata `release/rifas-2026-next` (09/12/2026). Creada en el equipo; todavía no está en GitHub.** Reúne todo
+> **Rama candidata `release/rifas-2026-next` (09/12/2026). Publicada en GitHub para la auditoría, sin desplegarse.** Reúne todo
 > lo construido después de lo que hoy funciona en producción: el portal del comprador, Purchase & Sales V2 (P00–P04),
 > el motor del Design System y su adopción en los portales (B04.1–B05.6) y U00.1. Parte del último punto de control,
 > U00.1, que ya contiene todas las demás ramas.
@@ -901,10 +901,11 @@ D-302. No cambia ninguna decisión funcional ni ningún estado de aprobación.
 > - **Nada cambia en producción** y nada se aprueba con esto: cada bloque conserva su estado (VERIFIED,
 >   READY_FOR_REVIEW o solo en QA). U01.1, los generadores promocionales, los activos definitivos de marca y los Quick
 >   Wins V2 siguen sin implementar.
-> - **Por qué no se subió a GitHub:** el repositorio es público; la documentación ya publicada tiene datos personales
->   reales de vendedores (I-251), y subir cualquier rama hace que Vercel intente un despliegue de prueba (I-252).
-> - **Qué falta del dueño:** poner el repositorio en privado, decidir qué hacer con esos datos y ajustar Vercel para
->   que la rama no despliegue. Después se sube solo esta rama y se comprueba que `main` y producción siguen iguales.
+> - **Cómo se subió a GitHub:** el repositorio sigue público por decisión del dueño. Antes de subirla se comprobó que lo
+>   nuevo no añade datos personales reales, y se configuró Vercel para que las ramas `release/*` no se desplieguen
+>   (I-252). Se subió solo esta rama; `main` y producción siguen iguales.
+> - **Qué falta del dueño:** resolver, como prioridad, los datos personales reales que la documentación ya publicada
+>   tiene de algunos vendedores (I-251).
 > - **Desde aquí:** `main` es lo estable, `release/rifas-2026-next` la candidata para la próxima rifa, y cada función
 >   o corrección va en su propia rama hacia la candidata. Pasar la candidata a `main` necesita otra autorización.
 
