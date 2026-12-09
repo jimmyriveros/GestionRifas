@@ -582,6 +582,21 @@ una referencia explícita, y después la lista de despliegues.
 función o corrección va en su rama `feature/*` o `fix/*` desde la candidata y se integra en ella, ya verificada, sin
 squash. Integrar la candidata en `main` necesita una autorización aparte.
 
+**Protocolo de trabajo sobre la candidata (decisión del dueño, 2026-12-09; D-302, punto 9).** La candidata es la
+referencia compartida de integración: ChatGPT la lee directamente en GitHub y audita el código por su cuenta.
+
+| Momento | Qué se hace |
+|---|---|
+| Al empezar una tarea | Verificar la candidata: SHA local igual al remoto (`git ls-remote origin refs/heads/release/rifas-2026-next`) y `vercel.json` todavía con `git.deploymentEnabled` para `release/*` |
+| Al desarrollar | En una rama local `feature/*` o `fix/*` desde la candidata, cuando corresponda; metodología D-291 y pruebas proporcionales al riesgo, aprovechando la evidencia previa en vez de repetir auditorías generales |
+| Al integrar | En la candidata, **solo** los bloques autorizados y verificados según su alcance |
+| Al publicar | Un checkpoint autorizado, **solo** con `git push --no-follow-tags origin refs/heads/release/rifas-2026-next:refs/heads/release/rifas-2026-next`; después, el SHA remoto, `main` y la lista de despliegues de Vercel (§1.d.8). **Nunca** se empuja una rama `feature/*` o `fix/*`: todavía crea un Preview (I-252) |
+| Al entregar | El commit exacto, los archivos cambiados, las pruebas con sus resultados y los enlaces de GitHub (el commit, la diferencia con el checkpoint anterior y los documentos), además del relevo actualizado aquí |
+| Siempre | Sin datos personales reales, credenciales ni archivos privados; I-251 abierta y prioritaria; `main`, producción y el Supabase alojado no se tocan sin una autorización aparte |
+
+Sincronizar con GitHub **no es** una aprobación funcional, ni una aprobación de producción, ni una autorización para
+desplegar.
+
 ---
 
 ## 2. Arranque en 4 comandos

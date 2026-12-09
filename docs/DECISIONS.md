@@ -18495,3 +18495,10 @@ desarrollo reciente»:
 **Consecuencias.** La rama está en GitHub (`b3398bb` y el commit de este relevo), sin despliegue, sin PR y con `main` y
 producción intactos (`TEST_RESULTS`, «Publicación de la rama»). Al integrar la candidata en `main`, la regla viaja con
 ella: las ramas `release/*` seguirán sin desplegarse, y `main` despliega a producción como siempre.
+
+**Actualización del 2026-12-09 — protocolo de trabajo (del dueño).**
+
+| # | Qué | De quién |
+|---|---|---|
+| 9 | `release/rifas-2026-next` es la **referencia compartida de integración** para la próxima rifa, y ChatGPT la audita directamente. Cada tarea verifica la candidata al empezar, desarrolla en ramas locales cuando corresponde, integra solo bloques autorizados y verificados, y publica checkpoints autorizados **solo** en la candidata; nunca empuja `feature/*` ni `fix/*`. Se mantiene la regla de `vercel.json` y cada entrega da el commit, los archivos, las pruebas y los enlaces. El detalle está en `HANDOFF` §1.d.11 | Del dueño |
+| 10 | Sincronizar con GitHub no es una aprobación funcional, ni una aprobación de producción, ni una autorización para desplegar. `main`, producción y el Supabase alojado siguen necesitando una autorización aparte | Del dueño |
