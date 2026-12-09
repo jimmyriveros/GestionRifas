@@ -590,12 +590,28 @@ referencia compartida de integración: ChatGPT la lee directamente en GitHub y a
 | Al empezar una tarea | Verificar la candidata: SHA local igual al remoto (`git ls-remote origin refs/heads/release/rifas-2026-next`) y `vercel.json` todavía con `git.deploymentEnabled` para `release/*` |
 | Al desarrollar | En una rama local `feature/*` o `fix/*` desde la candidata, cuando corresponda; metodología D-291 y pruebas proporcionales al riesgo, aprovechando la evidencia previa en vez de repetir auditorías generales |
 | Al integrar | En la candidata, **solo** los bloques autorizados y verificados según su alcance |
-| Al publicar | Un checkpoint autorizado, **solo** con `git push --no-follow-tags origin refs/heads/release/rifas-2026-next:refs/heads/release/rifas-2026-next`; después, el SHA remoto, `main` y la lista de despliegues de Vercel (§1.d.8). **Nunca** se empuja una rama `feature/*` o `fix/*`: todavía crea un Preview (I-252) |
+| Al publicar | Al terminar cada bloque autorizado, implementado y verificado según D-291, con la **autorización permanente** de abajo y sin pedir otra para cada push ordinario; **solo** con `git push --no-follow-tags origin refs/heads/release/rifas-2026-next:refs/heads/release/rifas-2026-next`. **Nunca** se empuja una rama `feature/*` o `fix/*`: todavía crea un Preview (I-252) |
 | Al entregar | El commit exacto, los archivos cambiados, las pruebas con sus resultados y los enlaces de GitHub (el commit, la diferencia con el checkpoint anterior y los documentos), además del relevo actualizado aquí |
 | Siempre | Sin datos personales reales, credenciales ni archivos privados; I-251 abierta y prioritaria; `main`, producción y el Supabase alojado no se tocan sin una autorización aparte |
 
 Sincronizar con GitHub **no es** una aprobación funcional, ni una aprobación de producción, ni una autorización para
 desplegar.
+
+**Autorización permanente de sincronización con GitHub (del dueño, 2026-12-09; D-302, punto 11).** Es la solicitud
+expresa de push que piden `CLAUDE.md` §1 y §34.2, **solo** para la candidata y solo con estas condiciones:
+
+| Paso | Condición |
+|---|---|
+| Cuándo | Al terminar cada bloque de trabajo **autorizado, implementado y verificado** según D-291; un push ordinario que cumple todo lo de esta tabla no pide otra autorización |
+| Antes del push | (1) El SHA remoto de la candidata es ancestro del local: sin divergencia; (2) lo que sale (`git diff <remoto>..HEAD` y sus mensajes de commit) no lleva datos personales reales, secretos ni archivos privados, incluidas las imágenes nuevas; (3) `vercel.json` sigue con `git.deploymentEnabled` para `release/*` y el nombre de la candidata; (4) una marca de tiempo para la lista de despliegues |
+| El push | Solo `release/rifas-2026-next`, con la referencia explícita y `--no-follow-tags`; nunca `--force`, `--tags` ni otra rama |
+| Después del push | SHA remoto igual al local; `main` todavía en el mismo commit; etiquetas remotas iguales; **ningún despliegue** en Vercel desde la marca; producción en el mismo despliegue |
+| En el informe final | El commit publicado (SHA completo) y los enlaces de GitHub: el commit, la diferencia con el checkpoint anterior y los documentos que cambiaron |
+
+**No incluye:** implementar funciones no autorizadas; publicar otras ramas; `--force` o reescribir el historial; merge
+o push a `main`; despliegues; migraciones o cambios en bases remotas; cambios de configuración de GitHub, Vercel o
+Supabase; ni el saneamiento del historial de I-251. **Ante cualquier anomalía, divergencia o riesgo de exposición, la
+publicación se detiene y se informa al dueño.**
 
 ---
 
